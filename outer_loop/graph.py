@@ -60,11 +60,49 @@ def build_checkpointer(db_path: str = "outer_loop_checkpoints.db") -> SqliteSave
     SqliteSaver.from_conn_string(...) (a context manager meant for short
     `with` blocks) -- this needs to stay open across start_run/resume_run
     calls that may be minutes, hours, or days apart. Swap for
-    PostgresSaver behind this same function for concurrent projects."""
+    PostgresSaver behind this same function for concurrent projects.
+
+    check_same_thread=False only disables sqlite3's same-thread
+    assertion -- it says nothing about concurrency. Confirmed as a real
+    gap once this connection started getting hit from several of this
+    process's own worker threads at once (one per concurrent MCP tool
+    call, see mcp_server.py's `@_tool()` thread-offload): the default
+    rollback-journal mode blocks every reader for the duration of any
+    writer's transaction, and the default busy_timeout (0) means a
+    second thread that loses that race gets an immediate "database is
+    locked" OperationalError instead of waiting. See
+    _apply_sqlite_concurrency_pragmas below -- shared by this module's,
+    backlog_graph's, and northstar_graph's checkpointer builders so all
+    three sqlite files get the same treatment."""
     conn = sqlite3.connect(db_path, check_same_thread=False)
+    _apply_sqlite_concurrency_pragmas(conn)
     checkpointer = SqliteSaver(conn)
     checkpointer.setup()
     return checkpointer
+
+
+def _apply_sqlite_concurrency_pragmas(conn: sqlite3.Connection) -> None:
+    """WAL mode lets readers proceed without blocking on an in-progress
+    writer (the default rollback-journal mode blocks every reader for
+    the writer's whole transaction) -- the main fix for concurrent
+    access from several worker threads at once. busy_timeout makes a
+    thread that still loses a write-write race wait and retry for that
+    many milliseconds instead of raising "database is locked"
+    immediately (the sqlite3 default is 0, i.e. no wait at all).
+    OUTER_LOOP_SQLITE_BUSY_TIMEOUT_MS overrides the wait; see
+    .env.example. Safe to call on every connection open, including an
+    existing db file already in this mode -- busy_timeout/synchronous
+    are per-connection settings with no persisted state to re-apply,
+    and journal_mode=WAL is itself idempotent (re-setting it on an
+    already-WAL file is a cheap no-op) -- neither touches a single row
+    of existing data. scripts/migrate_sqlite_wal.py
+    does the same thing standalone, with a backup + integrity check, for
+    switching an existing deployment's db files over without starting
+    the server."""
+    busy_timeout_ms = int(os.environ.get("OUTER_LOOP_SQLITE_BUSY_TIMEOUT_MS", "30000"))
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    conn.execute(f"PRAGMA busy_timeout={busy_timeout_ms}")
 
 
 def build_graph(checkpointer):

@@ -1359,6 +1359,16 @@ def read_worktree_file(project_id: str, kind: str, path: str, run_number: Option
 
 _ALLOWED_MAKE_TARGETS = {"install", "run", "test", "ready", "stop"}
 _live_processes: dict[Path, subprocess.Popen] = {}
+# Guards _live_processes -- confirmed gap: it's a plain dict written and
+# popped from inside run_make_target's own thread-offloaded body (see
+# @_tool() above), so two concurrent run/stop calls on the SAME worktree
+# used to race on it. The realistic case isn't malice, it's a retry: a
+# caller that fires target="run" twice for the same root (e.g. a
+# confused retry after a slow/ambiguous response) would silently
+# overwrite the first Popen handle with the second, leaking the first
+# process -- nothing would ever call wait()/kill() on it again, since
+# stop() only ever sees whatever's currently in the dict.
+_live_processes_lock = threading.Lock()
 
 
 @_tool()
@@ -1373,21 +1383,40 @@ def run_make_target(
     returns immediately (call target='ready' to confirm it's live, then
     target='stop' when you're done investigating -- same lifecycle
     evaluate()/evaluate_northstar() drive automatically, available here
-    for you to drive by hand during plan compilation)."""
+    for you to drive by hand during plan compilation). `run` refuses to
+    start a second process over an already-tracked, still-live one for
+    the same worktree rather than silently leaking the first -- call
+    target='stop' first. timeout_seconds governs install/test's
+    subprocess.run timeout as before, and now also target='ready''s own
+    poll-until-ready deadline (previously hardcoded to 60s regardless of
+    what was passed here -- a caller with a genuinely slower-booting
+    project used to get capped at 60s no matter what)."""
     if target not in _ALLOWED_MAKE_TARGETS:
         raise ValueError(f"target must be one of {sorted(_ALLOWED_MAKE_TARGETS)}, got {target!r}")
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     project_env = git_ops.load_project_env(BASE_DIR, project_id)
 
     if target == "run":
-        process = git_ops.start_live_artifact(root, env=project_env)
-        _live_processes[root] = process
+        with _live_processes_lock:
+            existing = _live_processes.get(root)
+            if existing is not None and existing.poll() is None:
+                # Still genuinely running -- refuse rather than silently
+                # overwrite the handle and leak it (see the lock's
+                # docstring above). A caller that actually wants a clean
+                # restart should call target="stop" first.
+                raise ValueError(
+                    f"a live process is already tracked for {root} (pid {existing.pid}) -- "
+                    "call target='stop' before starting another, rather than risk leaking it"
+                )
+            process = git_ops.start_live_artifact(root, env=project_env)
+            _live_processes[root] = process
         return {"target": "run", "detail": "started in the background -- call target='ready' next"}
     if target == "ready":
-        ok, detail = git_ops.wait_live_artifact_ready(root, env=project_env)
+        ok, detail = git_ops.wait_live_artifact_ready(root, env=project_env, timeout=timeout_seconds)
         return {"target": "ready", "ok": ok, "detail": detail}
     if target == "stop":
-        process = _live_processes.pop(root, None)
+        with _live_processes_lock:
+            process = _live_processes.pop(root, None)
         ok, detail = git_ops.stop_live_artifact(root, process=process, env=project_env)
         return {"target": "stop", "ok": ok, "detail": detail}
 

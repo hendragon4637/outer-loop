@@ -35,12 +35,25 @@ port hardcoded in the project's own source.
 from __future__ import annotations
 
 import os
+import threading
 from pathlib import Path
 
 DEFAULT_PORT_RANGE_START = 5000
 DEFAULT_PORT_RANGE_END = 5999  # inclusive
 
 _PORT_ENV_KEY = "OUTER_LOOP_PROJECT_PORT"
+
+# Guards the read-scan-then-write sequence in allocate_and_write_port
+# below. Confirmed gap: allocate_port's scan (every project's .env) and
+# the caller's later write_port_env call used to have no lock between
+# them -- two concurrent init_project calls (e.g. two of the "new
+# project" schedulers landing at the same moment) could both scan the
+# same "taken" set and get handed the identical port. One process-wide
+# lock is enough: this module only matters within a single outer_loop
+# MCP server process (concurrent *CLI* invocations racing a running
+# server's own allocation is a separate, far rarer case this doesn't
+# cover, same as the rest of this module's process-local assumptions).
+_allocation_lock = threading.Lock()
 
 
 class PortRangeExhausted(Exception):
@@ -152,3 +165,17 @@ def write_port_env(base_dir: Path, project_id: str, port: int) -> None:
     if not replaced:
         lines.append(new_line)
     env_path.write_text("\n".join(lines) + "\n")
+
+
+def allocate_and_write_port(base_dir: Path, project_id: str) -> int:
+    """allocate_port(base_dir) + write_port_env(base_dir, project_id,
+    port), but as one atomic step under _allocation_lock -- use this
+    instead of calling the two separately (git_ops.init_project does).
+    Closes the race described on _allocation_lock above: without the
+    lock, two threads could both call allocate_port, both see the same
+    port as free (neither's write has landed yet), and both get handed
+    it. Still process-local only -- see _allocation_lock's docstring."""
+    with _allocation_lock:
+        port = allocate_port(base_dir)
+        write_port_env(base_dir, project_id, port)
+        return port

@@ -108,6 +108,7 @@ from pydantic import ValidationError
 
 from . import backlog_graph as backlog_graph_mod
 from . import git_ops, plan_executor
+from . import graph as graph_mod
 from .evaluation_runner import run_promptfoo_eval
 from .rubric_renderer import (
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
@@ -127,8 +128,15 @@ def build_northstar_checkpointer(db_path: str = "outer_loop_northstar_checkpoint
     build_backlog_checkpointer -- a raw, long-lived connection. A
     separate db file from either of those, since audits are their own
     thread_id namespace and don't need to share storage with runs or
-    backlog drafts (though nothing would break if they did)."""
+    backlog drafts (though nothing would break if they did).
+
+    Shares graph._apply_sqlite_concurrency_pragmas with the other two
+    checkpointer builders -- this file gets hit by the audit scheduler's
+    own concurrent tool calls the same way checkpoints.db does by the
+    forward-cycle schedulers', so it needs the same WAL/busy_timeout
+    treatment, not a separate copy of it."""
     conn = sqlite3.connect(db_path, check_same_thread=False)
+    graph_mod._apply_sqlite_concurrency_pragmas(conn)
     checkpointer = SqliteSaver(conn)
     checkpointer.setup()
     return checkpointer
