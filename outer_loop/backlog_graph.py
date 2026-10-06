@@ -39,6 +39,7 @@ from pydantic import ValidationError
 
 from . import backlog_nodes as nodes
 from . import git_ops
+from . import graph as graph_mod
 from .state import BacklogDraftState, ElicitationOutput, NorthStar, Observation, Persona
 
 
@@ -51,8 +52,16 @@ def build_backlog_checkpointer(db_path: str = "outer_loop_backlog_checkpoints.db
     connection, not the from_conn_string(...) context-manager form. Fine
     to point this at the same db file as the per-run graph's checkpointer
     (different thread_id namespaces keep them apart); a separate file is
-    just as fine if you'd rather keep them physically split."""
+    just as fine if you'd rather keep them physically split.
+
+    Shares graph._apply_sqlite_concurrency_pragmas with the other two
+    checkpointer builders (see that function's docstring) -- the module
+    docstring above's "no locking here, concurrent drafting sessions are
+    fine" is about not needing a Python-level lock around invoke() calls
+    (still true, left alone), which is a different question from this
+    connection's own WAL/busy_timeout settings under concurrent access."""
     conn = sqlite3.connect(db_path, check_same_thread=False)
+    graph_mod._apply_sqlite_concurrency_pragmas(conn)
     checkpointer = SqliteSaver(conn)
     checkpointer.setup()
     return checkpointer

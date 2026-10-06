@@ -120,8 +120,12 @@ def init_project(base_dir: Path, project_id: str, *, assign_port: bool = True) -
     _run_git(["commit", "-m", "outer-loop: project init (seed commit)"], cwd=workspace_path)
     worktrees_root.mkdir(parents=True)
     if assign_port:
-        port = ports.allocate_port(base_dir)
-        ports.write_port_env(base_dir, project_id, port)
+        # allocate_and_write_port, not the two calls separately -- see
+        # ports._allocation_lock: it closes a real scan-then-write race
+        # between two concurrent init_project calls (e.g. two "new
+        # project" schedulers landing at once) that the separate calls
+        # used to leave open.
+        ports.allocate_and_write_port(base_dir, project_id)
     return workspace_path
 
 
