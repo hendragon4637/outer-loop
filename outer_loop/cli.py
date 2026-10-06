@@ -1,0 +1,1499 @@
+"""
+Thin CLI launcher. No logic lives here that doesn't already live in
+graph.py / backlog_graph.py / status.py -- every command is a direct call
+into those, plus JSON in/out and a handful of ergonomic defaults (auto
+run-number, auto commit_sha/submitted_at) that would otherwise be
+boilerplate in every caller's own script. There is no second
+implementation of anything.
+
+    outer-loop init PROJECT_ID
+    outer-loop draft start / north-star / elicit / status
+    outer-loop backlog list
+    outer-loop observation log / list
+    outer-loop run start / resume / submit-evaluation-plan / status
+    (submit-evaluation-plan on every run unless started with --disable-evaluation-plan)
+    outer-loop golden capture
+    outer-loop northstar edit / audit-start / audit-submit-plan / audit-status
+    outer-loop findings review-run / review-audit / list-reviews-run / list-reviews-audit
+
+`base_dir` defaults to $OUTER_LOOP_BASE_DIR, or ./outer-loop-home if
+that's unset; every command also takes --base-dir to override.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import List, Optional
+
+import typer
+
+from . import backlog_graph as backlog_graph_mod
+from . import calibration as calibration_mod
+from . import calibration_diff as calibration_diff_mod
+from . import evaluation_runner as evaluation_runner_mod
+from . import git_ops
+from . import golden as golden_mod
+from . import golden_runner as golden_runner_mod
+from . import graph as graph_mod
+from . import harness_supervisor
+from . import northstar_graph as northstar_graph_mod
+from . import policy as policy_mod
+from . import review as review_mod
+from . import status as status_mod
+
+app = typer.Typer(help="Outer Loop -- backlog drafting + run orchestration", no_args_is_help=True)
+draft_app = typer.Typer(help="Backlog-drafting graph: await_north_star / await_elicitation", no_args_is_help=True)
+run_app = typer.Typer(help="Per-run graph: prepare_run -> await_inner_loop -> ...", no_args_is_help=True)
+backlog_app = typer.Typer(help="Read-only: what's drafted and ready to run", no_args_is_help=True)
+observation_app = typer.Typer(help="Real-world signal about a promoted run, for observation-feedback drafting", no_args_is_help=True)
+golden_app = typer.Typer(help="Golden-case capture (see outer_loop_golden_set_design.md) -- capture only, no scoring CLI yet", no_args_is_help=True)
+northstar_app = typer.Typer(help="Structured north star: direct edit, and the project-scoped audit graph (northstar_graph.py)", no_args_is_help=True)
+findings_app = typer.Typer(help="Human review (agree/disagree) of a judge's evaluation findings -- run-level or audit-level", no_args_is_help=True)
+calibration_app = typer.Typer(help="Real-observations-vs-evaluation-findings calibration cycle (calibration_graph.py) -- agreement_score + kappa, optional persona revision", no_args_is_help=True)
+bootstrap_app = typer.Typer(help="Unattended invent-elicit-run-audit cycles, for gathering real experience data to review -- see harness_supervisor.run_bootstrap_cycle", no_args_is_help=True)
+policy_app = typer.Typer(help="Evaluation-policy store: golden_example/lesson entries retrieved at audit time, scoped per-criterion (policy.py)", no_args_is_help=True)
+app.add_typer(draft_app, name="draft")
+app.add_typer(run_app, name="run")
+app.add_typer(backlog_app, name="backlog")
+app.add_typer(observation_app, name="observation")
+app.add_typer(golden_app, name="golden")
+app.add_typer(northstar_app, name="northstar")
+app.add_typer(findings_app, name="findings")
+app.add_typer(calibration_app, name="calibration")
+app.add_typer(bootstrap_app, name="bootstrap")
+app.add_typer(policy_app, name="policy")
+
+_BASE_DIR_ENV = "OUTER_LOOP_BASE_DIR"
+_DEFAULT_BASE_DIR = "./outer-loop-home"
+
+BaseDirOption = typer.Option(
+    None, "--base-dir", envvar=_BASE_DIR_ENV,
+    help=f"Defaults to ${_BASE_DIR_ENV} or {_DEFAULT_BASE_DIR}",
+)
+
+
+# ---------------------------------------------------------------------------
+# helpers -- not logic, just plumbing shared by the commands below
+# ---------------------------------------------------------------------------
+
+def _base_dir(base_dir: Optional[Path]) -> Path:
+    return base_dir if base_dir is not None else Path(os.environ.get(_BASE_DIR_ENV, _DEFAULT_BASE_DIR))
+
+
+def _echo_json(obj) -> None:
+    typer.echo(json.dumps(obj, indent=2, default=str))
+
+
+def _fail(exc: Exception) -> "typer.Exit":
+    typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+    return typer.Exit(code=1)
+
+
+def _read_json_payload(inline: Optional[str], file: Optional[Path]) -> dict:
+    if inline is not None:
+        raw = inline
+    elif file is not None:
+        raw = file.read_text()
+    elif not sys.stdin.isatty():
+        raw = sys.stdin.read()
+    else:
+        raise typer.BadParameter("supply --payload, --file, or pipe JSON on stdin")
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise typer.BadParameter(f"not valid JSON: {exc}") from exc
+
+
+def _read_text_or_json_field(inline: Optional[str], file: Optional[Path], field: str) -> str:
+    """Accepts either the raw string, or the {"<field>": "..."} JSON block
+    a drafting chat actually outputs -- paste either, verbatim, no need to
+    extract the field by hand first."""
+    if inline is not None:
+        raw = inline
+    elif file is not None:
+        raw = file.read_text()
+    elif not sys.stdin.isatty():
+        raw = sys.stdin.read()
+    else:
+        raise typer.BadParameter("supply --text, --file, or pipe text/JSON on stdin")
+    raw = raw.strip()
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return raw
+    if isinstance(parsed, dict) and field in parsed:
+        return parsed[field]
+    return raw
+
+
+def _run_checkpointer(base_dir: Path):
+    return graph_mod.build_checkpointer(str(base_dir / "checkpoints.db"))
+
+
+def _backlog_checkpointer(base_dir: Path):
+    return backlog_graph_mod.build_backlog_checkpointer(str(base_dir / "backlog.db"))
+
+
+def _run_config(project_id: str, run_number: int, base_dir: Path) -> dict:
+    # Mirrors graph._base_config's trace attrs: CLI rebuilds config from
+    # thread_id alone on resume/submit/status, so re-attach the Langfuse
+    # mapping here or those invokes trace unattributed.
+    thread_id = f"{project_id}/run-{run_number}"
+    handler = graph_mod.build_langfuse_handler()
+    callbacks = [handler] if handler else []
+    return {
+        "configurable": {"thread_id": thread_id, "base_dir": str(base_dir)},
+        "callbacks": callbacks,
+        "metadata": {
+            "project_id": project_id,
+            "langfuse_user_id": project_id,
+            "langfuse_session_id": thread_id,
+        },
+        "tags": ["outer-loop", "run"],
+    }
+
+
+def _backlog_config(draft_id: str, base_dir: Path) -> dict:
+    return {"configurable": {"thread_id": draft_id, "base_dir": str(base_dir)}}
+
+
+def _next_run_number(base_dir: Path, project_id: str) -> int:
+    root = base_dir / "worktrees" / project_id
+    if not root.exists():
+        return 1
+    nums = []
+    for p in root.iterdir():
+        if p.is_dir() and p.name.startswith("run-"):
+            try:
+                nums.append(int(p.name.split("run-", 1)[1]))
+            except ValueError:
+                continue
+    return (max(nums) + 1) if nums else 1
+
+
+# ---------------------------------------------------------------------------
+# init
+# ---------------------------------------------------------------------------
+
+@app.command("init")
+def init_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """One-time: workspace/<project_id>/ (git init -b master, seed commit)."""
+    bd = _base_dir(base_dir)
+    try:
+        graph_mod.init_project(bd, project_id)
+    except git_ops.ProjectAlreadyExists as exc:
+        raise _fail(exc)
+    typer.echo(f"initialized {project_id!r} under {bd}")
+
+
+@app.command("promote-from-github")
+def promote_from_github_cmd(project_id: str, branch_name: str, base_dir: Optional[Path] = BaseDirOption):
+    """Fetch branch_name from this project's `github` remote (a cloud
+session's own inner-loop work, pushed directly to GitHub -- see
+github_mirror.py) and merge it into this device's Gitea-tracked master.
+The one step that makes a cloud-produced change actually land in Gitea
+rather than sitting on GitHub indefinitely -- call it once a cloud-run
+branch is actually finished, not on every push to it."""
+    bd = _base_dir(base_dir)
+    try:
+        sha = git_ops.promote_from_github(bd, project_id, branch_name)
+    except git_ops.GitHubPromoteError as exc:
+        raise _fail(exc)
+    typer.echo(f"promoted {project_id}/{branch_name} from github -> master @ {sha}")
+
+
+@app.command("operator-score")
+def operator_score_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """Cross-project counterpart to `northstar project-score`: how
+    calibrated auto/human review agreement is overall, and broken down
+    per project -- built live from every scope="audit" FindingReview on
+    file (never a cache), so it's always current with whatever's been
+    reviewed. See status.get_operator_score for the full reasoning."""
+    bd = _base_dir(base_dir)
+    score = status_mod.get_operator_score(bd)
+    typer.echo(status_mod.describe_operator_score(score))
+    _echo_json(score)
+
+
+# ---------------------------------------------------------------------------
+# draft (backlog_graph.py)
+# ---------------------------------------------------------------------------
+
+@draft_app.command("start")
+def draft_start(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Begin a backlog-drafting session. Pauses at await_north_star (a
+    project's first-ever draft) or await_elicitation (north star already
+    on file). Prints 'draft_id' -- every other `draft` command needs it,
+    and it has no other way to be recovered, so save it."""
+    bd = _base_dir(base_dir)
+    try:
+        bg = backlog_graph_mod.build_backlog_graph(_backlog_checkpointer(bd))
+        result, config = backlog_graph_mod.start_backlog_draft(bg, project_id=project_id, base_dir=bd)
+    except FileNotFoundError as exc:
+        raise _fail(exc)
+    _echo_json({
+        "draft_id": config["configurable"]["thread_id"],
+        "pending": backlog_graph_mod.pending_request(result),
+    })
+
+
+@draft_app.command("north-star")
+def draft_north_star(
+    draft_id: str,
+    text: Optional[str] = typer.Option(None, "--text", help='The north star itself, or the chat\'s {"north_star": "..."} block'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --text/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Supply the project's north star -- created once, never updated."""
+    bd = _base_dir(base_dir)
+    north_star = _read_text_or_json_field(text, file, "north_star")
+    bg = backlog_graph_mod.build_backlog_graph(_backlog_checkpointer(bd))
+    config = _backlog_config(draft_id, bd)
+    try:
+        result = backlog_graph_mod.supply_north_star(bg, config, north_star=north_star)
+    except ValueError as exc:
+        raise _fail(exc)
+    _echo_json({"draft_id": draft_id, "pending": backlog_graph_mod.pending_request(result)})
+
+
+@draft_app.command("elicit")
+def draft_elicit(
+    draft_id: str,
+    payload: Optional[str] = typer.Option(None, "--payload", help='The chat\'s full {"new_personas": [...], "task_spec_draft": {...}} block'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --payload/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Supply persona additions + a task-spec draft. Produces one new,
+    immutable backlog entry."""
+    bd = _base_dir(base_dir)
+    body = _read_json_payload(payload, file)
+    if "task_spec_draft" not in body:
+        raise typer.BadParameter('payload is missing "task_spec_draft"')
+    bg = backlog_graph_mod.build_backlog_graph(_backlog_checkpointer(bd))
+    config = _backlog_config(draft_id, bd)
+    try:
+        result = backlog_graph_mod.supply_elicitation(
+            bg, config,
+            new_personas=body.get("new_personas") or [],
+            task_spec_draft=body["task_spec_draft"],
+        )
+    except ValueError as exc:
+        raise _fail(exc)
+    if backlog_graph_mod.is_paused(result):
+        _echo_json({"draft_id": draft_id, "pending": backlog_graph_mod.pending_request(result)})
+    else:
+        _echo_json({"draft_id": draft_id, "backlog_entry": result["backlog_entry"]})
+
+
+@draft_app.command("auto-elicit")
+def draft_auto_elicit(
+    draft_id: str,
+    task: str = typer.Option(
+        harness_supervisor.DEFAULT_ELICITATION_TASK, "--task",
+        help="Passed to the harness as its final prompt -- the drafting instructions come from "
+             "opencode/prompts/elicitation_auto.txt, not from this string.",
+    ),
+    timeout: float = typer.Option(1800.0, "--timeout"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Unattended counterpart to `draft elicit`: spawns opencode's
+    elicitation-auto agent against a disposable checkout of master
+    instead of you doing it by hand, then submits the drafted persona/
+    task-spec output automatically. Only reachable while the session is
+    paused at await_elicitation -- the common case, since project_id's
+    north star is normally already on file by the time this is worth
+    running (see `northstar edit` / `bootstrap run-cycle`)."""
+    bd = _base_dir(base_dir)
+    try:
+        result = harness_supervisor.run_elicitation_auto(bd, draft_id, task=task, timeout=timeout)
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    _echo_json({"draft_id": draft_id, "backlog_entry": result["backlog_entry"]})
+
+
+@draft_app.command("status")
+def draft_status(draft_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Where this drafting session is, and the exact call to move it
+    forward -- safe to run from a fresh process, any time."""
+    bd = _base_dir(base_dir)
+    bg = backlog_graph_mod.build_backlog_graph(_backlog_checkpointer(bd))
+    config = _backlog_config(draft_id, bd)
+    st = status_mod.get_backlog_status(bg, config)
+    typer.echo(status_mod.describe_backlog_status(st))
+    _echo_json(st)
+
+
+# ---------------------------------------------------------------------------
+# northstar (backlog_graph.update_north_star + northstar_graph.py)
+# ---------------------------------------------------------------------------
+
+def _read_north_star_payload(inline: Optional[str], file: Optional[Path]) -> dict:
+    """Same text/file/stdin plumbing as _read_json_payload. Accepts
+either the bare structured north-star object, or the
+{"north_star": {...}} wrapper the drafting prompt outputs --
+paste either, verbatim."""
+    if inline is not None:
+        raw = inline
+    elif file is not None:
+        raw = file.read_text()
+    elif not sys.stdin.isatty():
+        raw = sys.stdin.read()
+    else:
+        raise typer.BadParameter("supply --payload, --file, or pipe JSON on stdin")
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise typer.BadParameter(f"not valid JSON: {exc}") from exc
+    if isinstance(parsed, dict) and isinstance(parsed.get("north_star"), dict):
+        return parsed["north_star"]
+    if isinstance(parsed, dict):
+        return parsed
+    raise typer.BadParameter('expected a structured north-star JSON object, or a {"north_star": {...}} wrapper')
+
+
+@northstar_app.command("edit")
+def northstar_edit(
+    project_id: str,
+    payload: Optional[str] = typer.Option(None, "--payload", help='The structured north star, or a {"north_star": {...}} wrapper'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --payload/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Directly overwrite a project's north star with the structured
+shape (capabilities/invariants/qualities/boundaries/delivery +
+acceptance_criteria). No interrupt, no drafting session -- a
+validated write, same shape of operation as `observation log`. Also
+how an older project's plain-string north_star.json moves onto this
+shape -- see backlog_graph.update_north_star's docstring."""
+    bd = _base_dir(base_dir)
+    north_star = _read_north_star_payload(payload, file)
+    try:
+        result = backlog_graph_mod.update_north_star(bd, project_id, north_star)
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json({"project_id": project_id, "north_star": result})
+
+
+def _northstar_checkpointer(base_dir: Path):
+    return northstar_graph_mod.build_northstar_checkpointer(str(base_dir / "northstar.db"))
+
+
+def _northstar_audit_config(project_id: str, audit_id: str, base_dir: Path) -> dict:
+    return {
+        "configurable": {"thread_id": f"{project_id}/northstar-{audit_id}", "base_dir": str(base_dir)},
+        "metadata": {"project_id": project_id, "audit_id": audit_id},
+    }
+
+
+@northstar_app.command("audit-start")
+def northstar_audit_start(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Begin a north-star audit against the project's current master
+HEAD -- checks the promoted, accumulated project state against
+NorthStar.acceptance_criteria, reusing the same await_evaluation_
+plan -> evaluate mechanism a run uses. Requires a structured
+north star with acceptance_criteria already on file (`northstar
+edit` first, if not). Prints 'audit_id' -- every other `northstar
+audit-*` command needs it, and it has no other way to be recovered,
+so save it."""
+    bd = _base_dir(base_dir)
+    ng = northstar_graph_mod.build_northstar_graph(_northstar_checkpointer(bd))
+    try:
+        result, config = northstar_graph_mod.start_northstar_audit(ng, project_id=project_id, base_dir=bd)
+    except (FileNotFoundError, ValueError) as exc:
+        raise _fail(exc)
+    audit_id = config["metadata"]["audit_id"]
+    _echo_json({"audit_id": audit_id, "pending": northstar_graph_mod.pending_interrupt(result)})
+
+
+@northstar_app.command("audit-submit-plan")
+def northstar_audit_submit_plan(
+    project_id: str,
+    audit_id: str,
+    payload: Optional[str] = typer.Option(None, "--payload", help='Full EvaluationPlan JSON: {"source_commit": "...", "criteria": [...]} -- an empty criteria list runs a full agentic pass on everything'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --payload/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Submit a compiled evaluation plan for a pending audit, then run
+the audit's evaluation pass against the disposable audit worktree."""
+    bd = _base_dir(base_dir)
+    ng = northstar_graph_mod.build_northstar_graph(_northstar_checkpointer(bd))
+    config = _northstar_audit_config(project_id, audit_id, bd)
+    plan = _read_json_payload(payload, file)
+    if "source_commit" not in plan:
+        state = ng.get_state(config).values
+        plan["source_commit"] = state.get("source_commit")
+    try:
+        northstar_graph_mod.submit_northstar_plan(ng, config, plan)
+    except ValueError as exc:
+        raise _fail(exc)
+    except FileNotFoundError as exc:
+        if "promptfoo" in str(exc):
+            raise _fail(RuntimeError(
+                f"{exc} -- at least one criterion in this plan still routes to a full agentic pass, "
+                "which shells out to `promptfoo`; install it with `npm install -g promptfoo`"
+            ))
+        raise _fail(exc)
+    state = ng.get_state(config).values
+    _echo_json({"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")})
+
+
+@northstar_app.command("audit-submit-findings")
+def northstar_audit_submit_findings(
+    project_id: str,
+    audit_id: str,
+    payload: Optional[str] = typer.Option(None, "--payload", help='Full findings JSON: {"findings": [{"acceptance_criterion_id": ..., "pass": ..., "reason": ...}, ...]} -- one entry per criterion id the pending interrupt listed under criteria_needing_cloud_grading, no more and no fewer'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --payload/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Submit an external grader's verdicts for a pending audit paused at
+await_cloud_findings (see `northstar audit-status`), then run the
+audit's evaluation pass for everything else. persona_id/commit_sha/
+grading_provider are filled in automatically for a finding that leaves
+them out."""
+    bd = _base_dir(base_dir)
+    ng = northstar_graph_mod.build_northstar_graph(_northstar_checkpointer(bd))
+    config = _northstar_audit_config(project_id, audit_id, bd)
+    body = _read_json_payload(payload, file)
+    findings = body.get("findings", body if isinstance(body, list) else [])
+    try:
+        northstar_graph_mod.submit_northstar_findings(ng, config, findings)
+    except ValueError as exc:
+        raise _fail(exc)
+    state = ng.get_state(config).values
+    _echo_json({"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")})
+
+
+@northstar_app.command("audit-auto-eval-plan")
+def northstar_audit_auto_eval_plan(
+    project_id: str,
+    audit_id: str,
+    task: str = typer.Option(
+        harness_supervisor.DEFAULT_EVAL_PLAN_NORTHSTAR_TASK, "--task",
+        help="Passed to the harness as its final prompt -- the investigation instructions come from "
+             "opencode/prompts/eval_plan_auto_northstar.txt, not from this string.",
+    ),
+    timeout: float = typer.Option(1800.0, "--timeout"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Unattended counterpart to `northstar audit-submit-plan`: spawns
+    opencode's eval-plan-auto-northstar agent against the audit's
+    disposable checkout, then submits the compiled plan and runs the
+    audit's evaluation pass automatically."""
+    bd = _base_dir(base_dir)
+    try:
+        harness_supervisor.run_northstar_eval_plan_auto(bd, project_id, audit_id, task=task, timeout=timeout)
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    ng = northstar_graph_mod.build_northstar_graph(_northstar_checkpointer(bd))
+    config = _northstar_audit_config(project_id, audit_id, bd)
+    state = ng.get_state(config).values
+    _echo_json({"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")})
+
+
+@northstar_app.command("audit-status")
+def northstar_audit_status(project_id: str, audit_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Where an audit is, and the exact call to move it forward -- safe
+to run from a fresh process, any time."""
+    bd = _base_dir(base_dir)
+    ng = northstar_graph_mod.build_northstar_graph(_northstar_checkpointer(bd))
+    config = _northstar_audit_config(project_id, audit_id, bd)
+    st = status_mod.get_northstar_audit_status(ng, config)
+    typer.echo(status_mod.describe_northstar_audit_status(st))
+    _echo_json(st)
+
+
+@northstar_app.command("audit-list")
+def northstar_audit_list(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every audit this project has any committed trace of, newest
+    first -- status.list_audits_for_project's own real primitive."""
+    bd = _base_dir(base_dir)
+    audits = status_mod.list_audits_for_project(bd, project_id)
+    if not audits:
+        typer.echo(f"(no audits on file yet for {project_id!r})")
+        return
+    for a in audits:
+        score_str = f"{a['passed']}/{a['total']}" if a["score"] is not None else "n/a"
+        typer.echo(f"{a['audit_id']:24} [{a['status']:>11}]  score={score_str:8} as_of={a['as_of']}")
+    _echo_json({"audits": audits})
+
+
+@northstar_app.command("project-score")
+def northstar_project_score(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """A project's two independent trust signals side by side: the
+    latest finished audit's pass rate, and every calibration cycle on
+    file (agreement_score + kappa, per run + persona). Deliberately not
+    fused into one number -- see status.get_project_score for why."""
+    bd = _base_dir(base_dir)
+    score = status_mod.get_project_score(bd, project_id)
+    typer.echo(status_mod.describe_project_score(score))
+    _echo_json(score)
+
+
+# ---------------------------------------------------------------------------
+# findings (review.py) -- human agree/disagree, non-blocking
+# ---------------------------------------------------------------------------
+
+def _resolve_run_target(base_dir: Path, project_id: str, run_number: int) -> Path:
+    """A run's own worktree -- never cleaned up by promote() (see
+git_ops.promote_run's docstring: "leaves the worktree/branch in
+place afterward"), so it's always the canonical, never-overwritten
+home for that specific run's own .outer_loop/ files, whether or not
+it was later promoted, and regardless of how many later runs have
+since promoted on top of it (master's own .outer_loop/task_spec.json
+etc only ever reflect the *latest* promoted run, so reading from
+master here would silently return the wrong run's data for anything
+but the most recent one)."""
+    return base_dir / "worktrees" / project_id / f"run-{run_number}"
+
+
+@findings_app.command("review-run")
+def findings_review_run(
+    project_id: str,
+    run_number: int,
+    criterion: str = typer.Option(..., "--criterion", help="acceptance_criterion_id"),
+    human_pass: bool = typer.Option(..., "--pass/--fail", help="The human reviewer's own independent verdict"),
+    verdict: str = typer.Option(..., "--verdict", help='"agree" or "disagree" with the judge'),
+    reasoning_agree: Optional[bool] = typer.Option(
+        None, "--reasoning-agree/--reasoning-disagree",
+        help="Optional, independent of --pass/--verdict: does the judge's STATED REASON hold up, "
+             "not just its verdict? Catches the agree-on-verdict-for-the-wrong-reason case -- see "
+             "state.FindingReview's reasoning_agree docstring. Omit for no opinion (default).",
+    ),
+    note: str = typer.Option("", "--note"),
+    reviewer: str = typer.Option("", "--reviewer"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record a human's pass/fail + agree/disagree on one criterion's
+finding from a run. Non-blocking -- never affects the run's own
+outcome; purely an annotation for later golden-set/calibration use
+(see `golden capture-from-review-run`). No score involved on
+purpose -- see review.py / state.FindingReview."""
+    bd = _base_dir(base_dir)
+    target = _resolve_run_target(bd, project_id, run_number)
+    findings_path = target / git_ops.OUTER_LOOP_DIR / "evaluation_findings.json"
+    if not findings_path.exists():
+        raise _fail(FileNotFoundError(f"no evaluation_findings.json for {project_id}/run-{run_number} at {findings_path}"))
+    findings = json.loads(findings_path.read_text())
+    match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if match is None:
+        raise _fail(ValueError(f"no finding for criterion {criterion!r} in {project_id}/run-{run_number}"))
+    try:
+        result = review_mod.record_review(
+            target, scope="run", scope_id=f"run-{run_number}", acceptance_criterion_id=criterion,
+            commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
+            reasoning_agree=reasoning_agree, note=note, reviewer=reviewer,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(result)
+
+
+@findings_app.command("review-audit")
+def findings_review_audit(
+    project_id: str,
+    audit_id: str,
+    criterion: str = typer.Option(..., "--criterion", help="acceptance_criterion_id"),
+    human_pass: bool = typer.Option(..., "--pass/--fail", help="The human reviewer's own independent verdict"),
+    verdict: str = typer.Option(..., "--verdict", help='"agree" or "disagree" with the judge'),
+    reasoning_agree: Optional[bool] = typer.Option(
+        None, "--reasoning-agree/--reasoning-disagree",
+        help="Optional, independent of --pass/--verdict -- see `findings review-run`'s own help.",
+    ),
+    note: str = typer.Option("", "--note"),
+    reviewer: str = typer.Option("", "--reviewer"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Same as `findings review-run`, for a north-star audit's finding
+instead of a run's."""
+    bd = _base_dir(base_dir)
+    ws = bd / "workspace" / project_id
+    findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
+    if not findings_path.exists():
+        raise _fail(FileNotFoundError(f"no findings.json for {project_id}/{audit_id} at {findings_path}"))
+    findings = json.loads(findings_path.read_text())
+    match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if match is None:
+        raise _fail(ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}"))
+    try:
+        result = review_mod.record_review(
+            ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion,
+            commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
+            reasoning_agree=reasoning_agree, note=note, reviewer=reviewer,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(result)
+
+
+@findings_app.command("list-reviews-run")
+def findings_list_reviews_run(project_id: str, run_number: int, base_dir: Optional[Path] = BaseDirOption):
+    # Filtered by (scope, scope_id), not just "every review file under this
+    # worktree": a run's worktree is cut from master's CURRENT HEAD, so if
+    # any north-star audit reviews already existed on master before this run
+    # started, its worktree's own .outer_loop/reviews/ inherits copies of
+    # those files too -- without this filter they'd show up here as if they
+    # were this run's own reviews, which they aren't.
+    bd = _base_dir(base_dir)
+    scope_id = f"run-{run_number}"
+    reviews = [
+        r for r in review_mod.list_reviews(_resolve_run_target(bd, project_id, run_number))
+        if r["scope"] == "run" and r["scope_id"] == scope_id
+    ]
+    _echo_json(reviews)
+
+
+@findings_app.command("list-reviews-audit")
+def findings_list_reviews_audit(project_id: str, audit_id: str, base_dir: Optional[Path] = BaseDirOption):
+    bd = _base_dir(base_dir)
+    reviews = [r for r in review_mod.list_reviews(bd / "workspace" / project_id) if r["scope_id"] == audit_id]
+    _echo_json(reviews)
+
+
+# ---------------------------------------------------------------------------
+# backlog (read-only)
+# ---------------------------------------------------------------------------
+
+@backlog_app.command("list")
+def backlog_list(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every drafted, run-ready backlog entry for a project, newest first."""
+    bd = _base_dir(base_dir)
+    entries = backlog_graph_mod.list_backlog(bd, project_id)
+    if not entries:
+        typer.echo(f"(no backlog entries yet for {project_id!r})")
+        return
+    for e in entries:
+        typer.echo(f"{e['task_spec_id']:44} [{e['confidence']:>6}]  {e['objective_summary']}")
+
+
+@backlog_app.command("kanban")
+def backlog_kanban(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every backlog entry, bucketed by its most recent run's lifecycle:
+    todo -> in_progress -> (done | failed). See status.get_backlog_kanban
+    for exactly how the column is derived (never a stored field -- always
+    recomputed from run_meta.json + checkpoint state)."""
+    bd = _base_dir(base_dir)
+    kanban = status_mod.get_backlog_kanban(bd, project_id)
+    typer.echo(status_mod.describe_backlog_kanban(kanban))
+    _echo_json(kanban)
+
+
+# ---------------------------------------------------------------------------
+# observation (backlog_graph.py) -- plain facts, not a graph node
+# ---------------------------------------------------------------------------
+
+@observation_app.command("log")
+def observation_log(
+    project_id: str,
+    summary: str = typer.Option(..., "--summary", help="What was observed"),
+    run_id: Optional[str] = typer.Option(None, "--run", help='Which run this concerns, e.g. "my-project/run-1"'),
+    evidence: Optional[str] = typer.Option(None, "--evidence", help="Freeform JSON: links, quotes, metrics, ..."),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read --evidence JSON from a file instead"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record one piece of real-world signal about a promoted run. Not a
+    drafting-session step -- no draft_id, nothing to resume -- just a
+    fact written straight to the project's git history, ready to paste
+    into an observation-feedback drafting session later (see `draft
+    start` / the observation-feedback system prompt)."""
+    bd = _base_dir(base_dir)
+    ev = None
+    if evidence is not None or file is not None:
+        ev = _read_json_payload(evidence, file)
+    try:
+        obs = backlog_graph_mod.log_observation(bd, project_id, summary=summary, run_id=run_id, evidence=ev)
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(obs)
+
+
+@observation_app.command("list")
+def observation_list(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every observation on file for a project, newest first."""
+    bd = _base_dir(base_dir)
+    obs = backlog_graph_mod.list_observations(bd, project_id)
+    if not obs:
+        typer.echo(f"(no observations yet for {project_id!r})")
+        return
+    for o in obs:
+        run_note = f" [{o['run_id']}]" if o.get("run_id") else ""
+        typer.echo(f"{o['observation_id']:40}{run_note}  {o['summary']}")
+
+
+# ---------------------------------------------------------------------------
+# run (graph.py)
+# ---------------------------------------------------------------------------
+
+@run_app.command("start")
+def run_start(
+    project_id: str,
+    task_spec_id: str,
+    run_number: Optional[int] = typer.Option(None, help="Defaults to one past the highest existing run-N for this project"),
+    disable_evaluation_plan: bool = typer.Option(
+        False, "--disable-evaluation-plan",
+        help="Opt out: skip the await_evaluation_plan pause and evaluate "
+             "every criterion with a full agentic pass. By default a run pauses "
+             "once more after check_precondition so evaluate can route criteria "
+             "through the cheapest sufficient check.",
+    ),
+    llm_provider: Optional[str] = typer.Option(None, "--llm-provider"),
+    llm_model: Optional[str] = typer.Option(None, "--llm-model"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Cut a worktree from a selected backlog entry, run the deterministic
+    prepare_run step, pause at await_inner_loop."""
+    bd = _base_dir(base_dir)
+    rn = run_number if run_number is not None else _next_run_number(bd, project_id)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    try:
+        result, config = graph_mod.start_run(
+            g, project_id=project_id, run_number=rn, base_dir=bd, task_spec_id=task_spec_id,
+            llm_provider=llm_provider, llm_model=llm_model,
+            enable_evaluation_plan=not disable_evaluation_plan,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise _fail(exc)
+    state = g.get_state(config).values
+    _echo_json({
+        "run_number": rn,
+        "worktree_path": state["worktree_path"],
+        "run_branch": state["run_branch"],
+        "task_spec": graph_mod.pending_task_spec(result),
+    })
+
+
+@run_app.command("resume")
+def run_resume(
+    project_id: str,
+    run_number: int,
+    harness_used: Optional[str] = typer.Option(None, "--harness-used"),
+    commit_sha: Optional[str] = typer.Option(None, "--commit-sha", help="Defaults to HEAD of this run's worktree"),
+    gate: Optional[str] = typer.Option(None, "--gate", help='"passed" or "failed" (inner_loop_gate_status)'),
+    payload: Optional[str] = typer.Option(None, "--payload", help="Full submission JSON, instead of the flags above"),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Submit the harness's work. commit_sha and submitted_at are filled
+    in automatically when not given; harness_used and --gate are not."""
+    bd = _base_dir(base_dir)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+
+    if payload is not None or file is not None:
+        submission = _read_json_payload(payload, file)
+    else:
+        if harness_used is None:
+            raise typer.BadParameter("--harness-used is required unless --payload/--file is given")
+        if gate not in ("passed", "failed"):
+            raise typer.BadParameter('--gate must be "passed" or "failed"')
+        state = g.get_state(config).values
+        submission = {
+            "harness_used": harness_used,
+            "commit_sha": commit_sha or git_ops.get_commit_sha(Path(state["worktree_path"])),
+            "inner_loop_gate_status": gate,
+        }
+    submission.setdefault("submitted_at", datetime.now(timezone.utc).isoformat())
+
+    try:
+        result = graph_mod.resume_run(g, config, submission)
+    except ValueError as exc:
+        raise _fail(exc)
+    except FileNotFoundError as exc:
+        if "promptfoo" in str(exc):
+            raise _fail(RuntimeError(
+                f"{exc} -- evaluation shells out to the `promptfoo` CLI; "
+                "install it with `npm install -g promptfoo`, or pass a "
+                "custom evaluation_runner via the Python API instead of this CLI"
+            ))
+        raise _fail(exc)
+
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
+    elif state.get("outcome") == "escalated":
+        _echo_json({"phase": "escalated", "escalation": state.get("escalation")})
+    else:
+        _echo_json({"phase": "finished", "outcome": state.get("outcome")})
+
+
+@run_app.command("submit-evaluation-plan")
+def run_submit_evaluation_plan(
+    project_id: str,
+    run_number: int,
+    payload: Optional[str] = typer.Option(None, "--payload", help='Full EvaluationPlan JSON: {"source_commit": "...", "criteria": [...]}'),
+    file: Optional[Path] = typer.Option(None, "--file", exists=True, help="Read from a file instead of --payload/stdin"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Submit a compiled evaluation plan at await_evaluation_plan --
+    reached on every run unless started with --disable-evaluation-plan.
+    A separate command from `run resume` on purpose: this stage pauses on
+    a differently-shaped payload (EvaluationPlan, not ArtifactSubmission),
+    so it gets its own resume path instead of overloading that one.
+    source_commit is filled in automatically (the worktree's current
+    HEAD) if omitted."""
+    bd = _base_dir(base_dir)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+
+    plan = _read_json_payload(payload, file)
+    if "source_commit" not in plan:
+        state = g.get_state(config).values
+        plan["source_commit"] = git_ops.get_commit_sha(Path(state["worktree_path"]))
+
+    try:
+        result = graph_mod.resume_evaluation_plan(g, config, plan)
+    except ValueError as exc:
+        raise _fail(exc)
+    except FileNotFoundError as exc:
+        if "promptfoo" in str(exc):
+            raise _fail(RuntimeError(
+                f"{exc} -- at least one criterion in this plan still routes to a full "
+                "agentic pass, which shells out to `promptfoo`; install it with "
+                "`npm install -g promptfoo`, or pass a custom evaluation_runner via "
+                "the Python API instead of this CLI"
+            ))
+        raise _fail(exc)
+
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
+    elif state.get("outcome") == "escalated":
+        _echo_json({"phase": "escalated", "escalation": state.get("escalation")})
+    else:
+        _echo_json({"phase": "finished", "outcome": state.get("outcome")})
+
+
+def _fail_supervisor(exc: "harness_supervisor.SupervisorError") -> "typer.Exit":
+    # Distinct from _fail(): a SupervisorError already carries a
+    # complete, human-facing explanation of exactly what stopped
+    # (blocked report, missing binary, timeout, wrong pause point) --
+    # nothing to add here, just surface it as a CLI failure rather than
+    # a Python traceback.
+    typer.echo(str(exc), err=True)
+    return typer.Exit(code=1)
+
+
+@run_app.command("auto-inner-loop")
+def run_auto_inner_loop(
+    project_id: str,
+    run_number: int,
+    task: str = typer.Option(
+        harness_supervisor.DEFAULT_INNER_LOOP_TASK, "--task",
+        help="Passed to the harness as its final prompt -- the long-form role instructions come from "
+             "opencode/prompts/inner_loop_auto.txt, not from this string.",
+    ),
+    timeout: float = typer.Option(1800.0, "--timeout", help="Seconds before giving up on the harness process"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Unattended counterpart to `run resume`: spawns a coding-agent
+    harness (opencode's inner-loop-auto agent) against the worktree
+    instead of you doing it by hand, then submits its result
+    automatically. Only reachable while the run is paused at
+    await_inner_loop."""
+    bd = _base_dir(base_dir)
+    try:
+        result = harness_supervisor.run_inner_loop_auto(bd, project_id, run_number, task=task, timeout=timeout)
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
+    elif state.get("outcome") == "escalated":
+        _echo_json({"phase": "escalated", "escalation": state.get("escalation")})
+    else:
+        _echo_json({"phase": "finished", "outcome": state.get("outcome")})
+
+
+@run_app.command("auto-eval-plan")
+def run_auto_eval_plan(
+    project_id: str,
+    run_number: int,
+    task: str = typer.Option(
+        harness_supervisor.DEFAULT_EVAL_PLAN_RUN_TASK, "--task",
+        help="Passed to the harness as its final prompt -- the investigation instructions come from "
+             "opencode/prompts/eval_plan_auto_run.txt, not from this string.",
+    ),
+    timeout: float = typer.Option(1800.0, "--timeout"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Unattended counterpart to `run submit-evaluation-plan`: spawns a
+    read-only investigating harness against the worktree instead of you
+doing it by hand, then submits the compiled plan automatically. Only
+    reachable while the run is paused at await_evaluation_plan."""
+    bd = _base_dir(base_dir)
+    try:
+        result = harness_supervisor.run_eval_plan_auto(bd, project_id, run_number, task=task, timeout=timeout)
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
+    elif state.get("outcome") == "escalated":
+        _echo_json({"phase": "escalated", "escalation": state.get("escalation")})
+    else:
+        _echo_json({"phase": "finished", "outcome": state.get("outcome")})
+
+
+@run_app.command("drive")
+def run_drive(
+    project_id: str,
+    run_number: int,
+    max_retries: int = typer.Option(3, "--max-retries", help="await_inner_loop coding attempts before stopping and leaving the run paused for a human"),
+    timeout: float = typer.Option(1800.0, "--timeout", help="Per-harness-call timeout in seconds"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Drives an already-started run all the way to a terminal outcome
+    (promoted/escalated), calling `auto-inner-loop`/`auto-eval-plan`
+    automatically across however many retry cycles the run needs, up to
+    --max-retries coding attempts. Never steers past an escalation into
+    a fresh run -- see harness_supervisor.drive_run_to_outcome's own
+docstring for why that's a deliberate boundary, not a gap."""
+    bd = _base_dir(base_dir)
+    try:
+        outcome = harness_supervisor.drive_run_to_outcome(
+            bd, project_id, run_number, max_retries=max_retries, timeout=timeout
+        )
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    _echo_json(outcome)
+
+
+@run_app.command("status")
+def run_status(project_id: str, run_number: int, base_dir: Optional[Path] = BaseDirOption):
+    """Where a run is, and the exact call to move it forward -- safe to
+    run from a fresh process, any time."""
+    bd = _base_dir(base_dir)
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+    st = status_mod.get_status(g, config)
+    typer.echo(status_mod.describe_status(st))
+    _echo_json(st)
+
+
+# ---------------------------------------------------------------------------
+# golden (golden.py) -- capture only; see golden.py's docstring for the
+# escalation-eligibility decision and outer_loop_golden_set_design.md for
+# why `golden run` (scoring a captured suite) isn't built yet
+# ---------------------------------------------------------------------------
+
+def _parse_corrections(raw: List[str]) -> dict[str, tuple[bool, str]]:
+    """Each --correction is "<criterion_id>:<pass|fail>:<reason>" --
+    reason may itself contain colons, so only the first two are split
+    on."""
+    corrections: dict[str, tuple[bool, str]] = {}
+    for item in raw:
+        parts = item.split(":", 2)
+        if len(parts) != 3:
+            raise typer.BadParameter(
+                f'--correction {item!r} must look like "<criterion_id>:<pass|fail>:<reason>"'
+            )
+        cid, verdict, reason = parts
+        if verdict not in ("pass", "fail"):
+            raise typer.BadParameter(f'--correction {item!r}: verdict must be "pass" or "fail", got {verdict!r}')
+        corrections[cid] = (verdict == "pass", reason)
+    return corrections
+
+
+@golden_app.command("capture")
+def golden_capture(
+    project_id: str,
+    run_number: int,
+    case_id: Optional[str] = typer.Option(
+        None, "--case-id", help="Defaults to golden-<project_id>-run<run_number>-<commit[:7]>"
+    ),
+    correction: List[str] = typer.Option(
+        [], "--correction",
+        help='Override the evaluator\'s own verdict for one criterion where a human disagrees: '
+             '"<criterion_id>:<pass|fail>:<reason>", repeatable. Omit entirely to accept the '
+             "evaluator's findings as the golden answer -- the common case.",
+    ),
+    force: bool = typer.Option(False, "--force", help="Overwrite if this case_id already exists on disk"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Capture a GoldenCase from a finished run's own final task_spec +
+evaluation findings. Works for any promoted run; for an escalated
+run, only if that escalation's trigger_reason still carries a real
+per-criterion verdict (today: stylistic_only_spec_delta only --
+tamper/malformed-output escalations are refused, on purpose, see
+golden.py). Writes and commits
+workspace/<project_id>/.outer_loop/golden/<case_id>.json."""
+    bd = _base_dir(base_dir)
+    corrections = _parse_corrections(correction) if correction else None
+    g = graph_mod.build_graph(_run_checkpointer(bd))
+    config = _run_config(project_id, run_number, bd)
+    try:
+        golden_case, path = golden_mod.capture_from_run(
+            g, config,
+            project_id=project_id, run_number=run_number, base_dir=bd,
+            case_id=case_id, corrections=corrections, force=force,
+        )
+    except (FileNotFoundError, FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise _fail(exc)
+    _echo_json({"path": str(path), "golden_case": golden_case})
+
+
+def _latest_review(target: Path, criterion: str, *, scope_id: Optional[str] = None) -> Optional[dict]:
+    reviews = review_mod.reviews_for_criterion(target, criterion, scope_id=scope_id)
+    return reviews[0] if reviews else None  # list_reviews sorts newest first
+
+
+@golden_app.command("capture-from-review-run")
+def golden_capture_from_review_run(
+    project_id: str,
+    run_number: int,
+    criterion: str = typer.Option(..., "--criterion", help="acceptance_criterion_id"),
+    case_id: Optional[str] = typer.Option(None, "--case-id"),
+    artifact_ref: Optional[str] = typer.Option(
+        None, "--artifact-ref",
+        help='Optional JSON, e.g. \'{"kind": "screenshot", "path": "renders/x.png"}\' -- a pointer to '
+             "the actual artifact a human judged against, for qualitative/stylistic criteria.",
+    ),
+    force: bool = typer.Option(False, "--force"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Capture a golden case from one human-reviewed run finding, using
+the human's own verdict as the golden answer -- a second, independent
+path into golden/ alongside `golden capture`, not gated by that
+command's escalation-eligibility rules (see golden.
+capture_run_golden_from_review's docstring). Uses the most recently
+recorded review for this criterion; run `findings review-run` first
+if there isn't one yet. Refuses (does not capture) if that review's
+verdict agrees but its reasoning_agree is explicitly False -- see
+golden.GoldenCaptureReasoningMismatch."""
+    bd = _base_dir(base_dir)
+    target = _resolve_run_target(bd, project_id, run_number)
+    task_spec_path = target / git_ops.OUTER_LOOP_DIR / "task_spec.json"
+    findings_path = target / git_ops.OUTER_LOOP_DIR / "evaluation_findings.json"
+    if not task_spec_path.exists() or not findings_path.exists():
+        raise _fail(FileNotFoundError(f"no task_spec.json/evaluation_findings.json for {project_id}/run-{run_number}"))
+    task_spec = json.loads(task_spec_path.read_text())
+    findings = json.loads(findings_path.read_text())
+    finding = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if finding is None:
+        raise _fail(ValueError(f"no finding for criterion {criterion!r} in {project_id}/run-{run_number}"))
+    review = _latest_review(target, criterion)
+    if review is None:
+        raise _fail(ValueError(f"no review recorded for criterion {criterion!r} -- run `findings review-run` first"))
+
+    resolved_case_id = case_id or f"golden-review-{project_id}-run{run_number}-{criterion}-{review['commit_sha'][:7]}"
+    try:
+        record = golden_mod.capture_run_golden_from_review(
+            case_id=resolved_case_id, source_commit=review["commit_sha"],
+            task_spec=task_spec, review=review, finding=finding,
+            artifact_ref=json.loads(artifact_ref) if artifact_ref else None,
+        )
+        golden_case, path = golden_mod.write_golden_from_review(bd, project_id, scope="run", golden_record=record, force=force)
+    except (FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise _fail(exc)
+    _echo_json({"path": str(path), "golden_case": golden_case})
+
+
+@golden_app.command("capture-from-review-audit")
+def golden_capture_from_review_audit(
+    project_id: str,
+    audit_id: str,
+    criterion: str = typer.Option(..., "--criterion", help="acceptance_criterion_id"),
+    case_id: Optional[str] = typer.Option(None, "--case-id"),
+    artifact_ref: Optional[str] = typer.Option(
+        None, "--artifact-ref", help="Optional JSON -- see `golden capture-from-review-run`'s own help.",
+    ),
+    force: bool = typer.Option(False, "--force"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """North-star equivalent of `golden capture-from-review-run` -- see
+golden.capture_northstar_golden_from_review's docstring for why this
+writes a separate shape under golden/northstar/ rather than reusing
+GoldenCase's own shape. Same GoldenCaptureReasoningMismatch refusal."""
+    bd = _base_dir(base_dir)
+    ws = bd / "workspace" / project_id
+    findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
+    north_star_path = ws / git_ops.OUTER_LOOP_DIR / "north_star.json"
+    if not findings_path.exists() or not north_star_path.exists():
+        raise _fail(FileNotFoundError(f"no findings.json/north_star.json for {project_id}/{audit_id}"))
+    findings = json.loads(findings_path.read_text())
+    finding = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if finding is None:
+        raise _fail(ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}"))
+    north_star_value = json.loads(north_star_path.read_text())["north_star"]
+    crit = next((c for c in (north_star_value.get("acceptance_criteria") or []) if c["id"] == criterion), None)
+    if crit is None:
+        raise _fail(ValueError(f"no north-star acceptance criterion {criterion!r} on file for {project_id}"))
+    review = _latest_review(ws, criterion, scope_id=audit_id)
+    if review is None:
+        raise _fail(ValueError(f"no review recorded for criterion {criterion!r} on {audit_id} -- run `findings review-audit` first"))
+
+    resolved_case_id = case_id or f"golden-review-{project_id}-{audit_id}-{criterion}-{review['commit_sha'][:7]}"
+    try:
+        record = golden_mod.capture_northstar_golden_from_review(
+            case_id=resolved_case_id, source_commit=review["commit_sha"], audit_id=audit_id,
+            criterion=crit, review=review, finding=finding,
+            artifact_ref=json.loads(artifact_ref) if artifact_ref else None,
+        )
+        golden_case, path = golden_mod.write_golden_from_review(bd, project_id, scope="audit", golden_record=record, force=force)
+    except (FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise _fail(exc)
+    _echo_json({"path": str(path), "golden_case": golden_case})
+
+
+# ---------------------------------------------------------------------------
+# golden run -- shadow-mode replay against the frozen set (golden_runner.py)
+# ---------------------------------------------------------------------------
+
+@golden_app.command("run")
+def golden_run(
+    project_id: str,
+    scope: str = typer.Option("run", "--scope", help='"run" (golden/) or "audit" (golden/northstar/)'),
+    case_id: List[str] = typer.Option(None, "--case-id", help="Replay only these case_ids; omit to replay every case on file"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Shadow-mode replay of every (or --case-id-selected) GoldenCase on
+file for a project, against the real evaluator (evaluation_runner.
+run_promptfoo_eval) -- outer_loop_golden_set_design.md's `outer-loop
+golden run`, the one piece of that design doc previously marked
+"deliberately not built yet." Nothing written into any run/audit
+state; each case's own source_commit is checked out into a disposable
+worktree, scored, then removed. Pipe the JSON output to a file to use
+as --before/--after input to `calibration diff`."""
+    bd = _base_dir(base_dir)
+    try:
+        report = golden_runner_mod.replay_golden_set(
+            bd, project_id, evaluation_runner_mod.run_promptfoo_eval,
+            scope=scope, case_ids=list(case_id) or None,
+        )
+    except FileNotFoundError as exc:
+        raise _fail(exc)
+    _echo_json(report)
+
+
+# ---------------------------------------------------------------------------
+# calibration (calibration.py / calibration_graph.py) -- real_observations
+# vs. evaluation_findings for one run's own persona, on demand; see
+# calibration.py's module docstring for the batching-scope decision
+# (every observation on file for the run, every time -- no "since last
+# cycle" pointer exists yet) and calibration_graph.py's for why kappa is
+# reported alongside agreement_score rather than instead of it.
+# ---------------------------------------------------------------------------
+
+@calibration_app.command("run")
+def calibration_run(
+    project_id: str,
+    run_number: int,
+    persona_id: str = typer.Option(..., "--persona-id", help="Which persona in this project's pool to calibrate"),
+    min_batch_size: int = typer.Option(8, "--min-batch-size", help="Below this many real_observations, agreement_score/new_persona are skipped (status=insufficient_data); kappa is still computed/reported independently"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Run one calibration cycle: real_observations logged against this
+    run vs. its own evaluation_findings at promotion time. Writes a
+    git-backed record to
+    workspace/<project_id>/.outer_loop/calibration/<cycle_id>.json, and
+    -- if the analyst proposes a revision -- appends a new persona
+    version to personas.json (existing personas are never edited, only
+    added to; see calibration_graph.py's forward-referencing-only rule)."""
+    bd = _base_dir(base_dir)
+    try:
+        record = calibration_mod.run_cycle_for_run(
+            bd, project_id, run_number, persona_id=persona_id, min_batch_size=min_batch_size,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise _fail(exc)
+    _echo_json(record)
+
+
+@calibration_app.command("list")
+def calibration_list(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every calibration cycle recorded for a project, newest first."""
+    bd = _base_dir(base_dir)
+    cycles = calibration_mod.list_cycles(bd, project_id)
+    if not cycles:
+        typer.echo(f"(no calibration cycles yet for {project_id!r})")
+        return
+    for c in cycles:
+        kappa_str = f"{c['kappa']:.3f}" if c.get("kappa") is not None else "n/a"
+        agreement_str = f"{c['agreement_score']:.2f}" if c.get("agreement_score") is not None else "n/a"
+        typer.echo(
+            f"{c['cycle_id']:44} [{c['status']:>17}]  persona={c['persona_id']}  "
+            f"agreement={agreement_str}  kappa={kappa_str}  n_obs={c['observation_count']}"
+        )
+
+
+def _echo_review_bucket(label: str, bucket: dict) -> None:
+    kappa_str = f"{bucket['kappa']:.3f}" if bucket.get("kappa") is not None else "n/a"
+    agreement_str = f"{bucket['agreement_score']:.2f}" if bucket.get("agreement_score") is not None else "n/a"
+    typer.echo(f"    {label:8} n={bucket['count']:<4} agreement={agreement_str:5} kappa={kappa_str}")
+
+
+@calibration_app.command("from-reviews")
+def calibration_from_reviews(project_id: str, audit_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Tally every scope="audit" FindingReview on file for one audit
+    into agreement_score + kappa, split into separate "auto"/"human"
+    buckets that are never averaged together (see
+    calibration.run_review_calibration_for_audit's own docstring for
+    why) -- no LLM call, deterministic, safe to re-run any time more
+    reviews come in. Writes a git-backed record to
+    workspace/<project_id>/.outer_loop/review_calibration/<cycle_id>.json,
+    a separate mechanism from `calibration run` (real-observations vs.
+    evaluation findings) -- they measure different things and
+    deliberately don't share storage."""
+    bd = _base_dir(base_dir)
+    try:
+        record = calibration_mod.run_review_calibration_for_audit(bd, project_id, audit_id)
+    except FileNotFoundError as exc:
+        raise _fail(exc)
+    typer.echo(f"{record['cycle_id']}  audit/{audit_id}")
+    _echo_review_bucket("overall", record["overall"])
+    _echo_review_bucket("auto", record["auto"])
+    _echo_review_bucket("human", record["human"])
+    _echo_json(record)
+
+
+@calibration_app.command("list-reviews")
+def calibration_list_reviews(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Every review-calibration record on file for a project, newest
+    first -- the `from-reviews` counterpart to `calibration list`."""
+    bd = _base_dir(base_dir)
+    records = calibration_mod.list_review_calibrations(bd, project_id)
+    if not records:
+        typer.echo(f"(no review calibrations yet for {project_id!r})")
+        return
+    for r in records:
+        typer.echo(f"{r['cycle_id']:52} scope_id={r['scope_id']}")
+        _echo_review_bucket("overall", r["overall"])
+        _echo_review_bucket("auto", r["auto"])
+        _echo_review_bucket("human", r["human"])
+
+
+@calibration_app.command("diff")
+def calibration_diff_cmd(
+    before: Path = typer.Option(..., "--before", help="Path to a `golden run` report JSON, before the change"),
+    after: Path = typer.Option(..., "--after", help="Path to a `golden run` report JSON, scored against the SAME frozen set, after the change"),
+):
+    """Diffs two `golden run` reports into a per-case accept/reject
+    decision for whatever changed between them (a policy edit, a
+    retrieval change, a prompt revision) -- see calibration_diff.
+    compute_calibration_diff's own docstring for why this gates on
+    per-case transitions, not the aggregate kappa number alone.
+    Typical use: `outer-loop golden run PROJECT > before.json`, make the
+    change, `outer-loop golden run PROJECT > after.json`, then this."""
+    before_report = json.loads(before.read_text())
+    after_report = json.loads(after.read_text())
+    diff = calibration_diff_mod.compute_calibration_diff(before_report, after_report)
+    _echo_json(diff)
+
+
+# ---------------------------------------------------------------------------
+# policy (policy.py) -- evaluation-policy store: golden_example/lesson
+# entries retrieved at audit time (and by golden_runner.py's replay) to
+# calibrate a judge against this project's own confirmed examples and
+# distilled lessons. See policy.py's module docstring for the project/
+# global two-tier storage split.
+# ---------------------------------------------------------------------------
+
+@policy_app.command("add")
+def policy_add(
+    project_id: str,
+    entry_type: str = typer.Option(..., "--type", help='"golden_example" or "lesson"'),
+    payload: Optional[str] = typer.Option(None, "--payload", help="JSON object with the remaining policy.build_entry fields"),
+    file: Optional[Path] = typer.Option(None, "--file"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Build + write one project-scoped evaluation-policy entry.
+    `--payload`/`--file` supplies the rest of policy.build_entry's
+    fields as JSON keys -- e.g. for a golden_example:
+    {"acceptance_criterion_id": "ac-5", "criterion_classification":
+    "stylistic", "artifact_ref": {"kind": "screenshot", "path": "..."},
+    "judge_verdict": {"pass": true}, "human_verdict": {"pass": false,
+    "reason": "..."}, "agreement": "disagree"}; for a lesson:
+    {"applies_to": {"classification": ["stylistic"]}, "statement":
+    "...", "derived_from": ["policy-...", ...]}. See policy.build_entry
+    for the full field list."""
+    bd = _base_dir(base_dir)
+    fields = _read_json_payload(payload, file)
+    try:
+        entry = policy_mod.build_entry(entry_type=entry_type, project_id=project_id, **fields)
+        path = policy_mod.write_entry(bd, entry)
+    except (policy_mod.InvalidPolicyEntry, FileNotFoundError, TypeError) as exc:
+        raise _fail(exc)
+    _echo_json({"path": str(path), "entry": entry})
+
+
+@policy_app.command("list")
+def policy_list(
+    project_id: Optional[str] = typer.Argument(None),
+    scope: Optional[str] = typer.Option(None, "--scope", help='"project" or "global"; omit for both'),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Every policy entry on file -- project_id's own project-scoped
+    entries plus every global entry, unless --scope narrows it."""
+    bd = _base_dir(base_dir)
+    _echo_json(policy_mod.list_entries(bd, project_id, scope=scope))
+
+
+@policy_app.command("retrieve")
+def policy_retrieve(
+    project_id: str,
+    criterion: Optional[str] = typer.Option(None, "--criterion", help="acceptance_criterion_id"),
+    classification: Optional[str] = typer.Option(None, "--classification", help='"structural" or "stylistic"'),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """The scoped retrieval a real audit prompt (or golden_runner.py's
+    replay) would use -- entries matching this one criterion's id
+    and/or classification, never the full policy. See
+    policy.retrieve_policy's own docstring."""
+    bd = _base_dir(base_dir)
+    try:
+        entries = policy_mod.retrieve_policy(bd, project_id, acceptance_criterion_id=criterion, classification=classification)
+    except ValueError as exc:
+        raise _fail(exc)
+    _echo_json(entries)
+
+
+@policy_app.command("promote")
+def policy_promote(project_id: str, entry_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Copies one project-scoped entry to global scope -- a separate,
+    deliberate action, never automatic. See policy.promote_entry."""
+    bd = _base_dir(base_dir)
+    try:
+        promoted = policy_mod.promote_entry(bd, project_id, entry_id)
+    except FileNotFoundError as exc:
+        raise _fail(exc)
+    _echo_json(promoted)
+
+
+# ---------------------------------------------------------------------------
+# bootstrap (harness_supervisor.run_bootstrap_cycle) -- unattended
+# invent-elicit-run-audit cycles, for gathering real experience data
+# (real audits, real findings) to review -- see task tracker item
+# "Gather-experience-data bootstrap flow". Deliberately stops the moment
+# a north-star audit has real findings on disk: it never writes a
+# FindingReview itself -- that's a `findings review-audit` call, same as
+# any other audit's findings, whether the reviewer behind that call is a
+# human or an automated pass of your own.
+# ---------------------------------------------------------------------------
+
+@bootstrap_app.command("run-cycle")
+def bootstrap_run_cycle(
+    project_id: str,
+    north_star_file: Optional[Path] = typer.Option(
+        None, "--north-star-file", exists=True,
+        help="A full structured NorthStar JSON document (state.NorthStar shape) -- required the first time "
+             "project_id is used (a brand-new bootstrap project); ignored, not overwritten, on a recurring one.",
+    ),
+    max_retries: int = typer.Option(3, "--max-retries", help="await_inner_loop coding attempts before the run stops and this cycle reports run_not_promoted"),
+    timeout: float = typer.Option(1800.0, "--timeout", help="Per-harness-call timeout in seconds (elicitation, inner-loop, eval-plan, and north-star eval-plan calls each get their own budget of this)"),
+    run_audit: Optional[bool] = typer.Option(
+        None, "--run-audit/--no-run-audit",
+        help="Force the trailing audit leg on or off once the run is promoted. Omit to let it be decided "
+             "randomly (see --run-audit-probability) -- the default for unattended 'forward cycle' scheduling, "
+             "since a real audit can take a while and this cycle never reviews it anyway (that's a separate "
+             "'audit-first cycle' -- see `bootstrap run-audit`).",
+    ),
+    run_audit_probability: float = typer.Option(
+        0.3, "--run-audit-probability",
+        help="Probability of running the trailing audit leg when --run-audit/--no-run-audit is omitted. Ignored if either is passed.",
+    ),
+    disable_evaluation_plan: bool = typer.Option(
+        False, "--disable-evaluation-plan",
+        help="Opt-out, same flag/meaning as `run start`: skip the extra await_evaluation_plan pause on the run(s) "
+             "this cycle starts and go straight to a full agentic pass for every criterion. The plan stage is ON "
+             "by default as of v3. Has no effect on the audit leg, which always compiles its own plan regardless.",
+    ),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """One full unattended cycle: invent (new project) or reuse
+    (existing project) -> automated elicitation -> drive the run to a
+    terminal outcome -> if promoted, optionally (by default randomly,
+    probability 0.3) drive a north-star audit to real findings. Prints a
+    `status` of "audited", "run_promoted_no_audit", or "run_not_promoted"
+    -- see harness_supervisor.run_bootstrap_cycle's own docstring for the
+    full shape. Never records a FindingReview; review what this produces
+    with `findings review-audit` same as any other audit, whether that
+    review is a human's or your own automated pass."""
+    bd = _base_dir(base_dir)
+    north_star = json.loads(north_star_file.read_text()) if north_star_file else None
+    try:
+        cycle = harness_supervisor.run_bootstrap_cycle(
+            bd, project_id, north_star=north_star, max_retries=max_retries, timeout=timeout,
+            run_audit=run_audit, run_audit_probability=run_audit_probability,
+            enable_evaluation_plan=not disable_evaluation_plan,
+        )
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(cycle)
+
+
+@bootstrap_app.command("run-audit")
+def bootstrap_run_audit(
+    project_id: str,
+    timeout: float = typer.Option(1800.0, "--timeout", help="Per-harness-call timeout in seconds (the north-star eval-plan call's own budget)"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Triggers one fresh north-star audit for project_id and drives it
+    to real findings (or a real error.json) on disk, then stops -- the
+    entry point for an "audit-first cycle": trigger this, review the
+    result yourself (e.g. `findings review-audit`), then feed that review
+    into the next `bootstrap run-cycle` for this project. Never records a
+    FindingReview itself -- see harness_supervisor.run_audit_only's own
+    docstring for why reviewing only ever belongs to the caller's own
+    audit-first cycle, on the audit it itself just triggered, never here."""
+    bd = _base_dir(base_dir)
+    try:
+        result = harness_supervisor.run_audit_only(bd, project_id, timeout=timeout)
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(result)
+
+
+@bootstrap_app.command("run-from-backlog")
+def bootstrap_run_from_backlog(
+    project_id: str,
+    task_spec_id: str,
+    max_retries: int = typer.Option(3, "--max-retries", help="await_inner_loop coding attempts before the run stops and this reports run_not_promoted"),
+    timeout: float = typer.Option(1800.0, "--timeout", help="Per-harness-call timeout in seconds (inner-loop, eval-plan, and north-star eval-plan calls each get their own budget of this)"),
+    run_audit: Optional[bool] = typer.Option(
+        None, "--run-audit/--no-run-audit",
+        help="Force the trailing audit leg on or off once the run is promoted. Omit to let it be decided "
+             "randomly (see --run-audit-probability), same default as `bootstrap run-cycle`.",
+    ),
+    run_audit_probability: float = typer.Option(
+        0.3, "--run-audit-probability",
+        help="Probability of running the trailing audit leg when --run-audit/--no-run-audit is omitted. Ignored if either is passed.",
+    ),
+    disable_evaluation_plan: bool = typer.Option(
+        False, "--disable-evaluation-plan",
+        help="Opt-out, same flag/meaning as `run start`/`bootstrap run-cycle`: skip the extra "
+             "await_evaluation_plan pause on the run this starts. Has no effect on the audit leg.",
+    ),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """The run+audit half of `bootstrap run-cycle`, for a task_spec_id
+    that's already on project_id's backlog (e.g. from `draft start` +
+    `draft elicit` driven by a human or by Claude directly, no opencode
+    elicitation-auto involved) -- drives the run to a terminal outcome
+    and, if promoted, optionally a trailing north-star audit. Same
+    `status` values as `bootstrap run-cycle`; see harness_supervisor.
+    run_from_backlog_entry's own docstring for the full shape."""
+    bd = _base_dir(base_dir)
+    try:
+        cycle = harness_supervisor.run_from_backlog_entry(
+            bd, project_id, task_spec_id, max_retries=max_retries, timeout=timeout,
+            run_audit=run_audit, run_audit_probability=run_audit_probability,
+            enable_evaluation_plan=not disable_evaluation_plan,
+        )
+    except harness_supervisor.SupervisorError as exc:
+        raise _fail_supervisor(exc)
+    except (ValueError, FileNotFoundError) as exc:
+        raise _fail(exc)
+    _echo_json(cycle)
+
+
+if __name__ == "__main__":
+    app()

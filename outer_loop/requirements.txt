@@ -1,0 +1,32 @@
+# Core
+langgraph>=0.2.0
+langgraph-checkpoint-sqlite>=2.0.0
+langchain>=0.3.0
+pyyaml>=6.0
+typer>=0.12          # CLI (see cli.py); `pip install -e .` gives you the
+                      # `outer-loop` command instead -- see pyproject.toml
+
+# LLM providers -- install whichever you actually use; init_chat_model
+# in llm.py picks the integration package up automatically. Anthropic is
+# the default (OUTER_LOOP_PROVIDER=anthropic); uncomment others as needed.
+langchain-anthropic>=0.3.0
+# langchain-openai>=0.2.0
+# langchain-google-genai>=2.0.0
+
+# Tracing (optional -- graph.py degrades gracefully without it)
+langfuse>=2.0.0
+
+# NOTE: `promptfoo` (the actual evaluation engine -- see
+# evaluation_runner.py) is an npm package, not a pip package:
+#     npm install -g promptfoo
+# It also needs credentials for whichever grading-agent SDK its
+# `agent-rubric` provider is configured to spawn (Codex SDK, Claude Agent
+# SDK, or OpenCode SDK) -- separate from, and independent of, whatever
+# ANTHROPIC_API_KEY/OPENAI_API_KEY drives OUTER_LOOP_PROVIDER above.
+# Remote-control MCP server (see mcp_server.py, outer_loop_mcp_server_README.md)
+# Pinned to v1: mcp 2.x renamed FastMCP and breaks mcp_server.py's imports.
+mcp>=1.27.0,<2
+uvicorn>=0.30.0
+
+# Running the scenarios in scenarios/ does NOT require promptfoo to be
+# installed -- they use a fake evaluation_runner (see scenarios/_harness.py).

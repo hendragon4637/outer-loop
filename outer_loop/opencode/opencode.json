@@ -1,0 +1,182 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "$comment": [
+    "Per-stage unattended agents for outer_loop's inner-loop, evaluation-plan,",
+    "and grading stages -- see the sandboxing discussion this shipped from",
+    "and sandbox.py.",
+    "",
+    "All of outer_loop's automatable stages are reachable through a named",
+    "opencode agent now: the inner loop (a coding harness you or a",
+    "supervisor run yourself against a run's worktree, selected by",
+    "--agent on the CLI), the two evaluation-plan variants (same), and,",
+    "as of eval-run/eval-northstar below, grading itself too",
+    "(evaluate()/evaluate_northstar()) -- it runs its own coding-agent SDK",
+    "via promptfoo (provider 'opencode:sdk' in rubric_renderer.py), with",
+    "rubric_renderer.render_promptfoo_config's `agent` parameter now",
+    "naming eval-run/eval-northstar instead of leaving promptfoo's SDK",
+    "provider to fall back to opencode's own default agent. That call is",
+    "unattended by construction already (sandbox_mode: 'danger-full-access',",
+    "approval_policy: 'never' -- see the comment next to those in",
+    "rubric_renderer.py) and is confined at the OS level by",
+    "sandbox.GRADER_READONLY in evaluation_runner.py regardless of what SDK",
+    "runs inside it or which named agent it resolves to -- the agent",
+    "selection below is about giving grading its own identity/prompt/",
+    "permission shape distinct from Sisyphus (opencode's own default),",
+    "not about loosening or replacing that OS-level enforcement.",
+    "evaluation_runner.run_promptfoo_eval also sets OPENCODE_CONFIG to this",
+    "same file's path, the same way harness_supervisor._opencode_env does",
+    "for the CLI spawns, so the promptfoo/SDK path has a chance to resolve",
+    "these two named agents the same way the CLI path resolves the other",
+    "four -- not independently confirmed against a live promptfoo+opencode",
+    "install from this environment; see eval-run/eval-northstar's own",
+    "descriptions below for that caveat.",
+    "",
+    "None of the agents below use \"ask\" anywhere in their permission",
+    "object: this file is only ever launched non-interactively",
+    "(`opencode run --agent <name> --dir <worktree> --format json`), and",
+    "\"ask\" has no one to answer it there -- it would just hang. Anything not",
+    "explicitly allowed is denied outright; the agents' own prompts (see",
+    "prompts/) tell them to treat a denial as \"stop and report blocked\", not",
+    "as something to route around with a different tool.",
+    "",
+    "Filesystem permissions here are the first, cheap layer of defense --",
+    "they stop a well-behaved agent's own structured edit tool from touching",
+    "the wrong path. They do NOT stop a permitted bash command from writing",
+    "somewhere else via shell redirection; that gap is what sandbox.py's",
+    "OS-level systemd-run confinement exists to close, and it's the",
+    "supervisor's job (see harness_supervisor.py) to actually invoke opencode",
+    "wrapped in that sandbox, not this config file's."
+  ],
+  "agent": {
+    "inner-loop-auto": {
+      "description": "Unattended inner-loop coding pass -- worktree-scoped, stop-and-report on ambiguity. Only used when a run's auto flag is True; auto=False stays your normal interactive setup, this agent is not involved.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/inner_loop_auto.txt}",
+      "temperature": 0.2,
+      "permission": {
+        "edit": {
+          "*": "allow",
+          ".outer_loop/**": "deny"
+        },
+        "bash": {
+          "*": "allow",
+          "rm -rf /*": "deny",
+          "git push *": "deny",
+          "git remote *": "deny"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    },
+    "eval-plan-auto-run": {
+      "description": "Unattended per-run evaluation-plan compilation -- read-only investigation, never edits, emits an EvaluationPlan as its final JSON message.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/eval_plan_auto_run.txt}",
+      "temperature": 0.1,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "grep *": "allow",
+          "find *": "allow",
+          "make ready": "allow",
+          "make -s ready": "allow",
+          "make run": "allow",
+          "make stop": "allow",
+          "make test": "allow"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    },
+    "eval-plan-auto-northstar": {
+      "description": "Unattended north-star-audit evaluation-plan compilation -- same shape as eval-plan-auto-run, against a project's promoted master checkout instead of one run's diff.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/eval_plan_auto_northstar.txt}",
+      "temperature": 0.1,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "grep *": "allow",
+          "find *": "allow",
+          "make ready": "allow",
+          "make -s ready": "allow",
+          "make run": "allow",
+          "make stop": "allow",
+          "make test": "allow"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    },
+    "elicitation-auto": {
+      "description": "Unattended backlog-drafting pass -- read-only investigation of a project's north star/personas/backlog/observations, never edits, emits a persona+task-spec draft as its final JSON message. Part of the experience-data bootstrap flow (harness_supervisor.run_elicitation_auto); not used by the normal human-drafted `draft elicit` path.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/elicitation_auto.txt}",
+      "temperature": 0.4,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "grep *": "allow",
+          "find *": "allow"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    },
+    "eval-run": {
+      "description": "Unattended per-run agent-rubric grading -- named so promptfoo's opencode:sdk provider (rubric_renderer.render_promptfoo_config's `agent` param, set by nodes.py) resolves a grading-specific identity/prompt/permission shape instead of falling back to opencode's own default agent (Sisyphus). Verdict text and the substantive verification instructions for whatever one criterion is being graded live in the incoming message (rubric_renderer.INSTRUCTION_TEMPLATE / LIVE_ARTIFACT_INSTRUCTION_TEMPLATE), not in this agent's own prompt file -- this agent's prompt only establishes identity/scope. Same restrictive read-only shape as eval-plan-auto-run: grading never legitimately needs to edit anything it's grading.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/eval_grading_run.txt}",
+      "temperature": 0.1,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "grep *": "allow",
+          "find *": "allow",
+          "make ready": "allow",
+          "make -s ready": "allow",
+          "make run": "allow",
+          "make stop": "allow",
+          "make test": "allow"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    },
+    "eval-northstar": {
+      "description": "Unattended north-star-audit agent-rubric grading -- same shape and same reasoning as eval-run, named so promptfoo's opencode:sdk provider resolves a grading-specific identity/prompt/permission shape (set by northstar_graph.py) instead of opencode's own default agent, against a project's promoted checkout instead of one run's diff.",
+      "mode": "primary",
+      "prompt": "{file:./prompts/eval_grading_northstar.txt}",
+      "temperature": 0.1,
+      "permission": {
+        "edit": "deny",
+        "bash": {
+          "*": "deny",
+          "ls*": "allow",
+          "cat *": "allow",
+          "grep *": "allow",
+          "find *": "allow",
+          "make ready": "allow",
+          "make -s ready": "allow",
+          "make run": "allow",
+          "make stop": "allow",
+          "make test": "allow"
+        },
+        "webfetch": "deny",
+        "external_directory": "deny"
+      }
+    }
+  }
+}

@@ -1,0 +1,601 @@
+"""
+Graph nodes, v2. Compared to v1: no Persona Actor, no separate
+Outcome/Process judges -- `evaluate` calls one injectable
+`evaluation_runner` and gets back a flat list of per-criterion findings.
+The gate is "all findings pass," full stop.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from langchain_core.runnables import RunnableConfig
+from langgraph.types import interrupt
+from pydantic import ValidationError
+
+from . import git_ops, plan_executor
+from .evaluation_runner import run_promptfoo_eval
+from .llm import InvalidAgenticOutput, call_json_validated, get_llm
+from .prompts import SPEC_DELTA_TRANSLATOR
+from .rubric_renderer import (
+    LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
+    render_eval_context,
+    render_live_artifact_context,
+    render_promptfoo_config,
+)
+from .state import ElicitationOutput, EvaluationFinding
+
+
+def _llm_kwargs(config: RunnableConfig) -> dict[str, Any]:
+    configurable = config.get("configurable") or {}
+    kwargs: dict[str, Any] = {"callbacks": configurable.get("langfuse_callbacks") or []}
+    if configurable.get("llm_provider"):
+        kwargs["provider"] = configurable["llm_provider"]
+    if configurable.get("llm_model"):
+        kwargs["model"] = configurable["llm_model"]
+    return kwargs
+
+
+def _evaluation_runner(config: RunnableConfig):
+    configurable = config.get("configurable") or {}
+    return configurable.get("evaluation_runner") or run_promptfoo_eval
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _new_criterion_id(existing: list[dict]) -> str:
+    n = len(existing) + 1
+    return f"ac-{n}"
+
+
+# ---------------------------------------------------------------------------
+# Entry / run preparation
+#
+# North star and elicitation (the "grey nodes" from the flow diagram) no
+# longer happen inside this graph at all -- they're a separate,
+# earlier step in backlog_graph.py's own graph, run before any worktree
+# exists, producing a pool of drafted, immutable BacklogEntry records. By
+# the time start_run() cuts a worktree and invokes this graph, a human has
+# already selected which backlog entry this run is for; prepare_run's job
+# is purely deterministic -- no interrupt, no LLM, nothing left to
+# validate at a boundary -- turning that selection into this run's
+# task_spec v1 plus a frozen snapshot of the project's north star and
+# persona pool as of right now.
+# ---------------------------------------------------------------------------
+
+def prepare_run(state: dict, config: RunnableConfig) -> dict:
+    """Deterministic, runs once at the start of every run, no interrupt.
+    `state["backlog_entry"]` is set by graph.start_run(...) itself (it
+    already had to read the backlog entry off disk to cut the worktree
+    correctly), so this node's only job is the write: assign this run's
+    task_spec_id/version, and commit run_meta.json + task_spec.json --
+    the same files await_elicitation used to write by hand, just derived
+    from an already-drafted, already-validated backlog entry instead of a
+    fresh interrupt()/resume.
+
+    promptfoo.config.yaml is only rendered/committed here when
+    evaluation_plan_enabled is off (--disable-evaluation-plan; the
+    stage is on by default as of v3) -- see the module docstring's note
+    on evaluate() becoming a router. When the plan stage is on, there's
+    nothing useful to render yet: which
+    criteria even need a promptfoo config isn't known until
+    await_evaluation_plan has run, so evaluate() renders a scoped config
+    itself, at evaluate-time, only for what's left after the plan routes
+    everything else away."""
+    backlog_entry = state["backlog_entry"]
+    workspace_path = Path(state["workspace_path"])
+    plan_enabled = bool(state.get("evaluation_plan_enabled"))
+
+    north_star_raw = git_ops.read_worktree_file(workspace_path, f"{git_ops.OUTER_LOOP_DIR}/north_star.json")
+    personas_raw = git_ops.read_worktree_file(workspace_path, f"{git_ops.OUTER_LOOP_DIR}/personas.json")
+    north_star = json.loads(north_star_raw)["north_star"] if north_star_raw else ""
+    personas = json.loads(personas_raw) if personas_raw else []
+
+    task_spec = {
+        "task_spec_id": f"{state['project_id']}-run{state['run_number']}-v1",
+        "version": 1,
+        "source": "elicitation",
+        "objective_summary": backlog_entry["objective_summary"],
+        "acceptance_criteria": backlog_entry["acceptance_criteria"],
+        "confidence": backlog_entry["confidence"],
+        "parent_spec_id": None,
+        "backlog_id": backlog_entry["task_spec_id"],
+    }
+
+    # This run's own frozen record of what it was asked to do -- the
+    # north star + persona pool as they stood right now, persisted
+    # alongside the spec they produced rather than living only in the
+    # LangGraph checkpointer. See the design note in README.md ("where
+    # outer-loop artifacts live").
+    run_meta = {
+        "project_id": state["project_id"],
+        "run_number": state["run_number"],
+        "run_branch": state["run_branch"],
+        "north_star": north_star,
+        "personas": personas,
+        "backlog_id": backlog_entry["task_spec_id"],
+        "started_at": _now(),
+    }
+
+    worktree_path = Path(state["worktree_path"])
+    files_to_commit = {
+        "run_meta.json": git_ops.dump_json(run_meta),
+        "task_spec.json": git_ops.dump_json(task_spec),
+    }
+    if not plan_enabled:
+        files_to_commit["promptfoo.config.yaml"] = render_promptfoo_config(
+            task_spec["acceptance_criteria"],
+            worktree_path,
+            task_spec_id=task_spec["task_spec_id"],
+            objective_summary=task_spec["objective_summary"],
+            agent="eval-run",
+        )
+    commit_sha = git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        files_to_commit,
+        message=f"outer-loop: run start from backlog entry {backlog_entry['task_spec_id']}",
+    )
+
+    return {
+        "north_star": north_star,
+        "personas": personas,
+        "task_spec": task_spec,
+        "outer_loop_commit_sha": commit_sha,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Handoff / resume
+# ---------------------------------------------------------------------------
+
+def await_inner_loop(state: dict, config: RunnableConfig) -> dict:
+    """Pauses here. Resuming is always a deliberate, manual
+    Command(resume=<submission dict>) call -- no timeout, nothing
+    auto-advances this."""
+    submission = interrupt(
+        {
+            "stage": "await_inner_loop",
+            "task_spec": state["task_spec"],
+            "worktree_path": state["worktree_path"],
+            "run_branch": state["run_branch"],
+        }
+    )
+    return {"submission": submission}
+
+
+def route_after_inner_loop(state: dict) -> str:
+    return "check_precondition"
+
+
+# ---------------------------------------------------------------------------
+# Precondition check (deterministic)
+# ---------------------------------------------------------------------------
+
+def check_precondition(state: dict, config: RunnableConfig) -> dict:
+    worktree_path = Path(state["worktree_path"])
+
+    try:
+        git_ops.verify_outer_loop_untampered(worktree_path, state["outer_loop_commit_sha"])
+    except git_ops.OuterLoopTamperDetected as exc:
+        return {
+            "precondition_status": "failed",
+            "escalation": {
+                "trigger_reason": "outer_loop_directory_tamper",
+                "context": {"detail": str(exc)},
+            },
+        }
+
+    # .outer_loop/ is confirmed untampered as of the harness's commit --
+    # safe to record what was submitted. This commit becomes the new
+    # tamper-check baseline for the rest of this run.
+    submission_commit_sha = git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"submission.json": git_ops.dump_json(state["submission"])},
+        message="outer-loop: record submission",
+    )
+
+    ok, reason = git_ops.check_makefile_precondition(worktree_path)
+    if ok:
+        # Deterministic, run once per resume (so a retry's own new
+        # dependencies get picked up too) -- never assumed to already be
+        # set up, same reasoning create_run's fresh git worktree already
+        # forces on everything else. See git_ops.run_makefile_install's
+        # docstring.
+        base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
+        project_env = git_ops.load_project_env(base_dir, state["project_id"])
+        ok, reason = git_ops.run_makefile_install(worktree_path, env=project_env)
+    if ok:
+        # Same "run once, deterministically, right after install"
+        # treatment as make install itself -- see git_ops.
+        # generate_repo_digest's docstring for why a failure here fails
+        # the precondition outright rather than degrading silently: the
+        # rubric templates tell the grading agent to rely on this file
+        # instead of scanning the repo itself, so a missing digest would
+        # leave it worse off than never having this feature at all.
+        try:
+            digest = git_ops.generate_repo_digest(worktree_path)
+            git_ops.write_and_commit_outer_loop_files(
+                worktree_path,
+                {"EVAL_CONTEXT.md": render_eval_context(digest)},
+                message="outer-loop: generate EVAL_CONTEXT.md (repo digest)",
+            )
+        except RuntimeError as exc:
+            ok, reason = False, str(exc)
+    return {
+        "precondition_status": "passed" if ok else "failed",
+        "precondition_fail_reason": None if ok else reason,
+        "outer_loop_commit_sha": submission_commit_sha,
+    }
+
+
+def route_after_precondition(state: dict) -> str:
+    if state.get("escalation"):
+        return "escalate"
+    if state["precondition_status"] != "passed":
+        return "translate_spec_delta"
+    return "await_evaluation_plan" if state.get("evaluation_plan_enabled") else "evaluate"
+
+
+# ---------------------------------------------------------------------------
+# Evaluation-plan compile (on by default as of v3; --disable-evaluation-plan
+# opts back out) -- an interrupt-shaped stage, same manual/no-timeout
+# shape as await_inner_loop, sitting
+# between check_precondition and evaluate. Investigates the artifact once
+# and maps each acceptance criterion to a concrete, cheaper way to check
+# it than always spawning a full sandboxed coding-agent harness. See
+# outer_loop_golden_set_design.md and outer_loop_evaluation_plan_harness_
+# prompt.md for the fuller design and the prompt handed to whatever
+# harness/human does the actual investigating during the pause.
+#
+# Node naming mirrors await_inner_loop: the node/function is named for
+# the pause point (await_evaluation_plan), even though the work that
+# happens during that pause is described elsewhere as
+# "compile_evaluation_plan" -- the box label, not the function name.
+# ---------------------------------------------------------------------------
+
+def await_evaluation_plan(state: dict, config: RunnableConfig) -> dict:
+    """Pauses here. Resuming is always a deliberate, manual
+    Command(resume=<EvaluationPlan dict>) call -- no timeout, same as
+    await_inner_loop. Committing the plan into .outer_loop/ is this
+    node's job, not the harness's -- mirrors how check_precondition, not
+    the inner-loop harness, is what commits submission.json."""
+    plan = interrupt(
+        {
+            "stage": "await_evaluation_plan",
+            "task_spec": state["task_spec"],
+            "worktree_path": state["worktree_path"],
+            "run_branch": state["run_branch"],
+        }
+    )
+    worktree_path = Path(state["worktree_path"])
+    commit_sha = git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"evaluation_plan.json": git_ops.dump_json(plan)},
+        message="outer-loop: record evaluation plan",
+    )
+    return {"evaluation_plan": plan, "outer_loop_commit_sha": commit_sha}
+
+
+# ---------------------------------------------------------------------------
+# Evaluation (agentic -- spawned harness, via promptfoo agent-rubric --
+# or, once an evaluation_plan exists, a router: each criterion resolves
+# via the cheapest method its plan entry names, and only what's left over
+# still goes through the full agent-rubric pass below)
+# ---------------------------------------------------------------------------
+
+def evaluate(state: dict, config: RunnableConfig) -> dict:
+    worktree_path = Path(state["worktree_path"])
+    plan = state.get("evaluation_plan")
+    acceptance_criteria = state["task_spec"]["acceptance_criteria"]
+    # The exact artifact version every finding from this call is about --
+    # see EvaluationFinding.commit_sha's docstring. Stamped after the
+    # router below rather than threaded through each resolver, so
+    # plan_executor stays generic (it already sets its own grading_
+    # provider per method; this is the one field every path shares).
+    submission_commit_sha = (state.get("submission") or {}).get("commit_sha")
+    base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
+    project_env = git_ops.load_project_env(base_dir, state["project_id"])
+    # Same self-contained-record rationale as commit_sha above -- see
+    # EvaluationFinding.statement's docstring.
+    stmt_by_id = {c["id"]: c["statement"] for c in acceptance_criteria}
+
+    if not plan:
+        # Unchanged legacy path: no plan exists (--disable-evaluation-plan
+        # was passed, or this call simply hasn't reached that stage yet)
+        # -- every criterion goes through a full agent-rubric pass,
+        # exactly as before this router existed.
+        raw_findings = _evaluation_runner(config)(worktree_path, env=project_env)
+        for f in raw_findings:
+            f.setdefault("commit_sha", submission_commit_sha)
+            f.setdefault("statement", stmt_by_id.get(f["acceptance_criterion_id"]))
+        return _record_findings(worktree_path, raw_findings)
+
+    plan_by_check_id = {c["check_id"]: c for c in plan.get("criteria", [])}
+    resolved: list[dict] = []
+    remaining_batched: list[dict] = []
+    remaining_live_artifact: list[tuple[dict, dict]] = []
+    for criterion in acceptance_criteria:
+        entry = plan_by_check_id.get(criterion["id"])
+        finding = None
+        if entry is not None:
+            finding = plan_executor.resolve_via_plan(criterion, entry, worktree_path, config)
+        # A missing plan entry, and a narrow check that couldn't produce
+        # a trustworthy answer, both fall through the same as
+        # method="use-live-artifact" always does -- but use-live-artifact
+        # itself now gets its own isolated per-criterion cycle below
+        # rather than joining the ordinary batched remainder, since it's
+        # the one method where a fresh, deterministic reset actually
+        # matters (see the live-artifact loop's own comment).
+        if finding is not None:
+            resolved.append(finding)
+        elif entry is not None and entry.get("method") == "use-live-artifact":
+            remaining_live_artifact.append((criterion, entry))
+        else:
+            remaining_batched.append(criterion)
+
+    raw_findings = list(resolved)
+    if remaining_batched:
+        # Render a config scoped to only what the plan didn't resolve --
+        # this is the promptfoo.config.yaml that prepare_run deliberately
+        # skipped when the plan stage is enabled (see prepare_run).
+        config_yaml = render_promptfoo_config(
+            remaining_batched,
+            worktree_path,
+            task_spec_id=state["task_spec"]["task_spec_id"],
+            objective_summary=state["task_spec"]["objective_summary"],
+            agent="eval-run",
+        )
+        git_ops.write_and_commit_outer_loop_files(
+            worktree_path,
+            {"promptfoo.config.yaml": config_yaml},
+            message="outer-loop: render evaluation config (plan-routed remainder)",
+        )
+        raw_findings += _evaluation_runner(config)(worktree_path, env=project_env)
+
+    if remaining_live_artifact:
+        raw_findings += _evaluate_live_artifact_criteria(
+            remaining_live_artifact,
+            worktree_path,
+            config,
+            task_spec_id=state["task_spec"]["task_spec_id"],
+            project_env=project_env,
+        )
+
+    for f in raw_findings:
+        f.setdefault("commit_sha", submission_commit_sha)
+        f.setdefault("statement", stmt_by_id.get(f["acceptance_criterion_id"]))
+
+    return _record_findings(worktree_path, raw_findings)
+
+
+def _evaluate_live_artifact_criteria(
+    pairs: list[tuple[dict, dict]],
+    worktree_path: Path,
+    config: RunnableConfig,
+    *,
+    task_spec_id: str,
+    project_env: dict,
+) -> list[dict]:
+    """Full per-criterion isolation for method="use-live-artifact":
+    outer_loop itself starts a fresh instance of the artifact, waits for
+    it to report ready, runs exactly one criterion's promptfoo call
+    against it, then tears it down -- sequentially, one criterion at a
+    time, never overlapping. This has to live outside any single
+    promptfoo eval invocation, since a batched call is opaque to
+    outer_loop once started (promptfoo owns its own internal scheduling;
+    there's no mid-run hook to reset anything between two tests in the
+    same call) -- see outer_loop_golden_set_design.md and the evaluation-
+    plan harness prompts for the fuller rationale. A leaked or half-up
+    artifact from one criterion is exactly the kind of cross-criterion
+    contamination this design exists to rule out.
+
+    A criterion whose artifact never reports ready doesn't get a full
+    pass fabricated for it -- it's recorded as a failing finding with the
+    readiness failure as its reason, same "don't guess" discipline as
+    plan_executor's own narrow checks. `make stop` still runs afterward
+    either way, best-effort, so a failed startup doesn't leak a process."""
+    findings: list[dict] = []
+    for criterion, plan_entry in pairs:
+        process = git_ops.start_live_artifact(worktree_path, env=project_env)
+        ready_ok, ready_detail = git_ops.wait_live_artifact_ready(worktree_path, env=project_env)
+
+        if ready_ok:
+            git_ops.write_and_commit_outer_loop_files(
+                worktree_path,
+                {
+                    "LIVE_ARTIFACT.md": render_live_artifact_context(
+                        ready_detail,
+                        location=plan_entry.get("location", ""),
+                        verification_notes=plan_entry.get("verification_notes", ""),
+                    )
+                },
+                message=f"outer-loop: live-artifact context for {criterion['id']}",
+            )
+            config_yaml = render_promptfoo_config(
+                [criterion],
+                worktree_path,
+                task_spec_id=task_spec_id,
+                objective_summary=f"live-artifact check: {criterion['id']}",
+                instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
+                agent="eval-run",
+            )
+            git_ops.write_and_commit_outer_loop_files(
+                worktree_path,
+                {"promptfoo.config.yaml": config_yaml},
+                message=f"outer-loop: render evaluation config (live-artifact: {criterion['id']})",
+            )
+            findings += _evaluation_runner(config)(worktree_path, env=project_env)
+        else:
+            findings.append(
+                {
+                    "acceptance_criterion_id": criterion["id"],
+                    "persona_id": criterion["persona_id"],
+                    "grading_provider": "outer-loop:live-artifact-lifecycle",
+                    "pass": False,
+                    "score": 0.0,
+                    "reason": f"live artifact did not become ready: {ready_detail}",
+                }
+            )
+
+        git_ops.stop_live_artifact(worktree_path, process=process, env=project_env)
+
+    return findings
+
+
+def _record_findings(worktree_path: Path, raw_findings: list[dict]) -> dict:
+    try:
+        validated = [EvaluationFinding(**f) for f in raw_findings]
+    except (ValidationError, TypeError) as exc:
+        return {
+            "escalation": {
+                "trigger_reason": "evaluation_output_invalid",
+                "context": {"detail": str(exc), "raw": raw_findings},
+            }
+        }
+
+    findings = [f.model_dump(by_alias=True) for f in validated]
+    commit_sha = git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"evaluation_findings.json": git_ops.dump_json(findings)},
+        message="outer-loop: record evaluation findings",
+    )
+    return {"evaluation_findings": findings, "outer_loop_commit_sha": commit_sha}
+
+
+def _gate_passed(findings: list[dict]) -> bool:
+    return bool(findings) and all(f["pass"] for f in findings)
+
+
+def route_after_evaluation(state: dict) -> str:
+    if state.get("escalation"):
+        return "escalate"
+    return "promote" if _gate_passed(state["evaluation_findings"]) else "translate_spec_delta"
+
+
+# ---------------------------------------------------------------------------
+# Spec-delta translation
+# ---------------------------------------------------------------------------
+
+def translate_spec_delta(state: dict, config: RunnableConfig) -> dict:
+    current_spec = state["task_spec"]
+
+    if state.get("precondition_status") == "failed" and not state.get("escalation"):
+        gaps = [{"reason": state["precondition_fail_reason"], "source": "structural_precondition_failure"}]
+        origin = "structural_precondition_failure"
+    else:
+        failed = [f for f in state["evaluation_findings"] if not f["pass"]]
+        gaps = failed
+        origin = "evaluation_run"
+
+    llm = get_llm(**_llm_kwargs(config))
+    prompt = SPEC_DELTA_TRANSLATOR.format(
+        current_task_spec_json=json.dumps(current_spec, indent=2),
+        gaps_json=json.dumps(gaps, indent=2),
+    )
+    try:
+        validated = call_json_validated(llm, prompt, ElicitationOutput)
+    except InvalidAgenticOutput as exc:
+        return {
+            "escalation": {
+                "trigger_reason": "spec_delta_output_invalid",
+                "context": {"detail": str(exc), "raw": exc.last_raw, "origin": origin},
+            }
+        }
+
+    acceptance_criteria = [c.model_dump() for c in validated.acceptance_criteria]
+    structural_present = any(c["classification"] == "structural" for c in acceptance_criteria)
+    if not structural_present:
+        return {
+            "escalation": {
+                "trigger_reason": "stylistic_only_spec_delta",
+                "context": {"origin": origin, "gaps": gaps},
+            }
+        }
+
+    new_version = current_spec["version"] + 1
+    new_spec = {
+        "task_spec_id": f"{state['project_id']}-run{state['run_number']}-v{new_version}",
+        "version": new_version,
+        "source": "structural_precondition_failure" if origin == "structural_precondition_failure" else "evaluation_feedback",
+        "objective_summary": validated.objective_summary,
+        "acceptance_criteria": acceptance_criteria,
+        "confidence": validated.confidence,
+        "parent_spec_id": current_spec["task_spec_id"],
+    }
+
+    worktree_path = Path(state["worktree_path"])
+    files_to_commit = {"task_spec.json": git_ops.dump_json(new_spec)}
+    if not state.get("evaluation_plan_enabled"):
+        # Same reasoning as prepare_run: only render eagerly when the
+        # plan stage is off. When it's on, the new criteria get a fresh
+        # plan compiled against them (route_after_precondition sends
+        # every retry back through await_evaluation_plan, same as any
+        # first pass), so there's nothing useful to render yet here.
+        files_to_commit["promptfoo.config.yaml"] = render_promptfoo_config(
+            acceptance_criteria,
+            worktree_path,
+            task_spec_id=new_spec["task_spec_id"],
+            objective_summary=new_spec["objective_summary"],
+            agent="eval-run",
+        )
+    commit_sha = git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        files_to_commit,
+        message=f"outer-loop: spec delta v{new_version} ({origin})",
+    )
+
+    return {
+        "task_spec": new_spec,
+        "outer_loop_commit_sha": commit_sha,
+        "submission": None,
+        "precondition_status": None,
+        "precondition_fail_reason": None,
+        "evaluation_findings": None,
+        # Stale plan was compiled against the previous version's
+        # criteria -- cleared so evaluate() can't accidentally reuse it
+        # if evaluation_plan_enabled is ever toggled mid-run (it isn't,
+        # today, but this keeps state honest either way).
+        "evaluation_plan": None,
+    }
+
+
+def route_after_translation(state: dict) -> str:
+    return "escalate" if state.get("escalation") else "await_inner_loop"
+
+
+# ---------------------------------------------------------------------------
+# Promotion / escalation
+# ---------------------------------------------------------------------------
+
+def promote(state: dict, config: RunnableConfig) -> dict:
+    worktree_path = Path(state["worktree_path"])
+    # Record the outcome on the run branch itself, before it's merged, so
+    # the fact of promotion (and when) travels with the branch's own
+    # history rather than living only in the checkpointer.
+    git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"outcome.json": git_ops.dump_json({"outcome": "promoted", "at": _now()})},
+        message="outer-loop: record outcome (promoted)",
+    )
+
+    configurable = config.get("configurable") or {}
+    base_dir = Path(configurable["base_dir"])
+    commit_sha = git_ops.promote_run(base_dir, state["project_id"], state["run_branch"])
+    return {"outcome": "promoted", "promoted_commit_sha": commit_sha}
+
+
+def escalate(state: dict, config: RunnableConfig) -> dict:
+    worktree_path = Path(state["worktree_path"])
+    git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {
+            "escalation.json": git_ops.dump_json(state.get("escalation") or {}),
+            "outcome.json": git_ops.dump_json({"outcome": "escalated", "at": _now()}),
+        },
+        message="outer-loop: record outcome (escalated)",
+    )
+    return {"outcome": "escalated"}

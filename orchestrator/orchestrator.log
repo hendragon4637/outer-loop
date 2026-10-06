@@ -1,0 +1,15 @@
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T03:52:55Z"}
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T03:52:55Z"}
+{"error":"bootstrap_run_audit job: job_status(e79be272c040): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T03:54:35Z"}
+{"error":"bootstrap_run_audit job: job_status(e79be272c040): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T03:54:35Z"}
+audit failed: bootstrap_run_audit job: job_status(e79be272c040): calling tool job_status: timed out waiting for tools/call response after 30s
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T03:55:35Z"}
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T03:55:35Z"}
+{"error":"bootstrap_run_audit job: job_status(158e670b13a4): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T03:57:00Z"}
+{"error":"bootstrap_run_audit job: job_status(158e670b13a4): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T03:57:00Z"}
+audit failed: bootstrap_run_audit job: job_status(158e670b13a4): calling tool job_status: timed out waiting for tools/call response after 30s
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T04:04:04Z"}
+{"eval_plan_harness":"opencode","event":"audit_start","project_id":"recipe-meal-planner","ts":"2026-10-01T04:04:04Z"}
+{"error":"bootstrap_run_audit job: job_status(f23b8153ad05): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T04:05:39Z"}
+{"error":"bootstrap_run_audit job: job_status(f23b8153ad05): calling tool job_status: timed out waiting for tools/call response after 30s","event":"audit_failed","ts":"2026-10-01T04:05:39Z"}
+audit failed: bootstrap_run_audit job: job_status(f23b8153ad05): calling tool job_status: timed out waiting for tools/call response after 30s

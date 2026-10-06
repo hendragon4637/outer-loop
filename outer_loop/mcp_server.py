@@ -1,0 +1,1776 @@
+"""
+Remote-control MCP server -- lets a Claude Desktop session (or any MCP
+client holding the bearer token) drive the outer_loop e2e lifecycle from
+wherever it's running, without SSH'ing into this device or using the
+control-plane's own web UI.
+
+SCOPE (deliberately narrow -- see the design discussion this implements):
+  - Everything gated by an existing interrupt, or a plain read/write
+    fact -- backlog drafting (elicitation), north-star editing and
+    audits, per-run evaluation plans, submitting a finished run's result
+    (`run_resume`, i.e. resume_run/ArtifactSubmission -- once the actual
+    inner-loop coding happened somewhere else, this is how its result
+    gets handed back), reviews, observations, and golden-case capture.
+  - What this server does NOT do: it never launches or drives an
+    inner-loop coding session itself -- there is no tool here that
+    starts a coding harness, and there never was one in outer_loop's own
+    CLI either (see cli.py's own module docstring: "no logic lives here
+    that doesn't already live in graph.py/backlog_graph.py/status.py").
+    `run_start` only ever cuts a worktree and lands it at
+    await_inner_loop; whatever happens between that and `run_resume` --
+    a human running Claude Code, Codex, whatever, against that worktree
+    -- is categorically outside outer_loop's automation, whether reached
+    from this server or the plain CLI. That boundary is what makes every
+    tool below safe to expose remotely: none of them can make code
+    changes to a project on their own initiative, only humans (or
+    whatever they choose to run) can, and every tool here just reads or
+    advances state that already exists.
+  - Also NOT in scope: updating outer_loop's own code, or the
+    control-plane UI. That stays a separate git+SSH deploy channel on
+    purpose -- an MCP file-write tool over this same server would widen
+    the control surface far past "drive the e2e lifecycle," and mixing
+    "control this project" with "modify the tool that controls it" is
+    exactly the kind of scope creep worth refusing up front.
+
+DESIGN:
+  - One MCP server per outer_loop `base_dir`, fixed at process start via
+    OUTER_LOOP_MCP_BASE_DIR -- never a tool argument, never overridable
+    per-call. This is the "strict to one specific directory" requirement
+    this server exists to satisfy: every tool below resolves paths
+    itself, under this one fixed root, and refuses (ValueError) if a
+    caller-supplied relative path would ever resolve outside it.
+  - Two transports, chosen via OUTER_LOOP_MCP_TRANSPORT ("http", the
+    default, or "stdio") -- see outer_loop_mcp_server_README.md for full
+    setup steps for each:
+      * "stdio" -- the simpler, more secure option whenever it's an
+        option at all. No network exposure, no token: this process is
+        launched as a local subprocess (by Claude Desktop directly if
+        it's running on this same device, or via a local `"command":
+        "ssh", "args": [...]` entry in claude_desktop_config.json that
+        relays stdin/stdout to this process over an SSH connection if
+        Claude Desktop is running elsewhere). Whatever launched it is
+        the entire access control -- typically SSH's own key-based auth,
+        a much narrower and better-understood attack surface than a
+        bearer token over the open internet. Requires OUTER_LOOP_MCP_
+        TOKEN not be set at all -- there's no request to check it
+        against.
+      * "http" -- for when even SSH access isn't an option (Claude
+        Desktop's local-subprocess launcher, `command`/`args`, can only
+        ever start a process on the same machine Desktop itself runs on
+        -- SSH is what makes a different machine look local to it; with
+        neither possible, this is the fallback). Requires a single
+        bearer token, fixed at process start via OUTER_LOOP_MCP_TOKEN,
+        checked on every call (constant-time compare, see
+        _StaticBearerVerifier) -- deliberately not the full OAuth dance
+        FastMCP also supports, since this server has exactly one
+        intended caller, not a fleet of distinct clients needing their
+        own sign-in flow.
+  - Deliberately NOT exposed directly to the internet. Run this behind a
+    private tunnel (Tailscale/WireGuard/SSH port-forward) -- the bearer
+    token is the only thing standing between "anyone who can reach this
+    port" and full remote control of this outer_loop instance, so that
+    port should never be reachable by anyone but you. See
+    outer_loop_mcp_server_README.md for exact setup steps.
+  - Transport: streamable-HTTP (the MCP SDK's `mcp.server.fastmcp`,
+    FastMCP), so it's reachable over a normal HTTP connection through
+    whatever tunnel you set up, and addable to Claude Desktop as a
+    custom remote MCP connector (URL + bearer token) once the tunnel is
+    live.
+  - No general shell-exec tool. `run_make_target` is the one execution
+    surface this server exposes, and it's whitelisted to exactly the
+    five targets outer_loop itself already runs unattended elsewhere
+    (install/run/test/ready/stop -- see git_ops.
+    check_makefile_precondition) -- not an open door to run arbitrary
+    commands on this machine just because a caller holds the bearer
+    token. If investigating a criterion needs more than that (a custom
+    script, say), that's still something to run by hand on this device,
+    same as before this server existed.
+  - Every tool wraps the *same* underlying calls cli.py already wraps --
+    no second implementation of any graph logic here, same principle
+    cli.py's own module docstring states. Where cli.py's CLI plumbing
+    (typer options, stdin/file reading) doesn't apply, tool arguments
+    are just the plain JSON shape the underlying function already wants.
+"""
+from __future__ import annotations
+
+import functools
+import json
+import os
+import secrets
+import subprocess
+import threading
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+import anyio
+import uvicorn
+from mcp.server.auth.provider import AccessToken, TokenVerifier
+from mcp.server.auth.settings import AuthSettings
+from mcp.server.fastmcp import FastMCP
+
+from . import backlog_graph as backlog_graph_mod
+from . import calibration as calibration_mod
+from . import calibration_diff as calibration_diff_mod
+from . import evaluation_runner as evaluation_runner_mod
+from . import git_ops
+from . import golden as golden_mod
+from . import golden_runner as golden_runner_mod
+from . import graph as graph_mod
+from . import harness_supervisor
+from . import northstar_graph as northstar_graph_mod
+from . import policy as policy_mod
+from . import references as references_mod
+from . import review as review_mod
+from . import status as status_mod
+
+# ---------------------------------------------------------------------------
+# Configuration -- fixed at process start, from the environment only.
+# ---------------------------------------------------------------------------
+
+_BASE_DIR_ENV = "OUTER_LOOP_MCP_BASE_DIR"
+_TOKEN_ENV = "OUTER_LOOP_MCP_TOKEN"
+_HOST_ENV = "OUTER_LOOP_MCP_HOST"
+_PORT_ENV = "OUTER_LOOP_MCP_PORT"
+_TRANSPORT_ENV = "OUTER_LOOP_MCP_TRANSPORT"  # "http" (default) or "stdio"
+
+
+def _required_env(name: str) -> str:
+    value = os.environ.get(name)
+    if not value:
+        raise RuntimeError(
+            f"{name} must be set -- see outer_loop/mcp_server.py's module docstring "
+            "and outer_loop_mcp_server_README.md"
+        )
+    return value
+
+
+def _build_config() -> dict[str, Any]:
+    base_dir = Path(_required_env(_BASE_DIR_ENV)).resolve()
+    if not base_dir.exists():
+        raise RuntimeError(f"{_BASE_DIR_ENV}={base_dir} does not exist")
+    transport = os.environ.get(_TRANSPORT_ENV, "http")
+    if transport not in ("http", "stdio"):
+        raise RuntimeError(f"{_TRANSPORT_ENV} must be 'http' or 'stdio', got {transport!r}")
+    return {
+        "base_dir": base_dir,
+        "transport": transport,
+        # Only required for transport="http" -- stdio's access control is
+        # whatever launched this process (an SSH connection with its own
+        # key-based auth, typically -- see the "stdio over SSH" section of
+        # outer_loop_mcp_server_README.md), so a bearer token would just be
+        # a second, redundant gate with nothing to check it against.
+        "token": os.environ.get(_TOKEN_ENV),
+        "host": os.environ.get(_HOST_ENV, "127.0.0.1"),
+        "port": int(os.environ.get(_PORT_ENV, "8765")),
+    }
+
+
+_CFG = _build_config()
+BASE_DIR: Path = _CFG["base_dir"]
+TRANSPORT: str = _CFG["transport"]
+_TOKEN: Optional[str] = _CFG["token"]
+HOST: str = _CFG["host"]
+PORT: int = _CFG["port"]
+
+if TRANSPORT == "http" and not _TOKEN:
+    raise RuntimeError(
+        f"{_TOKEN_ENV} must be set when {_TRANSPORT_ENV}=http (the default) -- "
+        "it's the only thing gating a network-reachable server. Not needed for "
+        f"{_TRANSPORT_ENV}=stdio, where whatever launched this process (e.g. SSH) "
+        "is the access control instead."
+    )
+
+
+class _StaticBearerVerifier(TokenVerifier):
+    """The whole auth model: one fixed token, constant-time compared.
+    No client registry, no expiry, no scopes beyond the single
+    "outer-loop" scope every call requires -- see module docstring for
+    why the full OAuth path FastMCP also supports isn't used here."""
+
+    async def verify_token(self, token: str) -> Optional[AccessToken]:
+        if _TOKEN and secrets.compare_digest(token, _TOKEN):
+            return AccessToken(token=token, client_id="outer-loop-operator", scopes=["outer-loop"])
+        return None
+
+
+_INSTRUCTIONS = (
+    "Remote control for one outer_loop instance, scoped to a single fixed "
+    "base_dir. Covers backlog drafting/elicitation, north-star edit + audits, "
+    "per-run start/resume/evaluation-plan, findings review, observations, and "
+    "golden-case capture. Never launches inner-loop coding work itself -- "
+    "run_start only lands a run at await_inner_loop; the actual coding "
+    "session happens elsewhere, then run_resume submits its result."
+)
+
+if TRANSPORT == "http":
+    # Network-reachable -- gated by the bearer token above. See
+    # outer_loop_mcp_server_README.md for the "why a public URL" rationale.
+    mcp = FastMCP(
+        "outer-loop",
+        instructions=_INSTRUCTIONS,
+        token_verifier=_StaticBearerVerifier(),
+        auth=AuthSettings(
+            issuer_url=f"http://{HOST}:{PORT}/",
+            resource_server_url=f"http://{HOST}:{PORT}/",
+            required_scopes=["outer-loop"],
+        ),
+        host=HOST,
+        port=PORT,
+    )
+else:
+    # stdio -- no network exposure at all, no token, no AuthSettings
+    # (constructing FastMCP with a token_verifier requires an auth=
+    # block, per the SDK, but that whole apparatus only makes sense
+    # for the HTTP transport; stdio has no requests/headers for it to
+    # check in the first place). Whatever launched this process (see
+    # README: typically `ssh <device> ... python -m outer_loop.
+    # mcp_server` invoked as a local "command" from claude_desktop_
+    # config.json) is the real access control.
+    mcp = FastMCP("outer-loop", instructions=_INSTRUCTIONS)
+
+
+# ---------------------------------------------------------------------------
+# Concurrency -- every tool function below is a plain sync `def`, and the
+# real work several of them do (harness_supervisor's opencode subprocess
+# calls, evaluate()'s promptfoo subprocess calls -- reachable not just
+# from the bootstrap_* tools but from an ordinary run_resume/northstar_
+# audit_submit_plan too, any time a plan routes a criterion to a full
+# agentic pass) is genuinely blocking and can run for minutes. FastMCP's
+# own dispatch (ToolManager -> Tool.run -> func_metadata.
+# call_fn_with_arg_validation) calls a non-async tool function directly,
+# inline, in whatever coroutine is handling that request -- there is no
+# automatic thread offload. Under this server's single-process, single-
+# event-loop uvicorn.run(...) (see main() below), that means one slow
+# tool call freezes the *entire* server for its whole duration -- not
+# just that one request, every other in-flight or new request too,
+# including a trivially fast one like list_projects. Confirmed against a
+# live server, not theoretical: a multi-minute bootstrap_run_cycle call
+# left a concurrent list_projects call hanging until it finished.
+#
+# `@_tool()` is a drop-in replacement for `@_tool()` that closes this
+# gap: it wraps the registered function in a thin `async def` shim that
+# runs the *real* function in a worker thread via anyio.to_thread.
+# run_sync, so the event loop stays free to service other requests while
+# a slow tool call is in flight. Applied uniformly to every tool in this
+# file, not just the obviously-slow ones -- the dividing line between
+# "fast" and "slow" isn't stable (a plain run_resume today, a large git
+# repo tomorrow), and the thread-hop cost for an already-fast tool is
+# negligible. functools.wraps preserves the original function's
+# signature (via __wrapped__, which inspect.signature follows by
+# default) so FastMCP's own schema introspection still sees the real
+# parameter names/types, not (*args, **kwargs).
+# ---------------------------------------------------------------------------
+
+def _tool():
+    def decorator(fn):
+        @functools.wraps(fn)
+        async def threaded(*args, **kwargs):
+            return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
+        return mcp.tool()(threaded)
+    return decorator
+
+
+# ---------------------------------------------------------------------------
+# Path safety -- every tool that touches a worktree/workspace resolves its
+# own path under BASE_DIR; a caller can never supply a path that escapes
+# it. This is the concrete mechanism behind "strict to the specific
+# directory only."
+# ---------------------------------------------------------------------------
+
+def _guard(p: Path) -> Path:
+    p = p.resolve()
+    try:
+        p.relative_to(BASE_DIR)
+    except ValueError:
+        raise ValueError(f"refusing to resolve a path outside base_dir: {p}") from None
+    return p
+
+
+def _project_workspace(project_id: str) -> Path:
+    p = _guard(BASE_DIR / "workspace" / project_id)
+    if not p.exists():
+        raise FileNotFoundError(f"no such project: {project_id}")
+    return p
+
+
+def _run_worktree(project_id: str, run_number: int) -> Path:
+    p = _guard(BASE_DIR / "worktrees" / project_id / f"run-{run_number}")
+    if not p.exists():
+        raise FileNotFoundError(f"no such run worktree: {project_id}/run-{run_number}")
+    return p
+
+
+def _audit_worktree(project_id: str, audit_id: str) -> Path:
+    p = _guard(BASE_DIR / "worktrees" / project_id / f"audit-{audit_id}")
+    if not p.exists():
+        raise FileNotFoundError(f"no such audit worktree: {project_id}/{audit_id}")
+    return p
+
+
+def _resolve_target(kind: str, project_id: str, *, run_number: Optional[int] = None, audit_id: Optional[str] = None) -> Path:
+    if kind == "workspace":
+        return _project_workspace(project_id)
+    if kind == "run_worktree":
+        if run_number is None:
+            raise ValueError("run_number is required for kind='run_worktree'")
+        return _run_worktree(project_id, run_number)
+    if kind == "audit_worktree":
+        if audit_id is None:
+            raise ValueError("audit_id is required for kind='audit_worktree'")
+        return _audit_worktree(project_id, audit_id)
+    raise ValueError(f"unknown kind {kind!r} -- expected 'workspace', 'run_worktree', or 'audit_worktree'")
+
+
+def _safe_join(root: Path, rel: str) -> Path:
+    candidate = (root / rel).resolve() if rel else root
+    try:
+        candidate.relative_to(root)
+    except ValueError:
+        raise ValueError(f"path {rel!r} escapes its own target root ({root})") from None
+    return candidate
+
+
+# ---------------------------------------------------------------------------
+# Checkpointer / graph caching -- built once per process, same sqlite
+# files cli.py points at under this same base_dir, so a run/draft/audit
+# started from the CLI is just as visible here, and vice versa.
+# ---------------------------------------------------------------------------
+
+_run_graph = None
+_backlog_graph = None
+_northstar_graph = None
+
+
+def _get_run_graph():
+    global _run_graph
+    if _run_graph is None:
+        _run_graph = graph_mod.build_graph(graph_mod.build_checkpointer(str(BASE_DIR / "checkpoints.db")))
+    return _run_graph
+
+
+def _get_backlog_graph():
+    global _backlog_graph
+    if _backlog_graph is None:
+        _backlog_graph = backlog_graph_mod.build_backlog_graph(
+            backlog_graph_mod.build_backlog_checkpointer(str(BASE_DIR / "backlog.db"))
+        )
+    return _backlog_graph
+
+
+def _get_northstar_graph():
+    global _northstar_graph
+    if _northstar_graph is None:
+        _northstar_graph = northstar_graph_mod.build_northstar_graph(
+            northstar_graph_mod.build_northstar_checkpointer(str(BASE_DIR / "northstar.db"))
+        )
+    return _northstar_graph
+
+
+def _run_config(project_id: str, run_number: int) -> dict:
+    return {"configurable": {"thread_id": f"{project_id}/run-{run_number}", "base_dir": str(BASE_DIR)}}
+
+
+def _backlog_config(draft_id: str) -> dict:
+    return {"configurable": {"thread_id": draft_id, "base_dir": str(BASE_DIR)}}
+
+
+def _northstar_config(project_id: str, audit_id: str) -> dict:
+    return {"configurable": {"thread_id": f"{project_id}/northstar-{audit_id}", "base_dir": str(BASE_DIR)}}
+
+
+def _next_run_number(project_id: str) -> int:
+    root = BASE_DIR / "worktrees" / project_id
+    if not root.exists():
+        return 1
+    nums = []
+    for p in root.iterdir():
+        if p.is_dir() and p.name.startswith("run-"):
+            try:
+                nums.append(int(p.name.split("run-", 1)[1]))
+            except ValueError:
+                continue
+    return (max(nums) + 1) if nums else 1
+
+
+# ---------------------------------------------------------------------------
+# Background jobs -- fire-and-forget/poll, for the handful of tools below
+# that can transitively spawn opencode (a bootstrap_* cycle, run_auto_
+# inner_loop/eval_plan, run_drive, northstar_audit_auto_eval_plan) and can
+# therefore genuinely run for minutes. This exists because of something
+# confirmed live, not theoretical: the remote-devices bridge this server is
+# reached through enforces its own hard ~60s response window per call, on a
+# layer this process has no control over -- proven by a call whose real
+# work had already started successfully here (a run genuinely paused at
+# await_inner_loop, committed to disk) still coming back to the caller as
+# "Device did not respond within 60s" once the real opencode subprocess it
+# was waiting on ran past that window. The @_tool() concurrency fix above
+# solves a different problem (one slow call blocking every other call on
+# this process's own event loop) -- it does nothing for a single call whose
+# own real work legitimately takes longer than the bridge's own ceiling.
+# There is no request-duration knob to turn here; the fix is the standard
+# one for exactly this shape of constraint: the tool call itself only ever
+# starts the real work in a background thread and returns a `job_id`
+# immediately (well under any plausible timeout), and whatever's waiting on
+# the result polls job_status(job_id) -- itself fast, dict/file-read-only
+# work, same as every other already-fast tool in this file -- until it
+# reports "done" or "error".
+#
+# Every OTHER tool in this file is untouched by this -- there's no reason
+# to hide a call that was always going to return in milliseconds behind a
+# job handle, and harness_supervisor.py/cli.py need no changes at all: a
+# job just runs the exact same function CLI usage already calls directly,
+# in a background thread instead of inline.
+#
+# Persistence: BASE_DIR/jobs/<job_id>.json, one file per job, written
+# whenever that job's own status changes (running -> done/error) -- always
+# from the one background thread running that job, so there's no
+# cross-thread write race on any single job's file. The in-memory `_jobs`
+# dict (guarded by `_jobs_lock`) is a fast cache on top of that, loaded
+# once from disk at process start and kept in sync from then on, so a
+# job's record survives this server process being restarted well enough to
+# still be *listed* and read -- though (see _load_jobs_from_disk) a job
+# still marked "running" in a file left over from a previous process is,
+# by definition, never going to finish now: the thread that would have
+# finished it doesn't exist in this process, so it's re-marked "error"
+# with an explanation, rather than left looking like it's still quietly
+# working forever.
+# ---------------------------------------------------------------------------
+
+_JOBS_DIR = BASE_DIR / "jobs"
+_JOB_RETENTION = timedelta(days=7)  # finished jobs older than this are swept on the next _start_job call
+
+_jobs: dict[str, dict[str, Any]] = {}
+_jobs_lock = threading.Lock()
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _job_path(job_id: str) -> Path:
+    return _JOBS_DIR / f"{job_id}.json"
+
+
+def _write_job(record: dict) -> None:
+    """Atomic-ish: write to a temp file, then rename over the real path --
+    a reader (or a process restart) never sees a half-written file."""
+    _JOBS_DIR.mkdir(parents=True, exist_ok=True)
+    path = _job_path(record["job_id"])
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(record, indent=2, default=str))
+    tmp.replace(path)
+
+
+def _load_jobs_from_disk() -> None:
+    """Called once, at import time -- see module docstring above for why a
+    job found still "running" here gets re-marked "error" rather than
+    trusted."""
+    if not _JOBS_DIR.exists():
+        return
+    for f in _JOBS_DIR.glob("*.json"):
+        try:
+            record = json.loads(f.read_text())
+        except (json.JSONDecodeError, OSError):
+            continue
+        if record.get("status") == "running":
+            record["status"] = "error"
+            record["error"] = (
+                "outer_loop MCP server process restarted while this job was still "
+                "running -- lost track of it, unknown final outcome. Check the "
+                "run/audit's own status tool (run_status/northstar_audit_status) "
+                "directly to see how far it actually got."
+            )
+            record["finished_at"] = _now_iso()
+            _write_job(record)
+        _jobs[record["job_id"]] = record
+
+
+def _cleanup_old_jobs() -> None:
+    """Evicts finished jobs (done/error) older than _JOB_RETENTION, from
+    both the in-memory cache and disk. Called on every _start_job so the
+    registry doesn't grow unbounded over a long-lived server process --
+    cheap enough (a handful of dict entries in the normal case) to not
+    need its own schedule."""
+    cutoff = datetime.now(timezone.utc) - _JOB_RETENTION
+    with _jobs_lock:
+        stale = [
+            job_id for job_id, record in _jobs.items()
+            if record["status"] in ("done", "error")
+            and record.get("finished_at")
+            and datetime.fromisoformat(record["finished_at"]) < cutoff
+        ]
+        for job_id in stale:
+            _jobs.pop(job_id, None)
+            _job_path(job_id).unlink(missing_ok=True)
+
+
+def _run_job(job_id: str, fn, kwargs: dict) -> None:
+    try:
+        result = fn(**kwargs)
+        status, result_val, error_val = "done", result, None
+    except Exception as exc:  # noqa: broad on purpose -- see module docstring:
+        # this thread has nobody awaiting it, so letting anything propagate
+        # and vanish here would be strictly worse than catching everything
+        # (not just harness_supervisor.SupervisorError) and recording it.
+        status, result_val, error_val = "error", None, f"{type(exc).__name__}: {exc}"
+    with _jobs_lock:
+        record = _jobs[job_id]
+        record["status"] = status
+        record["result"] = result_val
+        record["error"] = error_val
+        record["finished_at"] = _now_iso()
+        _write_job(record)
+
+
+def _start_job(tool_name: str, fn, **kwargs) -> dict:
+    """Spawns fn(**kwargs) in a background thread and returns immediately.
+    kwargs must be JSON-serializable (they're persisted as-is) -- true for
+    every call site below, all plain strings/numbers/bools/dicts already
+    JSON-shaped by FastMCP's own schema validation on the way in."""
+    _cleanup_old_jobs()
+    job_id = uuid.uuid4().hex[:12]
+    record = {
+        "job_id": job_id,
+        "tool": tool_name,
+        "args": kwargs,
+        "status": "running",
+        "result": None,
+        "error": None,
+        "started_at": _now_iso(),
+        "finished_at": None,
+    }
+    with _jobs_lock:
+        _jobs[job_id] = record
+        _write_job(record)
+    threading.Thread(target=_run_job, args=(job_id, fn, kwargs), daemon=True).start()
+    return {"job_id": job_id, "status": "started", "tool": tool_name}
+
+
+_load_jobs_from_disk()
+
+
+@_tool()
+def job_status(job_id: str) -> dict:
+    """Poll a background job started by one of the long-running bootstrap_*/
+    run_auto_*/run_drive/northstar_audit_auto_eval_plan tools. Returns the
+    job's current record: status ("running"/"done"/"error"), and once it's
+    no longer "running", either `result` (exactly what the underlying tool
+    would have returned if it could complete synchronously) or `error` (the
+    exception's type and message, if the underlying call raised one -- this
+    includes a job whose server process was restarted mid-flight, see
+    _load_jobs_from_disk). Safe to call as often as needed -- a dict/file
+    read, never a subprocess. Raises ValueError for an unknown job_id
+    (never existed, or fell outside the retention window and was swept)."""
+    with _jobs_lock:
+        record = _jobs.get(job_id)
+    if record is None:
+        raise ValueError(f"no such job: {job_id}")
+    return record
+
+
+@_tool()
+def job_list() -> dict:
+    """Every known job, newest first, as a lightweight summary (job_id,
+    tool, status, started_at, finished_at -- no result/error payload, call
+    job_status(job_id) for that). Includes jobs finished by a previous
+    server process (see _load_jobs_from_disk's re-marking), so a job_id
+    lost after a client-side timeout can still be found here as long as
+    it's within the retention window (_JOB_RETENTION, currently 7 days
+    after a job finished)."""
+    with _jobs_lock:
+        records = sorted(_jobs.values(), key=lambda r: r["started_at"], reverse=True)
+    return {
+        "jobs": [
+            {k: r[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")}
+            for r in records
+        ]
+    }
+
+
+# ---------------------------------------------------------------------------
+# init / orientation
+# ---------------------------------------------------------------------------
+
+@_tool()
+def list_projects() -> dict:
+    """Every project (workspace/<project_id>/) under this server's base_dir."""
+    root = BASE_DIR / "workspace"
+    if not root.exists():
+        return {"projects": []}
+    return {"projects": sorted(p.name for p in root.iterdir() if p.is_dir())}
+
+
+@_tool()
+def init_project(project_id: str) -> dict:
+    """One-time: create workspace/<project_id>/ (git init + seed commit)."""
+    try:
+        graph_mod.init_project(BASE_DIR, project_id)
+    except git_ops.ProjectAlreadyExists as exc:
+        raise ValueError(str(exc)) from exc
+    return {"project_id": project_id, "base_dir": str(BASE_DIR)}
+
+
+# ---------------------------------------------------------------------------
+# draft (backlog_graph.py) -- elicitation
+# ---------------------------------------------------------------------------
+
+@_tool()
+def draft_start(project_id: str) -> dict:
+    """Begin a backlog-drafting session. Pauses at await_north_star (a
+    project's first-ever draft) or await_elicitation (north star already
+    on file). Returns draft_id -- every other draft_* tool needs it."""
+    bg = _get_backlog_graph()
+    try:
+        result, config = backlog_graph_mod.start_backlog_draft(bg, project_id=project_id, base_dir=BASE_DIR)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"draft_id": config["configurable"]["thread_id"], "pending": backlog_graph_mod.pending_request(result)}
+
+
+@_tool()
+def draft_supply_north_star(draft_id: str, north_star: str) -> dict:
+    """Supply the project's north star (free text) -- created once, never updated this way again (see northstar_edit for later structured edits)."""
+    bg = _get_backlog_graph()
+    try:
+        result = backlog_graph_mod.supply_north_star(bg, _backlog_config(draft_id), north_star=north_star)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"draft_id": draft_id, "pending": backlog_graph_mod.pending_request(result)}
+
+
+@_tool()
+def draft_elicit(draft_id: str, task_spec_draft: dict, new_personas: Optional[list[dict]] = None) -> dict:
+    """Supply persona additions + a task-spec draft. Produces one new, immutable backlog entry."""
+    bg = _get_backlog_graph()
+    try:
+        result = backlog_graph_mod.supply_elicitation(
+            bg, _backlog_config(draft_id), new_personas=new_personas or [], task_spec_draft=task_spec_draft,
+        )
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    if backlog_graph_mod.is_paused(result):
+        return {"draft_id": draft_id, "pending": backlog_graph_mod.pending_request(result)}
+    return {"draft_id": draft_id, "backlog_entry": result["backlog_entry"]}
+
+
+@_tool()
+def draft_elicit_auto(draft_id: str, task: Optional[str] = None, timeout: float = 1800.0) -> dict:
+    """Unattended counterpart to draft_elicit: spawns opencode's
+    elicitation-auto agent against a disposable checkout of master
+    instead of a human drafting persona/task-spec output by hand, then
+    submits it automatically. Only reachable while the session is paused
+    at await_elicitation -- see harness_supervisor.run_elicitation_auto's
+    own docstring for why await_north_star isn't handled here."""
+    kwargs = {"task": task} if task is not None else {}
+    try:
+        result = harness_supervisor.run_elicitation_auto(BASE_DIR, draft_id, timeout=timeout, **kwargs)
+    except harness_supervisor.SupervisorError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"draft_id": draft_id, "backlog_entry": result["backlog_entry"]}
+
+
+@_tool()
+def draft_status(draft_id: str) -> dict:
+    """Where a drafting session is, and the exact call to move it forward."""
+    return status_mod.get_backlog_status(_get_backlog_graph(), _backlog_config(draft_id))
+
+
+# ---------------------------------------------------------------------------
+# north star (backlog_graph.update_north_star + northstar_graph.py)
+# ---------------------------------------------------------------------------
+
+@_tool()
+def get_north_star(project_id: str) -> dict:
+    """Read-only: this project's current north_star.json, if any -- the
+    data an elicitation session needs to draft a new task spec against."""
+    ws = _project_workspace(project_id)
+    raw = git_ops.read_worktree_file(ws, f"{git_ops.OUTER_LOOP_DIR}/north_star.json")
+    if raw is None:
+        return {"project_id": project_id, "north_star": None}
+    return {"project_id": project_id, "north_star": json.loads(raw)["north_star"]}
+
+
+@_tool()
+def northstar_edit(project_id: str, north_star: dict) -> dict:
+    """Directly overwrite a project's north star with the structured
+    shape (capabilities/invariants/qualities/boundaries/delivery +
+    acceptance_criteria). No interrupt, no drafting session."""
+    try:
+        result = backlog_graph_mod.update_north_star(BASE_DIR, project_id, north_star)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"project_id": project_id, "north_star": result}
+
+
+@_tool()
+def northstar_audit_start(project_id: str) -> dict:
+    """Begin a north-star audit against the project's current master
+    HEAD. May pause at await_northstar_plan, or skip straight to
+    evaluation if resolve_plan_reuse finds the prior plan (or its locked
+    entries) still covers everything -- see northstar_graph.py."""
+    ng = _get_northstar_graph()
+    try:
+        result, config = northstar_graph_mod.start_northstar_audit(ng, project_id=project_id, base_dir=BASE_DIR)
+    except (FileNotFoundError, ValueError) as exc:
+        raise ValueError(str(exc)) from exc
+    audit_id = config["metadata"]["audit_id"]
+    out = {"audit_id": audit_id, "pending": northstar_graph_mod.pending_interrupt(result)}
+    if not northstar_graph_mod.is_paused(result):
+        out["evaluation_findings"] = result.get("evaluation_findings")
+    return out
+
+
+@_tool()
+def northstar_audit_submit_plan(project_id: str, audit_id: str, plan: dict) -> dict:
+    """Submit a compiled evaluation plan for a pending audit (source_commit
+    filled in from the audit's own state if omitted), then run the
+    audit's evaluation pass. Any entries the audit pre-filled as
+    carried_locked_entries (see the pending payload from
+    northstar_audit_start) are force-merged back in regardless of what's
+    submitted for those check_ids -- a lock can't be silently overridden."""
+    ng = _get_northstar_graph()
+    config = _northstar_config(project_id, audit_id)
+    if "source_commit" not in plan:
+        plan = dict(plan)
+        plan["source_commit"] = ng.get_state(config).values.get("source_commit")
+    try:
+        northstar_graph_mod.submit_northstar_plan(ng, config, plan)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    state = ng.get_state(config).values
+    return {"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")}
+
+
+@_tool()
+def northstar_audit_submit_findings(project_id: str, audit_id: str, findings: list[dict]) -> dict:
+    """Submit an external grader's verdicts for a pending audit paused at
+    await_cloud_findings -- one {acceptance_criterion_id, pass, reason,
+    score?, grading_provider?} dict per criterion id the pending
+    interrupt's criteria_needing_cloud_grading listed, no more and no
+    fewer (see northstar_audit_status for that list if it wasn't kept
+    from northstar_audit_start/northstar_audit_submit_plan's own
+    return value). persona_id/commit_sha/grading_provider are filled in
+    automatically for any finding that leaves them out.
+
+    This is the live-artifact-over-the-LAN audit's own submission point:
+    reached only when the active evaluation plan has at least one
+    method="use-cloud-browser" entry (see state.EvaluationPlanCriterion.
+    method and northstar_graph.await_cloud_findings) -- otherwise an
+    audit never pauses here at all, and this call has nothing to resume."""
+    ng = _get_northstar_graph()
+    config = _northstar_config(project_id, audit_id)
+    try:
+        northstar_graph_mod.submit_northstar_findings(ng, config, findings)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    state = ng.get_state(config).values
+    return {"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")}
+
+
+@_tool()
+def northstar_audit_status(project_id: str, audit_id: str) -> dict:
+    """Where an audit is, and the exact call to move it forward."""
+    return status_mod.get_northstar_audit_status(_get_northstar_graph(), _northstar_config(project_id, audit_id))
+
+
+def _job_northstar_eval_plan_auto(*, project_id: str, audit_id: str, timeout: float, **kwargs) -> dict:
+    harness_supervisor.run_northstar_eval_plan_auto(BASE_DIR, project_id, audit_id, timeout=timeout, **kwargs)
+    ng = _get_northstar_graph()
+    config = _northstar_config(project_id, audit_id)
+    state = ng.get_state(config).values
+    return {"audit_id": audit_id, "evaluation_findings": state.get("evaluation_findings")}
+
+
+@_tool()
+def northstar_audit_auto_eval_plan(
+    project_id: str, audit_id: str, task: Optional[str] = None, timeout: float = 1800.0
+) -> dict:
+    """Unattended counterpart to northstar_audit_submit_plan: spawns
+    the eval-plan agent against the audit's disposable checkout, then
+    submits the compiled plan and runs the audit's evaluation pass
+    automatically.
+
+    Runs as a background job (see the "Background jobs" section above) --
+    this can take minutes and this server's own response window can't.
+    Returns {"job_id", "status": "started"} immediately; poll
+    job_status(job_id) for the {"audit_id", "evaluation_findings"} this
+    used to return directly, or the error if the harness call failed."""
+    kwargs = {"task": task} if task is not None else {}
+    return _start_job(
+        "northstar_audit_auto_eval_plan", _job_northstar_eval_plan_auto,
+        project_id=project_id, audit_id=audit_id, timeout=timeout, **kwargs,
+    )
+
+
+# ---------------------------------------------------------------------------
+# backlog / observations (read + plain facts)
+# ---------------------------------------------------------------------------
+
+@_tool()
+def backlog_list(project_id: str) -> dict:
+    """Every drafted, run-ready backlog entry for a project, newest first."""
+    return {"project_id": project_id, "entries": backlog_graph_mod.list_backlog(BASE_DIR, project_id)}
+
+
+@_tool()
+def backlog_kanban(project_id: str) -> dict:
+    """Every backlog entry, bucketed by its most recent run's lifecycle:
+    todo -> in_progress -> (done | failed). Derived fresh on every call
+    from each run's own run_meta.json (its stable join key back to the
+    backlog entry it was started from) plus checkpoint state -- never a
+    stored status field on the backlog entry itself."""
+    from . import status as status_mod
+
+    return status_mod.get_backlog_kanban(BASE_DIR, project_id)
+
+
+@_tool()
+def project_score(project_id: str) -> dict:
+    """A project's two independent trust signals, retrievable at any
+    time: "audit_score" (the latest *finished* north-star audit's pass
+    rate -- passed criteria over total, project/master-scoped) and
+    "calibration_cycles" (every calibration cycle on file, each with its
+    own agreement_score and kappa for one persona's real observations
+    against one run's judge findings -- run+persona-scoped). These are
+    kept separate on purpose, not fused into one score -- they're
+    different units of measurement."""
+    return status_mod.get_project_score(BASE_DIR, project_id)
+
+
+@_tool()
+def operator_score() -> dict:
+    """Cross-project counterpart to project_score: "how calibrated am I
+    with you, overall" instead of one project at a time. Built live from
+    every scope="audit" FindingReview on file across every project,
+    split into overall/auto/human agreement (agreement_score + kappa),
+    plus the same split broken down per project so one project's
+    divergence isn't averaged away by the others. Never a cache -- reads
+    straight from every review on file on each call, same "safe to call
+    any time" contract as project_score and backlog_kanban. See
+    status.get_operator_score's own docstring for the full reasoning."""
+    return status_mod.get_operator_score(BASE_DIR)
+
+
+@_tool()
+def observation_log(project_id: str, summary: str, run_id: Optional[str] = None, evidence: Optional[dict] = None) -> dict:
+    """Record one piece of real-world signal about a promoted run --
+    a plain fact, not a drafting-session step, ready to feed into a
+    later elicitation session."""
+    try:
+        return backlog_graph_mod.log_observation(BASE_DIR, project_id, summary=summary, run_id=run_id, evidence=evidence)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def observation_list(project_id: str) -> dict:
+    """Every observation on file for a project, newest first."""
+    return {"project_id": project_id, "observations": backlog_graph_mod.list_observations(BASE_DIR, project_id)}
+
+
+# ---------------------------------------------------------------------------
+# run (graph.py) -- includes run_resume, i.e. resume_run/ArtifactSubmission
+# ---------------------------------------------------------------------------
+
+@_tool()
+def run_start(
+    project_id: str,
+    task_spec_id: str,
+    run_number: Optional[int] = None,
+    disable_evaluation_plan: bool = False,
+    llm_provider: Optional[str] = None,
+    llm_model: Optional[str] = None,
+) -> dict:
+    """Cut a worktree from a selected backlog entry, run the deterministic
+    prepare_run step, pause at await_inner_loop. This is as far as this
+    server (or outer_loop itself) ever goes toward "doing" the work --
+    the actual inner-loop coding session happens elsewhere; call
+    run_resume once it's done."""
+    rn = run_number if run_number is not None else _next_run_number(project_id)
+    g = _get_run_graph()
+    try:
+        result, config = graph_mod.start_run(
+            g, project_id=project_id, run_number=rn, base_dir=BASE_DIR, task_spec_id=task_spec_id,
+            llm_provider=llm_provider, llm_model=llm_model, enable_evaluation_plan=not disable_evaluation_plan,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise ValueError(str(exc)) from exc
+    state = g.get_state(config).values
+    return {
+        "run_number": rn,
+        "worktree_path": state["worktree_path"],
+        "run_branch": state["run_branch"],
+        "task_spec": graph_mod.pending_task_spec(result),
+    }
+
+
+@_tool()
+def run_resume(
+    project_id: str,
+    run_number: int,
+    harness_used: Optional[str] = None,
+    commit_sha: Optional[str] = None,
+    gate: Optional[str] = None,
+    submission: Optional[dict] = None,
+) -> dict:
+    """resume_run -- submit the harness's finished work
+    (ArtifactSubmission) once the actual inner-loop coding session (run
+    elsewhere, by you or whatever harness you used against the worktree
+    run_start cut) is done. Either pass `submission` directly (full
+    ArtifactSubmission JSON), or harness_used + gate ("passed"/"failed")
+    with commit_sha defaulting to the worktree's current HEAD.
+    submitted_at is always filled in automatically."""
+    from datetime import datetime, timezone
+
+    g = _get_run_graph()
+    config = _run_config(project_id, run_number)
+
+    if submission is None:
+        if harness_used is None:
+            raise ValueError("harness_used is required unless submission= is given")
+        if gate not in ("passed", "failed"):
+            raise ValueError('gate must be "passed" or "failed"')
+        state = g.get_state(config).values
+        submission = {
+            "harness_used": harness_used,
+            "commit_sha": commit_sha or git_ops.get_commit_sha(Path(state["worktree_path"])),
+            "inner_loop_gate_status": gate,
+        }
+    submission = dict(submission)
+    submission.setdefault("submitted_at", datetime.now(timezone.utc).isoformat())
+
+    try:
+        result = graph_mod.resume_run(g, config, submission)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        return {"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)}
+    if state.get("outcome") == "escalated":
+        return {"phase": "escalated", "escalation": state.get("escalation")}
+    return {"phase": "finished", "outcome": state.get("outcome")}
+
+
+@_tool()
+def run_submit_evaluation_plan(project_id: str, run_number: int, plan: dict) -> dict:
+    """Submit a compiled evaluation plan at await_evaluation_plan --
+    only reachable on a run started without disable_evaluation_plan.
+    source_commit defaults to the worktree's current HEAD if omitted."""
+    g = _get_run_graph()
+    config = _run_config(project_id, run_number)
+    plan = dict(plan)
+    if "source_commit" not in plan:
+        state = g.get_state(config).values
+        plan["source_commit"] = git_ops.get_commit_sha(Path(state["worktree_path"]))
+    try:
+        result = graph_mod.resume_evaluation_plan(g, config, plan)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        return {"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)}
+    if state.get("outcome") == "escalated":
+        return {"phase": "escalated", "escalation": state.get("escalation")}
+    return {"phase": "finished", "outcome": state.get("outcome")}
+
+
+@_tool()
+def run_status(project_id: str, run_number: int) -> dict:
+    """Where a run is, and the exact call to move it forward."""
+    return status_mod.get_status(_get_run_graph(), _run_config(project_id, run_number))
+
+
+def _phase_result(graph, config, result: dict) -> dict:
+    # Restored here -- this file called _phase_result from
+    # run_auto_inner_loop/run_auto_eval_plan below without ever defining
+    # it (a real NameError waiting to happen on first real call to
+    # either), identical in logic to what run_resume/
+    # run_submit_evaluation_plan above already do inline. Not part of
+    # the job-registry change itself; a pre-existing bug fixed in
+    # passing while this function's own two callers were being touched
+    # anyway.
+    state = graph.get_state(config).values
+    if graph_mod.is_paused(result):
+        return {"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)}
+    if state.get("outcome") == "escalated":
+        return {"phase": "escalated", "escalation": state.get("escalation")}
+    return {"phase": "finished", "outcome": state.get("outcome")}
+
+
+def _job_run_inner_loop_auto(*, project_id: str, run_number: int, timeout: float, **kwargs) -> dict:
+    result = harness_supervisor.run_inner_loop_auto(BASE_DIR, project_id, run_number, timeout=timeout, **kwargs)
+    return _phase_result(_get_run_graph(), _run_config(project_id, run_number), result)
+
+
+def _job_run_eval_plan_auto(*, project_id: str, run_number: int, timeout: float, **kwargs) -> dict:
+    result = harness_supervisor.run_eval_plan_auto(BASE_DIR, project_id, run_number, timeout=timeout, **kwargs)
+    return _phase_result(_get_run_graph(), _run_config(project_id, run_number), result)
+
+
+@_tool()
+def run_auto_inner_loop(
+    project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
+) -> dict:
+    """Unattended counterpart to run_resume: spawns a coding-agent
+    harness against the run's worktree instead of you doing it by hand,
+    then submits its result automatically. Only reachable while the run
+    is paused at await_inner_loop.
+
+    Runs as a background job (see "Background jobs" above) -- a real
+    coding pass routinely takes longer than this server's own response
+    window. Returns {"job_id", "status": "started"} immediately; poll
+    job_status(job_id) for the {"phase", ...} this used to return
+    directly, or the error if the harness call failed/was blocked."""
+    kwargs = {"task": task} if task is not None else {}
+    return _start_job(
+        "run_auto_inner_loop", _job_run_inner_loop_auto,
+        project_id=project_id, run_number=run_number, timeout=timeout, **kwargs,
+    )
+
+
+@_tool()
+def run_auto_eval_plan(
+    project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
+) -> dict:
+    """Unattended counterpart to run_submit_evaluation_plan: spawns a
+    read-only investigating harness against the run's worktree, then
+    submits the compiled plan automatically. Only reachable while the run
+    is paused at await_evaluation_plan.
+
+    Runs as a background job, same as run_auto_inner_loop above -- see
+    "Background jobs". Returns {"job_id", "status": "started"}
+    immediately; poll job_status(job_id) for the {"phase", ...} this
+    used to return directly."""
+    kwargs = {"task": task} if task is not None else {}
+    return _start_job(
+        "run_auto_eval_plan", _job_run_eval_plan_auto,
+        project_id=project_id, run_number=run_number, timeout=timeout, **kwargs,
+    )
+
+
+@_tool()
+def run_drive(project_id: str, run_number: int, max_retries: int = 3, timeout: float = 1800.0) -> dict:
+    """Drives an already-started run all the way to a terminal outcome
+    (promoted/escalated), calling run_auto_inner_loop/run_auto_eval_plan
+    automatically across however many retry cycles the run needs.
+
+    Runs as a background job (see "Background jobs" above) -- this can
+    chain several harness calls and take a long time in total. Returns
+    {"job_id", "status": "started"} immediately; poll job_status(job_id)
+    for the {"status": "finished", ...} / {"status": "stopped", "reason":
+    ...} this used to return directly -- either way the run itself is
+    left exactly where it's paused once the job finishes, safe to
+    inspect via run_status or continue by hand."""
+    return _start_job(
+        "run_drive", harness_supervisor.drive_run_to_outcome,
+        base_dir=BASE_DIR, project_id=project_id, run_number=run_number, max_retries=max_retries, timeout=timeout,
+    )
+
+
+# ---------------------------------------------------------------------------
+# findings review (review.py) -- human agree/disagree, non-blocking
+# ---------------------------------------------------------------------------
+
+@_tool()
+def findings_review_run(
+    project_id: str, run_number: int, criterion: str, human_pass: bool, verdict: str, note: str = "", reviewer: str = "",
+    reasoning_agree: Optional[bool] = None,
+) -> dict:
+    """Record a human's pass/fail + agree/disagree on one criterion's
+    finding from a run. Non-blocking -- never affects the run's own outcome.
+    reasoning_agree is a separate, optional axis from verdict: did the
+    judge's STATED REASONING hold up, independent of whether its pass/fail
+    verdict happened to match -- catches "agreed for the wrong reason"
+    (see state.FindingReview's own docstring). Omit it when you have no
+    opinion on the reasoning itself."""
+    target = _run_worktree(project_id, run_number)
+    findings_path = target / git_ops.OUTER_LOOP_DIR / "evaluation_findings.json"
+    if not findings_path.exists():
+        raise ValueError(f"no evaluation_findings.json for {project_id}/run-{run_number}")
+    findings = json.loads(findings_path.read_text())
+    match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if match is None:
+        raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/run-{run_number}")
+    try:
+        return review_mod.record_review(
+            target, scope="run", scope_id=f"run-{run_number}", acceptance_criterion_id=criterion,
+            commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
+            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def findings_review_audit(
+    project_id: str, audit_id: str, criterion: str, human_pass: bool, verdict: str, note: str = "", reviewer: str = "",
+    reasoning_agree: Optional[bool] = None,
+) -> dict:
+    """Same as findings_review_run, for a north-star audit's finding.
+    See findings_review_run for what reasoning_agree captures."""
+    ws = _project_workspace(project_id)
+    findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
+    if not findings_path.exists():
+        raise ValueError(f"no findings.json for {project_id}/{audit_id}")
+    findings = json.loads(findings_path.read_text())
+    match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if match is None:
+        raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}")
+    try:
+        return review_mod.record_review(
+            ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion,
+            commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
+            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def findings_list_reviews_run(project_id: str, run_number: int) -> dict:
+    scope_id = f"run-{run_number}"
+    reviews = [
+        r for r in review_mod.list_reviews(_run_worktree(project_id, run_number))
+        if r["scope"] == "run" and r["scope_id"] == scope_id
+    ]
+    return {"reviews": reviews}
+
+
+@_tool()
+def findings_list_reviews_audit(project_id: str, audit_id: str) -> dict:
+    reviews = [r for r in review_mod.list_reviews(_project_workspace(project_id)) if r["scope_id"] == audit_id]
+    return {"reviews": reviews}
+
+
+# ---------------------------------------------------------------------------
+# references (references.py) -- durable evidence for future harness runs,
+# distinct from a review's own note field (see references.py's docstring)
+# ---------------------------------------------------------------------------
+
+@_tool()
+def add_reference(
+    project_id: str, title: str, body: str, scope: str = "project", kind: str = "other",
+    linked_scope: Optional[str] = None, linked_scope_id: Optional[str] = None,
+    linked_acceptance_criterion_id: Optional[str] = None,
+) -> dict:
+    """Attach a durable piece of supporting material to a project's
+    .outer_loop/references/ -- design docs, API contracts, prior-
+    incident notes, external links, fixtures, or an excerpt of evidence
+    surfaced while reviewing a finding together. Always written to the
+    project's workspace, so it's visible to any run/audit worktree cut
+    afterward and to future north-star/evaluation-plan audits, which
+    already read this directory -- see the harness prompts' own
+    references bullets. Leave scope="project" for project-wide material;
+    set it to a task_spec_id to narrow this to one backlog entry/task."""
+    ws = _project_workspace(project_id)
+    try:
+        return references_mod.add_reference(
+            ws, title=title, body=body, scope=scope, kind=kind,
+            linked_scope=linked_scope, linked_scope_id=linked_scope_id,
+            linked_acceptance_criterion_id=linked_acceptance_criterion_id,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def list_references(project_id: str, scope: Optional[str] = None) -> dict:
+    """Every reference on file for a project, newest first. Pass scope
+    ("project", or a task_spec_id) to filter to just that scope; omit
+    it to see everything."""
+    ws = _project_workspace(project_id)
+    return {"references": references_mod.list_references(ws, scope=scope)}
+
+
+# ---------------------------------------------------------------------------
+# golden (golden.py) -- capture only, same as cli.py
+# ---------------------------------------------------------------------------
+
+@_tool()
+def golden_capture(
+    project_id: str, run_number: int, case_id: Optional[str] = None,
+    corrections: Optional[dict[str, list]] = None, force: bool = False,
+) -> dict:
+    """Capture a GoldenCase from a finished run's own final task_spec +
+    evaluation findings. corrections maps criterion_id -> [pass_bool, reason]
+    for any criterion where a human disagrees with the evaluator; omit to
+    accept the evaluator's findings as the golden answer (the common case)."""
+    parsed_corrections = {k: (bool(v[0]), str(v[1])) for k, v in (corrections or {}).items()}
+    g = _get_run_graph()
+    config = _run_config(project_id, run_number)
+    try:
+        golden_case, path = golden_mod.capture_from_run(
+            g, config, project_id=project_id, run_number=run_number, base_dir=BASE_DIR,
+            case_id=case_id, corrections=parsed_corrections or None, force=force,
+        )
+    except (FileNotFoundError, FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"path": str(path), "golden_case": golden_case}
+
+
+@_tool()
+def golden_capture_from_review_run(
+    project_id: str, run_number: int, criterion: str, case_id: Optional[str] = None, force: bool = False,
+    artifact_ref: Optional[dict] = None,
+) -> dict:
+    """Capture a golden case from one human-reviewed run finding -- run
+    findings_review_run first if there isn't a review yet for this criterion.
+    Refuses (ValueError) if that review agreed on the verdict but flagged
+    reasoning_agree=False -- that's a case to fix the judge's reasoning
+    for, not one to freeze as a golden example (see golden.
+    GoldenCaptureReasoningMismatch). artifact_ref optionally attaches a
+    screenshot/clip/render/etc. supporting this case (see policy.py's
+    golden_example entries for the same shape) -- {"kind": ..., "path":
+    ...} or whatever the domain's criteria need."""
+    target = _run_worktree(project_id, run_number)
+    task_spec_path = target / git_ops.OUTER_LOOP_DIR / "task_spec.json"
+    findings_path = target / git_ops.OUTER_LOOP_DIR / "evaluation_findings.json"
+    if not task_spec_path.exists() or not findings_path.exists():
+        raise ValueError(f"no task_spec.json/evaluation_findings.json for {project_id}/run-{run_number}")
+    task_spec = json.loads(task_spec_path.read_text())
+    findings = json.loads(findings_path.read_text())
+    finding = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if finding is None:
+        raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/run-{run_number}")
+    review = _latest_review(target, criterion)
+    if review is None:
+        raise ValueError(f"no review recorded for criterion {criterion!r} -- call findings_review_run first")
+    resolved_case_id = case_id or f"golden-review-{project_id}-run{run_number}-{criterion}-{review['commit_sha'][:7]}"
+    try:
+        record = golden_mod.capture_run_golden_from_review(
+            case_id=resolved_case_id, source_commit=review["commit_sha"], task_spec=task_spec, review=review,
+            finding=finding, artifact_ref=artifact_ref,
+        )
+        golden_case, path = golden_mod.write_golden_from_review(BASE_DIR, project_id, scope="run", golden_record=record, force=force)
+    except (FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"path": str(path), "golden_case": golden_case}
+
+
+@_tool()
+def golden_capture_from_review_audit(
+    project_id: str, audit_id: str, criterion: str, case_id: Optional[str] = None, force: bool = False,
+    artifact_ref: Optional[dict] = None,
+) -> dict:
+    """North-star equivalent of golden_capture_from_review_run -- same
+    reasoning-mismatch refusal and artifact_ref support."""
+    ws = _project_workspace(project_id)
+    findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
+    north_star_path = ws / git_ops.OUTER_LOOP_DIR / "north_star.json"
+    if not findings_path.exists() or not north_star_path.exists():
+        raise ValueError(f"no findings.json/north_star.json for {project_id}/{audit_id}")
+    findings = json.loads(findings_path.read_text())
+    finding = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
+    if finding is None:
+        raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}")
+    north_star_value = json.loads(north_star_path.read_text())["north_star"]
+    crit = next((c for c in (north_star_value.get("acceptance_criteria") or []) if c["id"] == criterion), None)
+    if crit is None:
+        raise ValueError(f"no north-star acceptance criterion {criterion!r} on file for {project_id}")
+    review = _latest_review(ws, criterion, scope_id=audit_id)
+    if review is None:
+        raise ValueError(f"no review recorded for criterion {criterion!r} on {audit_id} -- call findings_review_audit first")
+    resolved_case_id = case_id or f"golden-review-{project_id}-{audit_id}-{criterion}-{review['commit_sha'][:7]}"
+    try:
+        record = golden_mod.capture_northstar_golden_from_review(
+            case_id=resolved_case_id, source_commit=review["commit_sha"], audit_id=audit_id, criterion=crit,
+            review=review, finding=finding, artifact_ref=artifact_ref,
+        )
+        golden_case, path = golden_mod.write_golden_from_review(BASE_DIR, project_id, scope="audit", golden_record=record, force=force)
+    except (FileExistsError, golden_mod.GoldenCaptureNotEligible) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"path": str(path), "golden_case": golden_case}
+
+
+@_tool()
+def golden_run(project_id: str, scope: str = "run", case_id: Optional[list[str]] = None) -> dict:
+    """Shadow-mode replay of every (or case_id-selected) GoldenCase on
+    file for a project, against the real evaluator (evaluation_runner.
+    run_promptfoo_eval) -- see golden_runner.replay_golden_set's own
+    docstring. Nothing written into any run/audit state: each case's own
+    source_commit is checked out into a disposable worktree, scored,
+    then removed. scope is "run" (golden/) or "audit" (golden/
+    northstar/). Scored only on verdict_agree, not reasoning -- see
+    golden_runner.py's "what replay does NOT score" note. Feed the
+    returned report, before and after a policy/retrieval/prompt change,
+    into calibration_diff as --before/--after (or its before/after
+    arguments here) to get an accept/reject decision."""
+    try:
+        return golden_runner_mod.replay_golden_set(
+            BASE_DIR, project_id, evaluation_runner_mod.run_promptfoo_eval,
+            scope=scope, case_ids=case_id,
+        )
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def _latest_review(target: Path, criterion: str, *, scope_id: Optional[str] = None) -> Optional[dict]:
+    reviews = review_mod.reviews_for_criterion(target, criterion, scope_id=scope_id)
+    return reviews[0] if reviews else None
+
+
+# ---------------------------------------------------------------------------
+# worktree investigation -- new, not in cli.py. Needed for compiling
+# evaluation plans "from here" (both run_submit_evaluation_plan and
+# northstar_audit_submit_plan expect you to have actually looked at the
+# code) without shelling into this device separately.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def list_worktree_files(project_id: str, kind: str, path: str = "", run_number: Optional[int] = None, audit_id: Optional[str] = None) -> dict:
+    """List files/directories directly under <target>/<path>. kind is
+    'workspace' (the project's master checkout), 'run_worktree' (pass
+    run_number), or 'audit_worktree' (pass audit_id). path is relative
+    to that target's root and can never resolve outside it."""
+    root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
+    target = _safe_join(root, path)
+    if not target.is_dir():
+        raise ValueError(f"{path!r} is not a directory under this target")
+    entries = [
+        {"name": child.name, "type": "dir" if child.is_dir() else "file", "size": (child.stat().st_size if child.is_file() else None)}
+        for child in sorted(target.iterdir())
+    ]
+    return {"path": path, "entries": entries}
+
+
+_MAX_READ_BYTES = 200_000
+
+
+@_tool()
+def read_worktree_file(project_id: str, kind: str, path: str, run_number: Optional[int] = None, audit_id: Optional[str] = None) -> dict:
+    """Read one file's contents (UTF-8, replacing undecodable bytes),
+    capped at 200KB -- truncated=True means there's more. Same kind/path
+    scoping as list_worktree_files."""
+    root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
+    target = _safe_join(root, path)
+    if not target.is_file():
+        raise ValueError(f"{path!r} is not a file under this target")
+    data = target.read_bytes()
+    return {
+        "path": path,
+        "content": data[:_MAX_READ_BYTES].decode("utf-8", errors="replace"),
+        "truncated": len(data) > _MAX_READ_BYTES,
+        "size": len(data),
+    }
+
+
+_ALLOWED_MAKE_TARGETS = {"install", "run", "test", "ready", "stop"}
+_live_processes: dict[Path, subprocess.Popen] = {}
+
+
+@_tool()
+def run_make_target(
+    project_id: str, kind: str, target: str, run_number: Optional[int] = None, audit_id: Optional[str] = None, timeout_seconds: int = 120,
+) -> dict:
+    """Runs `make <target>` inside the given worktree/workspace -- target
+    is restricted to install/run/test/ready/stop, the exact same five
+    targets outer_loop itself already executes unattended elsewhere (see
+    git_ops.py). Deliberately not a general shell-exec tool -- see this
+    module's docstring. `run` starts the artifact in the background and
+    returns immediately (call target='ready' to confirm it's live, then
+    target='stop' when you're done investigating -- same lifecycle
+    evaluate()/evaluate_northstar() drive automatically, available here
+    for you to drive by hand during plan compilation)."""
+    if target not in _ALLOWED_MAKE_TARGETS:
+        raise ValueError(f"target must be one of {sorted(_ALLOWED_MAKE_TARGETS)}, got {target!r}")
+    root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
+    project_env = git_ops.load_project_env(BASE_DIR, project_id)
+
+    if target == "run":
+        process = git_ops.start_live_artifact(root, env=project_env)
+        _live_processes[root] = process
+        return {"target": "run", "detail": "started in the background -- call target='ready' next"}
+    if target == "ready":
+        ok, detail = git_ops.wait_live_artifact_ready(root, env=project_env)
+        return {"target": "ready", "ok": ok, "detail": detail}
+    if target == "stop":
+        process = _live_processes.pop(root, None)
+        ok, detail = git_ops.stop_live_artifact(root, process=process, env=project_env)
+        return {"target": "stop", "ok": ok, "detail": detail}
+
+    # install / test run to completion, synchronously.
+    result = subprocess.run(
+        ["make", target], cwd=root, env={**os.environ, **project_env}, capture_output=True, text=True, timeout=timeout_seconds,
+    )
+    return {
+        "target": target,
+        "exit_code": result.returncode,
+        "stdout": result.stdout[-_MAX_READ_BYTES:],
+        "stderr": result.stderr[-_MAX_READ_BYTES:],
+    }
+
+
+@_tool()
+def promote_from_github(project_id: str, branch_name: str) -> dict:
+    """Fetches branch_name from this project's `github` remote (a cloud
+    session's own inner-loop work, pushed directly to GitHub -- see
+    github_mirror.py's module docstring) and merges it into this
+    device's Gitea-tracked master, the same way run_submit_evaluation_
+    plan's eventual promote_run call brings a locally-driven run's
+    branch home. This is the one step that makes a cloud-produced change
+    actually land in Gitea rather than sitting on GitHub indefinitely --
+    call it once a cloud-run branch is actually finished, not on every
+    push to it. Raises ValueError if GitHub isn't configured, isn't
+    reachable, or the branch doesn't exist there."""
+    try:
+        sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
+    except git_ops.GitHubPromoteError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha}
+
+
+# ---------------------------------------------------------------------------
+# calibration (calibration.py / calibration_graph.py) -- see cli.py's
+# `calibration run`/`calibration list` for the same two commands; this is
+# the MCP-reachable mirror, same relationship every other tool group above
+# has to its own cli.py counterpart.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def calibration_run(project_id: str, run_number: int, persona_id: str, min_batch_size: int = 8) -> dict:
+    """Run one calibration cycle: real_observations logged against this
+    run vs. its own evaluation_findings at promotion time -- agreement_score
+    (an LLM analyst's read) plus kappa (a mechanical, chance-corrected
+    companion statistic; see kappa.py). Below min_batch_size observations,
+    status is "insufficient_data" and no persona revision is proposed, but
+    kappa is still computed and reported when enough structured pairs exist.
+    Writes a git-backed record; appends a new persona version on revision."""
+    try:
+        return calibration_mod.run_cycle_for_run(
+            BASE_DIR, project_id, run_number, persona_id=persona_id, min_batch_size=min_batch_size,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def calibration_list(project_id: str) -> dict:
+    """Every calibration cycle recorded for a project, newest first."""
+    return {"cycles": calibration_mod.list_cycles(BASE_DIR, project_id)}
+
+
+@_tool()
+def calibration_from_reviews(project_id: str, audit_id: str) -> dict:
+    """A second, deliberately separate calibration mechanism from
+    calibration_run: tallies every scope="audit" FindingReview on file
+    for one audit (see findings_review_audit) into agreement_score +
+    kappa, with no LLM call at all -- verdict ("agree"/"disagree") is
+    already the comparison, recorded at review time. Split into "auto"
+    and "human" buckets by the review's own `reviewer` field
+    (reviewer=="auto", case-insensitive, vs everything else), always
+    reported separately and never averaged into one blended number --
+    see calibration.run_review_calibration_for_audit's own docstring.
+    Writes a git-backed record to
+    workspace/<project_id>/.outer_loop/review_calibration/<cycle_id>.json.
+    Safe to re-run any time more reviews come in; an audit with zero
+    reviews on file returns both buckets at count=0, not an error."""
+    try:
+        return calibration_mod.run_review_calibration_for_audit(BASE_DIR, project_id, audit_id)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def calibration_list_reviews(project_id: str) -> dict:
+    """Every review-calibration record on file for a project, newest
+    first -- the calibration_from_reviews counterpart to
+    calibration_list."""
+    return {"cycles": calibration_mod.list_review_calibrations(BASE_DIR, project_id)}
+
+
+@_tool()
+def calibration_diff(before: dict, after: dict) -> dict:
+    """Diffs two golden_run reports (same shape golden_run itself
+    returns -- `cases`/`agreed`/`total`/`agreement_rate`/`kappa`) into a
+    per-case accept/reject decision for whatever changed between them (a
+    policy edit, a retrieval change, a prompt revision) -- see
+    calibration_diff.compute_calibration_diff's own docstring for why
+    this gates on per-case transitions, not the aggregate kappa number
+    alone. Typical use: call golden_run, keep its report as `before`,
+    make the change, call golden_run again as `after`, then this."""
+    return calibration_diff_mod.compute_calibration_diff(before, after)
+
+
+# ---------------------------------------------------------------------------
+# evaluation policy (policy.py) -- golden_example/lesson entries retrieved
+# at audit time (and by golden_run's replay) to calibrate a judge against
+# this project's own confirmed examples and distilled lessons. See
+# policy.py's module docstring for the project/global two-tier storage
+# split.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def policy_add(
+    project_id: str, entry_type: str, scope: str = "project",
+    acceptance_criterion_id: Optional[str] = None, criterion_classification: Optional[str] = None,
+    artifact_ref: Optional[dict] = None, judge_verdict: Optional[dict] = None, human_verdict: Optional[dict] = None,
+    agreement: Optional[str] = None, applies_to: Optional[dict] = None, statement: Optional[str] = None,
+    derived_from: Optional[list[str]] = None, supersedes: Optional[str] = None,
+) -> dict:
+    """Build + write one evaluation-policy entry. entry_type is
+    "golden_example" (one concrete pass/fail case -- requires
+    acceptance_criterion_id + human_verdict) or "lesson" (a distilled
+    rule with no single artifact -- requires statement + applies_to, the
+    retrieval filter key). See policy.build_entry for the full field
+    semantics. scope="project" (default, git-committed into this
+    project) or "global" (promote_entry is the usual way entries reach
+    global scope instead -- see policy.py's module docstring)."""
+    try:
+        entry = policy_mod.build_entry(
+            entry_type=entry_type, scope=scope, project_id=project_id,
+            acceptance_criterion_id=acceptance_criterion_id, criterion_classification=criterion_classification,
+            artifact_ref=artifact_ref, judge_verdict=judge_verdict, human_verdict=human_verdict,
+            agreement=agreement, applies_to=applies_to, statement=statement,
+            derived_from=derived_from, supersedes=supersedes,
+        )
+        path = policy_mod.write_entry(BASE_DIR, entry)
+    except (policy_mod.InvalidPolicyEntry, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"path": str(path), "entry": entry}
+
+
+@_tool()
+def policy_list(project_id: Optional[str] = None, scope: Optional[str] = None) -> dict:
+    """Every policy entry on file -- project_id's own project-scoped
+    entries plus every global entry, unless scope narrows it to just
+    "project" or just "global"."""
+    return {"entries": policy_mod.list_entries(BASE_DIR, project_id, scope=scope)}
+
+
+@_tool()
+def policy_retrieve(project_id: str, criterion: Optional[str] = None, classification: Optional[str] = None) -> dict:
+    """The scoped retrieval a real audit prompt (or golden_run's own
+    replay) would use -- entries matching this one criterion's id
+    and/or classification, never the full policy dump. See
+    policy.retrieve_policy's own docstring. Requires at least one of
+    criterion/classification."""
+    try:
+        entries = policy_mod.retrieve_policy(BASE_DIR, project_id, acceptance_criterion_id=criterion, classification=classification)
+    except ValueError as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entries": entries}
+
+
+@_tool()
+def policy_promote(project_id: str, entry_id: str) -> dict:
+    """Copies one project-scoped entry to global scope -- a separate,
+    deliberate action, never automatic. See policy.promote_entry."""
+    try:
+        return policy_mod.promote_entry(BASE_DIR, project_id, entry_id)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# bootstrap (harness_supervisor.run_bootstrap_cycle) -- unattended
+# invent-elicit-run-audit cycles, for gathering real experience data
+# (real audits, real findings) to review. Never records a FindingReview
+# itself -- review what a cycle produces with findings_review_audit, same
+# as any other audit, whether the reviewer behind that call is a human
+# or an automated pass.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def bootstrap_run_cycle(
+    project_id: str,
+    north_star: Optional[dict] = None,
+    max_retries: int = 3,
+    timeout: float = 1800.0,
+    run_audit: Optional[bool] = None,
+    run_audit_probability: float = 0.3,
+    disable_evaluation_plan: bool = False,
+) -> dict:
+    """One full unattended "forward cycle": invent (project_id doesn't
+    exist yet -- north_star, a full structured NorthStar dict, is
+    required) or reuse (project_id already exists -- north_star, if
+    given, is ignored, not overwritten) -> automated elicitation -> drive
+    the run to a terminal outcome -> if promoted, optionally drive a
+    north-star audit to real findings. This cycle never reviews anything
+    it produces, including any audit it triggers -- that's a separate
+    "audit-first cycle", see bootstrap_run_audit below.
+
+    The trailing audit leg is optional because a real audit can take a
+    while and this cycle can't review it anyway: leave run_audit unset to
+    let it be decided randomly (random.random() < run_audit_probability,
+    default probability 0.3 -- audits are relatively expensive, so most
+    forward cycles skip it), or pass True/False to force the decision.
+    The decision actually made is always echoed back as "audit_decided".
+
+    Returns a dict with `status`:
+      - "audited": real findings (or a real error.json) now on disk --
+        see "audit_id"/"audit" (status.list_audits_for_project's entry).
+      - "run_promoted_no_audit": the run was promoted but the audit leg
+        was skipped this cycle (the random draw, or a forced run_audit=False).
+      - "run_not_promoted": nothing landed on master this cycle, so the
+        audit decision was never even made.
+    See harness_supervisor.run_bootstrap_cycle's own docstring for the
+    full shape.
+
+    Runs as a background job (see "Background jobs" above) -- elicitation
+    + a full inner-loop-to-promotion pass + optionally a north-star audit
+    is easily minutes of real work, well past this server's own response
+    window. Returns {"job_id", "status": "started"} immediately; poll
+    job_status(job_id) for the `status`-keyed result above, or the error
+    if elicitation/the run/the audit leg raised one."""
+    return _start_job(
+        "bootstrap_run_cycle", harness_supervisor.run_bootstrap_cycle,
+        base_dir=BASE_DIR, project_id=project_id, north_star=north_star, max_retries=max_retries, timeout=timeout,
+        run_audit=run_audit, run_audit_probability=run_audit_probability,
+        enable_evaluation_plan=not disable_evaluation_plan,
+    )
+
+
+@_tool()
+def bootstrap_run_audit(project_id: str, timeout: float = 1800.0) -> dict:
+    """Triggers one fresh north-star audit for project_id and drives it
+    to real findings (or a real error.json) on disk, then stops. This is
+    the "audit-first cycle" entry point: call this, then review the
+    result yourself immediately (findings_review_audit) while it's fresh,
+    then let that review inform the next bootstrap_run_cycle call for
+    this project. Never records a FindingReview itself -- see harness_
+    supervisor.run_audit_only's own docstring for why reviewing only ever
+    belongs to the caller's own audit-first cycle, on the audit it itself
+    just triggered by calling this, never automatically here or inside
+    bootstrap_run_cycle's own optional audit leg. This is what keeps the
+    two-cycle scheduled-automation design (this tool vs. bootstrap_run_
+    cycle) from chaining into an infinite loop.
+
+    Runs as a background job (see "Background jobs" above) -- a real
+    audit (a fresh eval-plan compile plus a full evaluate_northstar pass)
+    can take a while. Returns {"job_id", "status": "started"}
+    immediately; poll job_status(job_id) for the {"status": "audited",
+    "audit_id", "audit"} this used to return directly."""
+    return _start_job(
+        "bootstrap_run_audit", harness_supervisor.run_audit_only,
+        base_dir=BASE_DIR, project_id=project_id, timeout=timeout,
+    )
+
+
+@_tool()
+def bootstrap_run_from_backlog(
+    project_id: str,
+    task_spec_id: str,
+    max_retries: int = 3,
+    timeout: float = 1800.0,
+    run_audit: Optional[bool] = None,
+    run_audit_probability: float = 0.3,
+    disable_evaluation_plan: bool = False,
+) -> dict:
+    """The run+audit half of bootstrap_run_cycle, for a caller who
+    already has a drafted, run-ready backlog entry and doesn't want
+    opencode's elicitation-auto involved at all. Drive the elicitation
+    yourself first -- draft_start, then draft_elicit (or draft_elicit_auto
+    if you do want the opencode agent) -- to get a real task_spec_id on
+    project_id's backlog, then call this to drive the run to a terminal
+    outcome and, if promoted, optionally a trailing north-star audit.
+    Same run_audit/run_audit_probability/disable_evaluation_plan meaning
+    as bootstrap_run_cycle's own, and the same three `status` values
+    ("audited" / "run_promoted_no_audit" / "run_not_promoted") -- see
+    that tool's docstring and harness_supervisor.run_from_backlog_entry's
+    own for the full shape.
+
+    This is the entry point a scheduled "forward cycle" session should
+    use once it has done its own elicitation live (via draft_start/
+    draft_elicit) instead of going through bootstrap_run_cycle's baked-in
+    opencode elicitation leg -- see run_from_backlog_entry's docstring
+    for why elicitation is genuinely swappable now.
+
+    Runs as a background job (see "Background jobs" above) -- same
+    reasoning as bootstrap_run_cycle's own. Returns {"job_id", "status":
+    "started"} immediately; poll job_status(job_id) for the `status`-keyed
+    result above, or the error if the run/audit leg raised one."""
+    return _start_job(
+        "bootstrap_run_from_backlog", harness_supervisor.run_from_backlog_entry,
+        base_dir=BASE_DIR, project_id=project_id, task_spec_id=task_spec_id, max_retries=max_retries,
+        timeout=timeout, run_audit=run_audit, run_audit_probability=run_audit_probability,
+        enable_evaluation_plan=not disable_evaluation_plan,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator trigger -- hands a batch straight to outer_loop_orchestrator
+# (a separate Go binary, see outer_loop_orchestrator/README.md) over its
+# stdin and detaches it, so a caller can kick off a whole forward/audit
+# sequence without a shell on this machine. Not a background job like
+# bootstrap_* above: the orchestrator drives run_start/run_drive/job_status
+# itself, through its own independent MCP connection, so there's no job_id
+# here -- check progress with job_list/backlog_kanban instead, or tail
+# _ORCHESTRATOR_LOG directly. Plain Popen + start_new_session=True, not
+# sandbox.sandboxed_popen: wrapping the orchestrator itself in a
+# systemd-run --scope would make its own later sandboxed calls (against a
+# project worktree elsewhere under BASE_DIR) inherit THIS restricted
+# scope's ReadWritePaths instead -- see sandbox.py's nesting note.
+# ---------------------------------------------------------------------------
+
+_ORCHESTRATOR_DIR = Path(
+    os.environ.get("OUTER_LOOP_ORCHESTRATOR_DIR", "/opt/aipc/meta-outer-loop-system/orchestrator")
+)
+_ORCHESTRATOR_BIN = _ORCHESTRATOR_DIR / "orchestrator"
+_ORCHESTRATOR_CONFIG = _ORCHESTRATOR_DIR / "orchestrator_config.json"
+_ORCHESTRATOR_LOG = _ORCHESTRATOR_DIR / "orchestrator.log"
+
+
+def _launch_orchestrator(subcommand: str, payload: dict) -> dict:
+    if not _ORCHESTRATOR_BIN.is_file() or not os.access(_ORCHESTRATOR_BIN, os.X_OK):
+        raise RuntimeError(f"orchestrator binary not found or not executable at {_ORCHESTRATOR_BIN}")
+    flag = "-specs" if subcommand == "forward" else "-job"
+    log_fh = open(_ORCHESTRATOR_LOG, "a")
+    proc = subprocess.Popen(
+        [str(_ORCHESTRATOR_BIN), subcommand, "-config", str(_ORCHESTRATOR_CONFIG), flag, "-"],
+        cwd=_ORCHESTRATOR_DIR, stdin=subprocess.PIPE, stdout=log_fh, stderr=log_fh, start_new_session=True,
+    )
+    proc.stdin.write(json.dumps(payload).encode())
+    proc.stdin.close()
+    log_fh.close()  # child keeps its own fd to the file; safe to close ours
+    return {"status": "launched", "pid": proc.pid, "log_path": str(_ORCHESTRATOR_LOG)}
+
+
+@_tool()
+def orchestrator_forward(specs: list[dict]) -> dict:
+    """Hands an ordered batch of backlog task specs to `orchestrator
+    forward` (ForwardBatch's shape -- see outer_loop_orchestrator's
+    README): each entry is {"project_id", "task_spec_id",
+    "inner_loop_harness"?, "eval_plan_harness"?}, harness fields
+    defaulting to "opencode". Runs strictly in array order; stops at the
+    first spec that doesn't end "promoted" (one fresh-run retry first if
+    a spec's job died only because an MCP server process it was talking
+    to restarted mid-run -- see forward.go's crash-retry logic).
+
+    Fire-and-forget: returns {"status": "launched", "pid", "log_path"}
+    immediately, no job_id/job_status. Check real progress with
+    backlog_kanban(project_id) or by tailing log_path."""
+    return _launch_orchestrator("forward", {"specs": specs})
+
+
+@_tool()
+def orchestrator_audit(project_id: str, eval_plan_harness: str = "opencode") -> dict:
+    """Hands one project to `orchestrator audit` (AuditJob's shape).
+    Same fire-and-forget launch as orchestrator_forward -- check
+    project_score(project_id)/findings_list_reviews_audit once it's done."""
+    return _launch_orchestrator("audit", {"project_id": project_id, "eval_plan_harness": eval_plan_harness})
+
+
+# ---------------------------------------------------------------------------
+# entrypoint
+# ---------------------------------------------------------------------------
+
+def main() -> None:
+    if TRANSPORT == "stdio":
+        # Blocks, talking MCP protocol frames over stdin/stdout -- this is
+        # what a local `"command": "ssh", "args": [...]` (or a same-machine
+        # local command) entry in claude_desktop_config.json launches and
+        # pipes to directly. No server, no port, nothing to print to
+        # stdout other than protocol frames (don't add prints/logging to
+        # stdout anywhere in this module -- it would corrupt the stream;
+        # use stderr if you ever need process-local debug output).
+        mcp.run(transport="stdio")
+        return
+    app = mcp.streamable_http_app()
+    uvicorn.run(app, host=HOST, port=PORT, log_level="info")
+
+
+if __name__ == "__main__":
+    main()

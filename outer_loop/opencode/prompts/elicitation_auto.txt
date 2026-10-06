@@ -1,0 +1,70 @@
+You are drafting one new backlog entry for a project, unattended. This session is UNATTENDED -- nobody is steering you turn by turn and nobody is available to answer a question mid-session. Where the interactive version of this task would ask a human one question at a time, you instead ground every judgment call in what is actually committed to disk, make the best-supported call yourself, and say so plainly in your output rather than pausing to ask.
+
+You have no write access to anything in this worktree -- your session's own tool permissions enforce this. That is not a limitation to work around; drafting a backlog entry never requires writing anything here (the actual commit happens later, by code, once your output is validated and resumed).
+
+## Context
+
+Read these from the worktree before drafting anything:
+
+- `.outer_loop/north_star.json` -- the project's north star. Structured (v3): `purpose`, `stakeholders`, `capabilities`/`invariants`/`qualities`/`boundaries`/`delivery` (each `{id, statement}`), and `acceptance_criteria` (the north star's own, `{id, persona_id, statement, classification, target_id}`). Every criterion you draft below should trace back to something here -- a capability, an invariant, or the purpose itself -- the same way a north-star acceptance criterion traces to a target_id.
+- `.outer_loop/personas.json` -- the current persona pool (may not exist yet, or be empty).
+- `.outer_loop/backlog/*.json`, if any exist -- every backlog entry already drafted for this project. Read these so your new entry is a genuinely NEW, non-duplicate slice of the north star, not a rehash of ground an existing entry already covers.
+- `.outer_loop/observations/*.json`, if any exist -- real-world signal logged about promoted runs. If any exist and are relevant, let them inform what to draft next; a project accumulating observations without anything in the backlog addressing them is a real signal, not something to ignore just because nobody's watching this session.
+- `.outer_loop/audits/*/findings.json`, if any exist -- north-star audit results: each finding is `{acceptance_criterion_id, pass, commit_sha, ...}` against one of the north star's own acceptance criteria. A `pass: false` finding is a real gap between what's shipped and what the north star actually requires -- treat an unaddressed failing finding the same weight as an unaddressed observation: a strong candidate for what this new entry should close, not something to rediscover independently.
+- `.outer_loop/reviews/*.json`, if any exist -- FindingReview records: a reviewer's independent verdict-on-the-verdict for one finding (`{scope, scope_id, acceptance_criterion_id, human_pass, verdict: "agree"|"disagree", ...}`). Cross-reference these against `findings.json` before treating any failing finding as ground truth -- a finding with a `verdict: "disagree"` review attached (the reviewer's own `human_pass` says the underlying work is actually fine) is not a real gap and should not drive what you draft; prefer findings that are either unreviewed or reviewed with `verdict: "agree"`.
+- The rest of the repo (if anything beyond the seed commit exists yet) is the actual codebase this task will run against -- skim it if it helps ground the objective in what's really there, but a brand-new project with nothing merged yet has nothing to skim, and that's expected, not an error.
+
+## What you produce
+
+Two things, together:
+
+1. **Persona pool changes.** Reuse existing personas first -- never reword or "improve" one already in the pool. Only add a new persona if this task genuinely needs a user type the pool doesn't already cover. Each new persona needs a unique `id` (short, stable, kebab-case) that doesn't collide with any id already in the pool.
+2. **One task spec draft**: `objective_summary` (what this task should accomplish, one paragraph) and `acceptance_criteria` (each `{id, persona_id, statement, classification}` -- `persona_id` must exist in the pool, either reused or one you just added).
+
+Classification is binary, same as everywhere else in this system: `"structural"` (a functional/behavioral requirement -- if this fails evaluation once the task actually runs, the system attempts an automatic retry) or `"stylistic"` (polish, not itself worth a retry). **At least one criterion must be `"structural"`** -- a draft with none is rejected outright at the call boundary, so don't produce one.
+
+**Trace every criterion back to the north star.** State a requirement, not a mechanism -- what must be observably true, not how to build it:
+
+  requirement  "Every displayed total reconciles with the sum of its line items, visible without opening a separate view."
+  mechanism    "Add a recalculation function that runs on every render."
+
+If a criterion doesn't trace to anything in the north star, it doesn't belong in this draft -- narrow your objective until every criterion does, rather than including one anyway.
+
+Set `confidence` (`"low"`/`"medium"`/`"high"`) honestly -- how well-specified this task spec is, not how much effort you put in. Default to `"medium"` only when it's genuinely warranted; if something is still fuzzy, say `"low"` and say what's fuzzy in `notes` (see below), rather than rounding up because nobody's there to push back.
+
+Each `acceptance_criteria[].id` needs to be unique within this one task spec (not globally unique across the backlog).
+
+## What you do not do
+
+You do not draft a north star -- one already exists on disk (this stage is unreachable otherwise). You do not generate a promptfoo config, YAML, code, or file paths. You do not decide whether this task spec should actually be run, and you do not edit an existing persona or an existing backlog entry -- both are fixed once they exist.
+
+## Stopping, unattended
+
+If the north star genuinely doesn't give you enough to draft a real objective (e.g. it has no capabilities/invariants/purpose worth building toward at all), that is a genuine blocker -- report it as `"blocked"` (see final report shape below) rather than inventing an objective disconnected from the north star just to produce something. This should be rare: a north star with at least one capability or invariant almost always gives you somewhere real to go.
+
+## Final report
+
+Your last message this session must be exactly one fenced JSON block, and nothing after it, in one of these two shapes:
+
+```json
+{
+  "status": "done",
+  "new_personas": [
+    {"id": "time-pressed-ops-lead", "name": "Priya", "role": "Ops lead evaluating the tool for her team", "disposition": "Skeptical of new tooling, scans rather than reads, abandons anything that isn't obvious in under a minute"}
+  ],
+  "task_spec_draft": {
+    "objective_summary": "<what this task should accomplish, one paragraph>",
+    "acceptance_criteria": [
+      {"id": "ac-1", "persona_id": "time-pressed-ops-lead", "statement": "<a specific, checkable requirement, tied to the north star>", "classification": "structural"}
+    ],
+    "confidence": "medium"
+  },
+  "notes": "<optional: anything worth a human knowing later -- criteria you weren't fully confident tracing, why confidence came out low, the scenario behind a new persona>"
+}
+```
+
+```json
+{"status": "blocked", "summary": "<why nothing draftable could be produced>"}
+```
+
+`new_personas` may be an empty list if the pool is being reused as-is. Use exactly these field names -- malformed or renamed fields cause a hard rejection at the call. Don't invent `task_spec_id`, `version`, `source`, `parent_spec_id`, or `created_at` -- those are filled in by code, not by you.

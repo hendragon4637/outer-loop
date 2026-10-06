@@ -1,0 +1,72 @@
+"""
+Runs all twenty scenarios back to back and prints a one-line summary.
+
+Run:  python -m outer_loop.scenarios.run_all
+Expected total runtime: scenarios 1 & 2 are independently under 10
+minutes each (a couple of minutes of real API time together, for the
+spec-delta retry); scenarios 3-20 need no credential and no network call
+at all (18/20 spin up a short-lived local HTTP/git server instead), so
+they're near-instant.
+"""
+
+from __future__ import annotations
+
+import sys
+
+from . import (
+    scenario_1_readme_quickstart,
+    scenario_2_imgshrink_cli,
+    scenario_3_golden_calibration,
+    scenario_4_sandbox,
+    scenario_5_harness_supervisor,
+    scenario_6_gitea,
+    scenario_7_calibration,
+    scenario_8_backlog_kanban,
+    scenario_9_project_score,
+    scenario_10_drive_run_to_outcome,
+    scenario_11_review_calibration,
+    scenario_12_list_audits,
+    scenario_13_operator_score,
+    scenario_14_bootstrap_cycle,
+    scenario_15_mcp_job_registry,
+    scenario_16_evaluation_policy_calibration,
+    scenario_17_e2e_calibration_cycle,
+    scenario_18_github_mirror,
+    scenario_19_port_allocation,
+    scenario_20_cloud_findings_audit,
+)
+
+
+def main() -> int:
+    results = {
+        "1. README quick-start": scenario_1_readme_quickstart.main() == 0,
+        "2. imgshrink CLI tool": scenario_2_imgshrink_cli.main() == 0,
+        "3. golden-run calibration scaffold": scenario_3_golden_calibration.main() == 0,
+        "4. sandbox plumbing": scenario_4_sandbox.main() == 0,
+        "5. harness supervisor (fake opencode)": scenario_5_harness_supervisor.main() == 0,
+        "6. gitea push integration (fake gitea server)": scenario_6_gitea.main() == 0,
+        "7. calibration + kappa": scenario_7_calibration.main() == 0,
+        "8. backlog kanban aggregator": scenario_8_backlog_kanban.main() == 0,
+        "9. project score (audit + calibration)": scenario_9_project_score.main() == 0,
+        "10. drive_run_to_outcome (fake opencode)": scenario_10_drive_run_to_outcome.main() == 0,
+        "11. review-based calibration (auto/human split)": scenario_11_review_calibration.main() == 0,
+        "12. list_audits_for_project": scenario_12_list_audits.main() == 0,
+        "13. operator score (cross-project auto/human agreement)": scenario_13_operator_score.main() == 0,
+        "14. bootstrap cycle (auto-elicitation + invent/recur + audit)": scenario_14_bootstrap_cycle.main() == 0,
+        "15. mcp_server background job registry": scenario_15_mcp_job_registry.main() == 0,
+        "16. evaluation-policy calibration loop (golden_runner/policy/reasoning_agree/calibration_diff)": scenario_16_evaluation_policy_calibration.main() == 0,
+        "17. e2e evaluation-policy calibration cycle": scenario_17_e2e_calibration_cycle.main() == 0,
+        "18. github_mirror.py + promote_from_github (fake GitHub server)": scenario_18_github_mirror.main() == 0,
+        "19. per-project port allocation + validation (ports.py)": scenario_19_port_allocation.main() == 0,
+        "20. cloud-findings north-star audit flow (end to end)": scenario_20_cloud_findings_audit.main() == 0,
+    }
+
+    print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")
+    for label, ok in results.items():
+        print(f"  {'PASS/SKIP' if ok else 'FAIL':10} {label}")
+
+    return 0 if all(results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

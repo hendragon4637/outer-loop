@@ -1,0 +1,10 @@
+.pytest_cache/*
+.env
+*.zip
+outer_loop.egg-info
+outer-loop-home
+*.pyc
+*Zone.Identifier
+notes
+.venv
+.sisyphus

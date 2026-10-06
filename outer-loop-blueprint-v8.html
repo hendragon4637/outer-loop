@@ -1,0 +1,1385 @@
+<title>Outer Loop Blueprint v8</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root{
+    --paper:#EEF1F4;
+    --paper-raised:#FBFCFC;
+    --ink:#1A2333;
+    --ink-muted:#55606E;
+    --line:#C9D2D9;
+    --accent:#2C5F8A;
+    --accent-tint:#DCE7EF;
+    --sim:#B5732A;
+    --sim-tint:#F3E4D2;
+    --real:#1E7F72;
+    --real-tint:#DCEDE9;
+    --human:#6B4E9E;
+    --human-tint:#EAE1F5;
+    --code-bg:#111823;
+    --code-fg:#DCE6EE;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#12161C;
+      --paper-raised:#1A212B;
+      --ink:#E7ECF0;
+      --ink-muted:#9FACB9;
+      --line:#2B3542;
+      --accent:#6FA8D8;
+      --accent-tint:#1E2C38;
+      --sim:#E0A857;
+      --sim-tint:#2E2418;
+      --real:#4FBFAE;
+      --real-tint:#132723;
+      --human:#B79FE8;
+      --human-tint:#241C33;
+      --code-bg:#0B0F15;
+      --code-fg:#DCE6EE;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#12161C;
+    --paper-raised:#1A212B;
+    --ink:#E7ECF0;
+    --ink-muted:#9FACB9;
+    --line:#2B3542;
+    --accent:#6FA8D8;
+    --accent-tint:#1E2C38;
+    --sim:#E0A857;
+    --sim-tint:#2E2418;
+    --real:#4FBFAE;
+    --real-tint:#132723;
+    --human:#B79FE8;
+    --human-tint:#241C33;
+    --code-bg:#0B0F15;
+    --code-fg:#DCE6EE;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Serif', Georgia, 'Times New Roman', serif;
+    line-height:1.65;
+    padding-inline:20px;
+    padding-block:0 64px;
+  }
+  h1,h2,h3,h4,.kicker,nav,.tag,code,pre,.mono{
+    font-family:'IBM Plex Sans','IBM Plex Sans Fallback',Arial,sans-serif;
+  }
+  code,pre,.code-label,.pill,.contract-tab{
+    font-family:'IBM Plex Mono','Courier New',monospace;
+  }
+  h1,h2,h3{text-wrap:balance;}
+  a{color:var(--accent);}
+
+  .shell{
+    max-width:1080px;
+    margin:0 auto;
+    display:grid;
+    grid-template-columns:220px minmax(0,1fr);
+    gap:40px;
+    align-items:start;
+  }
+  @media (max-width:860px){
+    .shell{grid-template-columns:1fr;}
+  }
+
+  header.masthead{
+    max-width:1080px;
+    margin:0 auto;
+    padding-block:36px 28px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:36px;
+  }
+  .kicker{
+    font-size:.72rem;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:600;
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  .kicker .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;}
+  header.masthead h1{
+    font-size:clamp(1.9rem,4vw,2.6rem);
+    margin:.5em 0 .3em;
+    font-weight:700;
+    letter-spacing:-.01em;
+  }
+  header.masthead p.dek{
+    font-size:1.05rem;
+    color:var(--ink-muted);
+    max-width:62ch;
+    margin:0 0 14px;
+  }
+  .metastrip{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    font-size:.78rem;
+    color:var(--ink-muted);
+  }
+  .metastrip span{
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:3px 9px;
+    background:var(--paper-raised);
+  }
+
+  nav.toc{
+    position:sticky;
+    top:20px;
+    font-size:.86rem;
+  }
+  nav.toc .toc-title{
+    font-size:.72rem;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    margin-bottom:10px;
+    font-weight:600;
+  }
+  nav.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;}
+  nav.toc li a{
+    display:block;
+    color:var(--ink);
+    text-decoration:none;
+    padding:7px 10px;
+    border-radius:4px;
+    border-left:2px solid transparent;
+  }
+  nav.toc li a .n{color:var(--accent);font-weight:600;margin-right:6px;}
+  nav.toc li a:hover{background:var(--accent-tint);border-left-color:var(--accent);}
+  @media (max-width:860px){
+    nav.toc{position:static;}
+    nav.toc ol{flex-direction:row;flex-wrap:wrap;gap:6px;}
+    nav.toc li a{border:1px solid var(--line);border-left:1px solid var(--line);}
+  }
+
+  main{min-width:0;}
+  section{margin-bottom:56px;scroll-margin-top:20px;}
+  section > h2{
+    font-size:1.5rem;
+    display:flex;
+    align-items:baseline;
+    gap:12px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:10px;
+    margin-bottom:18px;
+  }
+  section > h2 .num{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--accent);
+    font-size:1rem;
+    font-weight:600;
+  }
+  h3{font-size:1.12rem;margin-top:1.8em;}
+  p{max-width:70ch;}
+  section > p, section > ul{max-width:70ch;}
+  ul,ol{padding-left:1.3em;}
+  li{margin-bottom:.4em;}
+  li > .code-block{margin-top:.6em;}
+
+  table{
+    border-collapse:collapse;
+    width:100%;
+    font-size:.88rem;
+    margin:1.2em 0;
+    background:var(--paper-raised);
+  }
+  caption{
+    text-align:left;
+    font-size:.78rem;
+    color:var(--ink-muted);
+    margin-bottom:6px;
+    font-family:'IBM Plex Sans',sans-serif;
+  }
+  th,td{
+    border:1px solid var(--line);
+    padding:8px 10px;
+    text-align:left;
+    vertical-align:top;
+  }
+  th{
+    background:var(--accent-tint);
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;
+    font-size:.78rem;
+    letter-spacing:.02em;
+    text-transform:uppercase;
+    color:var(--ink);
+  }
+  td code{font-size:.82em;}
+  .tbl-wrap{overflow-x:auto;}
+
+  .code-block{margin:1.4em 0;}
+  .code-label{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:.72rem;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--ink-muted);
+    padding:6px 4px;
+  }
+  .code-label b{color:var(--ink);font-weight:600;}
+  pre{
+    background:var(--code-bg);
+    color:var(--code-fg);
+    border-left:3px solid var(--accent);
+    border-radius:4px;
+    padding:16px 18px;
+    overflow-x:auto;
+    font-size:.82rem;
+    line-height:1.6;
+    margin:0;
+  }
+  pre.sim{border-left-color:var(--sim);}
+  pre.real{border-left-color:var(--real);}
+  pre.human{border-left-color:var(--human);}
+  code{font-size:.85em;}
+
+  .io-line{
+    font-size:.78rem;
+    color:var(--ink-muted);
+    margin:0 0 6px;
+  }
+  .io-line b{color:var(--ink);font-family:'IBM Plex Sans',sans-serif;}
+
+  .req-map td:first-child, .req-map th:first-child{width:34px;text-align:center;font-variant-numeric:tabular-nums;}
+
+  figure{margin:1.6em 0;padding:18px;background:var(--paper-raised);border:1px solid var(--line);border-radius:6px;}
+  figure svg{width:100%;height:auto;display:block;}
+  figcaption{font-size:.82rem;color:var(--ink-muted);margin-top:12px;max-width:70ch;}
+
+  .legend{
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    font-size:.76rem;
+    color:var(--ink-muted);
+    margin-top:10px;
+  }
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .swatch{width:12px;height:12px;border-radius:2px;display:inline-block;}
+
+  .callout{
+    border:1px solid var(--line);
+    border-left:3px solid var(--accent);
+    background:var(--accent-tint);
+    border-radius:4px;
+    padding:14px 16px;
+    font-size:.92rem;
+    margin:1.4em 0;
+    max-width:70ch;
+  }
+  .callout.sim{border-left-color:var(--sim);background:var(--sim-tint);}
+  .callout.real{border-left-color:var(--real);background:var(--real-tint);}
+  .callout.human{border-left-color:var(--human);background:var(--human-tint);}
+  .callout p{margin:0;max-width:none;}
+  .callout p + p{margin-top:.6em;}
+
+  .proposed-tag{
+    display:inline-block;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:.68rem;
+    font-weight:600;
+    letter-spacing:.04em;
+    color:var(--sim);
+    border:1px solid var(--sim);
+    border-radius:3px;
+    padding:1px 6px;
+    margin-left:8px;
+    vertical-align:middle;
+    white-space:nowrap;
+  }
+
+  hr{border:none;border-top:1px solid var(--line);margin:2.4em 0;}
+  footer{max-width:1080px;margin:40px auto 0;color:var(--ink-muted);font-size:.82rem;border-top:1px solid var(--line);padding-top:18px;}
+</style>
+
+<header class="masthead">
+  <div class="kicker"><span class="dot"></span> System specification &mdash; v8, the first revision since v5 to add real code</div>
+  <h1>Outer Loop Blueprint</h1>
+  <p class="dek">Everything through v5 still stands as the as-built reference &mdash; <code>compile_evaluation_plan</code>/<code>await_evaluation_plan</code> is real, opt-in, off-by-default code, exactly as v5 documented it. v6 and v7 added &sect;7 as a discussion-only proposal layer, none of it implemented. This revision breaks that streak in one narrow place: a new &sect;6.3 documents a real, minimal, deliberately small <code>scenarios/</code> addition &mdash; capture a golden answer from a real run's own output, re-score a candidate evaluator against it in shadow mode, diff the two &mdash; proving the core mechanic behind the still-<span class="proposed-tag">PROPOSED</span> golden-set calibration design (&sect;7.2/&sect;7.3) actually works, before any of that fuller design gets built. <b>&sect;7 itself is unchanged and still entirely proposed</b> &mdash; no Langfuse, no CLI surface, no project/package storage, no review lifecycle. &sect;6.3 is a scaffold that earns its way toward &sect;7, not an implementation of it.</p>
+  <div class="metastrip">
+    <span>Scope: meta-level / outer loop only</span>
+    <span>Inner loop: harness-agnostic</span>
+    <span>Identity: filesystem + git, no relational DB</span>
+    <span>Interface: <code>outer-loop</code> CLI, or the Python API</span>
+    <span>Status: &sect;0&ndash;6 implemented as v5, plus a real, minimal golden-run scaffold in &sect;6.3 (<code>scenarios/_golden.py</code>); &sect;7 remains entirely <span class="proposed-tag">PROPOSED</span>, discussion-only</span>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="toc" aria-label="Table of contents">
+    <div class="toc-title">On this page</div>
+    <ol>
+      <li><a href="#requirements"><span class="n">0</span>Requirements map</a></li>
+      <li><a href="#architecture"><span class="n">1</span>Architecture</a></li>
+      <li><a href="#storage"><span class="n">2</span>State &amp; storage</a></li>
+      <li><a href="#prompts"><span class="n">3</span>System prompts</a></li>
+      <li><a href="#dependencies"><span class="n">4</span>Dependencies</a></li>
+      <li><a href="#wiring"><span class="n">5</span>Wiring &amp; contracts</a></li>
+      <li><a href="#e2e-examples"><span class="n">6</span>Worked E2E examples</a></li>
+      <li><a href="#extensions"><span class="n">7</span>Proposed extensions <span class="proposed-tag">PROPOSED</span></a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section id="requirements">
+      <h2><span class="num">0</span> Requirements map</h2>
+      <p>Every row below is one requirement this design has settled on. Rows marked <em>new in v3</em> came out of actually building and running the v2 spec end to end; everything else carries over unchanged in intent, even where its mechanism changed underneath. v2's own diff against v1 is still true and isn't repeated here.</p>
+      <div class="tbl-wrap">
+      <table class="req-map">
+        <thead><tr><th>#</th><th>Requirement</th><th>Implemented in</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>North star registry</td><td>State &amp; Storage &sect;2 (project-level <code>north_star.json</code>) &middot; <code>backlog_graph.supply_north_star</code></td></tr>
+          <tr><td>2</td><td><em>Changed:</em> persona-driven elicitation is now a human, not an LLM call this package makes</td><td>Architecture &sect;1 (Backlog-drafting stage) &middot; Prompts &mdash; Elicitation (Claude Project)</td></tr>
+          <tr><td>3</td><td>Persona registry <em>(scenario registry dropped &mdash; see callout below)</em></td><td>State &amp; Storage &sect;2 (<code>personas.json</code>, project-level, append-only)</td></tr>
+          <tr><td>4</td><td>Project &amp; run identity is the filesystem, not a DB table</td><td>Architecture &sect;1 (Project &amp; run identity) &middot; State &amp; Storage &sect;2</td></tr>
+          <tr><td>5</td><td>Git-based lifecycle &mdash; worktrees, branches, promotion by merge</td><td>Architecture &sect;1 &middot; Wiring &sect;5</td></tr>
+          <tr><td>6</td><td>Harness-agnostic execution contract (<code>Makefile</code> + <code>AGENTS.md</code>)</td><td>Wiring &sect;5</td></tr>
+          <tr><td>7</td><td>Manual resume only &mdash; no timeout-based auto-advance, in <em>either</em> graph</td><td>Architecture &sect;1 &middot; Dependencies &mdash; Orchestration</td></tr>
+          <tr><td>8</td><td><code>.outer_loop/</code> is reserved; run-level copies are protected from the harness</td><td>Architecture &sect;1 &middot; Wiring &sect;5</td></tr>
+          <tr><td>9</td><td><em>New in v3:</em> backlog drafting is a separate graph/stage from the per-run graph, with its own two manual interrupts</td><td>Architecture &sect;1 &middot; State &amp; Storage &sect;2 &middot; <code>backlog_graph.py</code></td></tr>
+          <tr><td>10</td><td><em>New in v3:</em> a project's backlog is a pool of immutable, pre-run <code>BacklogEntry</code> records; starting a run means selecting one, not drafting inline</td><td>Architecture &sect;1 (<code>prepare_run</code>) &middot; State &amp; Storage &sect;2</td></tr>
+          <tr><td>11</td><td><em>New in v3:</em> an <code>outer-loop</code> CLI wraps every entrypoint &mdash; no Python script needed day to day</td><td>Dependencies &sect;4 &middot; <code>cli.py</code></td></tr>
+          <tr><td>12</td><td>Agentic evaluation via a spawned coding-agent harness, not a declared calling convention</td><td>Architecture &sect;1 (Evaluation stage) &middot; Prompts &mdash; Rubric Renderer &middot; Dependencies &mdash; Evaluation harness</td></tr>
+          <tr><td>13</td><td>One collapsed judge &mdash; every acceptance criterion blocks promotion</td><td>State &amp; Storage &sect;2 (<code>evaluation_findings.json</code>) &middot; Wiring &sect;5 (gate)</td></tr>
+          <tr><td>14</td><td>Spec-delta translator regenerates the task spec and the grading config together</td><td>State &amp; Storage &sect;2 (<code>task_spec.json</code> vN) &middot; Prompts &mdash; Spec-Delta Translator</td></tr>
+          <tr><td>15</td><td><em>New in v3:</em> human-logged, per-instance production feedback &mdash; a separate mechanism from calibration, not a replacement for it (see callout below)</td><td>Architecture &sect;1 &middot; State &amp; Storage &sect;2 &middot; Prompts &mdash; Observation Feedback</td></tr>
+          <tr><td>16</td><td>Calibration ratchet &mdash; can start a new run, not just a spec delta</td><td>Architecture &sect;1 &middot; <code>calibration_graph.py</code> &middot; Prompts &mdash; Calibration Analyst</td></tr>
+          <tr><td>17</td><td>Escalation / human override</td><td>State &amp; Storage &sect;2 (<code>escalation.json</code>) &middot; <code>state.Escalation</code></td></tr>
+          <tr><td>18</td><td>Full end-to-end traceability</td><td>Dependencies &mdash; Trace &amp; scoring store, and <code>git log</code> itself</td></tr>
+          <tr><td>19</td><td>Multi-project generalization</td><td>Throughout &mdash; every path is <code>project_id</code>-scoped, every contract is domain-blind</td></tr>
+          <tr><td>20</td><td><em>New in v4, implemented in v5:</em> an investigative &ldquo;wiring&rdquo; stage binds abstract acceptance criteria to a concrete verification method against the artifact that now actually exists, once, before <code>evaluate</code> spawns anything &mdash; <b>opt-in, off by default</b></td><td>Architecture &sect;1 (<code>compile_evaluation_plan</code>) &middot; State &amp; Storage &sect;2 (<code>evaluation_plan.json</code>) &middot; Prompts &mdash; Evaluation-Plan Harness &middot; Wiring &sect;5</td></tr>
+          <tr><td>21</td><td><em>New in v5, PROPOSED; a minimal scaffold new in v8:</em> chained golden cases (<code>task_spec</code> + <code>golden_evaluation_plan</code> + <code>golden_evaluation_result</code>) calibrate whether the outer loop's own definitions of artifact quality, wiring, and evaluation output can themselves be trusted &mdash; a separate, fixed regression suite, not a generalization of the Calibration Cycle</td><td>Full design: <code>outer_loop_golden_set_design.md</code>, still <span class="proposed-tag">PROPOSED</span>. Core mechanic only: Worked E2E examples &sect;6.3 (<code>scenarios/_golden.py</code>) &mdash; real code, not the full design</td></tr>
+          <tr><td>22</td><td><em>New in v6&ndash;v7, PROPOSED, discussion only:</em> where an evaluation result lives and is reviewed (Langfuse mirror), how a reviewed golden case gets back into a project, what the calibration ratchet optimizes, whether the north star can change, a unified references mechanism, cross-project dependency, a derived backlog status, what the standardized grading-harness prompt should say, and how <code>make run</code>/port collisions get prevented</td><td>Proposed extensions &sect;7 &mdash; <span class="proposed-tag">PROPOSED</span>, no code, not even a design doc yet &mdash; captured here so the discussion isn't lost</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <div class="callout real">
+        <p>Row 20 is what this revision builds: <code>compile_evaluation_plan</code>/<code>await_evaluation_plan</code> is real code now, not a proposal &mdash; a second interrupt in <code>graph.py</code>, a <code>plan_executor</code> module that resolves criteria via <code>run-script</code> (fully deterministic) or a narrow, non-agentic file check (<code>read-code</code>/<code>read-output-file</code>), and an <code>evaluate()</code> that routes by plan when one exists. It changes nothing about rows 1&ndash;19, and nothing about row 20's own default behavior either: <code>evaluation_plan_enabled</code> defaults to <code>False</code>, so a run started the way every run in v3/v4 was started is unaffected byte-for-byte. See the callout under Architecture &sect;1 for how the implementation actually resolved the open question v4 flagged there.</p>
+      </div>
+      <div class="callout">
+        <p>Row 22 is different in kind from row 21: it isn't one proposed feature, it's nine loosely related open questions across two separate discussions &mdash; what comes after golden-set calibration is real (&sect;7.1&ndash;7.7), and what a grading harness's prompt should say plus how to stop <code>make run</code> from colliding with itself (&sect;7.8&ndash;7.9) &mdash; worked through in conversation and recorded in &sect;7 before they got lost, not yet reduced to a single design doc, let alone code. Treat &sect;7 as a discussion transcript with structure, not a spec.</p>
+      </div>
+      <div class="callout">
+        <p>What actually dropped out between v2 and v3, for anyone diffing against it: the entire relational database (Postgres/SQLite business schema) &mdash; every table in v2's &sect;2 is now a git-committed JSON file instead, read directly rather than queried; the <code>scenarios</code> table (a scenario is now a disposable thinking tool inside the Elicitation/Observation-Feedback prompts, never persisted); and the Elicitation Agent as an LLM-invoked prompt this package calls automatically (it's now a human, drafting in a Claude Desktop Project, validated synchronously at the call boundary instead of graded downstream).</p>
+      </div>
+      <div class="callout human">
+        <p><b>Two different things are both called &ldquo;observation&rdquo; in this codebase, and they don't talk to each other.</b> <code>state.Observation</code> / <code>backlog_graph.log_observation</code> (new in v3) is a single, human-written, git-committed fact &mdash; logged via <code>outer-loop observation log</code>, read back into the Observation Feedback Claude Project. <code>calibration_graph.run_calibration_cycle</code>'s <code>real_observations</code> parameter (unchanged since v2) is a <em>batch</em> of externally-sourced analytics events, compared statistically against <code>evaluation_findings</code> by the Calibration Analyst. Nothing in this package converts one into the other, and nothing in this package currently collects the calibration kind &mdash; see Dependencies &sect;4 and Architecture &sect;1.</p>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2><span class="num">1</span> Architecture</h2>
+      <p>Two LangGraph graphs now, not one five-stage graph: a small backlog-drafting graph that runs entirely before any worktree exists, and the per-run graph that starts once a human has selected an already-drafted backlog entry. Nothing below assumes a specific inner-loop harness: the only thing the outer loop ever sees from the inner loop is a git commit and a submission payload.</p>
+
+      <h3>Project &amp; run identity</h3>
+      <p>A project's identity is a directory name, not a database row. An operator creates a project explicitly &mdash; <code>outer-loop init &lt;project_id&gt;</code> &mdash; which fails outright if that name already exists. There is no auto-generated identifier and no <code>projects</code> table to look one up in.</p>
+      <ul>
+        <li><code>workspace/&lt;project_id&gt;/</code> &mdash; created once, <code>git init</code> plus a seed commit. This repo persists for the project's whole lifecycle; its <code>master</code> branch <em>is</em> production, and its own <code>.outer_loop/</code> now also holds the project's north star, persona pool, drafted backlog, and logged observations &mdash; see State &amp; Storage &sect;2.</li>
+        <li><code>worktrees/&lt;project_id&gt;/run-N/</code> &mdash; one <code>git worktree add -b &lt;project_id&gt;/run-N</code> per run, cut off whatever <code>master</code> currently is. The first run is <code>run-1</code>, not a special case; a later run &mdash; including one started from an observation-driven backlog entry &mdash; simply gets the next number.</li>
+        <li>Retries within a run (spec-delta translation) reuse the same worktree and branch, so a run's git history reads as one continuous story. A <em>new</em> run is never a same-branch retry &mdash; it always means a fresh worktree and branch, cut from a newly-selected backlog entry.</li>
+        <li>Promotion is a literal <code>git merge --no-ff &lt;project_id&gt;/run-N</code> into <code>master</code>. A run's worktree and branch are left in place afterward.</li>
+        <li>Inside a run's worktree, <code>.outer_loop/</code> is reserved, outer-loop-owned space, protected two ways: a <code>chmod</code> to read-only before handoff catches accidental writes, and <code>verify_outer_loop_untampered</code> diffs every commit since the outer loop's own last commit on every resume, raising <code>outer_loop_directory_tamper</code> if anything touched it. <b>This protection is run-scoped only.</b> The project workspace's own <code>.outer_loop/</code> (north star, personas, backlog, observations) is written the same way but is never chmod'd or tamper-checked &mdash; no harness ever gets a working directory inside <code>workspace/&lt;project_id&gt;/</code> itself, so there's nothing to guard it from (see <code>git_ops.py</code>'s module docstring). This is a same-OS-user trust boundary either way, not an adversarial one.</li>
+      </ul>
+
+      <h3>Stages</h3>
+      <ul>
+        <li><b>Project init</b> &mdash; fully deterministic, <code>graph.init_project</code>. The only stage with no LLM call and no human judgment in it at all.</li>
+        <li><b>Backlog drafting</b> &mdash; a separate graph (<code>backlog_graph.py</code>), run entirely before any worktree exists. <code>await_north_star</code> pauses once per project, ever &mdash; a human drafts the vision in the North Star Claude Project and calls <code>supply_north_star</code>; skipped automatically on every later session once one exists. <code>await_elicitation</code> pauses every session &mdash; a human reviews/extends the persona pool and drafts one task spec, either in the Elicitation Claude Project (cold-start) or the Observation Feedback Claude Project (working from logged observations about a promoted run), then calls <code>supply_elicitation</code>. Both calls validate synchronously against a pydantic model before the graph ever sees them &mdash; a malformed submission is a caller mistake (plain <code>ValueError</code>), never an in-graph escalation. One session produces exactly one new, immutable <code>BacklogEntry</code>, committed to the project workspace.</li>
+        <li><b><code>prepare_run</code></b> &mdash; fully deterministic, no interrupt. A human picks a <code>task_spec_id</code> from the backlog (<code>outer-loop backlog list</code>) and calls <code>start_run</code>; this node reads that already-validated <code>BacklogEntry</code>, cuts the worktree, snapshots the project's current north star + persona pool, and writes <code>task_spec.json</code> v1 + the rendered <code>promptfoo.config.yaml</code>, all in one commit. Nothing here calls an LLM &mdash; the only judgment involved already happened, back in backlog drafting.</li>
+        <li><b>Handoff</b> &mdash; <code>await_inner_loop</code> pauses (LangGraph <code>interrupt()</code>, persisted). Resuming is always a deliberate, manual <code>resume_run</code> call &mdash; there is no timeout-based auto-advance. A paused run can sit for however long the operator needs.</li>
+        <li><b>Precondition</b> &mdash; runs once the harness submits and the run is resumed. <code>check_precondition</code>: the run-level tamper check, then a deterministic check that <code>Makefile</code> defines <code>run</code>/<code>test</code> and <code>AGENTS.md</code> exists.</li>
+        <li><b>Evaluation-plan compile <span style="font-weight:400;color:var(--ink-muted);font-size:.85em;">(opt-in, off by default)</span></b> &mdash; if the run was started with <code>--enable-evaluation-plan</code> and the precondition passes, <code>await_evaluation_plan</code> pauses the graph again (same interrupt shape as <code>await_inner_loop</code>: any harness, manual resume, no timeout). A run started without that flag routes straight past this stage to <code>evaluate</code>, exactly as in v3/v4. Its job is investigation, not judgment: given the now-existing code, map each acceptance criterion to where and how it can actually be checked, and write that mapping to <code>evaluation_plan.json</code> &mdash; committed by <code>await_evaluation_plan</code>'s own code on resume, not by the harness. See the Evaluation-Plan Harness prompt (&sect;3) and the worked example in &sect;6. Heavily human-manual by design for a first version &mdash; it can graduate to a fully automatic call later without changing anything downstream, since <code>evaluate</code> only ever consumes the committed file, never how it got produced.</li>
+        <li><b>Evaluation</b> &mdash; <code>evaluate</code> is a router: with no plan in state (the default), every acceptance criterion still spawns a sandboxed coding-agent harness via <code>promptfoo</code>'s <code>agent-rubric</code> assertion, unchanged from v3. When a plan exists, each criterion whose plan entry resolves &mdash; <code>run-script</code> (a subprocess, exit code decides pass/fail, no LLM call at all) or <code>read-code</code>/<code>read-output-file</code> (one narrow, non-agentic LLM call over just that one file) &mdash; is scored by <code>plan_executor.resolve_via_plan</code> instead. Everything left over &mdash; <code>use-live-artifact</code> entries, criteria with no plan entry, and any narrow check that couldn't produce a trustworthy answer &mdash; falls through to the same full <code>agent-rubric</code> pass as before, via a <code>promptfoo.config.yaml</code> scoped to just that remainder and rendered at evaluate-time instead of eagerly in <code>prepare_run</code>. Both paths produce the same <code>EvaluationFinding</code> shape, so nothing downstream (<code>_gate_passed</code>, <code>translate_spec_delta</code>) had to change.</li>
+        <li><b>Promotion</b> &mdash; once every finding passes, <code>promote</code> runs a <code>git merge</code> landing the run on <code>master</code>.</li>
+        <li><b>Production feedback</b> &mdash; two independent paths, deliberately not merged into one mechanism (see the callout in &sect;0). A human can log a plain <code>Observation</code> any time (<code>outer-loop observation log</code>) &mdash; no graph node, just a git-committed fact &mdash; and later read one or more of them into the Observation Feedback Claude Project to draft a new <code>BacklogEntry</code>, which flows through backlog drafting exactly like any other entry into a brand-new run. Separately, if something feeds it a batch of <code>real_observations</code>, <code>calibration_graph.run_calibration_cycle</code> can compare them to a promoted run's <code>evaluation_findings</code> and either report <code>insufficient_data</code>, propose a forward-only persona revision, or set <code>triggers_new_run</code> &mdash; the caller is then responsible for actually starting that run.</li>
+      </ul>
+
+      <h3>Components</h3>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Component</th><th>Type</th><th>Responsibility</th></tr></thead>
+        <tbody>
+          <tr><td>Project init</td><td>Deterministic</td><td>Creates <code>workspace/&lt;project_id&gt;/</code>, seed commit</td></tr>
+          <tr><td>Backlog graph &mdash; <code>await_north_star</code></td><td>Human-in-the-loop (Claude Project)</td><td>Drafts the project's north star; once, ever</td></tr>
+          <tr><td>Backlog graph &mdash; <code>await_elicitation</code></td><td>Human-in-the-loop (Claude Project)</td><td>Reviews/extends the persona pool, drafts one new <code>BacklogEntry</code></td></tr>
+          <tr><td>Observation logging</td><td>Deterministic, git-committed</td><td>Records a plain human-noticed fact about a promoted run; not a graph node</td></tr>
+          <tr><td><code>prepare_run</code></td><td>Deterministic</td><td>Turns a selected <code>BacklogEntry</code> into <code>task_spec</code> v1, snapshots north star/personas</td></tr>
+          <tr><td>Rubric renderer</td><td>Deterministic</td><td>Converts <code>acceptance_criteria</code> into a <code>promptfoo</code> <code>agent-rubric</code> config, one assertion per criterion</td></tr>
+          <tr><td>Inner loop</td><td>Harness-owned, opaque</td><td>Plan&rarr;execute&rarr;validate, any harness. Must produce <code>Makefile</code> (<code>run</code>, <code>test</code>) + <code>AGENTS.md</code> + the artifact itself</td></tr>
+          <tr><td><code>check_precondition</code></td><td>Deterministic</td><td>Tamper check, then confirms the mandatory contract files exist; failure routes to spec-delta</td></tr>
+          <tr><td><code>await_evaluation_plan</code> <span style="font-weight:400;color:var(--ink-muted);font-size:.85em;">(opt-in)</span></td><td>Harness-driven, interrupt-shaped</td><td>Investigates the real artifact once; maps each acceptance criterion to a concrete <code>{location, method, verification_notes}</code>, written to <code>evaluation_plan.json</code>. Never grades &mdash; that stays <code>evaluate</code>'s job</td></tr>
+          <tr><td><code>evaluate</code> (router)</td><td>Deterministic router over agentic and non-agentic paths</td><td>No plan: every criterion via a sandboxed coding-agent SDK (<code>agent-rubric</code>), returns <code>{reason, pass, score}</code>. With a plan: <code>plan_executor</code> resolves what it can (script exit code, or one narrow file-scoped LLM call), the rest still goes through <code>agent-rubric</code></td></tr>
+          <tr><td><code>translate_spec_delta</code></td><td>Agentic (LLM)</td><td>Converts a precondition failure or evaluation findings into the next <code>task_spec</code> + config version, same run</td></tr>
+          <tr><td>Git / worktree manager</td><td>Deterministic</td><td>Worktree creation, <code>.outer_loop/</code> protection, promotion by merge</td></tr>
+          <tr><td>Calibration analyst</td><td>Agentic (LLM)</td><td>Compares a supplied batch of <code>real_observations</code> to <code>evaluation_findings</code>; ratchets a persona or sets <code>triggers_new_run</code> &mdash; see the &sect;0 callout on its data source</td></tr>
+          <tr><td>Escalation handler</td><td>Deterministic</td><td>Halts the loop, records a human-review item on a defined trigger condition</td></tr>
+          <tr><td><code>outer-loop</code> CLI</td><td>Deterministic, thin wrapper</td><td>Every entrypoint above as a shell subcommand (<code>init</code>/<code>draft</code>/<code>backlog</code>/<code>observation</code>/<code>run</code>) &mdash; no logic of its own</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <figure>
+        <svg viewBox="0 0 760 1280" role="img" aria-label="Flow diagram of the outer loop, v5: project init creates workspace, a separate human-in-the-loop backlog-drafting graph produces one BacklogEntry at a time (once-only north star, then repeatable elicitation), a human selects one to start a run, prepare_run deterministically builds task_spec v1, the inner loop is handed off to and resumed manually, a precondition check is followed by an opt-in, off-by-default evaluation-plan compile stage that investigates the artifact and maps each criterion to a concrete check method, evaluation routes each criterion through that plan when one exists and otherwise spawns a sandboxed coding-agent harness per criterion, with a same-run retry loop through translate_spec_delta on failure, a passing gate promotes by git merge into production, a human can log an observation that feeds a new backlog entry and a new run, a separately-fed calibration cycle can do the same, and several points can escalate to human review.">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"></path>
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" style="fill:var(--sim)"></path>
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"></path>
+            </marker>
+          </defs>
+
+          <!-- 1 Project Init -->
+          <rect x="210" y="20" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="360" y="45" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">Project Init</text>
+          <text x="360" y="62" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">workspace/ once &middot; git init + seed commit</text>
+
+          <!-- 2 Backlog-Drafting Graph (compound) -->
+          <rect x="210" y="140" width="300" height="140" rx="5" style="fill:var(--human-tint);stroke:var(--human);stroke-width:1.5"></rect>
+          <text x="360" y="163" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">Backlog-Drafting Graph</text>
+          <text x="360" y="180" text-anchor="middle" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Sans',sans-serif">separate graph &middot; runs before any worktree exists</text>
+          <line x1="225" y1="190" x2="495" y2="190" style="stroke:var(--human);stroke-width:1;opacity:.5"></line>
+          <text x="225" y="207" style="fill:var(--ink);font:600 11px 'IBM Plex Mono',monospace">await_north_star</text>
+          <text x="225" y="220" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Sans',sans-serif">once per project &mdash; the vision, locked</text>
+          <text x="225" y="242" style="fill:var(--ink);font:600 11px 'IBM Plex Mono',monospace">await_elicitation</text>
+          <text x="225" y="255" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Sans',sans-serif">each entry &mdash; personas + one task spec</text>
+          <text x="360" y="271" text-anchor="middle" style="fill:var(--human);font:9.5px 'IBM Plex Sans',sans-serif">human-in-the-loop &middot; 3 Claude Desktop Projects</text>
+
+          <!-- 3 prepare_run -->
+          <rect x="210" y="340" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="360" y="365" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">prepare_run</text>
+          <text x="360" y="382" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">deterministic &middot; selected BacklogEntry &rarr; task_spec v1</text>
+
+          <!-- 4 Inner Loop -->
+          <rect x="210" y="460" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="360" y="485" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">Inner Loop (await_inner_loop)</text>
+          <text x="360" y="502" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">any harness &middot; manual resume, no timeout</text>
+
+          <!-- 5 check_precondition -->
+          <rect x="210" y="580" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="360" y="605" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">check_precondition</text>
+          <text x="360" y="622" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">tamper check, then Makefile/AGENTS.md</text>
+
+          <!-- 6 compile_evaluation_plan (implemented, opt-in / off by default) -->
+          <rect x="210" y="700" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="498" y="712" text-anchor="end" style="fill:var(--ink-muted);font:700 9px 'IBM Plex Mono',monospace">OPT-IN</text>
+          <text x="360" y="728" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">compile_evaluation_plan</text>
+          <text x="360" y="745" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">await_evaluation_plan interrupt &middot; maps criteria &rarr; check method</text>
+
+          <!-- 7 evaluate -->
+          <rect x="210" y="820" width="300" height="60" rx="5" style="fill:var(--sim-tint);stroke:var(--sim);stroke-width:1.5"></rect>
+          <text x="360" y="845" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">evaluate &mdash; router</text>
+          <text x="360" y="862" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">no plan: agent-rubric per criterion &middot; with plan: routes first</text>
+
+          <!-- 8 Promote -->
+          <rect x="210" y="940" width="300" height="60" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5"></rect>
+          <text x="360" y="965" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">promote</text>
+          <text x="360" y="982" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">git merge --no-ff run-N &rarr; master</text>
+
+          <!-- 9 Production -->
+          <rect x="210" y="1060" width="300" height="60" rx="5" style="fill:var(--real-tint);stroke:var(--real);stroke-width:1.5"></rect>
+          <text x="360" y="1085" text-anchor="middle" style="fill:var(--ink);font:600 13px 'IBM Plex Sans',sans-serif">Production</text>
+          <text x="360" y="1102" text-anchor="middle" style="fill:var(--ink-muted);font:11px 'IBM Plex Sans',sans-serif">master &middot; promoted artifact, live</text>
+
+          <!-- 10 Observation logged -->
+          <rect x="210" y="1180" width="300" height="50" rx="5" style="fill:var(--human-tint);stroke:var(--human);stroke-width:1.5"></rect>
+          <text x="360" y="1201" text-anchor="middle" style="fill:var(--ink);font:600 12.5px 'IBM Plex Sans',sans-serif">Observation logged</text>
+          <text x="360" y="1218" text-anchor="middle" style="fill:var(--ink-muted);font:10px 'IBM Plex Sans',sans-serif">outer-loop observation log &middot; a plain fact, no graph node</text>
+
+          <!-- Escalation box (right) -->
+          <rect x="580" y="580" width="160" height="260" rx="5" style="fill:var(--paper-raised);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3"></rect>
+          <text x="660" y="602" text-anchor="middle" style="fill:var(--ink);font:600 12px 'IBM Plex Sans',sans-serif">Escalation</text>
+          <text x="660" y="626" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">outer_loop_directory</text>
+          <text x="660" y="639" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">_tamper</text>
+          <text x="660" y="666" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">evaluation_output</text>
+          <text x="660" y="679" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">_invalid</text>
+          <text x="660" y="706" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">spec_delta_output</text>
+          <text x="660" y="719" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">_invalid</text>
+          <text x="660" y="746" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">stylistic_only</text>
+          <text x="660" y="759" text-anchor="middle" style="fill:var(--ink-muted);font:9.5px 'IBM Plex Mono',monospace">_spec_delta</text>
+          <text x="660" y="788" text-anchor="middle" style="fill:var(--ink-muted);font:8px 'IBM Plex Sans',sans-serif">3 more trigger_reasons are</text>
+          <text x="660" y="800" text-anchor="middle" style="fill:var(--ink-muted);font:8px 'IBM Plex Sans',sans-serif">reserved in the schema,</text>
+          <text x="660" y="812" text-anchor="middle" style="fill:var(--ink-muted);font:8px 'IBM Plex Sans',sans-serif">not yet raised by any node</text>
+
+          <!-- Calibration box (left) -->
+          <rect x="20" y="1060" width="160" height="170" rx="5" style="fill:var(--accent-tint);stroke:var(--accent);stroke-width:1.5"></rect>
+          <text x="100" y="1082" text-anchor="middle" style="fill:var(--ink);font:600 12px 'IBM Plex Sans',sans-serif">Calibration Cycle</text>
+          <text x="100" y="1102" text-anchor="middle" style="fill:var(--ink-muted);font:9px 'IBM Plex Sans',sans-serif">reads a supplied batch of</text>
+          <text x="100" y="1114" text-anchor="middle" style="fill:var(--ink-muted);font:9px 'IBM Plex Sans',sans-serif">real_observations vs.</text>
+          <text x="100" y="1126" text-anchor="middle" style="fill:var(--ink-muted);font:9px 'IBM Plex Sans',sans-serif">evaluation_findings</text>
+          <text x="100" y="1146" text-anchor="middle" style="fill:var(--ink);font:9px 'IBM Plex Sans',sans-serif">ratchet: revise a persona,</text>
+          <text x="100" y="1158" text-anchor="middle" style="fill:var(--ink);font:9px 'IBM Plex Sans',sans-serif">or triggers_new_run</text>
+          <text x="100" y="1178" text-anchor="middle" style="fill:var(--accent);font:8px 'IBM Plex Sans',sans-serif">data source not wired up</text>
+          <text x="100" y="1190" text-anchor="middle" style="fill:var(--accent);font:8px 'IBM Plex Sans',sans-serif">in this codebase yet</text>
+
+          <!-- forward spine arrows -->
+          <line x1="360" y1="80" x2="360" y2="136" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="112" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">init once</text>
+
+          <line x1="360" y1="280" x2="360" y2="336" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="312" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">human selects a BacklogEntry</text>
+
+          <line x1="360" y1="400" x2="360" y2="456" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="432" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">writes + commits task_spec v1</text>
+
+          <line x1="360" y1="520" x2="360" y2="576" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="552" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">resumes (manual)</text>
+
+          <line x1="360" y1="640" x2="360" y2="696" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="666" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">precondition passed, and</text>
+          <text x="378" y="679" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">--enable-evaluation-plan</text>
+
+          <line x1="360" y1="760" x2="360" y2="816" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="792" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">plan committed</text>
+
+          <line x1="360" y1="880" x2="360" y2="936" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="912" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">all criteria pass</text>
+
+          <line x1="360" y1="1000" x2="360" y2="1056" style="stroke:var(--ink);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="1032" style="fill:var(--ink-muted);font:10.5px 'IBM Plex Mono',monospace">merges to master</text>
+
+          <line x1="360" y1="1120" x2="360" y2="1176" style="stroke:var(--human);stroke-width:1.5" marker-end="url(#arrow)"></line>
+          <text x="378" y="1152" style="fill:var(--human);font:10.5px 'IBM Plex Mono',monospace">(eventually) a human notices</text>
+
+          <!-- amber loop: same-run retry via translate_spec_delta -->
+          <polyline points="210,850 120,850 120,490 206,490" style="fill:none;stroke:var(--sim);stroke-width:1.5;stroke-dasharray:6 4" marker-end="url(#arrow-amber)"></polyline>
+          <polyline points="210,610 120,610" style="fill:none;stroke:var(--sim);stroke-width:1.5;stroke-dasharray:6 4"></polyline>
+          <text x="18" y="596" style="fill:var(--sim);font:10.5px 'IBM Plex Mono',monospace">translate_spec_delta (LLM):</text>
+          <text x="18" y="610" style="fill:var(--sim);font:10.5px 'IBM Plex Mono',monospace">task_spec vN+1, same run</text>
+
+          <!-- blue loop: new backlog entry -> new run (trunk kept left of the Calibration box, x=20-180) -->
+          <polyline points="210,1205 8,1205 8,210 206,210" style="fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4" marker-end="url(#arrow-blue)"></polyline>
+          <polyline points="20,1120 8,1120" style="fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4"></polyline>
+          <text x="16" y="300" style="fill:var(--accent);font:10.5px 'IBM Plex Mono',monospace">new BacklogEntry &rarr;</text>
+          <text x="16" y="314" style="fill:var(--accent);font:10.5px 'IBM Plex Mono',monospace">new run (fresh worktree</text>
+          <text x="16" y="328" style="fill:var(--accent);font:10.5px 'IBM Plex Mono',monospace">+ branch)</text>
+
+          <!-- escalation connectors: check_precondition, evaluate, and translate_spec_delta (off the amber trunk, not Inner Loop) -->
+          <polyline points="510,610 545,610 545,610 578,610" style="fill:none;stroke:var(--ink-muted);stroke-width:1.2;stroke-dasharray:2 3" marker-end="url(#arrow)"></polyline>
+          <polyline points="510,850 560,850 560,660 578,660" style="fill:none;stroke:var(--ink-muted);stroke-width:1.2;stroke-dasharray:2 3" marker-end="url(#arrow)"></polyline>
+          <polyline points="120,560 555,560 555,712 578,712" style="fill:none;stroke:var(--ink-muted);stroke-width:1.2;stroke-dasharray:2 3" marker-end="url(#arrow)"></polyline>
+        </svg>
+        <figcaption>Solid black arrows are the forward spine, shared by both graphs. The <code>compile_evaluation_plan</code> box between <code>check_precondition</code> and <code>evaluate</code> is real code, tagged <b>OPT-IN</b> because it's the one stage this diagram simplifies slightly: it's drawn as always in-line, but a run started without <code>--enable-evaluation-plan</code> (the default) is routed by <code>check_precondition</code> straight to <code>evaluate</code>, skipping this box entirely &mdash; see Architecture &sect;1. The amber dashed loop is a same-run retry: a precondition failure or a failing criterion drives a real <code>translate_spec_delta</code> LLM call, writing the next <code>task_spec</code> version into the run already in flight, same worktree, same branch. The blue dashed loop is a new run: a new, separately-drafted <code>BacklogEntry</code> &mdash; from a human working an observation, or from calibration setting <code>triggers_new_run</code> &mdash; goes back through the Backlog-Drafting Graph, never by editing the run that's already in production. Grey dotted arrows are escalation, fanning in from every node that can raise one.</figcaption>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--human)"></span>Human-in-the-loop (Claude Desktop Project)</span>
+          <span><span class="swatch" style="background:var(--sim)"></span>Agentic / LLM-driven</span>
+          <span><span class="swatch" style="background:var(--real)"></span>Opaque or real (harness execution, live usage)</span>
+          <span><span class="swatch" style="background:var(--accent)"></span>Deterministic ratchet</span>
+          <span><span class="swatch" style="background:var(--paper-raised);border:1.5px solid var(--ink)"></span>OPT-IN &mdash; real code, skipped unless explicitly enabled</span>
+        </div>
+      </figure>
+
+      <div class="callout">
+        <p>The escalation box lists the four <code>trigger_reason</code> values a node in this codebase actually raises today. <code>state.Escalation</code>'s type also reserves <code>low_elicitation_confidence</code>, <code>structural_precondition_repeated_failure</code>, <code>north_star_unachievable</code>, and <code>simulated_real_disagreement</code> &mdash; none currently has a code path that sets it (a precondition failure retries indefinitely through <code>translate_spec_delta</code> rather than escalating after N attempts, for instance). Worth wiring up before relying on them.</p>
+      </div>
+
+      <div class="callout real">
+        <p><b>How the two things v4 flagged actually got resolved:</b> rather than generalizing <code>resume_run</code> to guess which model a given pause expects, <code>graph.resume_evaluation_plan</code> is a deliberate parallel function &mdash; same manual, fail-fast-and-synchronous shape as <code>resume_run</code>, but validated against <code>EvaluationPlan</code> instead of <code>ArtifactSubmission</code>. <code>graph.pending_interrupt</code> (new) returns the raw payload of whichever interrupt is currently pending, and both <code>await_inner_loop</code> and <code>await_evaluation_plan</code> tag their payload with a <code>"stage"</code> key so a caller can tell them apart without guessing from shape alone &mdash; <code>status.py</code> is the one place that branches on it, to hand back the right <code>next_action.how</code>.</p>
+        <p>The other consequence v4 named also landed as predicted: <code>promptfoo.config.yaml</code> is no longer rendered unconditionally in <code>prepare_run</code> &mdash; it's now conditional on <code>evaluation_plan_enabled</code> being off. When the plan stage is on, <code>prepare_run</code> and <code>translate_spec_delta</code> both skip the eager render, and <code>evaluate</code> renders a config scoped to only whatever the plan didn't resolve, at evaluate-time, committing it only if that remainder is non-empty. A run fully resolved by its plan never renders or commits a <code>promptfoo.config.yaml</code> at all.</p>
+      </div>
+    </section>
+
+    <section id="storage">
+      <h2><span class="num">2</span> State &amp; storage</h2>
+      <p>No relational database. Every durable artifact below is a plain JSON file, written and committed by <code>git_ops.write_and_commit_outer_loop_files</code>, read back by opening the file or running <code>git log</code> &mdash; the filesystem and git history <em>are</em> the system of record, not an index over one. The only other piece of state is the LangGraph SQLite checkpointer (two of them, one per graph), which exists purely so <code>interrupt()</code>/<code>Command(resume=...)</code> survive a process restart; nothing reads it directly as a source of truth.</p>
+
+      <h3>Project-level &mdash; <code>workspace/&lt;project_id&gt;/.outer_loop/</code></h3>
+      <p>Committed straight to <code>master</code>. Created once (<code>north_star.json</code>) or append-only (everything else) &mdash; nothing here is ever edited or removed once written.</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>File</th><th>Written by</th><th>Shape</th></tr></thead>
+        <tbody>
+          <tr><td><code>north_star.json</code></td><td><code>backlog_nodes.await_north_star</code></td><td><code>{north_star, created_at}</code> &mdash; created once, never updated</td></tr>
+          <tr><td><code>personas.json</code></td><td><code>backlog_nodes.await_elicitation</code></td><td><code>Persona[]</code> &mdash; append-only; existing entries never edited</td></tr>
+          <tr><td><code>backlog/&lt;task_spec_id&gt;.json</code></td><td><code>backlog_nodes.await_elicitation</code></td><td>one <code>BacklogEntry</code> per file, immutable once drafted</td></tr>
+          <tr><td><code>observations/&lt;observation_id&gt;.json</code></td><td><code>backlog_graph.log_observation</code></td><td>one <code>Observation</code> per file, immutable once logged</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <h3>Run-scoped &mdash; <code>worktrees/&lt;project_id&gt;/run-N/.outer_loop/</code></h3>
+      <p>Chmod'd read-only outside an active write, tamper-checked on every resume (see Architecture &sect;1). One worktree, reused across every retry within that run.</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>File</th><th>Written by</th><th>Shape</th></tr></thead>
+        <tbody>
+          <tr><td><code>run_meta.json</code></td><td><code>prepare_run</code></td><td>this run's own frozen north star + persona snapshot, <code>backlog_id</code>, <code>started_at</code></td></tr>
+          <tr><td><code>task_spec.json</code></td><td><code>prepare_run</code> (v1), <code>translate_spec_delta</code> (v2+)</td><td>one <code>TaskSpec</code>, overwritten each version &mdash; see Wiring &sect;5</td></tr>
+          <tr><td><code>promptfoo.config.yaml</code></td><td><code>rubric_renderer.render_promptfoo_config</code></td><td>re-rendered alongside every <code>task_spec.json</code> version, same commit</td></tr>
+          <tr><td><code>submission.json</code></td><td><code>check_precondition</code></td><td>the operator's <code>ArtifactSubmission</code>, recorded once the tamper check clears it</td></tr>
+          <tr><td><code>evaluation_plan.json</code> <span style="font-weight:400;color:var(--ink-muted);font-size:.85em;">(opt-in)</span></td><td><code>await_evaluation_plan</code>, at manual resume &mdash; only when the run was started with <code>--enable-evaluation-plan</code></td><td><code>{source_commit, criteria: [{check_id, location, method, verification_notes, script?}]}</code> &mdash; <code>method</code> one of <code>read-code</code> / <code>run-script</code> / <code>use-live-artifact</code> / <code>read-output-file</code></td></tr>
+          <tr><td><code>evaluation_findings.json</code></td><td><code>evaluate</code></td><td><code>EvaluationFinding[]</code>, one row per acceptance criterion</td></tr>
+          <tr><td><code>outcome.json</code></td><td><code>promote</code> / <code>escalate</code></td><td><code>{outcome: "promoted"|"escalated", at}</code></td></tr>
+          <tr><td><code>escalation.json</code></td><td><code>escalate</code></td><td>the triggering <code>Escalation</code>, if the run ended that way</td></tr>
+        </tbody>
+      </table>
+      </div>
+
+      <div class="callout">
+        <p>Every row above mirrors a real git commit &mdash; there's no separate <code>commit_sha</code> column to drift out of sync, because the file <em>is</em> the record and its commit <em>is</em> the timestamp/author/history. A <code>TaskSpec.backlog_id</code> traces a run's v1 spec back to the <code>BacklogEntry</code> it was selected from; <code>parent_spec_id</code> chains v2+ back to the version <code>translate_spec_delta</code> derived it from.</p>
+      </div>
+      <div class="callout real">
+        <p><code>evaluation_plan.json</code> is the one new file v4 proposed and this revision actually writes. Like every other row above, it's written by <code>outer_loop</code>'s own code at a manual resume &mdash; the harness that investigates and drafts the plan hands its output back to a human the same way an inner-loop harness hands back an <code>ArtifactSubmission</code>, and it's the outer loop's code (<code>await_evaluation_plan</code>), not the harness, that owns the actual commit into <code>.outer_loop/</code>. <code>check_id</code> matches an <code>acceptance_criteria[].id</code> from <code>task_spec.json</code>; nothing about this file's shape required a schema change to <code>TaskSpec</code> or <code>AcceptanceCriterion</code> itself. <code>translate_spec_delta</code> clears a stale plan back to <code>null</code> on every retry, since a new criteria set needs a fresh one.</p>
+      </div>
+
+      <h3>LangGraph checkpointers &mdash; not the system of record</h3>
+      <p><code>graph.build_checkpointer</code> (per-run graph) and <code>backlog_graph.build_backlog_checkpointer</code> (backlog-drafting graph) are each a raw, long-lived <code>SqliteSaver</code> connection &mdash; built to stay open across calls that may be minutes, hours, or days apart, not the short-lived <code>from_conn_string(...)</code> context-manager form. They can point at the same db file (different <code>thread_id</code> namespaces keep the two graphs apart: <code>&lt;project_id&gt;/run-N</code> vs. <code>&lt;project_id&gt;/backlog-draft-&lt;id&gt;</code>) or two separate files &mdash; the CLI defaults to two files, <code>checkpoints.db</code> and <code>backlog.db</code>, under <code>base_dir</code>. Either way, an operator or another tool should read <code>.outer_loop/</code> in git, never this database, for anything business-meaningful.</p>
+    </section>
+
+    <section id="prompts">
+      <h2><span class="num">3</span> System prompts</h2>
+      <p>Six roles carry over from v3 unchanged: two still agentic and invoked by code automatically (<code>translate_spec_delta</code>, the Calibration Analyst), one deterministic template (the Rubric Renderer), and three that are no longer LLM calls this package makes at all &mdash; they're documents a human pastes into a dedicated Claude Desktop Project, whose <em>output</em> this package validates at a call boundary. The Persona Actor and the Outcome/Process judge split stayed gone from v2. v4 added two more, both delivered as standalone files rather than pasted into this document verbatim, and both meant for a human to hand to whichever coding-agent harness they're driving, then steer turn by turn &mdash; neither is a fully-autonomous end-to-end prompt. This revision is what actually wires the second of those two &mdash; the Evaluation-Plan Harness &mdash; into running code: a real <code>await_evaluation_plan</code> interrupt, a real <code>EvaluationPlan</code> model, and a real CLI command to submit one.</p>
+
+      <h3>North Star <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; human-in-the-loop, Claude Desktop Project</span></h3>
+      <p class="io-line"><b>Reads:</b> whatever's already on file for the project (if anything) &middot; <b>Writes (via the human):</b> <code>backlog_graph.supply_north_star</code> &rarr; <code>.outer_loop/north_star.json</code> (commit)</p>
+      <div class="code-block human">
+        <div class="code-label"><span><b>System prompt</b> &middot; outer_loop_north_star_system_prompt.md (excerpt)</span></div>
+        <pre class="human">Before writing any statement, ask: WILL THIS STILL BE TRUE AFTER FIFTY
+BACKLOG ENTRIES ARE DRAFTED AND RUN AGAINST IT?
+
+Interview toward it -- one question at a time, wait, push past first
+answers. Draft with labeled internal sections (all inside the one
+`north_star` string this system validates): Purpose, Stakeholders,
+Capabilities (C-n), Invariants (INV-n, each with what violating it looks
+like), Qualities (named failure patterns, never adjectives), Boundaries
+(non-goals + cannot-be-verified), Delivery.
+
+Always end with:
+{"north_star": "<the whole structured document, as one string>"}
+
+This is copy-pasted into backlog_graph.supply_north_star(...), which
+validates only that it's a non-empty string -- so there's no schema to
+get wrong here, just make sure the content earns its place as something
+worth locking in forever.</pre>
+      </div>
+
+      <h3>Elicitation <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; human-in-the-loop, Claude Desktop Project</span></h3>
+      <p class="io-line"><b>Reads:</b> north star, current persona pool &middot; <b>Writes (via the human):</b> <code>backlog_graph.supply_elicitation</code> &rarr; <code>backlog/&lt;id&gt;.json</code> + <code>personas.json</code> (commit)</p>
+      <div class="code-block human">
+        <div class="code-label"><span><b>System prompt</b> &middot; outer_loop_elicitation_system_prompt.md (excerpt)</span></div>
+        <pre class="human">Trace every criterion back to the north star. When it has numbered
+capabilities/invariants, say which one each criterion supports, right in
+the statement text (e.g. "... (supports INV-2)"). State a requirement,
+not a mechanism: "Every displayed total reconciles with the sum of its
+line items" -- not "Add a recalculation function."
+
+Always end with:
+{
+  "new_personas": [{"id", "name", "role", "disposition"}],
+  "task_spec_draft": {
+    "objective_summary": "...",
+    "acceptance_criteria": [{"id","persona_id","statement","classification"}],
+    "confidence": "low" | "medium" | "high"
+  }
+}
+
+Copy-pasted into backlog_graph.supply_elicitation(...), which validates
+new_personas against the persona shape, task_spec_draft against the
+elicitation-output shape, and separately rejects a draft with no
+"structural" acceptance criterion.</pre>
+      </div>
+
+      <h3>Observation Feedback <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; human-in-the-loop, Claude Desktop Project</span></h3>
+      <p class="io-line"><b>Reads:</b> north star, persona pool, one or more logged <code>Observation</code>s &middot; <b>Writes (via the human):</b> the <em>same</em> <code>backlog_graph.supply_elicitation</code> call as Elicitation above</p>
+      <div class="code-block human">
+        <div class="code-label"><span><b>System prompt</b> &middot; outer_loop_observation_feedback_system_prompt.md (excerpt)</span></div>
+        <pre class="human">Triage every observation before drafting anything: environment_or_fluke
+and ambiguous observations are NOT product work -- say so, and recommend
+abandoning the session rather than forcing a task spec out of it. Cluster
+product_defect observations that share one underlying gap into a single
+task_spec_draft (this call only takes one); if there's genuinely more
+than one distinct problem, pick the most important cluster and say what's
+left for a follow-up session.
+
+Every acceptance criterion must name which observation it comes from.
+Severity comes from the north star (an invariant violated outranks a
+capability gap, which outranks a quality shortfall) -- there's no
+severity field in this schema, so state it in plain language inside
+objective_summary instead.
+
+Output: the exact same {new_personas, task_spec_draft} shape as
+Elicitation -- same call, same validation, same "structural" requirement.</pre>
+      </div>
+
+      <h3>Rubric Renderer <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; deterministic, not an LLM prompt</span></h3>
+      <p class="io-line"><b>Reads:</b> <code>task_spec.acceptance_criteria</code> &middot; <b>Writes:</b> <code>.outer_loop/promptfoo.config.yaml</code> (commit, same commit as the task spec)</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>Template</b> &middot; rubric_renderer.py (actual, not pseudocode &mdash; corrected against a real validated promptfoo config's structure since v3)</span></div>
+        <pre>INSTRUCTION_TEMPLATE = (
+    "Read AGENTS.md first to understand this project's context and "
+    "structure. Then verify:\n\n{{requirement}}"
+)
+
+def render_promptfoo_config(acceptance_criteria, worktree_path, *,
+                             task_spec_id="", objective_summary="",
+                             provider_id="openai:codex-sdk"):
+    tests = [{
+        "description": f"{c['persona_id']} / {c['id']}",
+        "vars": {  # persona_id/criterion_id: load-bearing, read by
+                   # evaluation_runner._parse_promptfoo_output
+            "persona_id": c["persona_id"],
+            "criterion_id": c["id"],
+            "requirement": c["statement"],
+        },
+        "metadata": {"check_id": c["id"], "classification": c["classification"]},
+        "assert": [{
+            "type": "agent-rubric",
+            "metric": c["id"],
+            "threshold": 1,
+            "value": INSTRUCTION_TEMPLATE,
+            "provider": {
+                "id": provider_id,
+                "config": {
+                    "working_dir": str(worktree_path),
+                    "sandbox_mode": "danger-full-access",
+                    "approval_policy": "never",
+                },
+            },
+        }],
+    } for c in acceptance_criteria]
+    config = {
+        "description": f"{task_spec_id} @ rubric:v1",
+        "prompts": [INSTRUCTION_TEMPLATE],
+        "providers": ["echo"],  # required-but-unused top-level responder --
+                                 # each test's real grading provider is
+                                 # nested under its own assert[].provider
+        "tests": tests,
+    }
+    return yaml.safe_dump(config, sort_keys=False, default_flow_style=False)</pre>
+      </div>
+      <div class="callout">
+        <p>Two things changed here since v3, not because the wiring stage above needed them but because building this rendering pass against a real validated promptfoo config surfaced them: the sandbox is <code>danger-full-access</code>, not read-only &mdash; evaluation needs to actually run/use the artifact, not just read it &mdash; and every prompt/assertion now opens with an instruction to read <code>AGENTS.md</code> first, before investigating anything, same as the two harness prompts below.</p>
+      </div>
+
+      <h3>Spec-Delta Translator <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; agentic, invoked automatically</span></h3>
+      <p class="io-line"><b>Reads:</b> the current <code>task_spec</code> + evaluation findings, or a precondition failure &middot; <b>Writes:</b> <code>task_spec.json</code> + <code>promptfoo.config.yaml</code> (same commit)</p>
+      <div class="code-block sim">
+        <div class="code-label"><span><b>Prompt</b> &middot; prompts.SPEC_DELTA_TRANSLATOR (actual, unabridged)</span></div>
+        <pre class="sim">You are the Spec-Delta Translator. You are given either (a) evaluation
+findings — failed acceptance criteria with their reasons — or (b) a
+structural precondition failure (Makefile/AGENTS.md missing or
+malformed). You do not diagnose new problems — you only translate an
+identified gap into the next task spec version.
+
+Current task spec:
+{current_task_spec_json}
+
+Gap(s) to address:
+{gaps_json}
+
+For each gap, produce one acceptance_criterion object (same shape as the
+Elicitation Agent's output: id, persona_id, statement, classification).
+classification is "structural" (a process/mechanical fix — safe to act on
+immediately) or "stylistic" (a taste/wording optimization — hold for
+calibration review). Refuse to mark a stylistic gap "structural"; when in
+doubt, classify as stylistic. Unaffected criteria from the current spec
+should be carried forward unchanged.
+
+Return JSON only, with keys: objective_summary, acceptance_criteria,
+confidence (carry the current spec's confidence forward, or raise it one
+level if this is the first time every criterion has passed a full
+evaluation pass).</pre>
+      </div>
+      <div class="callout sim">
+        <p>Note this prompt's own docstring still calls its output shape's origin &ldquo;the Elicitation Agent's output&rdquo; &mdash; a v2-era reference nobody's renamed. It's accurate in spirit (same <code>ElicitationOutput</code> shape) even though there's no more Elicitation Agent to point at; worth a cleanup pass, not a behavior change.</p>
+      </div>
+
+      <h3>Calibration Analyst <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; agentic, invoked by whoever calls run_calibration_cycle</span></h3>
+      <p class="io-line"><b>Reads:</b> a supplied batch of <code>real_observations</code>/<code>real_outcome_events</code>, <code>evaluation_findings</code> for the promoted run &middot; <b>Writes:</b> a proposed persona revision or <code>triggers_new_run</code> (returned, not committed by this function itself)</p>
+      <div class="code-block real">
+        <div class="code-label"><span><b>Prompt</b> &middot; prompts.CALIBRATION_ANALYST (actual, unabridged)</span></div>
+        <pre class="real">You are the Calibration Analyst. You are given (a) real_observations and
+their real_outcome_events for the currently-promoted run since the last
+calibration_cycle, and (b) that run's own evaluation_findings from before
+it was promoted.
+
+Real observations:
+{real_observations_json}
+
+Evaluation findings at promotion time:
+{evaluation_findings_json}
+
+For each comparable case, note whether the evaluation's verdict matches
+what actually happened in production. Compute an agreement_score (0-1)
+for the batch.
+
+Where disagreement clusters around a specific persona or criterion
+wording, propose a revised version of that persona — never a
+lower-confidence rollback of the current version. If the disagreement is
+severe or systemic enough that this project's north star needs a fresh
+attempt, set triggers_new_run = true. If the batch is too small or too
+dissimilar to compare meaningfully, set status = "insufficient_data" and
+omit agreement_score/findings rather than forcing a verdict.
+
+Return JSON only, with keys: status ("completed" | "insufficient_data"),
+agreement_score (number | null), findings (string | null),
+triggers_new_run (boolean), revised_persona (object | null, same shape as
+a persona record if you're proposing a revision).</pre>
+      </div>
+      <div class="callout">
+        <p><code>run_calibration_cycle</code> takes <code>real_observations</code> as a plain function argument &mdash; nothing in this package collects, stores, or exposes a CLI command for that batch (no <code>outer-loop calibration ...</code> exists). It's a ready-to-call library function waiting on an integration that hasn't been built, not dead code; see the &sect;0 callout for how it differs from the human-logged <code>Observation</code>.</p>
+      </div>
+
+      <h3>Inner-Loop Harness <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; human-steered, any coding-agent harness</span></h3>
+      <p class="io-line"><b>Reads:</b> <code>task_spec.json</code>, <code>north_star.json</code>, <code>personas.json</code> &middot; <b>Writes:</b> the artifact itself, <code>Makefile</code>, <code>AGENTS.md</code>, and an honest status report &mdash; the human decides entirely on their own when (and whether) to actually resume the run</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>System prompt</b> &middot; outer_loop_inner_loop_harness_prompt.md (excerpt) &mdash; grounded in already-implemented schema, delivered as its own file</span></div>
+        <pre>Read .outer_loop/task_spec.json -- this is your actual work order.
+.outer_loop/north_star.json and personas.json are context, not new
+requirements. Do NOT treat promptfoo.config.yaml, run_meta.json, or
+backlog/ as inputs -- they're outer-loop bookkeeping, not requirements.
+Never create, edit, or delete anything under .outer_loop/ -- it's
+tamper-checked on every resume.
+
+You owe back two things, checked for existence and shape only -- nobody
+executes anything on your behalf before this run is handed back: a
+Makefile with `run` and `test` targets, and an AGENTS.md a later
+evaluation harness will be told to read first. check_precondition does
+NOT itself run `make test` and verify it passes -- it trusts your own
+retry loop already did.
+
+Whether and when this run gets handed back is entirely the human's
+decision, not yours -- don't run any outer-loop command yourself. What's
+on you is honesty: report plainly whether you consider the criteria met
+and whether `make test` actually passed when you ran it, not just that a
+target exists.</pre>
+      </div>
+      <div class="callout">
+        <p>This is the one new prompt in this revision that describes something already real: <code>TaskSpec</code> and <code>ArtifactSubmission</code> both exist in code today exactly as referenced (the actual <code>outer-loop run resume ... --harness-used ... --gate passed|failed</code> call from Wiring &sect;5 is still how a run actually gets resumed) &mdash; the prompt itself deliberately never names that command, though, so the harness never has a reason to run it or assume its own timing. Whether and when to resume stays a manual call the human makes outside this prompt entirely, which matters more than usual right at the start of using this: it's one less way for the human and the harness to end up racing to advance the same run.</p>
+      </div>
+
+      <h3>Evaluation-Plan Harness <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; human-steered, any coding-agent harness &middot; opt-in stage</span></h3>
+      <p class="io-line"><b>Reads:</b> <code>AGENTS.md</code>, <code>task_spec.json</code>, the real committed artifact &middot; <b>Writes (via the human):</b> the human's call whether/when to run <code>outer-loop run submit-evaluation-plan</code> &rarr; <code>evaluation_plan.json</code> (commit, by <code>await_evaluation_plan</code> itself)</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>System prompt</b> &middot; outer_loop_evaluation_plan_harness_prompt.md (excerpt) &mdash; grounded in already-implemented schema, delivered as its own file</span></div>
+        <pre>You are investigating a project, not grading it. For each acceptance
+criterion, figure out how and where it can be concretely checked against
+the code that now actually exists. You are not deciding whether any
+criterion is satisfied -- if you catch yourself concluding "this passes,"
+stop, and write down where and how to check it instead.
+
+For each criterion, produce: check_id, location, method (one of
+read-code / run-script / use-live-artifact / read-output-file),
+verification_notes, and an optional script for method=run-script.
+
+You do not grade. You do not edit .outer_loop/ -- it's await_evaluation_
+plan's own code, not you, that commits evaluation_plan.json once a human
+resumes the run with it. A submission mechanism exists (outer-loop run
+submit-evaluation-plan), but whether and when to use it is entirely the
+human's decision, not yours -- don't run it yourself.</pre>
+      </div>
+      <div class="callout">
+        <p>Same discipline as the Inner-Loop Harness prompt above, and for the same reason: this stage now runs for real &mdash; a real <code>await_evaluation_plan</code> interrupt, a real <code>EvaluationPlan</code> pydantic model, a real <code>outer-loop run submit-evaluation-plan</code> CLI command (see Wiring &sect;5) &mdash; but the prompt still deliberately never tells the harness to run that command itself. Same reasoning as the earlier correction to the Inner-Loop Harness prompt: timing stays a manual human call, so the harness and the human can't end up racing to advance the same run.</p>
+      </div>
+    </section>
+
+    <section id="dependencies">
+      <h2><span class="num">4</span> Dependencies</h2>
+      <p>Every choice below is swappable behind the interface it sits at. The biggest change from v2: there's no relational database layer to stand up at all &mdash; git plus plain JSON files replaced it entirely, and an <code>outer-loop</code> CLI sits in front of everything as the default interface.</p>
+      <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Component</th><th>Default pick</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>Language</td><td>Python 3.11+</td><td>Matches the ecosystem of every tool below</td></tr>
+          <tr><td>Interface</td><td>CLI</td><td>Typer, <code>outer-loop</code> command</td><td><code>pip install -e .</code> (<code>pyproject.toml</code>'s <code>[project.scripts]</code>) installs it; every entrypoint below also has a thin Python API for scripting or a custom <code>evaluation_runner</code></td></tr>
+          <tr><td>LLM access</td><td>Model API &mdash; <code>translate_spec_delta</code> and the Calibration Analyst only</td><td>Anthropic, OpenAI, or Google, via <code>init_chat_model</code></td><td>Elicitation itself makes no LLM call this package owns anymore &mdash; it's a human, drafting in a Claude Desktop Project</td></tr>
+          <tr><td>Evaluation harness</td><td>Autonomous rubric grading</td><td><code>promptfoo</code>, <code>agent-rubric</code> assertion type</td><td>Spawns an actual coding-agent SDK (Codex SDK by default) into a sandboxed, read-only checkout of the run's own worktree</td></tr>
+          <tr><td>Grading-agent credentials</td><td>Coding-agent SDK auth</td><td>Whichever SDK the chosen provider needs</td><td>Separate from the outer loop's own <code>init_chat_model</code> credentials</td></tr>
+          <tr><td>Orchestration</td><td>Stage scheduler</td><td>LangGraph, <b>two</b> checkpointed graphs (SQLite saver)</td><td><code>backlog_graph.py</code> and <code>graph.py</code> &mdash; separate <code>thread_id</code> namespaces, can share one db file or use two (the CLI uses two)</td></tr>
+          <tr><td>Version control</td><td>Git, with worktrees</td><td>One branch per run, one worktree per branch</td><td>Promotion is <code>git merge --no-ff</code>; project-level artifacts commit straight to <code>master</code>, no worktree needed</td></tr>
+          <tr><td>Trace &amp; scoring store</td><td>LLM observability platform</td><td>Langfuse, optional</td><td><code>graph.py</code> degrades gracefully without <code>LANGFUSE_PUBLIC_KEY</code> set</td></tr>
+          <tr><td>System of record</td><td>Git + JSON files</td><td>No relational database</td><td>Everything in State &amp; Storage &sect;2 is a committed file, read directly &mdash; deliberately simplified from v2's Postgres/SQLite schema</td></tr>
+          <tr><td>Real-world analytics <span style="color:var(--accent);font-weight:600">(calibration)</span></td><td>Event/outcome capture feeding <code>real_observations</code></td><td>Whatever fits the artifact's domain</td><td>Not implemented anywhere in this codebase &mdash; <code>run_calibration_cycle</code> takes it as a plain argument; nothing here collects or stores it yet</td></tr>
+          <tr><td>Human-logged feedback <span style="color:var(--human);font-weight:600">(observation-feedback)</span></td><td><code>Observation</code> records</td><td><code>outer-loop observation log</code> / <code>list</code></td><td>New in v3 &mdash; git-committed JSON, one file per observation, read back into a Claude Desktop Project rather than aggregated statistically</td></tr>
+          <tr><td>Inner-loop harness</td><td>Any coding agent</td><td>Claude Code, OpenCode, Codex, or hand-written</td><td>Must produce <code>Makefile</code> (<code>run</code>, <code>test</code> targets) + <code>AGENTS.md</code> before submitting &mdash; the only requirement placed on it</td></tr>
+          <tr><td>Evaluation-plan harness <span style="font-weight:400;color:var(--ink-muted);font-size:.85em;">(opt-in)</span></td><td>Any coding agent, same pool as the inner-loop harness</td><td>Whatever's already credentialed for inner-loop work</td><td><code>outer-loop run submit-evaluation-plan</code> is the CLI submission mechanism &mdash; see Wiring &sect;5. Only reachable on a run started with <code>--enable-evaluation-plan</code></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <section id="wiring">
+      <h2><span class="num">5</span> Wiring &amp; contracts</h2>
+      <p>Everything that crosses a boundary in this system is either a file committed into a shared worktree/workspace, or a small JSON payload passed at a manual call. There is deliberately no <code>artifact_type</code>/<code>locator</code> field anywhere below &mdash; the harness always produces the same two files, not a declaration of what kind of thing it built.</p>
+
+      <h3>The mandatory contract: Makefile + AGENTS.md</h3>
+      <p>Every run must produce these two files before submitting, regardless of domain. <code>run</code> and <code>test</code> mean exactly what any developer expects.</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>Makefile</b> &middot; static-content example</span></div>
+        <pre>run:
+	@cat README.md
+
+test:
+	@true</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span><b>Makefile</b> &middot; real-program example</span></div>
+        <pre>run:
+	python3 imgshrink.py
+
+test:
+	@true</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span><b>AGENTS.md</b> &middot; semantic context, not a protocol declaration</span></div>
+        <pre># AGENTS.md
+
+This is a project README meant to onboard a new user with zero prior
+context. It is a static file — `make run` just prints it; there is no
+running process to interact with. Judge it by reading README.md directly.</pre>
+      </div>
+
+      <h3>Human &rarr; backlog graph: north star</h3>
+      <div class="code-block human">
+        <div class="code-label"><span><b>JSON</b> &middot; pasted from the North Star chat into <code>outer-loop draft north-star</code></span></div>
+        <pre class="human">{
+  "north_star": "Purpose: A new user can self-install from the README alone...\n\nCapabilities:\nC-1  A user can find the install command without reading past the first screen.\n\nInvariants:\nINV-1  The install command appears before any project history or philosophy text.\n  Violated when: a reader has to scroll past narrative content to find it.\n\n..."
+}</pre>
+      </div>
+      <p>Validated only as a non-empty string (<code>backlog_graph.supply_north_star</code>) &mdash; the internal section structure shown is a convention the North Star prompt follows, not something this call parses or enforces.</p>
+
+      <h3>Human &rarr; backlog graph: elicitation / observation-feedback output</h3>
+      <div class="code-block human">
+        <div class="code-label"><span><b>JSON</b> &middot; pasted from either drafting chat into <code>outer-loop draft elicit</code></span></div>
+        <pre class="human">{
+  "new_personas": [
+    {
+      "id": "persona-new-user",
+      "name": "First-time visitor",
+      "role": "new user encountering this repo for the first time",
+      "disposition": "skims quickly, low patience for setup friction"
+    }
+  ],
+  "task_spec_draft": {
+    "objective_summary": "A new user can self-install from the README alone.",
+    "acceptance_criteria": [
+      {
+        "id": "ac-1",
+        "persona_id": "persona-new-user",
+        "statement": "As a new user skimming quickly, verify: the install command appears within the first screen.",
+        "classification": "structural"
+      }
+    ],
+    "confidence": "low"
+  }
+}</pre>
+      </div>
+      <p>Same call either way &mdash; <code>backlog_graph.supply_elicitation</code> doesn't know or care whether this came from the Elicitation project or the Observation Feedback project. Validates <code>new_personas</code> against the persona shape, <code>task_spec_draft</code> against the elicitation-output shape, and separately rejects a draft with no <code>"structural"</code> criterion. On success, produces one immutable <code>BacklogEntry</code>:</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>JSON</b> &middot; .outer_loop/backlog/&lt;task_spec_id&gt;.json</span></div>
+        <pre>{
+  "task_spec_id": "readme-quickstart-backlog-3f9a2c11",
+  "objective_summary": "A new user can self-install from the README alone.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "persona_id": "persona-new-user",
+      "statement": "As a new user skimming quickly, verify: the install command appears within the first screen.",
+      "classification": "structural"
+    }
+  ],
+  "confidence": "low",
+  "created_at": "2026-09-17T09:00:00Z"
+}</pre>
+      </div>
+
+      <h3>Human &rarr; project record: observation</h3>
+      <div class="code-block human">
+        <div class="code-label"><span><b>JSON</b> &middot; outer-loop observation log my-project --summary "..." (result)</span></div>
+        <pre class="human">{
+  "observation_id": "readme-quickstart-obs-e6b32482",
+  "run_id": "readme-quickstart/run-1",
+  "summary": "Checkout button unreachable via screen reader",
+  "evidence": {"link": "https://example.com/ticket/42", "reporter": "support"},
+  "logged_at": "2026-09-18T04:09:58Z"
+}</pre>
+      </div>
+
+      <h3>Outer &rarr; inner: task spec</h3>
+      <div class="code-block">
+        <div class="code-label"><span><b>JSON</b> &middot; .outer_loop/task_spec.json</span></div>
+        <pre>{
+  "task_spec_id": "readme-quickstart-run1-v1",
+  "version": 1,
+  "source": "elicitation",
+  "objective_summary": "A new user can self-install from the README alone.",
+  "acceptance_criteria": [
+    {
+      "id": "ac-1",
+      "persona_id": "persona-new-user",
+      "statement": "As a new user skimming quickly, verify: the install command appears within the first screen.",
+      "classification": "structural"
+    }
+  ],
+  "confidence": "low",
+  "parent_spec_id": null,
+  "backlog_id": "readme-quickstart-backlog-3f9a2c11"
+}</pre>
+      </div>
+      <p>Compare this to v2's example: no <code>run</code> field (redundant with the worktree/thread_id itself), and a new <code>backlog_id</code> tracing v1 back to the <code>BacklogEntry</code> it came from. <code>parent_spec_id</code> stays <code>null</code> until <code>translate_spec_delta</code> produces v2.</p>
+
+      <h3>Outer &rarr; grading harness: rendered config</h3>
+      <div class="code-block sim">
+        <div class="code-label"><span><b>YAML</b> &middot; .outer_loop/promptfoo.config.yaml (corrected against a real validated promptfoo config's structure since v3 &mdash; see &sect;3)</span></div>
+        <pre class="sim">description: readme-quickstart-run1-v1 @ rubric:v1 — A new user can self-install...
+prompts:
+  - |
+    Read AGENTS.md first to understand this project's context and
+    structure. Then verify:
+
+    {{requirement}}
+providers: [echo]
+tests:
+  - description: "persona-new-user / ac-1"
+    vars:
+      persona_id: persona-new-user
+      criterion_id: ac-1
+      requirement: "As a new user skimming quickly, verify: the install command appears within the first screen."
+    metadata: {check_id: ac-1, classification: structural}
+    assert:
+      - type: agent-rubric
+        metric: ac-1
+        threshold: 1
+        value: |
+          Read AGENTS.md first to understand this project's context and
+          structure. Then verify:
+
+          {{requirement}}
+        provider:
+          id: openai:codex-sdk
+          config:
+            working_dir: /base_dir/worktrees/readme-quickstart/run-1
+            sandbox_mode: danger-full-access
+            approval_policy: never</pre>
+      </div>
+      <div class="callout">
+        <p>Structurally this now matches a real, validated promptfoo config &mdash; top-level <code>description</code>/<code>prompts</code>/<code>providers: [echo]</code>, each test's real grading provider nested under its own <code>assert[].provider</code> rather than declared at the top level. <code>vars.persona_id</code>/<code>vars.criterion_id</code> are unchanged and still load-bearing for <code>evaluation_runner._parse_promptfoo_output</code>; <code>requirement</code> is the new var the templates interpolate.</p>
+      </div>
+
+      <h3>Harness &rarr; outer state: evaluation plan <span style="font-weight:400;color:var(--ink-muted);font-size:.8em;">&mdash; opt-in</span></h3>
+      <div class="code-block">
+        <div class="code-label"><span><b>JSON</b> &middot; .outer_loop/evaluation_plan.json (actual shape &mdash; validated against state.EvaluationPlan)</span></div>
+        <pre>{
+  "source_commit": "a91f3c2",
+  "criteria": [
+    {
+      "check_id": "ac-1",
+      "location": "README.md, first screen",
+      "method": "read-output-file",
+      "verification_notes": "make run just cats README.md -- check whether \"install\" appears in the first ~200 characters of that output.",
+      "script": null
+    }
+  ]
+}</pre>
+      </div>
+      <div class="callout real">
+        <p>Compare this to the rendered config above: with no plan (the default), <code>evaluate</code> hands a bare <code>requirement</code> string to a fully agentic pass with no prior knowledge of the codebase. Once this file exists (opt-in), a <code>run-script</code>/<code>read-code</code>/<code>read-output-file</code> criterion resolves via <code>plan_executor</code> instead &mdash; deterministically for <code>run-script</code> (a subprocess, exit code decides it), narrowly for the other two (one non-agentic LLM call over just the file at <code>location</code>), with no coding-agent SDK spawned at all. A <code>use-live-artifact</code> entry, a missing plan entry, or a narrow check that couldn't produce a trustworthy answer all fall through to the same full <code>agent-rubric</code> pass as before &mdash; <code>plan_executor</code> never guesses. See &sect;6 for a fuller worked example against the <code>imgshrink</code> scenario.</p>
+      </div>
+
+      <h3>Inner &rarr; outer: artifact submission (at manual resume)</h3>
+      <div class="code-block">
+        <div class="code-label"><span><b>JSON</b> &middot; outer-loop run resume ... (submission payload)</span></div>
+        <pre>{
+  "harness_used": "claude-code",
+  "commit_sha": "a91f3c2",
+  "inner_loop_gate_status": "passed",
+  "submitted_at": "2026-09-17T09:00:00Z"
+}</pre>
+      </div>
+      <div class="callout">
+        <p>Still no <code>artifact_uri</code>, no <code>artifact_type</code>, no <code>locator</code> &mdash; and now also no <code>run</code>/<code>task_spec_id</code> fields, since both are already pinned by the CLI/API call's own <code>project_id</code> + <code>run_number</code> arguments. <code>commit_sha</code> defaults to the worktree's current HEAD when the CLI isn't given one explicitly; <code>submitted_at</code> is always filled in automatically.</p>
+      </div>
+
+      <h3>Grading harness &rarr; outer state: evaluation finding</h3>
+      <div class="code-block sim">
+        <div class="code-label"><span><b>JSON</b> &middot; evaluation_findings.json (one entry)</span></div>
+        <pre class="sim">{
+  "acceptance_criterion_id": "ac-1",
+  "persona_id": "persona-new-user",
+  "grading_provider": "openai:codex-sdk",
+  "pass": false,
+  "score": 0.4,
+  "reason": "README.md opens with project history; the install command doesn't appear until paragraph 4, past what a skimming user would read."
+}</pre>
+      </div>
+
+      <h3>End-to-end sequence</h3>
+      <ol>
+        <li><code>outer-loop init &lt;project_id&gt;</code>: <code>workspace/&lt;project_id&gt;/</code> (<code>git init</code> + seed commit) is created; fails outright if the name already exists. No worktree yet.</li>
+        <li><code>outer-loop draft start &lt;project_id&gt;</code>: the backlog-drafting graph pauses at <code>await_north_star</code> (first time) or straight at <code>await_elicitation</code> (north star already on file).</li>
+        <li>A human drafts the north star in the North Star Claude Project (skipped if one exists), pastes the result into <code>outer-loop draft north-star</code>.</li>
+        <li>A human reviews/extends the persona pool and drafts a task spec &mdash; in the Elicitation project (cold start) or Observation Feedback project (working from <code>outer-loop observation list</code>) &mdash; pastes the result into <code>outer-loop draft elicit</code>. One new, immutable <code>BacklogEntry</code> is committed.</li>
+        <li><code>outer-loop backlog list &lt;project_id&gt;</code> to see what's ready; <code>outer-loop run start &lt;project_id&gt; &lt;task_spec_id&gt;</code> cuts the worktree, runs <code>prepare_run</code> (writes <code>task_spec.json</code> v1 + rendered config, one commit), and pauses at <code>await_inner_loop</code>.</li>
+        <li>The operator runs any inner-loop harness against the run's worktree, using the printed <code>task_spec</code> as its brief. There is no timeout.</li>
+        <li>The harness produces the artifact plus <code>Makefile</code>/<code>AGENTS.md</code>, commits, and the operator resumes with <code>outer-loop run resume ... --harness-used ... --gate passed|failed</code>.</li>
+        <li><code>check_precondition</code> verifies <code>.outer_loop/</code> wasn't tampered with, then that the mandatory files exist. If not, that's a structural spec-delta, same run.</li>
+        <li><span style="font-weight:400;color:var(--ink-muted);font-size:.85em;">(opt-in, off by default)</span> If the run was started with <code>--enable-evaluation-plan</code> and the precondition passes, the graph pauses again at <code>await_evaluation_plan</code>. An operator runs the Evaluation-Plan Harness prompt (&sect;3) against the worktree, investigates the real artifact, and resumes with the resulting plan via <code>outer-loop run submit-evaluation-plan</code>; <code>await_evaluation_plan</code>'s own code commits it as <code>evaluation_plan.json</code>. A run started without that flag skips this step entirely &mdash; step 9 below happens directly after step 8, exactly as in v3.</li>
+        <li>Once the precondition (and, if enabled, the plan) is ready, <code>evaluate</code> spawns the configured coding-agent SDK, sandboxed, into the worktree for each criterion not otherwise resolved &mdash; with no plan, that's every criterion; with one, only whatever <code>plan_executor</code> couldn't resolve deterministically or narrowly.</li>
+        <li>Any criterion failing: <code>translate_spec_delta</code> writes the next <code>task_spec</code> + config version (same commit, same run, same branch) and the loop returns to step 6. All criteria passing: <code>promote</code> merges the run branch into <code>master</code> &mdash; production.</li>
+        <li>Whenever a human notices something about the promoted run, <code>outer-loop observation log</code> records it &mdash; no graph involved, just a git commit.</li>
+        <li>To act on one or more observations: <code>outer-loop draft start</code> again, draft in the Observation Feedback project this time, <code>outer-loop draft elicit</code> as in step 4 &mdash; a new <code>BacklogEntry</code>, then a new run from step 5. Separately, if something feeds it a batch, the Calibration Analyst can propose the same <code>triggers_new_run</code> outcome on its own cadence.</li>
+        <li>Any step can instead raise an <code>escalation</code> &mdash; see Architecture &sect;1's callout for exactly which <code>trigger_reason</code>s are wired up today &mdash; which halts the loop until a human resolves it.</li>
+      </ol>
+
+      <div class="callout sim">
+        <p><b>The rule that keeps step 10 honest:</b> only a <code>structural</code> classification from the Spec-Delta Translator is allowed to auto-advance the loop. A <code>stylistic</code>-only finding escalates to a human instead (<code>stylistic_only_spec_delta</code>) &mdash; otherwise the loop optimizes against the grading agent instead of against the north star.</p>
+      </div>
+    </section>
+
+    <section id="e2e-examples">
+      <h2><span class="num">6</span> Worked E2E examples</h2>
+      <p>Two runs, real from project init to promotion, each comfortably under ten minutes. Both now exist as real, runnable regression scenarios, not just narrative &mdash; <code>python -m outer_loop.scenarios.scenario_1_readme_quickstart</code> and <code>...scenario_2_imgshrink_cli</code> (or <code>...scenarios.run_all</code> for both). They fake exactly two things: backlog drafting itself (the constants below stand in for what a human would paste from the two Claude Desktop chats &mdash; there's no LLM call to fake, since that's the actual intended shape of the step) and evaluation (a local heuristic stands in for a real <code>promptfoo</code>/coding-agent-SDK pass, so the scenarios need no npm install or grading credentials). <code>translate_spec_delta</code> is <em>not</em> faked &mdash; both scenarios' v1 is deliberately broken, so it always drives one real LLM call, and does need a real <code>ANTHROPIC_API_KEY</code> (or whatever <code>OUTER_LOOP_PROVIDER</code> points at) to run to completion.</p>
+
+      <h3>Domain 1 &mdash; a README quick-start</h3>
+      <p>North star: <i>"A new user can self-install from the README alone, without pinging anyone."</i> One persona, one criterion.</p>
+      <ol>
+        <li><b>Project init.</b> <code>outer-loop init readme-quickstart</code> &mdash; <code>workspace/readme-quickstart/</code> (<code>git init</code> + seed commit).</li>
+        <li><b>Backlog draft, north star.</b> <code>outer-loop draft start readme-quickstart</code> pauses at <code>await_north_star</code>; supplied via <code>draft north-star</code>.</li>
+        <li><b>Backlog draft, elicitation.</b> Persona <code>persona-new-user</code>: role "new user encountering this repo for the first time," disposition "skims quickly, low patience for setup friction." One criterion (shown in &sect;5 above). <code>draft elicit</code> produces backlog entry <code>readme-quickstart-backlog-&lt;id&gt;</code>.</li>
+        <li><b>Run start.</b> <code>outer-loop run start readme-quickstart readme-quickstart-backlog-&lt;id&gt;</code>. <code>prepare_run</code> writes <code>task_spec.json</code> v1 (shown in &sect;5), pauses at <code>await_inner_loop</code>.</li>
+        <li><b>First harness pass (deliberately broken).</b> The harness writes a README that buries the install command past three paragraphs of project history, plus the Makefile/AGENTS.md from &sect;5, and commits.
+          <div class="code-block">
+            <div class="code-label"><span><b>README.md</b> &middot; v1, fails</span></div>
+            <pre>## About this project
+
+This tool started as a weekend project to solve a personal annoyance with
+image workflows. Over time it grew into something more general-purpose,
+picking up a plugin system and a small community of contributors along
+the way.
+
+## Philosophy
+
+We believe tools should be simple, composable, and boring in the best
+sense of the word.
+
+## Getting started
+
+Install with `pip install readme-quickstart-demo`.</pre>
+          </div>
+        </li>
+        <li><b>Resume.</b> <code>outer-loop run resume readme-quickstart 1 --harness-used demo-harness --gate passed</code>. Tamper check + precondition both pass.</li>
+        <li><b>Evaluation.</b> The fake judge runs <code>make run</code> for real and checks whether "install" appears in the first ~200 characters of its output. It doesn't &mdash; <code>ac-1</code> fails.</li>
+        <li><b>Gate fails, same-run retry.</b> Structural, not stylistic. <code>translate_spec_delta</code> (a real LLM call) writes <code>task_spec.json</code> v2, same worktree. Paused again.</li>
+        <li><b>Second harness pass.</b> The harness moves the install command to the top of the file and commits.
+          <div class="code-block">
+            <div class="code-label"><span><b>README.md</b> &middot; v2, passes</span></div>
+            <pre>## Install
+
+    pip install readme-quickstart-demo
+
+## About this project
+
+This tool started as a weekend project to solve a personal annoyance with
+image workflows. Over time it grew into something more general-purpose.</pre>
+          </div>
+        </li>
+        <li><b>Resume, precondition, evaluation again.</b> <code>ac-1</code> now passes.</li>
+        <li><b>Promote.</b> <code>readme-quickstart/run-1</code> merges into <code>master</code>. <code>outer-loop run status readme-quickstart 1</code> confirms <code>outcome: promoted</code>.</li>
+      </ol>
+      <p>Total: two short harness passes on a single file, well under ten minutes end to end, plus the backlog-drafting round trip.</p>
+
+      <h3>Domain 2 &mdash; a CLI tool (<code>imgshrink</code>)</h3>
+      <p>North star: <i>"Ship a command-line image-compression tool a first-time user can operate successfully without reading the source."</i> Same mechanics, deliberately different underneath: the artifact is a real program, so <code>make run</code> actually executes something and the fake judge has to run it to check it.</p>
+      <ol>
+        <li><b>Project init + backlog draft.</b> <code>outer-loop init imgshrink</code>; persona <code>persona-first-time-dev</code>: "developer trying this CLI for the first time," disposition "skims help text, expects an error to name its own fix." One criterion:
+          <div class="code-block">
+            <div class="code-label"><span><b>JSON</b> &middot; backlog entry's acceptance_criteria</span></div>
+            <pre>[{
+  "id": "ac-1",
+  "persona_id": "persona-first-time-dev",
+  "statement": "As a first-time CLI user who expects an error to name its own fix, verify: passing an unsupported file type produces a message naming the specific problem and the supported formats, not a generic error.",
+  "classification": "structural"
+}]</pre>
+          </div>
+        </li>
+        <li><b>Run start.</b> <code>prepare_run</code> writes <code>task_spec.json</code> v1, <code>working_dir</code> in the rendered config pointed at <code>worktrees/imgshrink/run-1</code>.</li>
+        <li><b>First harness pass (deliberately broken).</b> Generic error handling: <code>except Exception: print("Error occurred"); sys.exit(1)</code> for any bad input, plus a Makefile that actually runs the program (<code>run: python3 imgshrink.py</code>) and an AGENTS.md explaining how to trigger the failure case. Commits.</li>
+        <li><b>Resume.</b> Precondition passes &mdash; both targets exist, AGENTS.md exists.</li>
+        <li><b>Evaluation.</b> The fake judge actually runs <code>python3 imgshrink.py badfile.txt</code>, observes <code>"Error occurred"</code>, fails <code>ac-1</code>: generic, names neither the problem nor the fix. This is the concrete case for why evaluation has to run the real artifact rather than read a declared interface.</li>
+        <li><b>Gate fails, same-run retry.</b> Structural &mdash; a missing piece of error-handling logic, not a wording preference. New <code>task_spec.json</code> version, same worktree.</li>
+        <li><b>Second harness pass.</b> <code>imgshrink.py</code> now catches the specific case: <code>print(f"Unsupported file type: {ext}. Supported: .jpg, .jpeg, .png"); sys.exit(1)</code>. Commits.</li>
+        <li><b>Resume, precondition, evaluation again.</b> The fake judge re-runs the same command, observes the specific message, passes <code>ac-1</code>.</li>
+        <li><b>Promote.</b> <code>imgshrink/run-1</code> merges into <code>master</code>. <code>master</code> now has the working error handling.</li>
+      </ol>
+      <p>Total: same two-pass shape as Domain 1, same code path end to end &mdash; only the contents of the files the harness wrote (and one line in the rendered config's <code>working_dir</code>) differed.</p>
+
+      <div class="callout">
+        <p>Nothing in either walkthrough required the outer loop to know it was looking at a document in one case and a program in the other. That's still the whole point of the <code>Makefile</code>+<code>AGENTS.md</code> contract: domain generality is a property of what the harness commits, never of branching logic inside the outer loop itself.</p>
+      </div>
+
+      <h3>Domain 2, continued &mdash; what <code>compile_evaluation_plan</code> produces for <code>imgshrink</code> when opted in</h3>
+      <p>Picking up after step 7 above (<code>ac-1</code>'s second, passing harness pass, already resumed and past <code>check_precondition</code>) &mdash; on a run started with <code>--enable-evaluation-plan</code>: before spawning a full agentic pass, an operator runs the Evaluation-Plan Harness against this same worktree. <code>ac-1</code> is fully scriptable &mdash; a specific command, a specific expected substring &mdash; so it maps to <code>run-script</code>, not <code>use-live-artifact</code>:</p>
+      <div class="code-block real">
+        <div class="code-label"><span><b>JSON</b> &middot; evaluation_plan.json for imgshrink/run-1, once submitted via <code>outer-loop run submit-evaluation-plan</code></span></div>
+        <pre class="real">{
+  "source_commit": "&lt;imgshrink run-1's HEAD&gt;",
+  "criteria": [
+    {
+      "check_id": "ac-1",
+      "location": "imgshrink.py, the file-extension error branch",
+      "method": "run-script",
+      "verification_notes": "Run the script below against a .txt file. The message must name the offending extension and list the supported ones -- not a generic error.",
+      "script": "python3 imgshrink.py badfile.txt 2>&1 | grep -q 'Unsupported file type: .txt' && grep -q 'Supported:' <(python3 imgshrink.py badfile.txt 2>&1)"
+    }
+  ]
+}</pre>
+      </div>
+      <p>With this plan committed, <code>ac-1</code> resolves by <code>plan_executor</code> running that script and checking its exit code &mdash; no coding-agent SDK spawned, no sandboxed investigation needed, because the plan already did the one-time work of figuring out <em>where</em> and <em>how</em> to check it. A criterion like &ldquo;the error message should feel helpful, not just correct&rdquo; would instead map to <code>use-live-artifact</code> and still go through <code>agent-rubric</code> &mdash; the plan doesn't eliminate agentic evaluation, it narrows it to the criteria that actually need judgment.</p>
+
+      <h3>6.3 Golden-run calibration scaffold <span style="font-weight:400;color:var(--real);font-size:.85em;">&mdash; real code, new in v8</span></h3>
+      <p>Everything else in this document that touches golden-set calibration (row 21/22, &sect;7.2, &sect;7.3) is still <span class="proposed-tag">PROPOSED</span> &mdash; a design doc (<code>outer_loop_golden_set_design.md</code>) and a long discussion, no code. This subsection is the one exception: a new, deliberately small module, <code>scenarios/_golden.py</code>, plus one new step in the existing scenario harness and one new standalone scenario. It implements none of the fuller design &mdash; no Langfuse, no <code>outer-loop golden</code> CLI, no project/package two-tier storage, no draft&rarr;review&rarr;approve lifecycle. What it proves is the mechanic underneath all of that: capture a golden answer from a real evaluation, re-run a candidate evaluator against the same input in shadow mode, and diff the two.</p>
+      <p>A <code>GoldenCase</code> here is a plain dict, lighter than the design doc's own schema (no <code>status</code>/<code>drafted_by</code>/<code>reviewed_by</code> &mdash; there's no draft/review ceremony at this minimal tier):</p>
+      <div class="code-block real">
+        <div class="code-label"><span><b>Python</b> &middot; scenarios/_golden.py (actual, unabridged core)</span></div>
+        <pre class="real">def capture_golden_case(*, case_id, source_commit, task_spec, findings, corrections=None):
+    """corrections maps acceptance_criterion_id -> (human_pass, human_reason)
+    for any criterion where a human's verdict differs from what the
+    evaluator said -- the false-positive/false-negative split from &sect;7.2.
+    Omit an entry to accept the evaluator's own finding as golden."""
+    ...
+
+def score_golden_cases(cases):
+    """cases: a list of (golden_case, worktree_path, evaluator) triples.
+    Re-invokes each evaluator in shadow mode, diffs its output per
+    criterion against the golden answer (strict pass/fail match, per the
+    design doc's own scoring rule), and reports an aggregate agreement
+    rate -- the smallest possible stand-in for `outer-loop golden run`."""
+    ...</pre>
+      </div>
+      <p>Two places call it, deliberately testing two different things:</p>
+      <ul>
+        <li><b>Scenarios 1 &amp; 2, step [10]</b> (added to <code>_harness.py</code>, on by default): right after promotion, capture a <code>GoldenCase</code> from that run's own real <code>task_spec</code> and real evaluation findings, then immediately re-score the same <code>fake_evaluation_runner</code> against the same commit. Because it's the identical deterministic judge scored against the identical commit, this <em>must</em> come back 100% agreement &mdash; the assertion is deliberately strict, and a mismatch here would mean a real bug in capture or scoring, not a calibration finding. This proves the plumbing is wired correctly end to end against real run output; it can't, by construction, exercise real disagreement.</li>
+        <li><b><code>scenario_3_golden_calibration.py</code></b> (new, standalone): no git worktree, no LangGraph, no LLM call, no credential &mdash; purely synthetic cases built specifically to disagree, because that's the half scenarios 1 &amp; 2 structurally can't cover. Three cases: one plain agreement; one false negative (the candidate wrongly fails a criterion a human corrects to pass &mdash; pure evaluator-trust signal, per &sect;7.2's split); one mixed three-criterion case with an agreed pass, an agreed fail, and a false positive (the candidate wrongly passes something a human found a real gap in).</li>
+      </ul>
+      <div class="code-block real">
+        <div class="code-label"><span><b>Actual output</b> &middot; python -m outer_loop.scenarios.scenario_3_golden_calibration</span></div>
+        <pre class="real">    scenario 3 aggregate: 3/5 criteria agreed (60%)
+      [agree   ] golden-synthetic-agree / ac-1: golden=True candidate=True
+      [DISAGREE] golden-synthetic-false-negative / ac-1: golden=True candidate=False
+      [agree   ] golden-synthetic-mixed / ac-1: golden=True candidate=True
+      [agree   ] golden-synthetic-mixed / ac-2: golden=False candidate=False
+      [DISAGREE] golden-synthetic-mixed / ac-3: golden=False candidate=True
+    ok: aggregate agreement 3/5 matches the hand-computed expectation
+    ok: both correction directions from blueprint §7.2 are representable and correctly flagged
+PASS: golden-run calibration scaffold</pre>
+      </div>
+      <p>The scenario asserts both the aggregate number (3/5, not just &ldquo;didn't crash&rdquo;) and exactly which <code>(case_id, criterion_id)</code> pairs disagreed, against a hand-computed expectation &mdash; proving the scorer's arithmetic and per-criterion diffing are actually correct, not merely that the code runs. <code>run_all.py</code> now runs all three scenarios; with no <code>ANTHROPIC_API_KEY</code> set, 1 &amp; 2 print <code>SKIP</code> (unchanged existing behavior &mdash; the new step never even reaches the golden check when a scenario skips itself early) while 3 runs to completion regardless, since it needs no credential at all.</p>
+      <div class="callout human">
+        <p>Why build this in <code>scenarios/</code> rather than <code>outer_loop/</code> itself: the discussion that produced &sect;7.2/&sect;7.3 explicitly favored proving a mechanism's shape cheaply before committing to its fuller form &mdash; the same instinct already at work in the design doc's own project&rarr;package promotion path. If this shape holds up under real use, the natural next step is lifting <code>_golden.py</code>'s logic into a real <code>outer_loop/golden.py</code> plus a CLI command; nothing here was designed to make that harder later, but nothing here does it yet either.</p>
+      </div>
+    </section>
+
+    <section id="extensions">
+      <h2><span class="num">7</span> Proposed extensions <span class="proposed-tag">PROPOSED</span></h2>
+      <p>This section now holds two separate discussions, kept in one place because both extend the same &sect;0&ndash;6 as-built system the same way: &sect;7.1&ndash;7.7 came out of one long discussion about what comes after golden-set calibration (row 21, itself still <span class="proposed-tag">PROPOSED</span>) is real &mdash; where an evaluation result should live and be reviewed by a human, how a reviewed golden case gets back into a project, what the calibration ratchet is actually optimizing, whether the north star can ever change, how a project pulls in outside material, and how to tell which backlog entries are still open. &sect;7.8&ndash;7.9 came out of a second, narrower discussion about the evaluation stage's own mechanics as they exist today: what the standardized prompt every <code>agent-rubric</code> grading session receives should actually say, and how to stop <code>make run</code> from colliding with itself, both within one run's evaluation and across concurrent runs sharing a host. None of it is implemented. None of it is even a design doc yet &mdash; it's recorded here, close to the &sect;0&ndash;6 it extends, so the reasoning survives until it's ready to become one. Read every subsection below as &ldquo;here's the shape of the answer we converged on,&rdquo; not &ldquo;here's the code.&rdquo;</p>
+
+      <h3>7.1 Where an evaluation result lives, and Langfuse tracing</h3>
+      <p>The git-committed record &mdash; <code>evaluation_findings.json</code>, <code>evaluation_plan.json</code>, and everything else already in State &amp; Storage &sect;2 &mdash; stays the single source of truth; nothing here changes that. Langfuse's job is narrower: give a human a UI to browse, annotate, and correct evaluation results, without becoming a second place the outer loop has to read from to function. Every run's evaluation output would be mirrored into Langfuse in addition to (never instead of) its git commit.</p>
+      <p>The project's own hierarchy maps onto Langfuse's <code>user &rarr; session &rarr; trace</code> nesting directly: <code>project_id</code> as the Langfuse user, a project/run as the session, and the run's whole evaluation-through-promotion process as one trace. The open question was granularity <em>under</em> the trace &mdash; and the answer settled on is one observation pair per acceptance criterion: a &ldquo;plan&rdquo; observation carrying the rubric, the resolved <code>{location, method, verification_notes}</code>, and a &ldquo;result&rdquo; observation carrying <code>{pass, score, reason, grading_provider}</code>, for every criterion, on every path &mdash; <code>run-script</code>, the narrow file check, and full <code>agent-rubric</code> alike. Today only <code>translate_spec_delta</code>, the Calibration Analyst, and <code>plan_executor</code>'s narrow LLM check thread a <code>langfuse_callbacks</code> handler through at all; <code>run-script</code> (no LLM call to trace) and the full <code>agent-rubric</code>/promptfoo pass (a separate process promptfoo itself spawns) currently produce zero Langfuse observations. Closing that gap for the agentic path means passing the handler into whatever spawns the grading-agent SDK, not just into this package's own direct LLM calls.</p>
+      <p>The other gap: <code>build_langfuse_handler()</code> currently takes no run-identifying argument, and by the user's own observation, &ldquo;currently after each interrupt it create another trace&rdquo; &mdash; every resume after <code>await_inner_loop</code> or <code>await_evaluation_plan</code> starts a fresh trace instead of continuing the run's one trace. The fix sketched here is to derive a stable trace id from the run's own <code>thread_id</code> (already the LangGraph checkpointer key, already unique per run) and reuse it across every <code>graph.invoke()</code>/resume for that run's whole lifetime, so a run reads in Langfuse as exactly one trace with every stage's observations nested under it &mdash; matching the project_id &rarr; session &rarr; trace hierarchy above instead of fragmenting one run into several disconnected traces.</p>
+      <p>Every pushed observation would carry <code>task_spec_id</code>, <code>acceptance_criterion_id</code>, and the git commit sha the finding was produced against as tags/metadata &mdash; not because Langfuse needs them to function, but so any observation can be traced back to its exact git-committed record without ambiguity. This is what makes annotation in Langfuse meaningful later (&sect;7.2): a human correcting a score in the UI is always correcting something that maps to one specific line in one specific commit, never a floating, unaddressed judgment.</p>
+      <div class="callout">
+        <p>Nothing above is optional-vs-mandatory the way <code>tracing</code> already is in <code>pyproject.toml</code> &mdash; it stays exactly that: <code>langfuse&gt;=2.0.0</code> is an optional extra, and every one of <code>graph.py</code>'s tracing call sites already degrades to a no-op when it isn't installed or configured. A wider observation surface doesn't change that contract; it only widens what gets skipped when Langfuse is absent.</p>
+      </div>
+
+      <h3>7.2 Golden-set curation and promotion</h3>
+      <p>Langfuse offers two different primitives here, and they map to two different jobs. <b>Scores</b> are lightweight &mdash; a thumbs up/down or numeric annotation attached to an existing observation, good for &ldquo;does this evaluator agree with me&rdquo; at low friction. <b>Datasets</b> are heavier &mdash; a curated item with an editable <code>expected_output</code>, meant to be run against repeatedly. Golden-set curation (<code>outer_loop_golden_set_design.md</code>, row 21) is a Datasets job: a human reviewing a run's evaluation result in Langfuse can correct it, and that correction is the draft of a new or revised golden case, sitting in Langfuse until it's deliberately promoted.</p>
+      <p>The promotion step &mdash; sketched here as <code>outer-loop golden promote</code> &mdash; reads the git-committed run artifacts for the case (never Langfuse's own copy, which stays the review surface, not the record) plus whatever human correction Langfuse's API reports for it, and writes the resulting golden case (<code>task_spec</code> + <code>golden_evaluation_plan</code> + <code>golden_evaluation_result</code>, chained per the existing golden-set design) into the project/package's two-tier golden store. This is also where the &ldquo;re-evaluate and maybe draft a fix&rdquo; idea from the discussion fits, but it splits in two depending on which direction the human's correction runs:</p>
+      <ul>
+        <li><b>False positive</b> &mdash; the evaluator said pass, the human says fail. This is a live product gap, not just an evaluator-trust problem: the artifact actually doesn't satisfy the criterion. It should route through the <em>existing</em> Observation / Observation-Feedback / backlog-drafting pipeline (Architecture &sect;1, &ldquo;Production feedback&rdquo;) exactly as any other human-noticed fact would, and &mdash; because the project has likely moved since the run was cut &mdash; it gets re-checked against current <code>master</code>, not the frozen commit the golden case pins. No new machinery; this is the same path a human logging an <code>Observation</code> about a promoted run already takes.</li>
+        <li><b>False negative</b> &mdash; the evaluator said fail, the human says pass. This is a pure evaluator-trust signal with no product-gap implication &mdash; the artifact was fine, the judge was wrong. It feeds calibration only (&sect;7.3), never the backlog.</li>
+      </ul>
+      <p>Whichever direction the correction runs, calibration itself always re-tests a golden case against its own frozen <code>source_commit</code>, never against whatever <code>master</code> has become &mdash; that's what makes it a fixed regression suite rather than a moving target (row 21's own framing, unchanged here).</p>
+      <div class="callout real">
+        <p>Everything above &mdash; Langfuse, Scores vs. Datasets, <code>outer-loop golden promote</code> &mdash; is still <span class="proposed-tag">PROPOSED</span>, unchanged by v8. What v8 actually built is much smaller and sits in Worked E2E examples &sect;6.3: capture a golden answer, re-score a candidate evaluator against it in shadow mode, diff the two. No Langfuse, no CLI, no storage tier, no lifecycle &mdash; just the core comparison this whole subsection assumes exists, proven to actually work before anything here gets built on top of it.</p>
+      </div>
+
+      <h3>7.3 What the calibration ratchet optimizes, and how many cycles</h3>
+      <p>Golden-set calibration is optimizing trust in the outer loop's own machinery &mdash; the plan-executor's file-scoped judgment, the agentic rubric grader, the wiring/mapping step &mdash; against a fixed suite of cases whose correct answer a human has already confirmed. That's a different target from the existing Calibration Cycle (<code>calibration_graph.run_calibration_cycle</code> / <code>prompts.CALIBRATION_ANALYST</code>), which compares a promoted run's findings against real production observations to propose a <em>persona</em> revision &mdash; it's about whether the personas/acceptance criteria still reflect reality, not whether the grading machinery can be trusted to check them. Row 21 already says this explicitly: golden-set calibration is &ldquo;a separate, fixed regression suite, not a generalization of the Calibration Cycle.&rdquo;</p>
+      <p>On cycles: within one calibration pass, every pending disagreement signal (both false-positive and false-negative corrections collected since the last pass) batches together &mdash; mirroring how the existing Calibration Analyst already reasons about an <code>agreement_score</code> &ldquo;for the batch&rdquo; and has an <code>insufficient_data</code> escape hatch rather than forcing a verdict on thin evidence. But it can't collapse to a single cycle in general: any fix to the grading prompt or plan-resolution policy isn't surgical enough to touch only the cases that failed, so after a fix the whole golden suite needs rerunning to check for regressions elsewhere, which is itself a new cycle. &ldquo;Done&rdquo; is framed as agreement stabilizing across consecutive cycles rather than a fixed count decided in advance &mdash; deliberately left open, since the real number depends on data this package doesn't have yet.</p>
+      <p>Structurally, this suggests a <b>Golden-Set Calibration Analyst</b> role parallel to the existing <code>prompts.CALIBRATION_ANALYST</code>: same batch-then-verdict shape, but pointed at evaluator-machinery trust (propose a prompt or policy revision to <code>plan_executor</code>, the rubric renderer, or the grading prompts) instead of persona revisions. This is a sketch of a role, not a prompt &mdash; unlike &sect;3's prompts, nothing here has been drafted, let alone run.</p>
+      <div class="callout human">
+        <p>Both calibration mechanisms would end up reading from the same golden store and mirroring into the same Langfuse project, but they stay two separate analyses with two separate outputs &mdash; a persona revision is not a prompt revision, and conflating them would blur exactly the distinction &sect;0's existing &ldquo;two different things are both called observation&rdquo; callout already warns about for a related pair of mechanisms.</p>
+      </div>
+
+      <h3>7.4 A unified references mechanism</h3>
+      <p>The question that started this thread was project dependencies; it turned out to generalize. A project sometimes needs outside material &mdash; reference docs, images, a fetched URL's content, or another project's output &mdash; delivered into drafting, the inner loop, and (plausibly, not yet designed in detail) evaluation. The proposal is one mechanism, not three: a single git-committed <code>references/</code> store in the project workspace, one JSON metadata record per reference next to a sibling file holding its actual content &mdash; an image as real bytes, a URL as a frozen fetched snapshot taken once at the time it's added, never a live pointer re-fetched later, to avoid reference rot silently changing what a past run was graded against.</p>
+      <p>Each record carries a <code>scope</code> field: <code>"project"</code> for something project-wide or north-star-adjacent (used across elicitation and the inner loop, and plausibly evaluation), or a specific <code>task_spec_id</code> for something that matters to one backlog entry's inner loop only. Delivery is then free in exactly the sense north star and personas are already free: because a run's worktree is cut with <code>git worktree add -b &lt;branch&gt; &lt;path&gt; master</code>, anything already committed to <code>master</code>'s <code>.outer_loop/</code> before the cut is automatically present in the new worktree with zero explicit hand-off code &mdash; the same mechanism that already gets <code>north_star.json</code>/<code>personas.json</code> to the inner-loop harness today, just extended to cover <code>references/</code> too.</p>
+      <p>Consistent with how <code>supply_north_star</code>/<code>supply_elicitation</code> already work, <code>outer_loop</code>'s own code would never fetch anything itself &mdash; no network access added to its process. A human (or a drafting chat) supplies the already-frozen content; the package's job is only to validate its shape and commit it, exactly like every other human-supplied artifact in this design.</p>
+
+      <h3>7.5 Cross-project dependency</h3>
+      <p>Once &sect;7.4 exists, a project depending on another project isn't separate machinery &mdash; it's a reference record with <code>kind: "project_dependency"</code> whose content is a pointer at another project's <code>commit_sha</code> (of that other project's <code>master</code>, at the moment the dependency was added or refreshed). It reuses the same store, the same <code>scope</code> field, and the same free worktree-inheritance delivery as any other reference.</p>
+      <p>This is deliberately the loose end of the coupling spectrum, not the tight one. A genuinely tighter coupling &mdash; project A actively notifying project B when A promotes, so B's backlog reacts automatically &mdash; is a real, bigger feature (something closer to a pub/sub or webhook layer between projects) that was explicitly flagged and left undesigned here. The reference-record approach answers &ldquo;how does B see what A currently looks like&rdquo;; it doesn't answer &ldquo;how does B find out A changed&rdquo; without a human re-adding/refreshing the reference. That gap stays open until real usage shows it's actually needed.</p>
+
+      <h3>7.6 Can the north star change?</h3>
+      <p>As designed today, no &mdash; <code>await_north_star</code> pauses once per project, ever, and is skipped automatically on every later session once a north star exists (Architecture &sect;1); the Observation Feedback prompt is instructed to flag, not draft, if a logged observation seems to implicate the north star itself rather than an individual backlog entry. <code>north_star.json</code> is deliberately permanent in this design, not an oversight.</p>
+      <p>Elicitation, by contrast, is already fully mutable &mdash; it's just ordinary repeated backlog-drafting sessions, each producing a new immutable <code>BacklogEntry</code>; nothing about updating &ldquo;what we're building next&rdquo; needs new machinery. A true north-star <em>revision</em> is different in kind: everything downstream (every persona, every drafted backlog entry, every promoted run) was drafted against the north star that existed at the time, so overwriting it in place would silently invalidate the interpretive context those records were created under. If this is ever needed, it should be a new, higher-ceremony, explicitly separate mechanism &mdash; a new versioned record (<code>north_star_v2.json</code> alongside <code>north_star.json</code>, not over it), consistent with this design's append-only-everywhere principle (&sect;7.7's status model and the existing spec-delta/persona/observation patterns all already work this way) &mdash; not a quick edit to the existing file. This is flagged as a real, nontrivial future decision, deliberately not designed further here.</p>
+
+      <h3>7.7 Derived backlog status</h3>
+      <p>Not a full kanban board &mdash; the ask, in the user's own words, was simpler: &ldquo;at least I can know which one is todo, in progress, and done or failed... so that when I see the list backlog task specs I can query and look which is not yet done.&rdquo; <code>BacklogEntry</code> itself stays immutable, so status is computed, never stored: for a given <code>task_spec_id</code>, scan <code>worktrees/&lt;project_id&gt;/run-*/</code> for any run whose <code>run_meta.json</code> references that <code>backlog_id</code>, and look at whether it has an <code>outcome.json</code> yet.</p>
+      <div class="code-block">
+        <div class="code-label"><span><b>Sketch</b> &middot; status.py, a new function &mdash; PROPOSED, not written</span></div>
+        <pre>def get_backlog_entry_status(base_dir, project_id, task_spec_id) -> str:
+    """Scan worktrees/&lt;project_id&gt;/run-*/ for runs matching this
+    backlog entry. Never reads or writes BacklogEntry itself."""
+    # todo         -- no run's run_meta.json references this task_spec_id
+    # in_progress  -- a matching run exists, no outcome.json yet
+    # done         -- any matching run's outcome is "promoted"
+    #                 (wins over all else, even if an earlier run escalated)
+    # escalated    -- at least one matching run escalated;
+    #                 none promoted, none still in flight</pre>
+      </div>
+      <p>Four states, in that precedence order, plus a proposed <code>outer-loop backlog list --status todo</code> filter over the existing <code>outer-loop backlog list</code> command. Explicitly out of scope for now: human-judgment states like &ldquo;abandoned&rdquo; or &ldquo;superseded,&rdquo; which don't fall out of scanning run outcomes and would need their own explicit record &mdash; left as an easy small addition later if it turns out to be needed, per the user's own preference for the simpler model over a fuller board.</p>
+
+      <div class="callout">
+        <p>&sect;7.1&ndash;7.7's thread runs under those seven, worth stating once instead of seven times: every optional layer that batch of subsections proposes &mdash; Langfuse, computed status, references-as-context, golden-store promotion &mdash; degrades to nothing. Git plus plain JSON files stays the system of record throughout; nothing here is allowed to become a second source of truth the package has to read from to function. And nothing is ever mutated in place &mdash; a correction, a status, a north-star revision are all new, append-only records, exactly like <code>translate_spec_delta</code> already never edits <code>task_spec.json</code> in place, and <code>Observation</code>/persona/backlog-entry records already never do either.</p>
+      </div>
+
+      <h3>7.8 What the standardized grading-harness prompt should say</h3>
+      <p>Every acceptance criterion that falls through to a full <code>agent-rubric</code> pass &mdash; still the default path, plan or no plan &mdash; is graded against exactly one shared string, <code>rubric_renderer.INSTRUCTION_TEMPLATE</code>: &ldquo;Read AGENTS.md first to understand this project's context and structure. Then verify: <code>{{requirement}}</code>.&rdquo; Looking at it next to the rest of the design surfaces three gaps worth closing, independent of anything else in this section:</p>
+      <ul>
+        <li><b><code>classification</code> never reaches the grading agent.</b> <code>render_promptfoo_config</code> puts a criterion's <code>structural</code>/<code>stylistic</code> classification into the test's <code>metadata</code>, but the prompt template only ever interpolates <code>{{requirement}}</code> &mdash; the agent making the pass/fail call has no signal for whether it's enforcing a hard structural bar or exercising stylistic judgment. Fix sketched here: interpolate <code>{{classification}}</code> too, with a one-line explanation of what each value should mean for how hard a line to draw.</li>
+        <li><b>Nothing tells the agent it's grading, not fixing.</b> The provider config is <code>sandbox_mode: danger-full-access</code>, <code>approval_policy: never</code> &mdash; full write access, no confirmation gate, and no line in the prompt saying not to touch the worktree. A grading agent that decides the fastest way to make a criterion pass is to fix the bug it found would silently corrupt the evaluation, with nothing downstream to catch it (no post-hoc <code>git diff</code> check exists either). Fix sketched here: add an explicit &ldquo;you are grading, not fixing &mdash; do not modify any file in this worktree&rdquo; line. Restricting it at the sandbox-permission level instead of (or in addition to) the prompt is a further, separate hardening step, not designed here.</li>
+        <li><b>The <code>Makefile</code> contract is only implicit.</b> The prompt trusts <code>AGENTS.md</code> (itself written by whichever inner-loop harness ran) to explain <code>run</code>/<code>test</code>, rather than naming the contract directly. Fix sketched here: point at it by name, the same way the inner-loop and evaluation-plan harness prompts already do.</li>
+      </ul>
+      <p>None of this grows the template into something long &mdash; it's still one shared string, still reused for both the config's top-level <code>prompts</code> entry and every assertion's <code>value</code>, per <code>rubric_renderer.py</code>'s own docstring. It's the same few sentences, closing gaps that exist regardless of &sect;7.9 below.</p>
+
+      <h3>7.9 Preventing <code>make run</code> collisions: booked ports and a deterministic lifecycle</h3>
+      <p><code>check_makefile_precondition</code> (<code>git_ops.py</code>) is explicitly existence-only &mdash; &ldquo;does not execute <code>make test</code> &mdash; trusts the inner loop's own retry loop already ran it&rdquo; &mdash; and nothing else in <code>outer_loop</code> today ever runs <code>make run</code> either. For a one-shot artifact (a script, a document build) that's fine: <code>make run</code> runs to completion, nothing to manage. It stops being fine the moment the artifact is a service, because then whichever grading agent needs the live artifact is implicitly expected to bring it up itself, which produces collisions at two different scopes: within one run, if several criteria fall through to <code>agent-rubric</code> and each independently (and possibly concurrently, since promptfoo can spawn multiple assertions at once) tries to start the same service on the same port; and across runs, if concurrent runs &mdash; same project or different ones &mdash; default to the same hardcoded port on a shared host.</p>
+      <p>The proposal closes both with one mechanism instead of two, reusing storage and derivation patterns already established elsewhere in this section rather than inventing new ones:</p>
+      <ul>
+        <li><b>Booking.</b> <code>outer-loop init &lt;project_id&gt;</code> &mdash; already the fully-deterministic, no-LLM, no-human-judgment stage &mdash; additionally scans the host for some number of free ports (twenty was the number discussed; cheap to change) and commits <code>.outer_loop/ports.json</code>, project-level, alongside the seed commit. Because it lives in the workspace's <code>.outer_loop/</code>, it inherits into every run's worktree for free via the same &ldquo;a worktree is a checkout of <code>master</code> at cut time&rdquo; mechanism already carrying <code>north_star.json</code>/<code>personas.json</code> (&sect;7.4's references store would get the identical treatment) &mdash; no new delivery code.</li>
+        <li><b>Per-run assignment, derived rather than ledgered.</b> <code>prepare_run</code> &mdash; already where <code>run_meta.json</code> gets written, already deterministic &mdash; assigns this run one port (or a small contiguous block, for a multi-service app) out of the pool. Which ports are already claimed isn't tracked in a separate mutable record; it's the same scan &sect;7.7 already proposed for derived backlog status, over <code>worktrees/&lt;project_id&gt;/run-*/</code>'s <code>run_meta.json</code> + <code>outcome.json</code> &mdash; a run holds its port only while it's <code>in_progress</code>; once <code>promoted</code> or <code>escalated</code>, the port falls back into the free pool automatically. Same derivation, second use.</li>
+        <li><b>Delivery, and a real gotcha.</b> The assigned port can't live in <code>run_meta.json</code> &mdash; both harness prompts already explicitly tell the harness not to read that file (&ldquo;outer-loop bookkeeping&rdquo;, not requirements). It belongs in <code>task_spec.json</code> instead, the file that already <em>is</em> the harness's work order. But <code>task_spec.json</code> gets rebuilt from an explicit field list on every spec-delta retry &mdash; <code>translate_spec_delta</code> constructs <code>new_spec</code> with <code>task_spec_id</code>/<code>version</code>/<code>source</code>/<code>objective_summary</code>/<code>acceptance_criteria</code>/<code>confidence</code>/<code>parent_spec_id</code> and nothing else, no wildcard copy &mdash; so an <code>assigned_port</code> field needs one explicit added line carrying it forward, or it silently disappears the moment a run needs its first retry.</li>
+        <li><b>A formal contract addition.</b> The <code>Makefile</code> contract gains a third expectation alongside <code>run</code>/<code>test</code>: if the app binds a port, <code>run</code> must respect a <code>$PORT</code> env var rather than hardcoding one. Documented in the README and both harness prompts as a first-class part of the contract; <code>check_precondition</code> stays existence-only either way &mdash; it still never executes anything, it just now knows to expect the convention exists.</li>
+        <li><b>A deterministic bring-up/tear-down step.</b> Right before whatever spawns <code>plan_executor</code>/promptfoo for a run's evaluation pass, and right after it collects results: start <code>make run</code> as a background subprocess with <code>PORT</code> set to the assigned value, poll that port for a TCP accept with a short timeout &mdash; opens, it's a service, leave it running for the whole pass; the process just exits instead, it was one-shot, nothing to manage. Kill anything still running once every finding for the run is in. This needs no new <code>Makefile</code> targets beyond the <code>PORT</code> convention itself, and applies uniformly whether or not <code>compile_evaluation_plan</code> ran, since the no-plan fully-agentic path is still the default. Every grading agent's prompt (&sect;7.8) gets one more line for this case: the service is already up at <code>$PORT</code>, don't start your own &mdash; unconditionally true whenever this project has a service at all, since outer_loop can't know in advance which specific criteria will turn out to need it (that's exactly the ambiguity the plan stage exists to narrow), so the line is static rather than branched per criterion, harmless to a criterion that never touches the live artifact.</li>
+      </ul>
+      <p>Together, &sect;7.9's mechanism removes the within-run race (nothing starts its own server anymore) and the cross-run collision (ports are booked and assigned, not hardcoded) in one move. One residual risk is named, not solved: if a stateful app (a cart, in-memory single-user state) gets hit by several grading sessions concurrently against the one shared instance, they can still interfere with each other even though there's only one process now &mdash; narrower and rarer than every session starting its own server, but real. Also left open: the init-time &ldquo;free port&rdquo; check is a point-in-time snapshot, so a long-lived project could have a booked port go stale (claimed by something unrelated on the host) before it's ever assigned; <code>prepare_run</code> re-verifying liveness at assignment time, falling forward to the next free port in range, is the robust version of this, not designed further here.</p>
+      <div class="callout human">
+        <p><b>&sect;7.8 isn't superseded by any of the above &mdash; it's the delivery mechanism for it.</b> The deterministic lifecycle only prevents outer_loop's own process management from racing with itself; without the &ldquo;already running, don't start your own&rdquo; line actually landing in the grading prompt, a sandboxed agent with <code>approval_policy: never</code> has nothing stopping it from invoking <code>make run</code> a second time anyway &mdash; harmless if idempotent, but a real risk of crashing or forking a duplicate instance if it isn't, which would quietly defeat the whole point of centralizing the lifecycle. Once that's the frame, the port convention actually touches three separate prompt/code surfaces, not one, and they need to agree with each other: the <b>inner-loop harness prompt</b> (the app it builds must bind <code>$PORT</code>, not a hardcoded port); the <b>evaluation-plan harness prompt</b> (a <code>run-script</code> entry it drafts &mdash; e.g. a <code>curl</code> check like the <code>imgshrink</code> worked example in &sect;6 &mdash; must be written against <code>$PORT</code> too, not a literal port number); and <code>INSTRUCTION_TEMPLATE</code> itself. There's a fourth, code-level piece these all depend on: <code>plan_executor._run_script</code> currently calls <code>subprocess.run(script, shell=True, cwd=worktree_path, ...)</code> with no explicit <code>env=</code>, so a <code>run-script</code> check only sees <code>$PORT</code> if it happens to inherit it from whatever called <code>evaluate()</code> &mdash; not guaranteed by the code as written. The robust version passes <code>env={**os.environ, "PORT": str(assigned_port)}</code> explicitly rather than relying on inheritance. None of this is built; it's the shape the wiring would need once it is.</p>
+      </div>
+
+      <div class="callout">
+        <p>One thread runs under all nine of the above, worth stating once instead of nine times: every optional layer this section proposes &mdash; Langfuse, computed status, references-as-context, golden-store promotion, a booked-port pool &mdash; degrades to nothing, or reuses a scan instead of adding a ledger. Git plus plain JSON files stays the system of record throughout; nothing here is allowed to become a second source of truth the package has to read from to function. And nothing is ever mutated in place &mdash; a correction, a status, a port assignment, a north-star revision are all new, append-only records or derived facts, exactly like <code>translate_spec_delta</code> already never edits <code>task_spec.json</code> in place, and <code>Observation</code>/persona/backlog-entry records already never do either.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>Outer Loop Blueprint v8 &middot; &sect;0&ndash;6 are unchanged from v5 and remain the as-built reference &mdash; <code>compile_evaluation_plan</code>/<code>evaluation_plan.json</code> is real, opt-in, off-by-default code, exactly as v5 documented it. v6 added &sect;7.1&ndash;7.7 and v7 added &sect;7.8&ndash;7.9, both discussion-only, capturing what comes after golden-set calibration is real (row 21/22, still <span class="proposed-tag">PROPOSED</span>): Langfuse tracing, golden-set curation and promotion, the calibration ratchet, references, cross-project dependency, north-star revision, derived backlog status, the standardized grading prompt, and booked-port/<code>make run</code> collision prevention. <b>v8 is the first revision since v5 to add real code:</b> a new &sect;6.3 documents <code>scenarios/_golden.py</code>, a deliberately minimal golden-case capture &amp; shadow-run scorer, plus one new step in scenarios 1 &amp; 2 and a new standalone <code>scenario_3_golden_calibration.py</code> &mdash; proving the core comparison mechanic behind &sect;7.2/&sect;7.3 actually works, without building any of the rest of that still-entirely-<span class="proposed-tag">PROPOSED</span> design. Every table, prompt, and contract above &sect;7 is still meant to be edited as the code continues to move.</footer>

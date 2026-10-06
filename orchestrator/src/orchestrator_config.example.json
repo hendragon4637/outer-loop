@@ -1,0 +1,6 @@
+{
+  "mcp_command": ["ssh", "ai-device", "bash", "/opt/aipc/meta-outer-loop-system/mcp-ssh.sh"],
+  "max_inner_loop_retries": 3,
+  "poll_interval_seconds": 5,
+  "log_path": "./orchestrator.log"
+}

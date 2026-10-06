@@ -1,0 +1,7 @@
+{
+  "mcp_command": ["bash", "/opt/aipc/meta-outer-loop-system/mcp-ssh.sh"],
+  "max_inner_loop_retries": 3,
+  "poll_interval_seconds": 5,
+  "max_crash_retries": 1,
+  "log_path": "/opt/aipc/meta-outer-loop-system/orchestrator/orchestrator.log"
+}

@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>outer_loop — project directory structure</title>
+<style>
+  :root {
+    --paper: #faf8f3;
+    --ink: #1f2420;
+    --muted: #6b6f6a;
+    --line: #cfc9b8;
+    --outer: #2f5583;
+    --outer-bg: #e7edf5;
+    --harness: #3f7a3a;
+    --harness-bg: #e9f2e6;
+    --amber: #a9611c;
+    --amber-bg: #f6ecdd;
+    --chip: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1c1e1a;
+      --ink: #eae6d8;
+      --muted: #9a998e;
+      --line: #3c3c34;
+      --outer: #7fa3d1;
+      --outer-bg: #202b38;
+      --harness: #8fc687;
+      --harness-bg: #1f2b1e;
+      --amber: #d99a5b;
+      --amber-bg: #2c2419;
+      --chip: #24261f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 16px 56px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", "Segoe UI", -apple-system, sans-serif;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; font-weight: 650; }
+  .dek { color: var(--muted); font-size: 0.92rem; margin: 0 0 24px; max-width: 70ch; line-height: 1.5; }
+  .diagram-shell {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--chip);
+    padding: 6px;
+    overflow-x: auto;
+  }
+  svg { display: block; width: 100%; height: auto; min-width: 760px; }
+  text { font-family: "IBM Plex Mono", "SF Mono", Menlo, Consolas, monospace; }
+  .lbl-title { font-family: "IBM Plex Sans", -apple-system, sans-serif; font-weight: 650; }
+  .lbl-sub { font-family: "IBM Plex Sans", -apple-system, sans-serif; }
+  .note {
+    margin-top: 18px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    line-height: 1.55;
+    max-width: 78ch;
+  }
+  .note code { font-family: "IBM Plex Mono", monospace; font-size: 0.92em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>outer_loop — project directory structure</h1>
+  <p class="dek">
+    One <code>base_dir</code> holds <code>workspace/</code> (one real git repo per project;
+    <code>master</code> = production, and now also home to the project's north star, persona
+    pool, drafted backlog, and logged observations — see its <code>.outer_loop/</code> below) and
+    <code>worktrees/</code> (one worktree + branch per run, never reused, each started from an
+    already-selected backlog entry). Inside each run, <code>.outer_loop/</code> is the outer
+    loop's own protected record; everything else is the harness's. The bottom panel shows the
+    two-device split: where you draft the backlog and log/review observations (three Claude
+    Desktop projects, via the <code>outer-loop</code> CLI) vs. where the outer loop process and
+    the coding-agent CLI harness actually run.
+  </p>
+
+  <div class="diagram-shell">
+    <svg viewBox="0 0 980 820" xmlns="http://www.w3.org/2000/svg">
+
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--amber)"/>
+        </marker>
+        <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--muted)"/>
+        </marker>
+      </defs>
+
+      <!-- ===================== base_dir ===================== -->
+      <rect x="380" y="16" width="220" height="52" rx="8" fill="var(--chip)" stroke="var(--ink)" stroke-width="1.4"/>
+      <text x="490" y="38" text-anchor="middle" class="lbl-title" font-size="13" fill="var(--ink)">&lt;base_dir&gt;/</text>
+      <text x="490" y="56" text-anchor="middle" class="lbl-sub" font-size="9.5" fill="var(--muted)">.env: OUTER_LOOP_BASE_DIR</text>
+
+      <!-- connectors from base_dir down to the two branches -->
+      <path d="M 490 68 V 88 M 490 88 H 270 V 106 M 490 88 H 665 V 106" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+
+      <!-- ===================== workspace/ branch ===================== -->
+      <rect x="140" y="106" width="260" height="34" rx="7" fill="var(--outer-bg)" stroke="var(--outer)" stroke-width="1.3"/>
+      <text x="270" y="128" text-anchor="middle" class="lbl-title" font-size="11.5" fill="var(--outer)">workspace/</text>
+
+      <path d="M 270 140 V 158" stroke="var(--line)" stroke-width="1.4"/>
+
+      <rect x="140" y="158" width="260" height="288" rx="8" fill="var(--chip)" stroke="var(--ink)" stroke-width="1.2"/>
+      <text x="152" y="178" class="lbl-title" font-size="11.5" fill="var(--ink)">&lt;project_id&gt;/</text>
+      <text x="152" y="195" font-size="9.5" fill="var(--ink)">.git/  (git init -b master)</text>
+      <text x="152" y="209" font-size="9.5" fill="var(--ink)">.gitkeep  (seed commit)</text>
+      <text x="152" y="224" font-size="9.5" fill="var(--outer)" font-weight="600">master = production</text>
+
+      <!-- project-level .outer_loop/ (backlog_graph.py's own output) -->
+      <rect x="150" y="234" width="240" height="120" rx="6" fill="var(--outer-bg)" stroke="var(--outer)" stroke-width="1"/>
+      <text x="156" y="248" font-size="8.4" fill="var(--outer)" font-weight="600">.outer_loop/  (project-level)</text>
+      <text x="156" y="261" font-size="7.4" fill="var(--ink)">north_star.json  — created once</text>
+      <text x="156" y="273" font-size="7.4" fill="var(--ink)">personas.json  — append-only pool</text>
+      <text x="156" y="285" font-size="7.4" fill="var(--ink)">backlog/</text>
+      <text x="164" y="297" font-size="7" fill="var(--ink)">&lt;task_spec_id&gt;.json  × N</text>
+      <text x="164" y="308" font-size="6.6" fill="var(--muted)">drafted, immutable, run-ready</text>
+      <text x="156" y="322" font-size="7.4" fill="var(--ink)">observations/</text>
+      <text x="164" y="334" font-size="7" fill="var(--ink)">&lt;observation_id&gt;.json  × N</text>
+      <text x="164" y="345" font-size="6.6" fill="var(--muted)">human-logged, append-only</text>
+
+      <line x1="152" y1="368" x2="388" y2="368" stroke="var(--line)" stroke-width="1"/>
+      <text x="152" y="383" font-size="9" fill="var(--muted)">git log (master):</text>
+      <text x="160" y="397" font-size="8.5" fill="var(--amber)">merge run-1  ← promote</text>
+      <text x="160" y="409" font-size="8" fill="var(--muted)">outer-loop: observation ...</text>
+      <text x="160" y="421" font-size="8" fill="var(--muted)">outer-loop: backlog entry ...</text>
+      <text x="160" y="433" font-size="8" fill="var(--muted)">outer-loop: north star</text>
+
+      <!-- promote arrow: run-1 -> workspace/<project_id>, routed clear of all text -->
+      <path d="M 545 424 C 460 458, 400 415, 391 400" fill="none" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
+      <text x="470" y="445" text-anchor="middle" font-size="8.5" fill="var(--amber)">promote</text>
+      <text x="470" y="456" text-anchor="middle" font-size="7.5" fill="var(--amber)">git merge --no-ff</text>
+
+      <!-- ===================== worktrees/ branch ===================== -->
+      <rect x="420" y="106" width="520" height="34" rx="7" fill="var(--harness-bg)" stroke="var(--harness)" stroke-width="1.3"/>
+      <text x="680" y="128" text-anchor="middle" class="lbl-title" font-size="11.5" fill="var(--harness)">worktrees/&lt;project_id&gt;/</text>
+
+      <path d="M 665 140 V 156 M 545 156 H 815 M 545 156 V 176 M 815 156 V 176" fill="none" stroke="var(--line)" stroke-width="1.4"/>
+
+      <!-- run-1 (promoted) -->
+      <rect x="420" y="176" width="250" height="248" rx="8" fill="var(--chip)" stroke="var(--ink)" stroke-width="1.2"/>
+      <text x="432" y="196" class="lbl-title" font-size="11" fill="var(--ink)">run-1/</text>
+      <text x="432" y="196" dx="42" font-size="9.5" fill="var(--harness)">— promoted ✓</text>
+
+      <rect x="430" y="206" width="112" height="206" rx="6" fill="var(--outer-bg)" stroke="var(--outer)" stroke-width="1"/>
+      <text x="436" y="220" font-size="8.4" fill="var(--outer)" font-weight="600">.outer_loop/</text>
+      <text x="436" y="231" font-size="7.6" fill="var(--outer)">(protected)</text>
+      <text x="436" y="248" font-size="7.2" fill="var(--ink)">run_meta.json</text>
+      <text x="436" y="261" font-size="7.2" fill="var(--ink)">task_spec.json (v2)</text>
+      <text x="436" y="274" font-size="7.2" fill="var(--ink)">promptfoo.config.yaml</text>
+      <text x="436" y="287" font-size="7.2" fill="var(--ink)">submission.json</text>
+      <text x="436" y="300" font-size="7.2" fill="var(--ink)">evaluation_findings.json</text>
+      <text x="436" y="318" font-size="7.4" fill="var(--ink)">outcome.json</text>
+      <text x="441" y="330" font-size="6.8" fill="var(--muted)">{"outcome":"promoted"}</text>
+
+      <rect x="548" y="206" width="112" height="206" rx="6" fill="var(--harness-bg)" stroke="var(--harness)" stroke-width="1"/>
+      <text x="554" y="220" font-size="8.4" fill="var(--harness)" font-weight="600">harness-owned</text>
+      <text x="554" y="238" font-size="7.4" fill="var(--ink)">Makefile</text>
+      <text x="554" y="251" font-size="7.4" fill="var(--ink)">AGENTS.md</text>
+      <text x="554" y="264" font-size="7.4" fill="var(--ink)">&lt;artifact files&gt;</text>
+      <text x="554" y="286" font-size="6.8" fill="var(--muted)">committed by the harness;</text>
+      <text x="554" y="298" font-size="6.8" fill="var(--muted)">commit_all() explicitly</text>
+      <text x="554" y="310" font-size="6.8" fill="var(--muted)">excludes .outer_loop/</text>
+
+      <!-- run-2 (in progress) -->
+      <rect x="690" y="176" width="250" height="248" rx="8" fill="var(--chip)" stroke="var(--ink)" stroke-width="1.2"/>
+      <text x="702" y="196" class="lbl-title" font-size="11" fill="var(--ink)">run-2/</text>
+      <text x="702" y="196" dx="42" font-size="9.5" fill="var(--amber)">— in progress</text>
+      <text x="702" y="211" font-size="7.6" fill="var(--muted)">paused at await_inner_loop</text>
+
+      <rect x="700" y="220" width="112" height="192" rx="6" fill="var(--outer-bg)" stroke="var(--outer)" stroke-width="1"/>
+      <text x="706" y="234" font-size="8.4" fill="var(--outer)" font-weight="600">.outer_loop/</text>
+      <text x="706" y="245" font-size="7.6" fill="var(--outer)">(protected)</text>
+      <text x="706" y="262" font-size="7.2" fill="var(--ink)">run_meta.json</text>
+      <text x="706" y="275" font-size="7.2" fill="var(--ink)">task_spec.json (v1)</text>
+      <text x="706" y="288" font-size="7.2" fill="var(--ink)">promptfoo.config.yaml</text>
+      <text x="706" y="301" font-size="7.2" fill="var(--ink)">submission.json</text>
+      <text x="706" y="318" font-size="6.8" fill="var(--muted)">evaluation_findings.json</text>
+      <text x="711" y="329" font-size="6.6" fill="var(--muted)">(— not written yet)</text>
+
+      <rect x="818" y="220" width="112" height="192" rx="6" fill="var(--harness-bg)" stroke="var(--harness)" stroke-width="1"/>
+      <text x="824" y="234" font-size="8.4" fill="var(--harness)" font-weight="600">harness-owned</text>
+      <text x="824" y="252" font-size="7.4" fill="var(--ink)">Makefile</text>
+      <text x="824" y="265" font-size="7.4" fill="var(--ink)">AGENTS.md</text>
+      <text x="824" y="278" font-size="7.4" fill="var(--ink)">&lt;artifact files&gt;</text>
+
+      <text x="930" y="442" text-anchor="end" font-size="8.5" fill="var(--muted)">a NEW run = a NEW worktree + branch off current master — never reused</text>
+
+      <!-- ===================== legend ===================== -->
+      <line x1="20" y1="462" x2="960" y2="462" stroke="var(--line)" stroke-width="1"/>
+      <rect x="20" y="476" width="14" height="14" rx="3" fill="var(--outer-bg)" stroke="var(--outer)"/>
+      <text x="40" y="487" font-size="9.5" fill="var(--ink)" class="lbl-sub">outer-loop-owned — chmod read-only outside writes; diff-checked for tampering on every resume</text>
+
+      <rect x="20" y="496" width="14" height="14" rx="3" fill="var(--harness-bg)" stroke="var(--harness)"/>
+      <text x="40" y="507" font-size="9.5" fill="var(--ink)" class="lbl-sub">harness-owned — the coding-agent CLI writes here; the outer loop never touches these files directly</text>
+
+      <line x1="20" y1="522" x2="34" y2="522" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="40" y="525" font-size="9.5" fill="var(--ink)" class="lbl-sub">promote — the run branch merges into workspace/&lt;project_id&gt;'s master</text>
+
+      <!-- ===================== device split ===================== -->
+      <text x="20" y="558" class="lbl-title" font-size="12" fill="var(--ink)">Where each piece runs (two-device split)</text>
+
+      <rect x="20" y="572" width="420" height="190" rx="9" fill="var(--outer-bg)" stroke="var(--outer)" stroke-width="1.3"/>
+      <text x="34" y="594" class="lbl-title" font-size="11" fill="var(--outer)">Device A — wherever you chat</text>
+      <text x="34" y="612" font-size="9" fill="var(--ink)">Three Claude Desktop projects, one per drafting role:</text>
+      <text x="34" y="628" font-size="9" fill="var(--muted)">- North Star: draft the vision, once per project</text>
+      <text x="34" y="644" font-size="9" fill="var(--muted)">- Elicitation: reuse/extend the persona pool, draft</text>
+      <text x="34" y="658" font-size="9" fill="var(--muted)">  a task spec → one new backlog entry</text>
+      <text x="34" y="674" font-size="9" fill="var(--muted)">- Observation Feedback: read logged observations,</text>
+      <text x="34" y="688" font-size="9" fill="var(--muted)">  draft a task spec from real production signal</text>
+      <text x="34" y="704" font-size="9" fill="var(--muted)">- outer-loop CLI ties it together: draft / backlog /</text>
+      <text x="34" y="718" font-size="9" fill="var(--muted)">  observation / run subcommands (see cli.py)</text>
+      <text x="34" y="734" font-size="9" fill="var(--muted)">- never holds LLM credentials for translate_spec_delta</text>
+      <text x="34" y="748" font-size="9" fill="var(--muted)">  / evaluate — those stay on Device B</text>
+
+      <rect x="540" y="572" width="420" height="190" rx="9" fill="var(--harness-bg)" stroke="var(--harness)" stroke-width="1.3"/>
+      <text x="554" y="594" class="lbl-title" font-size="11" fill="var(--harness)">Device B — wherever outer_loop + the harness run</text>
+      <text x="554" y="612" font-size="9" fill="var(--ink)">outer-loop CLI (or the Python API) + the coding-agent</text>
+      <text x="554" y="626" font-size="9" fill="var(--ink)">harness (the inner loop) run here</text>
+      <text x="554" y="642" font-size="9" fill="var(--muted)">- git: workspace/ + worktrees/, two checkpointer dbs</text>
+      <text x="554" y="656" font-size="9" fill="var(--muted)">  (backlog-drafting graph + per-run graph)</text>
+      <text x="554" y="672" font-size="9" fill="var(--muted)">- prepare_run: deterministic, turns a selected backlog</text>
+      <text x="554" y="686" font-size="9" fill="var(--muted)">  entry into task_spec v1 — no human step here</text>
+      <text x="554" y="702" font-size="9" fill="var(--muted)">- translate_spec_delta + evaluate: still fully automated,</text>
+      <text x="554" y="716" font-size="9" fill="var(--muted)">  no human in that loop; resume_run(...) fires from here</text>
+      <text x="554" y="732" font-size="9" fill="var(--muted)">- observation log/list: plain git-committed facts, no</text>
+      <text x="554" y="746" font-size="9" fill="var(--muted)">  graph node — read back into a Device A drafting chat</text>
+
+      <path d="M 440 660 H 540" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#arrow2)"/>
+      <path d="M 540 674 H 440" stroke="var(--muted)" stroke-width="1.4" marker-end="url(#arrow2)"/>
+      <text x="490" y="651" text-anchor="middle" font-size="6.6" fill="var(--muted)">supply_*(...) / log(...)</text>
+      <text x="490" y="689" text-anchor="middle" font-size="6.6" fill="var(--muted)">status / backlog / list</text>
+
+      <text x="20" y="782" font-size="9.5" fill="var(--muted)">Nothing here assumes co-location. The manual calls only need a Python dict — move the drafted JSON across</text>
+      <text x="20" y="798" font-size="9.5" fill="var(--muted)">yourself, however you like, and call it on whichever machine runs the relevant graph.</text>
+
+    </svg>
+  </div>
+
+  <p class="note">
+    <strong>Reading the outer_loop/ column above:</strong> <code>run_meta.json</code>, each
+    <code>task_spec.json</code> version, <code>promptfoo.config.yaml</code>,
+    <code>submission.json</code>, <code>evaluation_findings.json</code>, and the terminal
+    <code>escalation.json</code>/<code>outcome.json</code> are all written and committed
+    exclusively by <code>git_ops.write_and_commit_outer_loop_files(...)</code> — the directory is
+    chmod'd read-only the rest of the time, and <code>verify_outer_loop_untampered(...)</code> diffs
+    it against the outer loop's own last commit on every <code>resume_run(...)</code>. The harness's
+    own files (<code>Makefile</code>, <code>AGENTS.md</code>, the artifact itself) live beside it in
+    the same worktree, committed separately by the harness — <code>commit_all(...)</code> explicitly
+    excludes <code>.outer_loop/</code> from what it stages.
+  </p>
+</div>
+</body>
+</html>
