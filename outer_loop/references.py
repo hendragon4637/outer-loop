@@ -44,6 +44,7 @@ just a comment about it.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal, Optional
@@ -73,14 +74,27 @@ class Reference(BaseModel):
     kind: str = "other"
     files: list[str] = Field(default_factory=list)  # relative paths
                                     # within this reference's own
-                                    # directory -- always ["content.txt"]
-                                    # from this module, since an MCP
-                                    # tool call only ever carries text
+                                    # directory -- "content.txt" always,
+                                    # plus "files/<basename>" when
+                                    # add_reference was given a
+                                    # file_path (an actual uploaded/
+                                    # attached artifact, not just body
+                                    # text -- see add_reference)
     content_preview: Optional[str] = None
     added_at: str
     linked_scope: Optional[Literal["run", "audit"]] = None
     linked_scope_id: Optional[str] = None
     linked_acceptance_criterion_id: Optional[str] = None
+
+
+# Write-side size guard for an attached artifact file (policy.py's
+# write_entry enforces the same constant on its own artifact_file param
+# -- see its docstring). Deliberately one shared cap rather than a
+# separate references-only knob: there's no reason an image/doc attached
+# here should be allowed to be larger than one attached to a policy
+# entry, and a single env var is one fewer thing to get out of sync.
+# Overridable via OUTER_LOOP_ARTIFACT_MAX_BYTES; see .env.example.
+ARTIFACT_MAX_BYTES = int(os.environ.get("OUTER_LOOP_ARTIFACT_MAX_BYTES", 5_000_000))
 
 
 def add_reference(
@@ -93,16 +107,28 @@ def add_reference(
     linked_scope: Optional[str] = None,
     linked_scope_id: Optional[str] = None,
     linked_acceptance_criterion_id: Optional[str] = None,
+    file_path: Optional[Path] = None,
 ) -> dict[str, Any]:
     """Writes and commits one Reference under target_path's own
-    .outer_loop/references/<id>/ (metadata.json + content.txt).
-    Validated before ever touching disk, same fail-fast-and-synchronous
-    rule as every other manual handoff in this package. target_path is
-    always a project's workspace root -- a worktree only sees a
-    reference if it was already committed to master *before* that
-    worktree was cut, so references only ever help future runs/audits,
-    never one already in flight (same reasoning as north_star.json/
-    personas.json)."""
+    .outer_loop/references/<id>/ (metadata.json + content.txt, plus
+    files/<basename> when file_path is given). Validated before ever
+    touching disk, same fail-fast-and-synchronous rule as every other
+    manual handoff in this package. target_path is always a project's
+    workspace root -- a worktree only sees a reference if it was already
+    committed to master *before* that worktree was cut, so references
+    only ever help future runs/audits, never one already in flight (same
+    reasoning as north_star.json/personas.json).
+
+    file_path, when given, is a real file on disk (image, doc, whatever
+    the domain's qualitative criteria need) read as bytes and committed
+    alongside content.txt/metadata.json in the same commit, under
+    files/<file_path's own basename> within this reference's directory.
+    body is still required either way -- file_path attaches supporting
+    material *in addition to* the text description, it doesn't replace
+    it (mirrors policy.py's artifact_ref, which is always paired with a
+    judge_verdict/human_verdict, never freestanding). Refuses
+    (ValueError) a file over ARTIFACT_MAX_BYTES, same guard write_entry
+    applies to a policy artifact_file."""
     if not title or not title.strip():
         raise ValueError("title must be a non-empty string")
     if not body or not body.strip():
@@ -112,14 +138,30 @@ def add_reference(
     if (linked_scope_id or linked_acceptance_criterion_id) and not linked_scope:
         raise ValueError("linked_scope is required when linked_scope_id or linked_acceptance_criterion_id is given")
 
+    file_bytes: Optional[bytes] = None
+    file_basename: Optional[str] = None
+    if file_path is not None:
+        file_path = Path(file_path)
+        if not file_path.is_file():
+            raise FileNotFoundError(f"no such file: {file_path}")
+        file_bytes = file_path.read_bytes()
+        if len(file_bytes) > ARTIFACT_MAX_BYTES:
+            raise ValueError(
+                f"file {file_path.name!r} is {len(file_bytes)} bytes, over the "
+                f"{ARTIFACT_MAX_BYTES}-byte ARTIFACT_MAX_BYTES limit "
+                f"(OUTER_LOOP_ARTIFACT_MAX_BYTES)"
+            )
+        file_basename = file_path.name
+
     ref_id = f"ref-{uuid4().hex[:8]}"
+    files_list = ["content.txt"] + ([f"files/{file_basename}"] if file_basename else [])
     try:
         validated = Reference(
             id=ref_id,
             title=title,
             scope=scope,
             kind=kind or "other",
-            files=["content.txt"],
+            files=files_list,
             content_preview=body[:400],
             added_at=_now(),
             linked_scope=linked_scope,
@@ -132,12 +174,16 @@ def add_reference(
     if not Path(target_path).exists():
         raise FileNotFoundError(f"no such workspace: {target_path}")
 
+    write_files: dict[str, Any] = {
+        f"{REFERENCES_SUBDIR}/{ref_id}/content.txt": body,
+        f"{REFERENCES_SUBDIR}/{ref_id}/metadata.json": git_ops.dump_json(validated.model_dump()),
+    }
+    if file_bytes is not None:
+        write_files[f"{REFERENCES_SUBDIR}/{ref_id}/files/{file_basename}"] = file_bytes
+
     git_ops.write_and_commit_outer_loop_files(
         Path(target_path),
-        {
-            f"{REFERENCES_SUBDIR}/{ref_id}/content.txt": body,
-            f"{REFERENCES_SUBDIR}/{ref_id}/metadata.json": git_ops.dump_json(validated.model_dump()),
-        },
+        write_files,
         message=f"outer-loop: reference {ref_id} ({title})",
     )
     return validated.model_dump()

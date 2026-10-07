@@ -93,6 +93,7 @@ DESIGN:
 """
 from __future__ import annotations
 
+import base64
 import functools
 import json
 import os
@@ -1155,6 +1156,7 @@ def add_reference(
     project_id: str, title: str, body: str, scope: str = "project", kind: str = "other",
     linked_scope: Optional[str] = None, linked_scope_id: Optional[str] = None,
     linked_acceptance_criterion_id: Optional[str] = None,
+    file_path: Optional[str] = None,
 ) -> dict:
     """Attach a durable piece of supporting material to a project's
     .outer_loop/references/ -- design docs, API contracts, prior-
@@ -1164,13 +1166,25 @@ def add_reference(
     afterward and to future north-star/evaluation-plan audits, which
     already read this directory -- see the harness prompts' own
     references bullets. Leave scope="project" for project-wide material;
-    set it to a task_spec_id to narrow this to one backlog entry/task."""
+    set it to a task_spec_id to narrow this to one backlog entry/task.
+
+    file_path, when given, is a real file (image, doc, whatever) to
+    attach alongside body -- NOT a path under OUTER_LOOP_MCP_BASE_DIR,
+    an arbitrary path on whatever device this MCP server process itself
+    runs on (e.g. a device-side "references" drop folder a caller has
+    put files into), since that's the only filesystem this process can
+    actually see a path into. Same trust boundary as every other tool
+    on this server -- the bearer token (or local-subprocess launch, for
+    stdio) is what authorizes reading it, not any extra sandboxing of
+    the path itself. Refuses (ValueError) a file over
+    OUTER_LOOP_ARTIFACT_MAX_BYTES."""
     ws = _project_workspace(project_id)
     try:
         return references_mod.add_reference(
             ws, title=title, body=body, scope=scope, kind=kind,
             linked_scope=linked_scope, linked_scope_id=linked_scope_id,
             linked_acceptance_criterion_id=linked_acceptance_criterion_id,
+            file_path=Path(file_path) if file_path else None,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
@@ -1337,18 +1351,47 @@ def list_worktree_files(project_id: str, kind: str, path: str = "", run_number: 
 
 
 _MAX_READ_BYTES = 200_000
+# Separate, larger cap for binary=True reads -- a 200KB text cap is fine
+# for source/JSON but would truncate most real reference/policy
+# screenshots before they're even useful to a judge. Reuses the same
+# write-side guard references.py/policy.py already enforce
+# (ARTIFACT_MAX_BYTES, OUTER_LOOP_ARTIFACT_MAX_BYTES) as its read-side
+# cap too, rather than introducing a second env var -- see references.
+# py's own ARTIFACT_MAX_BYTES comment for why one shared knob is enough.
+_MAX_BINARY_READ_BYTES = references_mod.ARTIFACT_MAX_BYTES
 
 
 @_tool()
-def read_worktree_file(project_id: str, kind: str, path: str, run_number: Optional[int] = None, audit_id: Optional[str] = None) -> dict:
-    """Read one file's contents (UTF-8, replacing undecodable bytes),
-    capped at 200KB -- truncated=True means there's more. Same kind/path
-    scoping as list_worktree_files."""
+def read_worktree_file(
+    project_id: str, kind: str, path: str, run_number: Optional[int] = None, audit_id: Optional[str] = None,
+    binary: bool = False,
+) -> dict:
+    """Read one file's contents. Default (binary=False): UTF-8, replacing
+    undecodable bytes, capped at 200KB -- truncated=True means there's
+    more. Same kind/path scoping as list_worktree_files.
+
+    binary=True reads the file as base64 instead -- for a reference's or
+    policy entry's attached artifact file (an image, typically) living
+    under a project-scoped .outer_loop/references/<id>/files/... or
+    .outer_loop/evaluation_policy/<id>/... path (kind='workspace'; a
+    GLOBAL-scope policy artifact lives outside any project's workspace
+    and isn't reachable here at all -- use policy_read_artifact for
+    that), where UTF-8-decoding with replacement characters (the
+    binary=False path) would corrupt the bytes rather than just truncate
+    them. Capped at _MAX_BINARY_READ_BYTES (OUTER_LOOP_ARTIFACT_MAX_
+    BYTES) instead of the 200KB text cap."""
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
     if not target.is_file():
         raise ValueError(f"{path!r} is not a file under this target")
     data = target.read_bytes()
+    if binary:
+        return {
+            "path": path,
+            "content_base64": base64.b64encode(data[:_MAX_BINARY_READ_BYTES]).decode("ascii"),
+            "truncated": len(data) > _MAX_BINARY_READ_BYTES,
+            "size": len(data),
+        }
     return {
         "path": path,
         "content": data[:_MAX_READ_BYTES].decode("utf-8", errors="replace"),
@@ -1538,6 +1581,7 @@ def policy_add(
     artifact_ref: Optional[dict] = None, judge_verdict: Optional[dict] = None, human_verdict: Optional[dict] = None,
     agreement: Optional[str] = None, applies_to: Optional[dict] = None, statement: Optional[str] = None,
     derived_from: Optional[list[str]] = None, supersedes: Optional[str] = None,
+    artifact_file_path: Optional[str] = None,
 ) -> dict:
     """Build + write one evaluation-policy entry. entry_type is
     "golden_example" (one concrete pass/fail case -- requires
@@ -1546,7 +1590,23 @@ def policy_add(
     retrieval filter key). See policy.build_entry for the full field
     semantics. scope="project" (default, git-committed into this
     project) or "global" (promote_entry is the usual way entries reach
-    global scope instead -- see policy.py's module docstring)."""
+    global scope instead -- see policy.py's module docstring).
+
+    artifact_file_path, when given, is a real file (screenshot, clip,
+    floor-plan render, whatever) on this MCP server's own filesystem --
+    same "arbitrary path on whatever device this process runs on" trust
+    boundary as add_reference's file_path, not a path under
+    OUTER_LOOP_MCP_BASE_DIR. Its bytes are stored under this entry's own
+    <entry_id>/ subdirectory (project or global, matching scope) and
+    entry["artifact_ref"] is set to point at it -- overriding whatever
+    artifact_ref was passed in, since write_entry mutates it to the
+    actual stored pointer; pass plain descriptive fields in artifact_ref
+    (kind, caption, etc.) alongside artifact_file_path if you want both
+    -- they're merged, with the stored pointer taking precedence on
+    conflict. Refuses (ValueError) a file over
+    OUTER_LOOP_ARTIFACT_MAX_BYTES. Read it back with read_worktree_file
+    (binary=True, project scope) or policy_read_artifact (works for
+    either scope, and is the only option for a global one)."""
     try:
         entry = policy_mod.build_entry(
             entry_type=entry_type, scope=scope, project_id=project_id,
@@ -1555,7 +1615,10 @@ def policy_add(
             agreement=agreement, applies_to=applies_to, statement=statement,
             derived_from=derived_from, supersedes=supersedes,
         )
-        path = policy_mod.write_entry(BASE_DIR, entry)
+        path = policy_mod.write_entry(
+            BASE_DIR, entry,
+            artifact_file=Path(artifact_file_path) if artifact_file_path else None,
+        )
     except (policy_mod.InvalidPolicyEntry, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
     return {"path": str(path), "entry": entry}
@@ -1591,6 +1654,56 @@ def policy_promote(project_id: str, entry_id: str) -> dict:
         return policy_mod.promote_entry(BASE_DIR, project_id, entry_id)
     except FileNotFoundError as exc:
         raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def policy_read_artifact(entry_id: str, project_id: Optional[str] = None) -> dict:
+    """Reads back (base64) the artifact file attached to one policy
+    entry via policy_add's artifact_file_path -- the one way to reach a
+    GLOBAL-scope policy artifact, which lives under <base_dir>/
+    evaluation_policy/global/<entry_id>/... rather than under any one
+    project's workspace, so it's categorically unreachable by the
+    project-scoped read_worktree_file/list_worktree_files (kind=
+    'workspace' only ever resolves into workspace/<project_id>/). Also
+    works for a PROJECT-scoped entry's artifact (read_worktree_file with
+    binary=True and the project's own .outer_loop/evaluation_policy/
+    <entry_id>/<basename> path works too, for that case specifically --
+    this tool is the only option once scope="global").
+
+    project_id is required to look up a project-scoped entry (list_
+    entries needs it to know where to search) but is ignored for a
+    global one -- pass it whenever you have it; omit it only when you
+    know the entry is global. Raises ValueError if no entry with this id
+    is on file (for the given project_id, if any), or if it has no
+    artifact attached at all."""
+    entries = policy_mod.list_entries(BASE_DIR, project_id)
+    entry = next((e for e in entries if e["entry_id"] == entry_id), None)
+    if entry is None:
+        raise ValueError(f"no policy entry {entry_id!r} on file" + (f" for project {project_id}" if project_id else ""))
+
+    artifact_ref = entry.get("artifact_ref") or {}
+    if entry["scope"] == "global":
+        stored = artifact_ref.get("stored_path")
+        if not stored:
+            raise ValueError(f"policy entry {entry_id!r} has no attached artifact")
+        target = policy_mod._global_dir(BASE_DIR) / stored
+    else:
+        stored = artifact_ref.get("stored_file")
+        if not stored:
+            raise ValueError(f"policy entry {entry_id!r} has no attached artifact")
+        target = policy_mod._project_dir(BASE_DIR, entry["project_id"]) / stored
+
+    if not target.is_file():
+        raise ValueError(f"artifact for policy entry {entry_id!r} is on record but missing on disk ({stored!r})")
+    data = target.read_bytes()
+    truncated_data = data[:_MAX_BINARY_READ_BYTES]
+    return {
+        "entry_id": entry_id,
+        "stored_path": stored,
+        "content_base64": base64.b64encode(truncated_data).decode("ascii"),
+        "truncated": len(data) > _MAX_BINARY_READ_BYTES,
+        "size": len(data),
+    }
 
 
 # ---------------------------------------------------------------------------
