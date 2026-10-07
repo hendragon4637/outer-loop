@@ -171,7 +171,7 @@ def _as_main_workspace_checkout(worktree_path: Path) -> Optional[str]:
 
 
 def write_and_commit_outer_loop_files(
-    worktree_path: Path, files: dict[str, str], message: str
+    worktree_path: Path, files: dict[str, str | bytes], message: str
 ) -> str:
     """Writes {relative_filename: content} under .outer_loop/, commits,
     returns the new commit sha. Only the outer loop should ever call
@@ -181,12 +181,24 @@ def write_and_commit_outer_loop_files(
     a project's workspace checkout -- both are just git working
     directories with a `.outer_loop/` subdir (see the module docstring).
     A name may include a subdirectory (e.g. "backlog/<id>.json"); parent
-    directories are created as needed."""
+    directories are created as needed.
+
+    `content` is `str` for every existing caller (JSON blobs, text
+    bodies) and is written with `write_text` exactly as before. It may
+    also be `bytes` -- a reference/policy artifact file (image, doc,
+    whatever) -- written with `write_bytes` instead; git stages and
+    commits it the same way either type, so callers can mix str and
+    bytes entries in one `files` dict and get a single commit covering
+    both, same as references.add_reference's own
+    content.txt+metadata.json pairing."""
     with _writable_outer_loop_dir(worktree_path) as d:
         for name, content in files.items():
             path = d / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content)
+            if isinstance(content, bytes):
+                path.write_bytes(content)
+            else:
+                path.write_text(content)
         rel_paths = [f"{OUTER_LOOP_DIR}/{name}" for name in files]
         _run_git(["add", *rel_paths], cwd=worktree_path)
         # Resubmitting identical content (e.g. the same evaluation plan

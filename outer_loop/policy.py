@@ -56,6 +56,7 @@ from typing import Any, Literal, Optional
 from uuid import uuid4
 
 from . import git_ops
+from .references import ARTIFACT_MAX_BYTES
 
 POLICY_SUBDIR = "evaluation_policy"
 _ENTRY_TYPES = frozenset({"golden_example", "lesson"})
@@ -145,17 +146,60 @@ def _project_dir(base_dir: Path, project_id: str) -> Path:
     return Path(base_dir) / "workspace" / project_id / git_ops.OUTER_LOOP_DIR / POLICY_SUBDIR
 
 
-def write_entry(base_dir: Path, entry: dict[str, Any]) -> Path:
+def write_entry(base_dir: Path, entry: dict[str, Any], *, artifact_file: Optional[Path] = None) -> Path:
     """Writes one already-built entry (see build_entry) to its scope's
     home. Project-scoped entries are git-committed (write_and_commit_
     outer_loop_files); global entries are a plain file write -- see
-    module docstring for why the two tiers differ here."""
+    module docstring for why the two tiers differ here.
+
+    artifact_file, when given, is a real file on disk (screenshot, clip,
+    floor-plan render, whatever the domain's qualitative criteria need)
+    -- read as bytes and written alongside the entry JSON, under this
+    entry's own <entry_id>/ subdirectory (both scopes -- namespaced per
+    entry_id specifically so two different global entries attaching,
+    say, both a "before.png" never collide on one flat global/
+    before.png; this doesn't change the existing flat global/<entry_id>.
+    json layout list_entries's glob already depends on, since a
+    subdirectory doesn't match that glob). entry["artifact_ref"] is
+    mutated in place to record a resolvable pointer to it (project
+    scope: {"stored_file": "<entry_id>/<basename>"}, relative to this
+    project's evaluation_policy/ dir, read back via read_worktree_file;
+    global scope: {"stored_path": "<entry_id>/<basename>"}, relative to
+    evaluation_policy/global/, read back via the dedicated
+    policy_read_artifact tool since global artifacts live outside any
+    project's workspace) before the entry JSON itself is written, so the
+    pointer is always already in the JSON that lands on disk -- never a
+    separate, possibly-inconsistent follow-up write. Refuses (ValueError)
+    a file over ARTIFACT_MAX_BYTES (OUTER_LOOP_ARTIFACT_MAX_BYTES), same
+    guard references.add_reference applies to its own file_path."""
+    artifact_bytes: Optional[bytes] = None
+    artifact_basename: Optional[str] = None
+    if artifact_file is not None:
+        artifact_file = Path(artifact_file)
+        if not artifact_file.is_file():
+            raise FileNotFoundError(f"no such file: {artifact_file}")
+        artifact_bytes = artifact_file.read_bytes()
+        if len(artifact_bytes) > ARTIFACT_MAX_BYTES:
+            raise InvalidPolicyEntry(
+                f"artifact file {artifact_file.name!r} is {len(artifact_bytes)} bytes, over the "
+                f"{ARTIFACT_MAX_BYTES}-byte ARTIFACT_MAX_BYTES limit (OUTER_LOOP_ARTIFACT_MAX_BYTES)"
+            )
+        artifact_basename = artifact_file.name
+
     _validate_entry(entry)
     base_dir = Path(base_dir)
     entry_id = entry["entry_id"]
     if entry["scope"] == "global":
         target_dir = _global_dir(base_dir)
         target_dir.mkdir(parents=True, exist_ok=True)
+        if artifact_bytes is not None:
+            artifact_subdir = target_dir / entry_id
+            artifact_subdir.mkdir(parents=True, exist_ok=True)
+            (artifact_subdir / artifact_basename).write_bytes(artifact_bytes)
+            entry["artifact_ref"] = {
+                **(entry.get("artifact_ref") or {}),
+                "stored_path": f"{entry_id}/{artifact_basename}",
+            }
         target = target_dir / f"{entry_id}.json"
         target.write_text(git_ops.dump_json(entry))
         return target
@@ -166,9 +210,19 @@ def write_entry(base_dir: Path, entry: dict[str, Any]) -> Path:
     workspace_path = base_dir / "workspace" / project_id
     if not workspace_path.exists():
         raise FileNotFoundError(f"no such project: {project_id}")
+    write_files: dict[str, Any] = {}
+    if artifact_bytes is not None:
+        write_files[f"{POLICY_SUBDIR}/{entry_id}/{artifact_basename}"] = artifact_bytes
+        entry["artifact_ref"] = {
+            **(entry.get("artifact_ref") or {}),
+            "stored_file": f"{entry_id}/{artifact_basename}",
+        }
+    # entry JSON is written last (into the same commit) so it already
+    # carries the artifact_ref pointer set just above.
+    write_files[f"{POLICY_SUBDIR}/{entry_id}.json"] = git_ops.dump_json(entry)
     git_ops.write_and_commit_outer_loop_files(
         workspace_path,
-        {f"{POLICY_SUBDIR}/{entry_id}.json": git_ops.dump_json(entry)},
+        write_files,
         message=f"outer-loop: evaluation-policy entry {entry_id} ({entry['entry_type']})",
     )
     return _project_dir(base_dir, project_id) / f"{entry_id}.json"
@@ -251,7 +305,18 @@ def promote_entry(base_dir: Path, project_id: str, entry_id: str) -> dict[str, A
     same as golden.py's own project -> package promotion is described
     (still unbuilt there; built here). The original project-level entry
     is untouched -- it stays valid for that project either way, same
-    "doesn't have to be promoted to be useful" principle."""
+    "doesn't have to be promoted to be useful" principle.
+
+    If the source entry carries an artifact (artifact_ref["stored_file"],
+    set by write_entry's own artifact_file param), the underlying file's
+    bytes are read from the project's evaluation_policy/ dir and handed
+    to write_entry as its own artifact_file -- not just copying the old
+    artifact_ref dict forward, which would otherwise still point at the
+    OLD entry_id's project-scoped path after scope has already flipped
+    to "global" (a dangling reference, silently unreadable by either
+    read_worktree_file or policy_read_artifact). write_entry's artifact_
+    file re-namespaces it under the NEW entry_id, so the promoted copy's
+    artifact_ref always resolves."""
     base_dir = Path(base_dir)
     entries = list_entries(base_dir, project_id, scope="project")
     source = next((e for e in entries if e["entry_id"] == entry_id), None)
@@ -264,6 +329,24 @@ def promote_entry(base_dir: Path, project_id: str, entry_id: str) -> dict[str, A
     promoted["project_id"] = None
     promoted["promoted_from"] = {"project_id": project_id, "entry_id": entry_id}
     promoted["created_at"] = _now()
+
+    artifact_file: Optional[Path] = None
+    source_stored_file = (source.get("artifact_ref") or {}).get("stored_file")
+    if source_stored_file:
+        candidate = _project_dir(base_dir, project_id) / source_stored_file
+        if candidate.is_file():
+            artifact_file = candidate
+        # else: stored_file points at something that no longer exists on
+        # disk -- fall through and promote without it rather than fail
+        # the whole promotion over a missing artifact.
+        promoted["artifact_ref"] = None  # write_entry re-sets this from
+                                          # scratch when artifact_file is
+                                          # given; clear the stale
+                                          # project-scoped pointer either
+                                          # way so a missing-file case
+                                          # above doesn't leave a
+                                          # dangling reference behind.
+
     _validate_entry(promoted)
-    write_entry(base_dir, promoted)
+    write_entry(base_dir, promoted, artifact_file=artifact_file)
     return promoted
