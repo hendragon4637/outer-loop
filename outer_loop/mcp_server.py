@@ -117,7 +117,11 @@ from . import calibration_diff as calibration_diff_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
 from . import golden as golden_mod
+from . import golden_labels as golden_labels_mod
 from . import golden_runner as golden_runner_mod
+from . import judge_metrics as judge_metrics_mod
+from . import judge_prompts as judge_prompts_mod
+from . import judge_replay as judge_replay_mod
 from . import graph as graph_mod
 from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
@@ -802,6 +806,12 @@ def northstar_audit_submit_findings(project_id: str, audit_id: str, findings: li
     return value). persona_id/commit_sha/grading_provider are filled in
     automatically for any finding that leaves them out.
 
+    Level 7 additions (all optional): `verdict` = "pass" | "fail" |
+    "unknown" -- say "unknown" when the evidence is missing or ambiguous
+    instead of guessing (it never counts as a pass); `pass` may be omitted
+    when `verdict` is given. Provenance, recorded per finding: `judge_model`,
+    `judge_prompt_version`, `policy_snapshot`, `dimension`, `session_id`.
+
     This is the live-artifact-over-the-LAN audit's own submission point:
     reached only when the active evaluation plan has at least one
     method="use-cloud-browser" entry (see state.EvaluationPlanCriterion.
@@ -1366,6 +1376,108 @@ def golden_run(project_id: str, scope: str = "run", case_id: Optional[list[str]]
         )
     except FileNotFoundError as exc:
         raise ValueError(str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# judge replay + golden labelling (Level 7, Gate 1) -- judge_replay.py,
+# golden_labels.py, judge_prompts.py, judge_metrics.py
+# ---------------------------------------------------------------------------
+
+@_tool()
+def judge_prompt_get(name: str = judge_prompts_mod.DEFAULT_NAME, version: Optional[str] = None) -> dict:
+    """The versioned judge prompt (default: current). Returns name, version,
+    sha and the full text. A replay pins the version it was prepared with."""
+    return judge_prompts_mod.get(BASE_DIR, name, version)
+
+
+@_tool()
+def golden_assign_splits(project_id: str, scope: str = "audit") -> dict:
+    """Assign train/select/test (20/40/40, stratified, frozen) to every golden
+    case that has none yet. Safe to call repeatedly; never reshuffles."""
+    return golden_labels_mod.assign_splits(BASE_DIR, project_id, scope=scope)
+
+
+@_tool()
+def golden_label_add(
+    project_id: str, case_id: str, criterion_id: str, rater: str, passed: Optional[bool] = None, scope: str = "audit",
+    reason: str = "", dimension: Optional[str] = None, anti_criteria: Optional[list[str]] = None,
+) -> dict:
+    """Record a human label for one golden entry (passed=null means the human
+    cannot tell). A second different rater makes it `double`; disagreement is
+    a `conflict` until a rater whose id starts with "adjudicator" settles it.
+    Use rater="original" to relabel your own capture-time verdict (this is
+    what intra-rater kappa is computed from)."""
+    return golden_labels_mod.add_label(
+        BASE_DIR, project_id, case_id, criterion_id, rater, passed, scope=scope, reason=reason,
+        dimension=dimension, anti_criteria=anti_criteria,
+    )
+
+
+@_tool()
+def golden_label_queue(project_id: str, scope: str = "audit", limit: int = 20) -> dict:
+    """What a human should label next: conflicts, then entries with one label,
+    then audit findings the judge called `unknown` that nobody reviewed."""
+    return {"queue": golden_labels_mod.label_queue(BASE_DIR, project_id, scope=scope, limit=limit)}
+
+
+@_tool()
+def golden_label_stats(project_id: str, scope: str = "audit") -> dict:
+    """Golden-set health: counts by status/split/dimension, progress toward
+    the 20 -> 40 labelled-item milestones, inter- and intra-rater kappa."""
+    return golden_labels_mod.stats(BASE_DIR, project_id, scope)
+
+
+@_tool()
+def judge_replay_prepare(
+    project_id: str, scope: str = "audit", split: str = "select", trials: int = 3, only_trusted: bool = False,
+    judge_prompt_version: Optional[str] = None, policy_snapshot: Optional[str] = None,
+) -> dict:
+    """Create a replay of the production judge over the golden entries of one
+    split: one task per (entry, trial). Use split="select" while tuning;
+    split="test" only to report a round (three consecutive passing test
+    rounds are the Gate 1 exit)."""
+    return judge_replay_mod.prepare(
+        BASE_DIR, project_id, scope=scope, split=split, trials=trials, only_trusted=only_trusted,
+        judge_prompt_version=judge_prompt_version, policy_snapshot=policy_snapshot,
+    )
+
+
+@_tool()
+def judge_replay_next(project_id: str, replay_id: str) -> dict:
+    """For a fresh judge session: the next ungraded task (one task == one
+    session), the pinned judge prompt text, and any lessons for its
+    dimension. Grade it exactly as in production, then call
+    judge_replay_submit. Returns {"done": true} when the replay is complete.
+    The task never contains the human label."""
+    nxt = judge_replay_mod.next_task(BASE_DIR, project_id, replay_id)
+    return nxt if nxt is not None else {"done": True, "progress": judge_replay_mod.progress(BASE_DIR, project_id, replay_id)}
+
+
+@_tool()
+def judge_replay_submit(
+    project_id: str, replay_id: str, task_id: str, verdict: str, reason: str = "", judge_model: str = "",
+    session_id: str = "", evidence: Optional[list[str]] = None,
+) -> dict:
+    """Submit pass | fail | unknown for one replay task. `unknown` is a valid
+    answer when the evidence is missing; guessing is not."""
+    return judge_replay_mod.submit(
+        BASE_DIR, project_id, replay_id, task_id, verdict, reason=reason, judge_model=judge_model,
+        session_id=session_id, evidence=evidence,
+    )
+
+
+@_tool()
+def judge_replay_score(project_id: str, replay_id: str, allow_partial: bool = False) -> dict:
+    """Metrics for a finished replay: kappa with CI, TPR/TNR, unknown rate,
+    pass^k, per dimension, plus the pass/fail gate. A complete `test`
+    replay is also recorded as a hold-out round."""
+    return judge_replay_mod.score(BASE_DIR, project_id, replay_id, allow_partial=allow_partial)
+
+
+@_tool()
+def judge_rounds(project_id: str) -> dict:
+    """Hold-out rounds so far and whether the last N (default 3) all passed."""
+    return judge_replay_mod.rounds_status(BASE_DIR, project_id)
 
 
 def _latest_review(target: Path, criterion: str, *, scope_id: Optional[str] = None) -> Optional[dict]:

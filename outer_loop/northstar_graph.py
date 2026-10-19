@@ -559,13 +559,14 @@ def evaluate_northstar(state: dict, config: RunnableConfig) -> dict:
     for f in findings:
         if f["pass"]:
             continue
+        outcome_word = "could not be judged (unknown)" if f.get("verdict") == "unknown" else "failed"
         try:
             backlog_graph_mod.log_observation(
                 base_dir,
                 state["project_id"],
                 summary=(
                     f"North-star audit {audit_id}: criterion {f['acceptance_criterion_id']} "
-                    f"({f.get('statement', 'unknown requirement')}) failed -- {f.get('reason', '')}"
+                    f"({f.get('statement', 'unknown requirement')}) {outcome_word} -- {f.get('reason', '')}"
                 ),
                 evidence={
                     "audit_id": audit_id,
@@ -716,9 +717,16 @@ def submit_northstar_findings(graph, config: dict[str, Any], findings: list[dict
             "(nothing is currently pending at all if this audit isn't paused at await_cloud_findings)"
         )
     for f in findings:
-        missing_fields = {"acceptance_criterion_id", "pass", "reason"} - set(f)
+        missing_fields = {"acceptance_criterion_id", "reason"} - set(f)
+        if "pass" not in f and "verdict" not in f:
+            missing_fields.add("pass (or verdict)")
         if missing_fields:
             raise ValueError(f"finding {f} is missing required field(s): {sorted(missing_fields)}")
+        if f.get("verdict") not in (None, "pass", "fail", "unknown"):
+            raise ValueError(f"finding {f.get('acceptance_criterion_id')!r}: verdict must be pass|fail|unknown, got {f['verdict']!r}")
+        # Gate 1: a verdict-only finding ("unknown" especially) needs no
+        # separate `pass`; EvaluationFinding reconciles the two later.
+        f.setdefault("pass", f.get("verdict") == "pass")
     return graph.invoke(Command(resume={"findings": findings}), config=config)
 
 

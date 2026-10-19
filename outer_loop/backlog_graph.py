@@ -20,7 +20,7 @@ await_elicitation itself.
 
 Concurrent drafting sessions for the same project are fine -- each
 start_backlog_draft(...) call gets its own thread_id, so there's no
-locking here, unlike start_run's one-active-run-per-project guard (which
+locking here, unlike start_run's one-active-run-per-project guard (rails.admit_run_start, added in Gate 0; before that this comment described a guard that did not exist) (which
 still applies only to actual worktrees/runs, not to drafting).
 """
 from __future__ import annotations

@@ -91,13 +91,18 @@ def score_one(golden_case: dict, worktree_path: Path, evaluator: Evaluator) -> d
                 }
             )
             continue
-        verdict_agree = bool(cand["pass"]) == bool(golden_finding["pass"])
+        # Gate 1: a candidate "unknown" is never an agreement, even when
+        # its two-valued `pass` happens to be False and the golden says
+        # fail. It is reported as candidate_verdict="unknown".
+        cand_verdict = cand.get("verdict") or ("pass" if cand["pass"] else "fail")
+        verdict_agree = cand_verdict != "unknown" and (cand_verdict == "pass") == bool(golden_finding["pass"])
         per_criterion.append(
             {
                 "acceptance_criterion_id": cid,
                 "verdict_agree": verdict_agree,
                 "golden_pass": golden_finding["pass"],
                 "candidate_pass": cand["pass"],
+                "candidate_verdict": cand_verdict,
                 "golden_reason": golden_finding.get("reason", ""),
                 "candidate_reason": cand.get("reason", ""),
             }
@@ -120,15 +125,17 @@ def score_cases(cases: list[tuple[dict, Path, Evaluator]]) -> dict:
     agreed = sum(r["agreed"] for r in results)
     total = sum(r["total"] for r in results)
     pairs = [
-        (c["golden_pass"], c["candidate_pass"])
+        (c["golden_pass"], "unknown" if c.get("candidate_verdict") == "unknown" else c["candidate_pass"])
         for r in results
         for c in r["per_criterion"]
         if c["candidate_pass"] is not None
     ]
+    unknown = sum(1 for r in results for c in r["per_criterion"] if c.get("candidate_verdict") == "unknown")
     return {
         "cases": results,
         "agreed": agreed,
         "total": total,
+        "unknown": unknown,
         "agreement_rate": (agreed / total) if total else None,
         "kappa": cohens_kappa(pairs),
     }

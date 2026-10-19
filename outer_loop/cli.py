@@ -36,9 +36,13 @@ from . import calibration_diff as calibration_diff_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
 from . import golden as golden_mod
+from . import golden_labels as golden_labels_mod
 from . import golden_runner as golden_runner_mod
 from . import graph as graph_mod
 from . import harness_supervisor
+from . import judge_metrics as judge_metrics_mod
+from . import judge_prompts as judge_prompts_mod
+from . import judge_replay as judge_replay_mod
 from . import northstar_graph as northstar_graph_mod
 from . import data_routing as data_routing_mod
 from . import observability as observability_mod
@@ -68,6 +72,8 @@ app.add_typer(findings_app, name="findings")
 app.add_typer(calibration_app, name="calibration")
 app.add_typer(bootstrap_app, name="bootstrap")
 app.add_typer(policy_app, name="policy")
+judge_app = typer.Typer(help="Judge measurement (Gate 1): golden labels/splits, replay of the production judge, metrics, versioned judge prompts", no_args_is_help=True)
+app.add_typer(judge_app, name="judge")
 rails_app = typer.Typer(help="Operational rails (rails.py): PAUSE, run locks, circuit breaker, budgets, snapshot/heartbeat", no_args_is_help=True)
 app.add_typer(rails_app, name="rails")
 
@@ -1560,6 +1566,84 @@ def rails_check_model_cmd(model_id: str, data_class: str = typer.Option("interna
     _echo_json({"model": model_id, "data_class": data_class, "allowed": ok, "reason": why, "classified_as": data_routing_mod.classify_model(model_id)})
     if not ok:
         raise typer.Exit(code=3)
+
+
+# ---------------------------------------------------------------------------
+# judge (Gate 1)
+# ---------------------------------------------------------------------------
+
+@judge_app.command("assign-splits")
+def judge_assign_splits_cmd(project_id: str, scope: str = typer.Option("audit"), base_dir: Optional[Path] = BaseDirOption):
+    """Assign train/select/test (20/40/40, stratified, frozen) to unassigned golden cases."""
+    _echo_json(golden_labels_mod.assign_splits(_base_dir(base_dir), project_id, scope=scope))
+
+
+@judge_app.command("label")
+def judge_label_cmd(
+    project_id: str, case_id: str, criterion_id: str, rater: str,
+    verdict: str = typer.Argument(..., help="pass | fail | unknown"),
+    scope: str = typer.Option("audit"), reason: str = typer.Option(""), dimension: Optional[str] = typer.Option(None),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record a human label on a golden entry (unknown = the human cannot tell)."""
+    if verdict not in ("pass", "fail", "unknown"):
+        raise typer.BadParameter("verdict must be pass, fail or unknown")
+    passed = None if verdict == "unknown" else verdict == "pass"
+    _echo_json(golden_labels_mod.add_label(_base_dir(base_dir), project_id, case_id, criterion_id, rater, passed, scope=scope, reason=reason, dimension=dimension))
+
+
+@judge_app.command("queue")
+def judge_queue_cmd(project_id: str, scope: str = typer.Option("audit"), limit: int = typer.Option(20), base_dir: Optional[Path] = BaseDirOption):
+    """What to label next."""
+    _echo_json(golden_labels_mod.label_queue(_base_dir(base_dir), project_id, scope=scope, limit=limit))
+
+
+@judge_app.command("stats")
+def judge_stats_cmd(project_id: str, scope: str = typer.Option("audit"), base_dir: Optional[Path] = BaseDirOption):
+    """Golden-set health, milestones, inter/intra-rater kappa."""
+    _echo_json(golden_labels_mod.stats(_base_dir(base_dir), project_id, scope))
+
+
+@judge_app.command("replay-prepare")
+def judge_replay_prepare_cmd(
+    project_id: str, scope: str = typer.Option("audit"), split: str = typer.Option("select"), trials: int = typer.Option(3),
+    only_trusted: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Create a replay task list for the production (Desktop) judge to work through."""
+    _echo_json(judge_replay_mod.prepare(_base_dir(base_dir), project_id, scope=scope, split=split, trials=trials, only_trusted=only_trusted))
+
+
+@judge_app.command("replay-status")
+def judge_replay_status_cmd(project_id: str, replay_id: str, base_dir: Optional[Path] = BaseDirOption):
+    _echo_json(judge_replay_mod.progress(_base_dir(base_dir), project_id, replay_id))
+
+
+@judge_app.command("replay-score")
+def judge_replay_score_cmd(project_id: str, replay_id: str, allow_partial: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Score a finished replay (kappa+CI, TPR/TNR, unknown rate, pass^k, per dimension)."""
+    _echo_json(judge_replay_mod.score(_base_dir(base_dir), project_id, replay_id, allow_partial=allow_partial))
+
+
+@judge_app.command("rounds")
+def judge_rounds_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Hold-out rounds and the 'N consecutive passes' Gate 1 exit."""
+    _echo_json(judge_replay_mod.rounds_status(_base_dir(base_dir), project_id))
+
+
+@judge_app.command("prompt")
+def judge_prompt_cmd(name: str = typer.Argument(judge_prompts_mod.DEFAULT_NAME), version: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """Print a versioned judge prompt (default: current) with its hash."""
+    p = judge_prompts_mod.get(_base_dir(base_dir), name, version)
+    typer.echo(f"# {p['name']} {p['version']} sha={p['sha']} status={p['status']}\n")
+    typer.echo(p["text"])
+
+
+@judge_app.command("prompt-register")
+def judge_prompt_register_cmd(
+    file: Path, name: str = typer.Option(judge_prompts_mod.DEFAULT_NAME), rationale: str = typer.Option(""), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Register a candidate judge prompt from a file (the manual optimizer's output)."""
+    _echo_json(judge_prompts_mod.register(_base_dir(base_dir), file.read_text(), name=name, rationale=rationale))
 
 
 if __name__ == "__main__":

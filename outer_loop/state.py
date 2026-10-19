@@ -50,7 +50,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional, TypedDict
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class Persona(BaseModel):
@@ -239,7 +239,37 @@ class EvaluationFinding(BaseModel):
                                        # -- same self-contained-record
                                        # rationale as commit_sha above.
 
+    # --- Level 7, Gate 1: a judge may say "I cannot tell" -----------------
+    # `verdict` is the three-valued truth; `passed` stays the two-valued
+    # gate every existing consumer reads, and is forced to False whenever
+    # verdict is "unknown" -- an unknown NEVER promotes a run or counts as
+    # a pass, but metrics (judge_metrics.py) can tell it from a real fail.
+    # Findings written before this field existed have verdict=None and are
+    # normalized to "pass"/"fail" from `passed` on load.
+    verdict: Optional[Literal["pass", "fail", "unknown"]] = None
+    # Provenance, pinned per finding so a score is always attributable to
+    # an exact judge: model id, judge-prompt version (judge_prompts.py),
+    # the policy snapshot hash it was retrieved with (Gate 2), the rubric
+    # dimension it grades, and the fresh session it ran in.
+    judge_model: Optional[str] = None
+    judge_prompt_version: Optional[str] = None
+    policy_snapshot: Optional[str] = None
+    dimension: Optional[str] = None
+    session_id: Optional[str] = None
+
     model_config = {"populate_by_name": True}
+
+    @model_validator(mode="after")
+    def _reconcile_verdict_and_pass(self):
+        if self.verdict == "unknown":
+            self.passed = False
+        elif self.verdict == "pass":
+            self.passed = True
+        elif self.verdict == "fail":
+            self.passed = False
+        else:
+            self.verdict = "pass" if self.passed else "fail"
+        return self
 
 
 class FindingReview(BaseModel):
