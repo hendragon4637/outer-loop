@@ -122,6 +122,7 @@ from . import graph as graph_mod
 from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
+from . import rails as rails_mod
 from . import references as references_mod
 from . import review as review_mod
 from . import status as status_mod
@@ -530,6 +531,8 @@ def _start_job(tool_name: str, fn, **kwargs) -> dict:
     kwargs must be JSON-serializable (they're persisted as-is) -- true for
     every call site below, all plain strings/numbers/bools/dicts already
     JSON-shaped by FastMCP's own schema validation on the way in."""
+    # Gate 0: no new background work while <base_dir>/PAUSE exists.
+    rails_mod.require_not_paused(BASE_DIR, f"starting {tool_name}")
     _cleanup_old_jobs()
     job_id = uuid.uuid4().hex[:12]
     record = {
@@ -593,6 +596,50 @@ def job_list() -> dict:
 # ---------------------------------------------------------------------------
 # init / orientation
 # ---------------------------------------------------------------------------
+
+@_tool()
+def rails_snapshot(heartbeat: bool = False) -> dict:
+    """The manager's first call each cycle. One read-only view of every
+    operational rail: PAUSE, active run locks vs the WIP cap, per-project
+    circuit breakers, today's budget, and per-project `admit`/`reasons`.
+    `decision` is "NO_ACTION" (with stable reason codes such as PAUSED,
+    WIP_CAP, DAILY_BUDGET, ALL_PROJECTS_BLOCKED) or "ELIGIBLE" (with the
+    projects that would be admitted right now). When it says NO_ACTION,
+    log the reasons and stop -- do not improvise. `heartbeat=true` also
+    records .rails/heartbeat.json so the digest can see the scheduler is
+    alive."""
+    return rails_mod.snapshot(BASE_DIR, write_heartbeat=heartbeat)
+
+
+@_tool()
+def rails_pause(reason: str = "paused via MCP") -> dict:
+    """The one action that pauses everything: creates <base_dir>/PAUSE.
+    Nothing new starts (runs, audits, drafts, background jobs, harness
+    spawns) until rails_resume. Work already in flight finishes its
+    current step."""
+    return rails_mod.pause(BASE_DIR, reason)
+
+
+@_tool()
+def rails_resume() -> dict:
+    """Remove PAUSE. Only call this on an explicit human instruction."""
+    return {"was_paused": rails_mod.resume(BASE_DIR)}
+
+
+@_tool()
+def rails_reset_breaker(project_id: Optional[str] = None) -> dict:
+    """Close a project's circuit breaker (all projects if omitted). Only on
+    an explicit human instruction -- the breaker exists to stop a failing
+    loop from burning budget."""
+    return {"cleared": rails_mod.reset_breaker(BASE_DIR, project_id)}
+
+
+@_tool()
+def rails_release_run(project_id: str) -> dict:
+    """Free a project's run lock (e.g. after a human abandons a run).
+    Does not feed the circuit breaker."""
+    return {"released": rails_mod.release_run(BASE_DIR, project_id, outcome="abandoned")}
+
 
 @_tool()
 def list_projects() -> dict:
@@ -1464,9 +1511,13 @@ def run_make_target(
         return {"target": "stop", "ok": ok, "detail": detail}
 
     # install / test run to completion, synchronously.
-    result = subprocess.run(
-        ["make", target], cwd=root, env={**os.environ, **project_env}, capture_output=True, text=True, timeout=timeout_seconds,
-    )
+    try:
+        # Process-group termination on timeout (SIGTERM then SIGKILL).
+        result = rails_mod.run_with_deadline(
+            ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        return {"target": target, "exit_code": 124, "stdout": "", "stderr": f"make {target} timed out after {timeout_seconds}s; process group terminated"}
     return {
         "target": target,
         "exit_code": result.returncode,

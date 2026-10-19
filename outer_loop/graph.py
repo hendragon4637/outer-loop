@@ -46,7 +46,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from . import git_ops, nodes
+from . import git_ops, nodes, observability, rails
 from .state import ArtifactSubmission, BacklogEntry, EvaluationPlan, OuterLoopState
 
 try:
@@ -206,6 +206,9 @@ def _base_config(
             # groups by run. thread_id is already "{project}/run-{N}".
             "langfuse_user_id": project_id,
             "langfuse_session_id": thread_id,
+            # Deterministic trace id so scores can be posted before/without
+            # a trace lookup (see observability.run_trace_id).
+            "outer_loop_trace_id": observability.run_trace_id(thread_id),
         },
         "tags": tags,
     }
@@ -258,7 +261,20 @@ def start_run(
     except (ValidationError, TypeError, json.JSONDecodeError) as exc:
         raise ValueError(f"backlog entry {task_spec_id!r} on disk does not match BacklogEntry: {exc}") from exc
 
-    worktree_path, run_branch = git_ops.create_run(base_dir, project_id, run_number)
+    # Gate 0 rails: PAUSE, one-active-run lock, WIP cap, circuit breaker,
+    # dedup and daily budget -- checked and taken atomically, before any
+    # worktree exists. Raises rails.RailsRefusal (carries a stable .code).
+    # OUTER_LOOP_RAILS_DISABLED=1 bypasses (tests / one-off recovery only).
+    rails_taken = False
+    if os.environ.get("OUTER_LOOP_RAILS_DISABLED") != "1":
+        rails.admit_run_start(base_dir, project_id, run_number)
+        rails_taken = True
+    try:
+        worktree_path, run_branch = git_ops.create_run(base_dir, project_id, run_number)
+    except Exception:
+        if rails_taken:
+            rails.release_run(base_dir, project_id, outcome="abandoned", run_number=run_number)
+        raise
 
     thread_id = f"{project_id}/run-{run_number}"
     config = _base_config(
@@ -283,6 +299,18 @@ def start_run(
     return result, config
 
 
+def _touch_run_lock(config: dict[str, Any]) -> None:
+    """Keep a run's lock alive while a human drives it step by step.
+    thread_id is "<project_id>/run-<N>"."""
+    cfg = config.get("configurable") or {}
+    thread_id, base_dir = cfg.get("thread_id", ""), cfg.get("base_dir")
+    if base_dir and "/run-" in thread_id:
+        try:
+            rails.touch_run(Path(base_dir), thread_id.rsplit("/run-", 1)[0])
+        except OSError:
+            pass
+
+
 def resume_run(graph, config: dict[str, Any], submission: dict[str, Any]) -> dict[str, Any]:
     """The operator's manual "the harness is done" call -- always
     explicit, always requires a real submission dict. Resumes
@@ -299,6 +327,7 @@ def resume_run(graph, config: dict[str, Any], submission: dict[str, Any]) -> dic
         validated = ArtifactSubmission(**submission)
     except ValidationError as exc:
         raise ValueError(f"submission does not match ArtifactSubmission: {exc}") from exc
+    _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
 
@@ -315,6 +344,7 @@ def resume_evaluation_plan(graph, config: dict[str, Any], plan: dict[str, Any]) 
         validated = EvaluationPlan(**plan)
     except ValidationError as exc:
         raise ValueError(f"plan does not match EvaluationPlan: {exc}") from exc
+    _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
 

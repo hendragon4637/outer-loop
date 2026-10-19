@@ -1,5 +1,5 @@
 """
-Runs all twenty scenarios back to back and prints a one-line summary.
+Runs all twenty-one scenarios back to back and prints a one-line summary.
 
 Run:  python -m outer_loop.scenarios.run_all
 Expected total runtime: scenarios 1 & 2 are independently under 10
@@ -34,6 +34,7 @@ from . import (
     scenario_18_github_mirror,
     scenario_19_port_allocation,
     scenario_20_cloud_findings_audit,
+    scenario_21_rails,
 )
 
 
@@ -59,6 +60,7 @@ def main() -> int:
         "18. github_mirror.py + promote_from_github (fake GitHub server)": scenario_18_github_mirror.main() == 0,
         "19. per-project port allocation + validation (ports.py)": scenario_19_port_allocation.main() == 0,
         "20. cloud-findings north-star audit flow (end to end)": scenario_20_cloud_findings_audit.main() == 0,
+        "21. Gate 0 rails (PAUSE, lock, WIP, dedup, breaker, budget, timeouts)": scenario_21_rails.main() == 0,
     }
 
     print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")

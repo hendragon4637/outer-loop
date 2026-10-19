@@ -106,7 +106,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 from pydantic import ValidationError
 
-from . import backlog_graph as backlog_graph_mod
+from . import backlog_graph as backlog_graph_mod, rails
 from . import git_ops, plan_executor
 from . import graph as graph_mod
 from .evaluation_runner import run_promptfoo_eval
@@ -621,6 +621,7 @@ def start_northstar_audit(graph, *, project_id: str, base_dir: Path) -> tuple[di
     north_star.json is missing, still the old plain-string shape, or has
     no acceptance_criteria to check against."""
     base_dir = Path(base_dir)
+    rails.require_not_paused(base_dir, "a north-star audit")
     workspace_path = base_dir / "workspace" / project_id
     if not workspace_path.exists():
         raise FileNotFoundError(f"no such project: {project_id}")

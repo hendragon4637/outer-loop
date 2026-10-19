@@ -40,7 +40,10 @@ from . import golden_runner as golden_runner_mod
 from . import graph as graph_mod
 from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
+from . import data_routing as data_routing_mod
+from . import observability as observability_mod
 from . import policy as policy_mod
+from . import rails as rails_mod
 from . import review as review_mod
 from . import status as status_mod
 
@@ -65,6 +68,20 @@ app.add_typer(findings_app, name="findings")
 app.add_typer(calibration_app, name="calibration")
 app.add_typer(bootstrap_app, name="bootstrap")
 app.add_typer(policy_app, name="policy")
+rails_app = typer.Typer(help="Operational rails (rails.py): PAUSE, run locks, circuit breaker, budgets, snapshot/heartbeat", no_args_is_help=True)
+app.add_typer(rails_app, name="rails")
+
+
+def _refusal_hook(exc_type, exc, tb):
+    """Uncaught rail / data-routing refusals are expected operational
+    outcomes, not crashes: print one line, exit 3 (distinct from error 1)."""
+    if issubclass(exc_type, (rails_mod.RailsRefusal, data_routing_mod.DataRoutingRefusal)):
+        typer.secho(f"refused: {exc}", fg=typer.colors.YELLOW, err=True)
+        raise SystemExit(3)
+    sys.__excepthook__(exc_type, exc, tb)
+
+
+sys.excepthook = _refusal_hook
 
 _BASE_DIR_ENV = "OUTER_LOOP_BASE_DIR"
 _DEFAULT_BASE_DIR = "./outer-loop-home"
@@ -1493,6 +1510,56 @@ def bootstrap_run_from_backlog(
     except (ValueError, FileNotFoundError) as exc:
         raise _fail(exc)
     _echo_json(cycle)
+
+
+# ---------------------------------------------------------------------------
+# rails (Gate 0)
+# ---------------------------------------------------------------------------
+
+@rails_app.command("snapshot")
+def rails_snapshot_cmd(
+    heartbeat: bool = typer.Option(False, "--heartbeat", help="Also write .rails/heartbeat.json"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """One read-only view of every rail. `decision` is NO_ACTION (with
+    reason codes) or ELIGIBLE (with the projects that would be admitted)."""
+    _echo_json(rails_mod.snapshot(_base_dir(base_dir), write_heartbeat=heartbeat))
+
+
+@rails_app.command("pause")
+def rails_pause_cmd(reason: str = typer.Argument("paused by operator"), base_dir: Optional[Path] = BaseDirOption):
+    """Create <base_dir>/PAUSE -- nothing new starts until `rails resume`."""
+    _echo_json(rails_mod.pause(_base_dir(base_dir), reason))
+
+
+@rails_app.command("resume")
+def rails_resume_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """Remove PAUSE."""
+    typer.echo("resumed" if rails_mod.resume(_base_dir(base_dir)) else "was not paused")
+
+
+@rails_app.command("reset-breaker")
+def rails_reset_breaker_cmd(
+    project_id: Optional[str] = typer.Argument(None, help="Omit to reset every project's breaker"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Operator override: close the circuit breaker."""
+    typer.echo(f"cleared {rails_mod.reset_breaker(_base_dir(base_dir), project_id)} breaker(s)")
+
+
+@rails_app.command("release")
+def rails_release_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Free a project's run lock by hand (e.g. after abandoning a run)."""
+    typer.echo("released" if rails_mod.release_run(_base_dir(base_dir), project_id, outcome="abandoned") else "no lock held")
+
+
+@rails_app.command("check-model")
+def rails_check_model_cmd(model_id: str, data_class: str = typer.Option("internal", help="public | internal | restricted")):
+    """Would this model be allowed for a project of this data class?"""
+    ok, why = data_routing_mod.check(model_id, data_class)
+    _echo_json({"model": model_id, "data_class": data_class, "allowed": ok, "reason": why, "classified_as": data_routing_mod.classify_model(model_id)})
+    if not ok:
+        raise typer.Exit(code=3)
 
 
 if __name__ == "__main__":
