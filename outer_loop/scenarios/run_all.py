@@ -37,6 +37,7 @@ from . import (
     scenario_21_rails,
     scenario_22_judge,
     scenario_23_lessons,
+    scenario_24_manager,
 )
 
 
@@ -65,6 +66,7 @@ def main() -> int:
         "21. Gate 0 rails (PAUSE, lock, WIP, dedup, breaker, budget, timeouts)": scenario_21_rails.main() == 0,
         "22. Gate 1 judge measurement (metrics, splits, labels, prompts, replay, rounds)": scenario_22_judge.main() == 0,
         "23. Gate 2 lessons (lifecycle, retrieval, snapshots, benefit gate, dream, curriculum, entropy)": scenario_23_lessons.main() == 0,
+        "24. Gate 3 manager (snapshot, alert catalogue, autonomy gating, fixtures, playbooks)": scenario_24_manager.main() == 0,
     }
 
     print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")

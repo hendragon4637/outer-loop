@@ -123,6 +123,7 @@ from . import judge_metrics as judge_metrics_mod
 from . import judge_prompts as judge_prompts_mod
 from . import judge_replay as judge_replay_mod
 from . import benefit_gate as benefit_gate_mod
+from . import manager_plan as manager_plan_mod
 from . import curriculum as curriculum_mod
 from . import dream as dream_mod
 from . import entropy as entropy_mod
@@ -1548,6 +1549,43 @@ def curriculum_propose(project_id: str) -> dict:
 def entropy_report(project_id: str) -> dict:
     """Read-only policy hygiene report: expired, harmful, stale, duplicate, contradictory lessons."""
     return entropy_mod.report(BASE_DIR, project_id)
+
+
+@_tool()
+def ol_snapshot(triggers: Optional[list[dict]] = None) -> dict:
+    """The one call a manager session makes instead of twenty: per-project
+    state with stable reason codes (rails, locks and their age, breaker,
+    budget, backlog, unhandled ESCALATION observations, findings awaiting
+    review, last hold-out round). Pass the rows from list_triggers as
+    `triggers` so scheduler failures can be detected. Read-only."""
+    return manager_plan_mod.collect(BASE_DIR, triggers=triggers)
+
+
+@_tool()
+def manager_plan(mode: str = "assisted", pilot: Optional[list[str]] = None, triggers: Optional[list[dict]] = None) -> dict:
+    """Plan-only: the actions the alert catalogue prescribes for the current
+    snapshot. mode="assisted" (default) = everything is a proposal;
+    mode="unattended" lets `execute` rows run only for the `pilot` projects
+    with the rails green (a tripped rail downgrades an action to a proposal,
+    `downgraded_by` says why). This tool never executes anything."""
+    snap = manager_plan_mod.collect(BASE_DIR, triggers=triggers)
+    return {**manager_plan_mod.plan(snap, mode=mode, pilot=pilot or []), "snapshot_at": snap["at"]}
+
+
+@_tool()
+def manager_execute(action: dict) -> dict:
+    """Carry out ONE action that manager_plan returned with class "execute".
+    Only the allowlisted actions implemented in code run here (pause_all,
+    freeze_lessons, kill_run); the rest come back as `delegated` for the
+    session to do with its own tools. Anything not planned as execute is refused."""
+    return manager_plan_mod.execute(BASE_DIR, action)
+
+
+@_tool()
+def manager_mark_handled(project_id: str, observation_ids: list[str]) -> dict:
+    """Mark ESCALATION observations as handled so they stop appearing in the snapshot."""
+    manager_plan_mod.mark_observations_handled(BASE_DIR, project_id, observation_ids)
+    return {"handled": observation_ids}
 
 
 def _latest_review(target: Path, criterion: str, *, scope_id: Optional[str] = None) -> Optional[dict]:

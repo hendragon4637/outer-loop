@@ -37,6 +37,7 @@ from . import calibration_diff as calibration_diff_mod
 from . import curriculum as curriculum_mod
 from . import dream as dream_mod
 from . import entropy as entropy_mod
+from . import manager_plan as manager_plan_mod
 from . import policy_lifecycle as lifecycle_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
@@ -81,6 +82,8 @@ judge_app = typer.Typer(help="Judge measurement (Gate 1): golden labels/splits, 
 app.add_typer(judge_app, name="judge")
 lessons_app = typer.Typer(help="Lessons (Gate 2): lifecycle, snapshots, benefit gate, dream, curriculum, entropy", no_args_is_help=True)
 app.add_typer(lessons_app, name="lessons")
+manager_app = typer.Typer(help="Manager (Gate 3): deterministic snapshot, plan-only alert catalogue, recorded fixtures", no_args_is_help=True)
+app.add_typer(manager_app, name="manager")
 rails_app = typer.Typer(help="Operational rails (rails.py): PAUSE, run locks, circuit breaker, budgets, snapshot/heartbeat", no_args_is_help=True)
 app.add_typer(rails_app, name="rails")
 
@@ -1760,6 +1763,57 @@ def lessons_set_domain_cmd(project_id: str, domain: str, base_dir: Optional[Path
     """Tag a project with an artifact domain (e.g. web-ui) so global lessons of that domain fire for it."""
     lifecycle_mod.set_project_domain(_base_dir(base_dir), project_id, domain)
     typer.echo(f"{project_id}: domain={domain}")
+
+
+# ---------------------------------------------------------------------------
+# manager (Level 7, Gate 3)
+# ---------------------------------------------------------------------------
+
+@manager_app.command("snapshot")
+def manager_snapshot_cmd(triggers_file: Optional[Path] = typer.Option(None, help="JSON list from list_triggers"), base_dir: Optional[Path] = BaseDirOption):
+    """ol_snapshot: per-project state with reason codes (read-only)."""
+    trig = json.loads(triggers_file.read_text()) if triggers_file else None
+    _echo_json(manager_plan_mod.collect(_base_dir(base_dir), triggers=trig))
+
+
+@manager_app.command("plan")
+def manager_plan_cmd(
+    mode: str = typer.Option("assisted"), pilot: list[str] = typer.Option([]), fixture: Optional[Path] = typer.Option(None, help="plan a recorded snapshot instead of the live one"),
+    triggers_file: Optional[Path] = typer.Option(None), plan_only: bool = typer.Option(True, "--plan-only/--execute", help="--plan-only (default) prints intended actions and executes nothing"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Print the actions the alert catalogue prescribes. Executes only with --execute, and only `execute`-class allowlisted actions."""
+    bd = _base_dir(base_dir)
+    if fixture:
+        snap = json.loads(fixture.read_text())["snapshot"]
+    else:
+        snap = manager_plan_mod.collect(bd, triggers=json.loads(triggers_file.read_text()) if triggers_file else None)
+    result = manager_plan_mod.plan(snap, mode=mode, pilot=pilot)
+    if not plan_only:
+        result["executed"] = [manager_plan_mod.execute(bd, a) for a in result["actions"] if a["class"] == "execute"]
+    _echo_json(result)
+
+
+@manager_app.command("fixtures")
+def manager_fixtures_cmd():
+    """Run every recorded snapshot fixture through the planner (the manager's golden set)."""
+    bad = 0
+    for fx in manager_plan_mod.load_fixtures():
+        for mode, r in manager_plan_mod.run_fixture(fx).items():
+            typer.echo(f"{'ok  ' if r['ok'] else 'FAIL'} {fx['name']} [{mode}] {r['got'] if not r['ok'] else ''}")
+            bad += 0 if r["ok"] else 1
+    raise typer.Exit(1 if bad else 0)
+
+
+@lessons_app.command("freeze")
+def lessons_freeze_cmd(reason: str = typer.Argument("operator"), base_dir: Optional[Path] = BaseDirOption):
+    """Stop the gate and the dream from activating lessons."""
+    _echo_json(lifecycle_mod.freeze(_base_dir(base_dir), reason))
+
+
+@lessons_app.command("unfreeze")
+def lessons_unfreeze_cmd(base_dir: Optional[Path] = BaseDirOption):
+    typer.echo("unfrozen" if lifecycle_mod.unfreeze(_base_dir(base_dir)) else "was not frozen")
 
 
 if __name__ == "__main__":
