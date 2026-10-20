@@ -34,7 +34,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from . import backlog_graph, git_ops, judge_replay, policy_lifecycle, rails, review as review_mod
+from . import backlog_graph, flags, git_ops, judge_replay, policy_lifecycle, rails, review as review_mod
 
 CATALOGUE_PATH = Path(__file__).parent / "playbooks" / "alert_catalogue.json"
 FIXTURES_DIR = Path(__file__).parent / "manager_fixtures"
@@ -130,16 +130,10 @@ def mark_observations_handled(base_dir: Path, project_id: str, ids: Iterable[str
     )
 
 
-def _kill_path(base_dir: Path) -> Path:
-    return Path(base_dir) / ".rails" / "kill_attempts.json"
-
-
 def kill_attempts(base_dir: Path) -> dict[str, int]:
-    p = _kill_path(base_dir)
-    try:
-        return json.loads(p.read_text()) if p.is_file() else {}
-    except json.JSONDecodeError:
-        return {}
+    """Per-project count of manager kills since the last clean promotion
+    (stored by rails.py so ``release_run(outcome='promoted')`` can reset it)."""
+    return rails.kill_attempts(Path(base_dir))
 
 
 def _backlog_counts(base_dir: Path, pid: str, now: datetime) -> dict[str, Any]:
@@ -350,11 +344,46 @@ def execute(base_dir: Path, action: dict[str, Any]) -> dict[str, Any]:
         ka = kill_attempts(base_dir)
         if ka.get(pid, 0) >= 1:
             return {"executed": False, "reason": "already killed once; escalate instead"}
-        ka[pid] = ka.get(pid, 0) + 1
-        _kill_path(base_dir).parent.mkdir(parents=True, exist_ok=True)
-        _kill_path(base_dir).write_text(json.dumps(ka))
-        return {"executed": True, "result": {"released": rails.release_run(base_dir, pid, outcome="timeout", detail="manager: killed stuck run")}}
+        rails.bump_kill_attempts(base_dir, pid)
+        # Level 7 review C2: terminate the run's registered process groups
+        # first, then free the lock (the lock used to be the only thing freed,
+        # so the harness kept running with the run "released").
+        killed = rails.kill_children(base_dir, pid) if flags.enabled("OUTER_LOOP_L7_REAL_KILL") else []
+        released = rails.release_run(base_dir, pid, outcome="timeout", detail="manager: killed stuck run")
+        return {"executed": True, "result": {"released": released, "killed_process_groups": killed}}
     return {"executed": False, "delegated": name, "reason": ALLOWED_ACTIONS[name]}
+
+
+def execute_verified(
+    base_dir: Path, action: dict[str, Any], *, mode: str = "unattended", pilot: Iterable[str] = (),
+    triggers: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, Any]:
+    """``execute`` for an action dict that came from a caller (Level 7 review
+    C1): the caller's dict is never trusted. The current snapshot is
+    re-planned here, and only an action the plan *right now* prescribes with
+    ``class == "execute"`` (same alert, project and action) runs -- using the
+    server's own copy of it. A caller cannot upgrade a proposal to an
+    execute, name another project, or replay a stale plan."""
+    if not flags.enabled("OUTER_LOOP_L7_VERIFIED_EXECUTE"):
+        return execute(base_dir, action)
+    base_dir = Path(base_dir)
+    try:
+        want = (action.get("alert"), action.get("project"), action.get("action"))
+    except AttributeError:
+        return {"executed": False, "reason": "action must be an object"}
+    snap = collect(base_dir, triggers=triggers)
+    planned = plan(snap, mode=mode, pilot=list(pilot))
+    for a in planned["actions"]:
+        if (a["alert"], a["project"], a["action"]) == want and a["class"] == "execute":
+            out = execute(base_dir, a)
+            out["verified_against_snapshot_at"] = snap.get("at")
+            return out
+    return {
+        "executed": False,
+        "reason": "not prescribed as `execute` by the current plan (re-planned server-side in "
+        f"{mode} mode); call manager_plan again and use what it returns",
+        "snapshot_at": snap.get("at"),
+    }
 
 
 # ---------------------------------------------------------------------------

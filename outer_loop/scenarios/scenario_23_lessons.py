@@ -62,6 +62,10 @@ BAD = ("Any minor visual issue in a theme criterion should fail it, even when th
 USELESS = ("Data tables should keep a visible caption above the header row.", "a criterion about tables")
 
 
+_REVIEW_AGREE = {"review_id": "review-test-a", "reviewer": "owner", "verdict": "agree"}
+_REVIEW_DISAGREE = {"review_id": "review-test-d", "reviewer": "owner", "verdict": "disagree"}
+
+
 def _check(cond: bool, msg: str) -> None:
     if not cond:
         raise AssertionError(msg)
@@ -250,9 +254,9 @@ def main() -> int:
         _check(e["entry_id"] in [x["entry_id"] for x in ex] and lc.find(base, "pol-a", e["entry_id"])["status"] == "rejected", "stale candidate must expire")
         cnt = lc.add_lesson(base, "pol-a", rule="Counter test lesson about breadcrumbs overflowing.", when="a criterion about breadcrumbs", dimensions=["cnt"], evidence_runs=ev, actor="human", status="active")
         for _ in range(4):
-            lc.record_outcome(base, "pol-a", [cnt["entry_id"]], agreed=False)
+            lc.record_outcome(base, "pol-a", [cnt["entry_id"]], agreed=False, review=_REVIEW_DISAGREE)
         _check(lc.find(base, "pol-a", cnt["entry_id"])["status"] == "active", "not retired before min_uses")
-        lc.record_outcome(base, "pol-a", [cnt["entry_id"]], agreed=False)
+        lc.record_outcome(base, "pol-a", [cnt["entry_id"]], agreed=False, review=_REVIEW_DISAGREE)
         _check(lc.find(base, "pol-a", cnt["entry_id"])["status"] == "retired", "disagreed > agreed over min_uses must retire")
         print("    ok: leakage (admission + retrieval), supersedes, domain, BM25/top-k/token caps, 5 injection shapes refused, duplicate, expiry, counters")
 
@@ -460,7 +464,9 @@ def main() -> int:
         _check(fin["status"] == "merged" and [x["status"] for x in fin["activated"]] == ["active"] and fin["retired"] == [l3["entry_id"]], f"{fin}")
         act = lc.find(base, "pol-c", cand_id)
         _check(act["status"] == "active" and act["gate_id"] == g3["gate_id"] and act["origin"] == "dream", f"{act['status']} {act.get('gate_id')}")
-        _check(lc.find(base, "pol-c", l1["entry_id"])["agreed_count"] == 1, "UPVOTE merged with the branch")
+        _l1 = lc.find(base, "pol-c", l1["entry_id"])
+        # Level 7 review C4: a dream vote is telemetry (dream_up_count), it must not move the retirement counters
+        _check(_l1["dream_up_count"] == 1 and _l1["agreed_count"] == 0, "UPVOTE merged with the branch as a dream vote, not as a human agreement")
         _check(lc.find(base, "pol-c", l3["entry_id"])["status"] == "retired", "approved RETIRE executed")
         _check(cand_id in [g["entry_id"] for g in lc.lessons_for_judge(base, "pol-c", dimension="theme")], "the merged lesson now reaches the judge")
         _check(not (base / "worktrees" / "pol-c" / dream._run(base, "pol-c", key2)["label"]).exists(), "dream worktree removed")
@@ -499,7 +505,7 @@ def main() -> int:
         d2 = lc.add_lesson(base, "pol-c", rule="Text with low contrast against its background is illegible in dark theme and hover state.", when="a criterion about readability in dark theme", dimensions=["entropy"], evidence_runs=[tc[0]], actor="human", status="active")
         harm = lc.add_lesson(base, "pol-c", rule="Cookie banners must never cover the primary call to action buttons.", when="a criterion about banners", dimensions=["entropy"], evidence_runs=[tc[0]], actor="human", status="active")
         for i in range(6):
-            lc.record_outcome(base, "pol-c", [harm["entry_id"]], agreed=(i == 0))
+            lc.record_outcome(base, "pol-c", [harm["entry_id"]], agreed=(i == 0), review=_REVIEW_AGREE if i == 0 else _REVIEW_DISAGREE)
         old = lc.add_lesson(base, "pol-c", rule="Temporary banners from last quarter should not affect checkout scoring.", when="a criterion about promotions", dimensions=["entropy"], evidence_runs=[tc[0]], actor="human", status="active", expires_in_days=-1)
         os.environ["OUTER_LOOP_LESSON_MIN_USES"] = "5"
         rep = entropy.report(base, "pol-c")

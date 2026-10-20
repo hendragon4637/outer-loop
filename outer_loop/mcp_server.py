@@ -133,6 +133,9 @@ from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
 from . import rails as rails_mod
+from . import flags as flags_mod
+from . import jobstore as jobstore_mod
+from . import promoter as promoter_mod
 from . import references as references_mod
 from . import review as review_mod
 from . import status as status_mod
@@ -543,6 +546,19 @@ def _start_job(tool_name: str, fn, **kwargs) -> dict:
     JSON-shaped by FastMCP's own schema validation on the way in."""
     # Gate 0: no new background work while <base_dir>/PAUSE exists.
     rails_mod.require_not_paused(BASE_DIR, f"starting {tool_name}")
+    # Level 7: hand the job to the detached worker when one is alive, so a
+    # Desktop restart of this stdio process cannot kill it. Falls back to the
+    # in-process thread (the old behaviour) when no worker is running.
+    if (
+        flags_mod.enabled("OUTER_LOOP_DURABLE_JOBS")
+        and tool_name in jobstore_mod.DURABLE_TOOLS
+        and jobstore_mod.worker_alive(BASE_DIR)
+    ):
+        rec = jobstore_mod.enqueue(BASE_DIR, tool_name, {k: (str(v) if isinstance(v, Path) else v) for k, v in kwargs.items()})
+        return {
+            "job_id": rec["job_id"], "status": "already_running" if rec.get("deduplicated") else "started",
+            "tool": tool_name, "durable": True,
+        }
     _cleanup_old_jobs()
     job_id = uuid.uuid4().hex[:12]
     record = {
@@ -559,10 +575,26 @@ def _start_job(tool_name: str, fn, **kwargs) -> dict:
         _jobs[job_id] = record
         _write_job(record)
     threading.Thread(target=_run_job, args=(job_id, fn, kwargs), daemon=True).start()
-    return {"job_id": job_id, "status": "started", "tool": tool_name}
+    out = {"job_id": job_id, "status": "started", "tool": tool_name, "durable": False}
+    if flags_mod.enabled("OUTER_LOOP_DURABLE_JOBS") and tool_name in jobstore_mod.DURABLE_TOOLS:
+        out["warning"] = "no job worker is running; this job lives inside the MCP server process and dies if Desktop restarts it"
+    return out
 
 
 _load_jobs_from_disk()
+
+
+def _durable_view(d: dict) -> dict:
+    """A jobstore row in the same shape as the legacy in-memory record, so
+    pollers written against the old job_status keep working: queued and
+    running both read as "running" (``queue_state`` says which)."""
+    status = "running" if d["status"] in ("queued", "running") else d["status"]
+    return {
+        "job_id": d["job_id"], "tool": d["tool"], "args": d["args"], "status": status, "queue_state": d["status"],
+        "result": d["result"], "error": d["error"], "started_at": d["started_at_iso"] or d["created_at_iso"],
+        "finished_at": d["finished_at_iso"], "durable": True, "attempts": d["attempts"],
+        "heartbeat_at": d["heartbeat_at_iso"], "lease_expires_at": d["lease_expires_at_iso"],
+    }
 
 
 @_tool()
@@ -580,7 +612,10 @@ def job_status(job_id: str) -> dict:
     with _jobs_lock:
         record = _jobs.get(job_id)
     if record is None:
-        raise ValueError(f"no such job: {job_id}")
+        durable = jobstore_mod.get(BASE_DIR, job_id)
+        if durable is None:
+            raise ValueError(f"no such job: {job_id}")
+        return _durable_view(durable)
     return record
 
 
@@ -595,12 +630,12 @@ def job_list() -> dict:
     after a job finished)."""
     with _jobs_lock:
         records = sorted(_jobs.values(), key=lambda r: r["started_at"], reverse=True)
-    return {
-        "jobs": [
-            {k: r[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")}
-            for r in records
-        ]
-    }
+    jobs = [{k: r[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")} for r in records]
+    for d in jobstore_mod.list_jobs(BASE_DIR):
+        v = _durable_view(d)
+        jobs.append({k: v[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")} | {"durable": True})
+    jobs.sort(key=lambda r: r["started_at"] or "", reverse=True)
+    return {"jobs": jobs}
 
 
 # ---------------------------------------------------------------------------
@@ -1509,9 +1544,28 @@ def policy_snapshot(project_id: str) -> dict:
 
 
 @_tool()
-def policy_record_outcome(project_id: str, entry_ids: list[str], agreed: bool) -> dict:
-    """After a human reviews a finding that used these lessons: bump agreed/disagreed counters (may retire a lesson that keeps losing)."""
-    return {"entries": [{"entry_id": e["entry_id"], "status": e["status"], "uses": e["uses"]} for e in lifecycle_mod.record_outcome(BASE_DIR, project_id, entry_ids, agreed=agreed)]}
+def policy_record_outcome(
+    project_id: str, entry_ids: list[str], agreed: bool,
+    audit_id: Optional[str] = None, run_number: Optional[int] = None, criterion: Optional[str] = None,
+) -> dict:
+    """After a human reviews a finding that used these lessons: bump agreed/disagreed counters (may retire a lesson that keeps losing).
+
+    Level 7: the counters decide retirement, so they only move for a finding
+    that has a recorded human review. Pass `criterion` plus either `audit_id`
+    (a north-star audit finding) or `run_number` (a run finding); the latest
+    review for it must exist, name a non-"auto" reviewer, and its verdict must
+    agree with `agreed` (record it first with findings_review_audit /
+    findings_review_run)."""
+    review = None
+    if criterion and audit_id:
+        review = _latest_review(_project_workspace(project_id), criterion, scope_id=audit_id)
+    elif criterion and run_number is not None:
+        review = _latest_review(_run_worktree(project_id, run_number), criterion, scope_id=f"run-{run_number}")
+    try:
+        entries = lifecycle_mod.record_outcome(BASE_DIR, project_id, entry_ids, agreed=agreed, review=review)
+    except lifecycle_mod.PolicyViolation as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entries": [{"entry_id": e["entry_id"], "status": e["status"], "uses": e["uses"]} for e in entries]}
 
 
 @_tool()
@@ -1573,12 +1627,19 @@ def manager_plan(mode: str = "assisted", pilot: Optional[list[str]] = None, trig
 
 
 @_tool()
-def manager_execute(action: dict) -> dict:
+def manager_execute(
+    action: dict, mode: str = "unattended", pilot: Optional[list[str]] = None, triggers: Optional[list[dict]] = None
+) -> dict:
     """Carry out ONE action that manager_plan returned with class "execute".
     Only the allowlisted actions implemented in code run here (pause_all,
     freeze_lessons, kill_run); the rest come back as `delegated` for the
-    session to do with its own tools. Anything not planned as execute is refused."""
-    return manager_plan_mod.execute(BASE_DIR, action)
+    session to do with its own tools. Anything not planned as execute is refused.
+
+    The action you pass is NOT trusted: the snapshot is re-planned here (with
+    the same `mode`, `pilot` and `triggers` you gave manager_plan) and only an
+    action the plan prescribes as `execute` right now -- same alert, project and
+    action -- runs, using the server's own copy of it."""
+    return manager_plan_mod.execute_verified(BASE_DIR, action, mode=mode, pilot=pilot or [], triggers=triggers)
 
 
 @_tool()
@@ -1748,21 +1809,36 @@ def run_make_target(
 
 @_tool()
 def promote_from_github(project_id: str, branch_name: str) -> dict:
-    """Fetches branch_name from this project's `github` remote (a cloud
-    session's own inner-loop work, pushed directly to GitHub -- see
-    github_mirror.py's module docstring) and merges it into this
-    device's Gitea-tracked master, the same way run_submit_evaluation_
-    plan's eventual promote_run call brings a locally-driven run's
-    branch home. This is the one step that makes a cloud-produced change
-    actually land in Gitea rather than sitting on GitHub indefinitely --
-    call it once a cloud-run branch is actually finished, not on every
-    push to it. Raises ValueError if GitHub isn't configured, isn't
-    reachable, or the branch doesn't exist there."""
+    """Lands a cloud/Desktop session's finished branch on this device's master
+    -- but only through the device-owned gate (Level 7): PAUSE / run-lock /
+    circuit-breaker rails, deterministic diff sensors (deleted tests, new
+    skips, lowered thresholds, edits to protected gate paths), `make test` in
+    a clean checkout of the exact merge result with zero-collected-tests
+    treated as failure, and a compare-and-swap onto master. Returns the
+    promotion record (`status: promoted | noop`); a refusal raises ValueError
+    whose message starts with the stable code (PAUSED, LOCKED, BREAKER_OPEN,
+    FETCH, SENSOR, VERIFY_FAILED, VERIFY_REQUIRED, MASTER_MOVED). The branch
+    is never merged any other way. (OUTER_LOOP_L7_PROMOTE_GATE=0 restores the
+    old ungated merge.) Raises ValueError if GitHub isn't configured or the
+    branch doesn't exist there."""
+    if not promoter_mod.enabled():
+        try:
+            sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
+        except git_ops.GitHubPromoteError as exc:
+            raise ValueError(str(exc)) from exc
+        return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha, "gated": False}
     try:
-        sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
-    except git_ops.GitHubPromoteError as exc:
+        rec = promoter_mod.promote(BASE_DIR, project_id, branch_name)
+    except promoter_mod.PromotionRefused as exc:
         raise ValueError(str(exc)) from exc
-    return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha}
+    return {"project_id": project_id, "branch_name": branch_name, "commit_sha": rec.get("master_after") or rec.get("master_before"), "gated": True, **rec}
+
+
+@_tool()
+def promotion_history(limit: int = 20) -> dict:
+    """The device's promotion log, newest first: every gated promote attempt with
+    its sensors, verification result and outcome (accepted or refused)."""
+    return {"promotions": promoter_mod.history(BASE_DIR, limit=limit)}
 
 
 # ---------------------------------------------------------------------------

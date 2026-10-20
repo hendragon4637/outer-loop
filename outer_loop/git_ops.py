@@ -381,29 +381,11 @@ class GitHubPromoteError(Exception):
     pass
 
 
-def promote_from_github(base_dir: Path, project_id: str, branch_name: str) -> str:
-    """The inner-loop-in-the-cloud counterpart to promote_run: instead of
-    merging a branch that already lives in a local worktree off this
-    workspace (the normal, locally-driven-run case), fetches a branch by
-    name from the `github` remote -- one a cloud session pushed directly
-    to GitHub on its own, this device having never seen it before -- and
-    merges that into master. This is the one step that makes Gitea
-    "stay authoritative" an actual fact rather than a hope: without it,
-    github_mirror.py's push is one-way (this device -> GitHub only), so
-    a cloud-produced branch would just sit on GitHub indefinitely, never
-    reflected in Gitea at all. Nothing about this is automatic/polling --
-    it's a deliberate, one-off call, same as promote_run itself; see the
-    setup guide for when to call it (once a cloud-run branch is actually
-    ready to land, not on every push to it).
-
-    Raises GitHubPromoteError if GitHub isn't configured, the remote
-    can't be reached, or the named branch doesn't exist there -- all
-    three are the caller's problem to fix (set OUTER_LOOP_GITHUB_TOKEN,
-    check connectivity, check the branch name), not something to retry
-    silently the way a routine mirror push is. Leaves a local-only
-    tracking ref (`refs/outer-loop/github/<branch_name>`) pointing at the
-    fetched commit, mirroring promote_run's own "leaves the branch in
-    place afterward" posture -- nothing here deletes anything on GitHub."""
+def fetch_github_branch(base_dir: Path, project_id: str, branch_name: str) -> str:
+    """Fetch ``branch_name`` from the project's ``github`` remote and pin it
+    under ``refs/outer-loop/github/<branch>``; returns the fetched commit sha.
+    Merges nothing. Shared by ``promote_from_github`` (legacy, ungated) and
+    ``promoter`` (Level 7: gated). Raises GitHubPromoteError."""
     workspace_path = base_dir / "workspace" / project_id
     if not github_mirror.is_configured():
         raise GitHubPromoteError(
@@ -431,6 +413,34 @@ def promote_from_github(base_dir: Path, project_id: str, branch_name: str) -> st
     # fetch brought down.
     tracking_ref = f"refs/outer-loop/github/{branch_name}"
     _run_git(["update-ref", tracking_ref, "FETCH_HEAD"], cwd=workspace_path)
+    return _run_git(["rev-parse", tracking_ref], cwd=workspace_path)
+
+
+def promote_from_github(base_dir: Path, project_id: str, branch_name: str) -> str:
+    """The inner-loop-in-the-cloud counterpart to promote_run: instead of
+    merging a branch that already lives in a local worktree off this
+    workspace (the normal, locally-driven-run case), fetches a branch by
+    name from the `github` remote -- one a cloud session pushed directly
+    to GitHub on its own, this device having never seen it before -- and
+    merges that into master. This is the one step that makes Gitea
+    "stay authoritative" an actual fact rather than a hope: without it,
+    github_mirror.py's push is one-way (this device -> GitHub only), so
+    a cloud-produced branch would just sit on GitHub indefinitely, never
+    reflected in Gitea at all. Nothing about this is automatic/polling --
+    it's a deliberate, one-off call, same as promote_run itself; see the
+    setup guide for when to call it (once a cloud-run branch is actually
+    ready to land, not on every push to it).
+
+    Raises GitHubPromoteError if GitHub isn't configured, the remote
+    can't be reached, or the named branch doesn't exist there -- all
+    three are the caller's problem to fix (set OUTER_LOOP_GITHUB_TOKEN,
+    check connectivity, check the branch name), not something to retry
+    silently the way a routine mirror push is. Leaves a local-only
+    tracking ref (`refs/outer-loop/github/<branch_name>`) pointing at the
+    fetched commit, mirroring promote_run's own "leaves the branch in
+    place afterward" posture -- nothing here deletes anything on GitHub."""
+    workspace_path = base_dir / "workspace" / project_id
+    fetch_github_branch(base_dir, project_id, branch_name)
     with _writable_outer_loop_dir(workspace_path):
         _run_git(
             ["merge", "--no-ff", "FETCH_HEAD", "-m", f"promote (from github): {branch_name}"],
