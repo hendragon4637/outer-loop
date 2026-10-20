@@ -328,6 +328,39 @@ def create_readonly_worktree(base_dir: Path, project_id: str, label: str, *, ref
     return worktree_path
 
 
+def create_branch_worktree(base_dir: Path, project_id: str, branch: str, label: str, *, ref: str = "master") -> Path:
+    """A writable worktree on a NEW branch cut from `ref` -- where a
+    proposal job (the dream, Level 7 Gate 2) writes through
+    write_and_commit_outer_loop_files without touching master. Nothing
+    reaches master until merge_branch. Refuses an existing branch name so a
+    retry never silently reuses half-finished work."""
+    workspace_path = base_dir / "workspace" / project_id
+    if not workspace_path.exists():
+        raise FileNotFoundError(f"no such project: {project_id}")
+    worktree_path = base_dir / "worktrees" / project_id / label
+    _run_git(["worktree", "add", "-b", branch, str(worktree_path), ref], cwd=workspace_path)
+    return worktree_path
+
+
+def merge_branch(base_dir: Path, project_id: str, branch: str) -> str:
+    """Merge a proposal branch into master (same guard-lifting as promote_run)."""
+    return promote_run(base_dir, project_id, branch)
+
+
+def remove_branch_worktree(base_dir: Path, project_id: str, label: str, branch: Optional[str] = None) -> None:
+    """Drop a proposal worktree and (optionally) its branch -- the rejected-
+    proposal path. Unmerged work is discarded; the decision record stays."""
+    workspace_path = base_dir / "workspace" / project_id
+    worktree_path = base_dir / "worktrees" / project_id / label
+    if worktree_path.exists():
+        guarded = worktree_path / OUTER_LOOP_DIR
+        if guarded.is_dir():
+            guarded.chmod(stat.S_IRWXU)  # lifted so git can delete the files
+        _run_git(["worktree", "remove", "--force", str(worktree_path)], cwd=workspace_path)
+    if branch:
+        _run_git(["branch", "-D", branch], cwd=workspace_path)
+
+
 def promote_run(base_dir: Path, project_id: str, branch_name: str) -> str:
     """git merge <branch_name> into master, run from the workspace repo
     (which stays checked out on master; the branch lives in its own

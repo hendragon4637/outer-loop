@@ -156,7 +156,7 @@ def next_task(base_dir: Path, project_id: str, replay_id: str) -> Optional[dict[
     try:  # Gate 2 provides lessons; absent or empty is a valid state here
         from . import policy_lifecycle  # noqa: WPS433
 
-        lessons = policy_lifecycle.lessons_for_judge(base_dir, project_id, dimension=task["dimension"], snapshot=header.get("policy_snapshot"))
+        lessons = policy_lifecycle.lessons_for_judge(base_dir, project_id, dimension=task["dimension"], snapshot=header.get("policy_snapshot"), query=task.get("statement") or "")
     except ImportError:
         pass
     return {

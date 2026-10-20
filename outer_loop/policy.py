@@ -55,11 +55,20 @@ from pathlib import Path
 from typing import Any, Literal, Optional
 from uuid import uuid4
 
-from . import git_ops
+from . import git_ops, policy_repo
 from .references import ARTIFACT_MAX_BYTES
 
 POLICY_SUBDIR = "evaluation_policy"
 _ENTRY_TYPES = frozenset({"golden_example", "lesson"})
+
+# --- Level 7, Gate 2: lifecycle vocabulary (see policy_lifecycle.py) --------
+STATUSES = ("candidate", "active", "retired", "rejected")
+CONSUMERS = ("judge", "inner_loop", "elicitation")
+# Global tier location once migrated into the reserved _policy git repo
+# (policy_lifecycle.migrate_global_to_repo writes the marker). Until then the
+# original plain-file directory is used, unchanged.
+REPO_GLOBAL_REL = "policy/global"
+REPO_MARKER_REL = "policy/MIGRATED.json"
 
 
 def _now() -> str:
@@ -75,6 +84,11 @@ class InvalidPolicyEntry(ValueError):
 
 
 def _validate_entry(entry: dict[str, Any]) -> None:
+    if entry.get("status", "active") not in STATUSES:
+        raise InvalidPolicyEntry(f"status must be one of {STATUSES}, got {entry.get('status')!r}")
+    bad = [c for c in (entry.get("consumers") or []) if c not in CONSUMERS]
+    if bad:
+        raise InvalidPolicyEntry(f"consumers must be drawn from {CONSUMERS}, got {bad}")
     entry_type = entry.get("entry_type")
     if entry_type not in _ENTRY_TYPES:
         raise InvalidPolicyEntry(f"entry_type must be one of {sorted(_ENTRY_TYPES)}, got {entry_type!r}")
@@ -111,6 +125,17 @@ def build_entry(
     statement: Optional[str] = None,
     derived_from: Optional[list[str]] = None,
     supersedes: Optional[str] = None,
+    # --- Gate 2 lifecycle fields (all optional; legacy callers unchanged) ---
+    status: str = "active",
+    rule: Optional[str] = None,
+    when: Optional[str] = None,
+    consumers: Optional[list[str]] = None,
+    evidence_runs: Optional[list[str]] = None,
+    expires_at: Optional[str] = None,
+    gate_id: Optional[str] = None,
+    locked: bool = False,
+    domain: Optional[str] = None,
+    origin: str = "human",
 ) -> dict[str, Any]:
     """Builds and validates one policy entry dict -- doesn't write it;
     see write_entry. Every field beyond entry_type/scope is optional at
@@ -133,12 +158,39 @@ def build_entry(
         "derived_from": derived_from or [],
         "supersedes": supersedes,
         "created_at": _now(),
+        # Gate 2. `status` gates retrieval (only "active" reaches a judge);
+        # `rule`/`when` split a lesson into what to do and when it applies;
+        # `consumers` says which stage may read it; `evidence_runs` names the
+        # runs/audits/reviews that justify it; `gate_id` is the benefit-gate
+        # decision that admitted it; the counters record whether judges that
+        # saw it later agreed with humans.
+        "status": status,
+        "rule": rule,
+        "when": when,
+        "consumers": consumers or ["judge"],
+        "evidence_runs": evidence_runs or [],
+        "expires_at": expires_at,
+        "gate_id": gate_id,
+        "agreed_count": 0,
+        "disagreed_count": 0,
+        "uses": 0,
+        "locked": bool(locked),
+        "domain": domain,
+        "origin": origin,  # human | seed | dream -- retrieval weights "dream" (learned) below curated
+        "history": [{"at": _now(), "event": "created", "status": status}],
     }
     _validate_entry(entry)
     return entry
 
 
+def repo_backed(base_dir: Path) -> bool:
+    """True once the global tier lives in the _policy git repo."""
+    return (policy_repo.workspace(base_dir) / git_ops.OUTER_LOOP_DIR / REPO_MARKER_REL).is_file()
+
+
 def _global_dir(base_dir: Path) -> Path:
+    if repo_backed(base_dir):
+        return policy_repo.workspace(base_dir) / git_ops.OUTER_LOOP_DIR / REPO_GLOBAL_REL
     return Path(base_dir) / "evaluation_policy" / "global"
 
 
@@ -189,6 +241,15 @@ def write_entry(base_dir: Path, entry: dict[str, Any], *, artifact_file: Optiona
     _validate_entry(entry)
     base_dir = Path(base_dir)
     entry_id = entry["entry_id"]
+    if entry["scope"] == "global" and repo_backed(base_dir):
+        # Global tier in git: one commit per write, artifact beside the entry.
+        files: dict[str, Any] = {}
+        if artifact_bytes is not None:
+            files[f"{REPO_GLOBAL_REL}/{entry_id}/{artifact_basename}"] = artifact_bytes
+            entry["artifact_ref"] = {**(entry.get("artifact_ref") or {}), "stored_path": f"{entry_id}/{artifact_basename}"}
+        files[f"{REPO_GLOBAL_REL}/{entry_id}.json"] = git_ops.dump_json(entry)
+        policy_repo.write(base_dir, files, f"policy: global entry {entry_id} ({entry['entry_type']}, {entry.get('status', 'active')})")
+        return _global_dir(base_dir) / f"{entry_id}.json"
     if entry["scope"] == "global":
         target_dir = _global_dir(base_dir)
         target_dir.mkdir(parents=True, exist_ok=True)
@@ -293,7 +354,10 @@ def retrieve_policy(
     candidates = list_entries(base_dir, project_id)
     return [
         e for e in candidates
-        if _matches(e, acceptance_criterion_id=acceptance_criterion_id, classification=classification)
+        # Gate 2: only active entries ever reach a judge; entries written
+        # before the status field existed have no status and count as active.
+        if e.get("status", "active") == "active"
+        and _matches(e, acceptance_criterion_id=acceptance_criterion_id, classification=classification)
     ]
 
 

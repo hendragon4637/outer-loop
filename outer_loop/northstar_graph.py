@@ -114,6 +114,7 @@ from .rubric_renderer import (
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
     render_eval_context,
     render_live_artifact_context,
+    lessons_for_criteria,
     render_promptfoo_config,
 )
 from .state import EvaluationFinding, EvaluationPlan, NorthStar, NorthStarAuditState
@@ -311,6 +312,7 @@ def _evaluate_live_artifact_criteria(
                 task_spec_id=task_spec_id,
                 objective_summary=f"live-artifact check: {criterion['id']}",
                 instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
+                lessons=lessons_for_criteria(config, audit_worktree_path, [criterion]),
                 agent="eval-northstar",
             )
             git_ops.write_and_commit_outer_loop_files(
@@ -502,6 +504,7 @@ def evaluate_northstar(state: dict, config: RunnableConfig) -> dict:
             audit_worktree_path,
             task_spec_id=audit_id,
             objective_summary=f"north-star audit @ {source_commit[:7]}",
+            lessons=lessons_for_criteria(config, audit_worktree_path, remaining_batched),
             agent="eval-northstar",
         )
         git_ops.write_and_commit_outer_loop_files(

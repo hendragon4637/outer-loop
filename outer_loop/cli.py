@@ -32,7 +32,12 @@ import typer
 
 from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
+from . import benefit_gate as benefit_gate_mod
 from . import calibration_diff as calibration_diff_mod
+from . import curriculum as curriculum_mod
+from . import dream as dream_mod
+from . import entropy as entropy_mod
+from . import policy_lifecycle as lifecycle_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
 from . import golden as golden_mod
@@ -74,6 +79,8 @@ app.add_typer(bootstrap_app, name="bootstrap")
 app.add_typer(policy_app, name="policy")
 judge_app = typer.Typer(help="Judge measurement (Gate 1): golden labels/splits, replay of the production judge, metrics, versioned judge prompts", no_args_is_help=True)
 app.add_typer(judge_app, name="judge")
+lessons_app = typer.Typer(help="Lessons (Gate 2): lifecycle, snapshots, benefit gate, dream, curriculum, entropy", no_args_is_help=True)
+app.add_typer(lessons_app, name="lessons")
 rails_app = typer.Typer(help="Operational rails (rails.py): PAUSE, run locks, circuit breaker, budgets, snapshot/heartbeat", no_args_is_help=True)
 app.add_typer(rails_app, name="rails")
 
@@ -1644,6 +1651,115 @@ def judge_prompt_register_cmd(
 ):
     """Register a candidate judge prompt from a file (the manual optimizer's output)."""
     _echo_json(judge_prompts_mod.register(_base_dir(base_dir), file.read_text(), name=name, rationale=rationale))
+
+
+# ---------------------------------------------------------------------------
+# lessons (Level 7, Gate 2)
+# ---------------------------------------------------------------------------
+
+@lessons_app.command("migrate-global")
+def lessons_migrate_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """One commit: move the global policy tier into the git-backed _policy repo."""
+    _echo_json(lifecycle_mod.migrate_global_to_repo(_base_dir(base_dir)))
+
+
+@lessons_app.command("seed-starters")
+def lessons_seed_cmd(project_id: str, approve: bool = typer.Option(False, help="activate them now (a human decision); default leaves them candidates"), base_dir: Optional[Path] = BaseDirOption):
+    """Write the five starter web-ui lessons as global candidates."""
+    _echo_json(lifecycle_mod.seed_starter_lessons(_base_dir(base_dir), project_id=project_id, approve=approve))
+
+
+@lessons_app.command("add")
+def lessons_add_cmd(
+    project_id: str, rule: str, when: str, dimension: list[str] = typer.Option([]), evidence: list[str] = typer.Option([]),
+    activate: bool = typer.Option(False), locked: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Add a lesson as the operator (candidate unless --activate)."""
+    _echo_json(lifecycle_mod.add_lesson(_base_dir(base_dir), project_id, rule=rule, when=when, dimensions=dimension, evidence_runs=evidence or ["operator"], actor="human", status="active" if activate else "candidate", locked=locked))
+
+
+@lessons_app.command("set")
+def lessons_set_cmd(project_id: str, entry_id: str, status: str, reason: str = typer.Option(""), base_dir: Optional[Path] = BaseDirOption):
+    """Operator transition of one entry (active|retired|rejected)."""
+    _echo_json(lifecycle_mod.transition(_base_dir(base_dir), None if project_id == "-" else project_id, entry_id, status, actor="human", reason=reason))
+
+
+@lessons_app.command("list")
+def lessons_list_cmd(project_id: str, status: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    ents = [lifecycle_mod.normalize(e) for e in policy_mod.list_entries(_base_dir(base_dir), project_id)]
+    _echo_json([lifecycle_mod._compact(e) for e in ents if e.get("entry_type") == "lesson" and (status is None or e["status"] == status)])
+
+
+@lessons_app.command("snapshot")
+def lessons_snapshot_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Freeze the lessons a judge would see; prints the snapshot id to pin a replay to."""
+    typer.echo(lifecycle_mod.snapshot(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("gate-prepare")
+def lessons_gate_prepare_cmd(project_id: str, candidate: list[str], split: str = typer.Option("select"), trials: int = typer.Option(3), after_gate: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """Benefit gate: create the without/with replays for candidate lessons."""
+    _echo_json(benefit_gate_mod.prepare(_base_dir(base_dir), project_id, candidate, split=split, trials=trials, after_gate=after_gate))
+
+
+@lessons_app.command("gate-decide")
+def lessons_gate_decide_cmd(project_id: str, gate_id: str, apply: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Compare the two replays; --apply activates (accepted) or rejects (rejected) the candidates."""
+    bd = _base_dir(base_dir)
+    d = benefit_gate_mod.decide(bd, project_id, gate_id)
+    _echo_json({"decision": d, "applied": benefit_gate_mod.apply(bd, project_id, gate_id) if apply else None})
+
+
+@lessons_app.command("dream-prepare")
+def lessons_dream_prepare_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """NO_ACTION unless enough new train-split disagreements; else the packet for a Desktop dream session."""
+    _echo_json(dream_mod.prepare(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("dream-submit")
+def lessons_dream_submit_cmd(project_id: str, key: str, ops_file: Path, base_dir: Optional[Path] = BaseDirOption):
+    """Validate + apply a dream's operations list (JSON file) on a dream/<date> branch."""
+    raw = json.loads(ops_file.read_text())
+    _echo_json(dream_mod.submit(_base_dir(base_dir), project_id, key, raw["ops"] if isinstance(raw, dict) else raw))
+
+
+@lessons_app.command("dream-gate")
+def lessons_dream_gate_cmd(project_id: str, key: str, final: bool = typer.Option(False), conclude: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Start (or with --conclude, decide) the select gate; add --final for the test-split confirmation."""
+    bd = _base_dir(base_dir)
+    _echo_json(dream_mod.conclude_gate(bd, project_id, key, final=final) if conclude else dream_mod.start_gate(bd, project_id, key, final=final))
+
+
+@lessons_app.command("dream-approve")
+def lessons_dream_approve_cmd(project_id: str, key: str, approved_by: str = typer.Option(..., help="your name -- this is the human control"), base_dir: Optional[Path] = BaseDirOption):
+    """Step 6: merge the dream branch and activate its gated lessons."""
+    _echo_json(dream_mod.finalize(_base_dir(base_dir), project_id, key, approved_by=approved_by))
+
+
+@lessons_app.command("curriculum")
+def lessons_curriculum_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """3-5 labelling targets near the judge's frontier."""
+    _echo_json(curriculum_mod.propose(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("entropy")
+def lessons_entropy_cmd(project_id: str, apply: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Monthly hygiene: report (default) or retire clearly dead lessons (--apply)."""
+    _echo_json(entropy_mod.sweep(_base_dir(base_dir), project_id, apply=apply))
+
+
+@lessons_app.command("for-judge")
+def lessons_for_judge_cmd(project_id: str, dimension: Optional[str] = typer.Option(None), snapshot: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """What a judge would be shown right now (or under a pinned snapshot)."""
+    _echo_json(lifecycle_mod.lessons_for_judge(_base_dir(base_dir), project_id, dimension=dimension, snapshot=snapshot))
+
+
+
+@lessons_app.command("set-domain")
+def lessons_set_domain_cmd(project_id: str, domain: str, base_dir: Optional[Path] = BaseDirOption):
+    """Tag a project with an artifact domain (e.g. web-ui) so global lessons of that domain fire for it."""
+    lifecycle_mod.set_project_domain(_base_dir(base_dir), project_id, domain)
+    typer.echo(f"{project_id}: domain={domain}")
 
 
 if __name__ == "__main__":

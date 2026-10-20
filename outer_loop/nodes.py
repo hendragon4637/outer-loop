@@ -24,6 +24,7 @@ from .rubric_renderer import (
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
     render_eval_context,
     render_live_artifact_context,
+    lessons_for_criteria,
     render_promptfoo_config,
 )
 from .state import ElicitationOutput, EvaluationFinding
@@ -355,6 +356,7 @@ def evaluate(state: dict, config: RunnableConfig) -> dict:
             worktree_path,
             task_spec_id=state["task_spec"]["task_spec_id"],
             objective_summary=state["task_spec"]["objective_summary"],
+            lessons=lessons_for_criteria(config, worktree_path, remaining_batched),
             agent="eval-run",
         )
         git_ops.write_and_commit_outer_loop_files(
@@ -429,6 +431,7 @@ def _evaluate_live_artifact_criteria(
                 task_spec_id=task_spec_id,
                 objective_summary=f"live-artifact check: {criterion['id']}",
                 instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
+                lessons=lessons_for_criteria(config, worktree_path, [criterion]),
                 agent="eval-run",
             )
             git_ops.write_and_commit_outer_loop_files(

@@ -251,7 +251,7 @@ def main() -> int:
             truth[(cid, e["acceptance_criterion_id"])] = e["pass"]
 
         def run_replay(judge, **kw):
-            rep = judge_replay.prepare(base, "proj-gold", scope="audit", policy_snapshot="snap-1", **kw)
+            rep = judge_replay.prepare(base, "proj-gold", scope="audit", policy_snapshot="none", **kw)
             rid = rep["replay_id"]
             while True:
                 nxt = judge_replay.next_task(base, "proj-gold", rid)
@@ -271,9 +271,9 @@ def main() -> int:
         _check(sc["items"] == 32 and o["kappa"] == 1.0 and o["tpr"] == 1.0 and o["tnr"] == 1.0 and o["gate"]["ok"], f"{o['gate']} {sc['items']}")
         _check(o["pass_hat_k"]["3"] == 1.0, "perfect judge pass^3 == 1")
         _check(set(sc["by_dimension"]) == {"functionality", "theme"}, f"dims {set(sc['by_dimension'])}")
-        _check(sc["judge_prompt"]["version"] == "v1" and sc["policy_snapshot"] == "snap-1", "prompt/policy provenance not pinned on the replay")
+        _check(sc["judge_prompt"]["version"] == "v1" and sc["policy_snapshot"] == "none", "prompt/policy provenance not pinned on the replay")
         res0 = json.loads(next((ws / ".outer_loop" / "judge_replay" / rid / "results").glob("*.json")).read_text())
-        _check(res0["judge_prompt_version"] == "v1" and res0["policy_snapshot"] == "snap-1", f"{res0}")
+        _check(res0["judge_prompt_version"] == "v1" and res0["policy_snapshot"] == "none", f"{res0}")
         # an inconsistent, partly-unsure judge: flips ~1/4 of non-first trials, says unknown on ~1/8
         def noisy(t, tr):
             h = _h("noisy", t["task_id"])
