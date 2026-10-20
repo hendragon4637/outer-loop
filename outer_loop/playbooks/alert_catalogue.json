@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "principle": "Code gathers facts, the LLM judges and explains, an allowlist limits actions. In assisted mode every state change is a proposal. In unattended mode an action executes only if its `requires` rails hold (otherwise it is downgraded to a proposal); actions marked `safe` only reduce activity and may run on any project.",
+  "alerts": [
+    {
+      "id": "RUN_STUCK",
+      "situation": "Run stuck past timeout",
+      "detected_by": "ol_snapshot: a run lock older than the wall-clock cap, or a stale lock",
+      "assisted": {"class": "propose", "action": "kill_run", "note": "propose kill and requeue"},
+      "unattended": {"class": "execute", "action": "kill_run", "requires": ["pilot", "not_paused"], "note": "kill once, then escalate (a second sighting escalates)"}
+    },
+    {
+      "id": "REPEATED_FAILURES",
+      "situation": "Repeated failures",
+      "detected_by": "ol_snapshot: circuit breaker open for a project",
+      "assisted": {"class": "propose", "action": "pause_project", "note": "propose pause and a diagnosis note"},
+      "unattended": {"class": "escalate", "action": "notify_operator", "requires": [], "note": "none; escalate"}
+    },
+    {
+      "id": "ESCALATION_OBSERVATION",
+      "situation": "ESCALATION observation",
+      "detected_by": "ol_snapshot: unhandled observation whose summary starts with ESCALATION",
+      "assisted": {"class": "propose", "action": "propose_change", "note": "proposal (connector, skill or config)"},
+      "unattended": {"class": "propose", "action": "propose_change", "requires": [], "note": "none; stays a proposal"}
+    },
+    {
+      "id": "SCHEDULER_NON_SUCCESS",
+      "situation": "Scheduler non-success",
+      "detected_by": "list_triggers rows passed to ol_snapshot: an enabled task whose last run did not succeed",
+      "assisted": {"class": "propose", "action": "classify_failure", "note": "classify infra versus prompt"},
+      "unattended": {"class": "propose", "action": "classify_failure", "requires": [], "note": "none; stays a proposal"}
+    },
+    {
+      "id": "FINDINGS_AWAITING_REVIEW",
+      "situation": "Findings awaiting review",
+      "detected_by": "ol_snapshot: findings of the latest audit with no human review",
+      "assisted": {"class": "propose", "action": "queue_morning_review", "note": "rank Unknown and low-confidence first for morning review"},
+      "unattended": {"class": "propose", "action": "queue_morning_review", "requires": [], "note": "none; stays a proposal"}
+    },
+    {
+      "id": "JUDGE_BELOW_BAR",
+      "situation": "Kappa or TPR and TNR below bar",
+      "detected_by": "ol_snapshot: the last hold-out round failed its gate",
+      "assisted": {"class": "propose", "action": "freeze_lessons", "note": "freeze lesson acceptance"},
+      "unattended": {"class": "execute", "action": "freeze_lessons", "requires": [], "safe": true, "note": "same (freezing only reduces activity)"}
+    },
+    {
+      "id": "BUDGET_CAP",
+      "situation": "Budget cap reached",
+      "detected_by": "ol_snapshot: a daily budget is spent",
+      "assisted": {"class": "propose", "action": "pause_all", "note": "pause tasks"},
+      "unattended": {"class": "execute", "action": "pause_all", "requires": [], "safe": true, "note": "pause tasks"}
+    },
+    {
+      "id": "BACKLOG_EMPTY",
+      "situation": "Backlog empty or stale",
+      "detected_by": "ol_snapshot: nothing to run, or the oldest todo is older than the staleness cap",
+      "assisted": {"class": "propose", "action": "start_drafting", "note": "propose drafting"},
+      "unattended": {"class": "execute", "action": "start_drafting", "requires": ["pilot", "rails_green"], "note": "start drafting (pilot project, rails green, fewer than 3 runs in flight)"}
+    }
+  ]
+}

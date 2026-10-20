@@ -76,13 +76,15 @@ import os
 import random
 import re
 import shutil
+import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 from uuid import uuid4
 
 from . import backlog_graph as backlog_graph_mod
-from . import git_ops
+from . import data_routing, git_ops, rails
 from . import graph as graph_mod
 from . import northstar_graph as northstar_graph_mod
 from . import sandbox
@@ -157,13 +159,36 @@ def _run_opencode(agent: str, worktree_path: Path, task: str, *, profile: str, t
             "opencode not found: OPENCODE_BINARY is unset or not executable and "
             "no opencode binary on PATH -- see opencode/README.md"
         )
-    result = sandbox.sandboxed_run(
-        [binary, "run", "--agent", agent, "--dir", str(worktree_path), "--format", "json", task],
-        cwd=_OPENCODE_DIR,
-        profile=profile,
-        timeout=timeout,
-        env=_opencode_env(),
-    )
+    # Gate 0: every unattended harness spawn passes the PAUSE rail and the
+    # data-routing check first. Worktrees are always
+    # <base_dir>/worktrees/<project_id>/<label>.
+    wt = Path(worktree_path).resolve()
+    base_dir, project_id = wt.parents[2], wt.parents[1].name
+    try:
+        rails.require_not_paused(base_dir, f"spawning opencode agent {agent!r}")
+        data_routing.enforce(base_dir, project_id, agent, _OPENCODE_CONFIG)
+    except (rails.RailsRefusal, data_routing.DataRoutingRefusal) as exc:
+        raise SupervisorError(str(exc)) from exc
+    started = time.monotonic()
+    try:
+        # Hard wall clock: sandboxed_run already passes `timeout` to
+        # subprocess.run, which raises TimeoutExpired (and kills only the
+        # direct child); surface it as a SupervisorError like every other
+        # harness failure instead of letting a raw TimeoutExpired escape.
+        result = sandbox.sandboxed_run(
+            [binary, "run", "--agent", agent, "--dir", str(worktree_path), "--format", "json", task],
+            cwd=_OPENCODE_DIR,
+            profile=profile,
+            timeout=timeout,
+            env=sandbox.scrub_env(_opencode_env()),
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise SupervisorError(f"opencode --agent {agent} timed out after {timeout:g}s") from exc
+    finally:
+        try:
+            rails.charge(base_dir, harness_seconds=time.monotonic() - started)
+        except OSError:
+            pass
     if result.returncode != 0:
         raise SupervisorError(
             f"opencode --agent {agent} exited {result.returncode}:\n"
@@ -452,6 +477,7 @@ def drive_run_to_outcome(
     run_inner_loop_auto nor run_eval_plan_auto knows how to resume --
     which would mean this graph grew a third interrupt stage this
     function hasn't been taught about, not a normal runtime condition."""
+    base_dir = Path(base_dir)
     graph = graph_mod.build_graph(graph_mod.build_checkpointer(str(base_dir / "checkpoints.db")))
     config = {"configurable": {"thread_id": f"{project_id}/run-{run_number}", "base_dir": str(base_dir)}}
 
@@ -466,6 +492,18 @@ def drive_run_to_outcome(
             return {"status": "finished", "outcome": snapshot.values.get("outcome"), "attempts": attempts}
 
         stage = snapshot.next[0]
+
+        # Gate 0 rails, checked between every harness attempt: PAUSE stops
+        # the loop without counting as a failure; the per-run wall clock
+        # releases the lock and feeds the circuit breaker.
+        try:
+            rails.require_not_paused(base_dir, f"driving {project_id}/run-{run_number}")
+            rails.check_wallclock(base_dir, project_id)
+        except rails.RailsRefusal as exc:
+            if exc.code == "WALLCLOCK":
+                rails.release_run(base_dir, project_id, outcome="timeout", detail=str(exc), run_number=run_number)
+            return {"status": "stopped", "reason": str(exc), "rail": exc.code, "paused_at": stage, "attempts": attempts}
+
         if stage not in _DRIVABLE_STAGES:
             raise SupervisorError(
                 f"{project_id}/run-{run_number} is paused at {stage!r}, which drive_run_to_outcome doesn't "
@@ -474,6 +512,7 @@ def drive_run_to_outcome(
 
         if stage == "await_inner_loop":
             if attempts >= max_retries:
+                rails.record_outcome(base_dir, project_id, False, detail=f"max_retries ({max_retries}) spent")
                 return {
                     "status": "stopped",
                     "reason": f"max_retries ({max_retries}) spent on await_inner_loop attempts",
@@ -484,11 +523,15 @@ def drive_run_to_outcome(
             try:
                 run_inner_loop_auto(base_dir, project_id, run_number, task=inner_loop_task, timeout=timeout)
             except SupervisorError as exc:
+                if "PAUSED" not in str(exc):  # a PAUSE refusal is not a failure of the run
+                    rails.record_outcome(base_dir, project_id, False, detail=str(exc))
                 return {"status": "stopped", "reason": str(exc), "paused_at": "await_inner_loop", "attempts": attempts}
         else:  # await_evaluation_plan
             try:
                 run_eval_plan_auto(base_dir, project_id, run_number, task=eval_plan_task, timeout=timeout)
             except SupervisorError as exc:
+                if "PAUSED" not in str(exc):
+                    rails.record_outcome(base_dir, project_id, False, detail=str(exc))
                 return {
                     "status": "stopped",
                     "reason": str(exc),

@@ -1,0 +1,123 @@
+{
+  "name": "17_stale_lock",
+  "description": "A lock nobody has touched past its TTL (young by age, stale by heartbeat) is a stuck run too.",
+  "pilot": [
+    "alpha"
+  ],
+  "snapshot": {
+    "schema": 1,
+    "at": "2026-10-19T09:00:00+00:00",
+    "paused": null,
+    "lessons_frozen": null,
+    "wip": {
+      "active": 1,
+      "cap": 3,
+      "runs": [
+        {
+          "project_id": "alpha",
+          "run_number": 7
+        }
+      ]
+    },
+    "wallclock_s": 14400,
+    "stale_locks": [
+      {
+        "project_id": "alpha",
+        "run_number": 7
+      }
+    ],
+    "budget": {
+      "day": "2026-10-19",
+      "used": {
+        "runs": 2,
+        "harness_seconds": 600.0,
+        "est_tokens": 1000
+      },
+      "limits": {
+        "runs": 12,
+        "harness_seconds": 0,
+        "est_tokens": 0
+      },
+      "exhausted": []
+    },
+    "decision": "ELIGIBLE",
+    "reasons": [],
+    "projects": {
+      "alpha": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": 7,
+        "lock": {
+          "run_number": 7,
+          "age_s": 600,
+          "stale": true
+        },
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [],
+        "pending_reviews": [],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      },
+      "beta": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": null,
+        "lock": null,
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [],
+        "pending_reviews": [],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      }
+    },
+    "triggers": []
+  },
+  "expect": {
+    "assisted": [
+      "RUN_STUCK:alpha->propose:kill_run"
+    ],
+    "unattended": [
+      "RUN_STUCK:alpha->execute:kill_run"
+    ]
+  }
+}

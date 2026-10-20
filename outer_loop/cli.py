@@ -32,15 +32,28 @@ import typer
 
 from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
+from . import benefit_gate as benefit_gate_mod
 from . import calibration_diff as calibration_diff_mod
+from . import curriculum as curriculum_mod
+from . import dream as dream_mod
+from . import entropy as entropy_mod
+from . import manager_plan as manager_plan_mod
+from . import policy_lifecycle as lifecycle_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
 from . import golden as golden_mod
+from . import golden_labels as golden_labels_mod
 from . import golden_runner as golden_runner_mod
 from . import graph as graph_mod
 from . import harness_supervisor
+from . import judge_metrics as judge_metrics_mod
+from . import judge_prompts as judge_prompts_mod
+from . import judge_replay as judge_replay_mod
 from . import northstar_graph as northstar_graph_mod
+from . import data_routing as data_routing_mod
+from . import observability as observability_mod
 from . import policy as policy_mod
+from . import rails as rails_mod
 from . import review as review_mod
 from . import status as status_mod
 
@@ -65,6 +78,26 @@ app.add_typer(findings_app, name="findings")
 app.add_typer(calibration_app, name="calibration")
 app.add_typer(bootstrap_app, name="bootstrap")
 app.add_typer(policy_app, name="policy")
+judge_app = typer.Typer(help="Judge measurement (Gate 1): golden labels/splits, replay of the production judge, metrics, versioned judge prompts", no_args_is_help=True)
+app.add_typer(judge_app, name="judge")
+lessons_app = typer.Typer(help="Lessons (Gate 2): lifecycle, snapshots, benefit gate, dream, curriculum, entropy", no_args_is_help=True)
+app.add_typer(lessons_app, name="lessons")
+manager_app = typer.Typer(help="Manager (Gate 3): deterministic snapshot, plan-only alert catalogue, recorded fixtures", no_args_is_help=True)
+app.add_typer(manager_app, name="manager")
+rails_app = typer.Typer(help="Operational rails (rails.py): PAUSE, run locks, circuit breaker, budgets, snapshot/heartbeat", no_args_is_help=True)
+app.add_typer(rails_app, name="rails")
+
+
+def _refusal_hook(exc_type, exc, tb):
+    """Uncaught rail / data-routing refusals are expected operational
+    outcomes, not crashes: print one line, exit 3 (distinct from error 1)."""
+    if issubclass(exc_type, (rails_mod.RailsRefusal, data_routing_mod.DataRoutingRefusal)):
+        typer.secho(f"refused: {exc}", fg=typer.colors.YELLOW, err=True)
+        raise SystemExit(3)
+    sys.__excepthook__(exc_type, exc, tb)
+
+
+sys.excepthook = _refusal_hook
 
 _BASE_DIR_ENV = "OUTER_LOOP_BASE_DIR"
 _DEFAULT_BASE_DIR = "./outer-loop-home"
@@ -1493,6 +1526,294 @@ def bootstrap_run_from_backlog(
     except (ValueError, FileNotFoundError) as exc:
         raise _fail(exc)
     _echo_json(cycle)
+
+
+# ---------------------------------------------------------------------------
+# rails (Gate 0)
+# ---------------------------------------------------------------------------
+
+@rails_app.command("snapshot")
+def rails_snapshot_cmd(
+    heartbeat: bool = typer.Option(False, "--heartbeat", help="Also write .rails/heartbeat.json"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """One read-only view of every rail. `decision` is NO_ACTION (with
+    reason codes) or ELIGIBLE (with the projects that would be admitted)."""
+    _echo_json(rails_mod.snapshot(_base_dir(base_dir), write_heartbeat=heartbeat))
+
+
+@rails_app.command("pause")
+def rails_pause_cmd(reason: str = typer.Argument("paused by operator"), base_dir: Optional[Path] = BaseDirOption):
+    """Create <base_dir>/PAUSE -- nothing new starts until `rails resume`."""
+    _echo_json(rails_mod.pause(_base_dir(base_dir), reason))
+
+
+@rails_app.command("resume")
+def rails_resume_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """Remove PAUSE."""
+    typer.echo("resumed" if rails_mod.resume(_base_dir(base_dir)) else "was not paused")
+
+
+@rails_app.command("reset-breaker")
+def rails_reset_breaker_cmd(
+    project_id: Optional[str] = typer.Argument(None, help="Omit to reset every project's breaker"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Operator override: close the circuit breaker."""
+    typer.echo(f"cleared {rails_mod.reset_breaker(_base_dir(base_dir), project_id)} breaker(s)")
+
+
+@rails_app.command("release")
+def rails_release_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Free a project's run lock by hand (e.g. after abandoning a run)."""
+    typer.echo("released" if rails_mod.release_run(_base_dir(base_dir), project_id, outcome="abandoned") else "no lock held")
+
+
+@rails_app.command("check-model")
+def rails_check_model_cmd(model_id: str, data_class: str = typer.Option("internal", help="public | internal | restricted")):
+    """Would this model be allowed for a project of this data class?"""
+    ok, why = data_routing_mod.check(model_id, data_class)
+    _echo_json({"model": model_id, "data_class": data_class, "allowed": ok, "reason": why, "classified_as": data_routing_mod.classify_model(model_id)})
+    if not ok:
+        raise typer.Exit(code=3)
+
+
+# ---------------------------------------------------------------------------
+# judge (Gate 1)
+# ---------------------------------------------------------------------------
+
+@judge_app.command("assign-splits")
+def judge_assign_splits_cmd(project_id: str, scope: str = typer.Option("audit"), base_dir: Optional[Path] = BaseDirOption):
+    """Assign train/select/test (20/40/40, stratified, frozen) to unassigned golden cases."""
+    _echo_json(golden_labels_mod.assign_splits(_base_dir(base_dir), project_id, scope=scope))
+
+
+@judge_app.command("label")
+def judge_label_cmd(
+    project_id: str, case_id: str, criterion_id: str, rater: str,
+    verdict: str = typer.Argument(..., help="pass | fail | unknown"),
+    scope: str = typer.Option("audit"), reason: str = typer.Option(""), dimension: Optional[str] = typer.Option(None),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record a human label on a golden entry (unknown = the human cannot tell)."""
+    if verdict not in ("pass", "fail", "unknown"):
+        raise typer.BadParameter("verdict must be pass, fail or unknown")
+    passed = None if verdict == "unknown" else verdict == "pass"
+    _echo_json(golden_labels_mod.add_label(_base_dir(base_dir), project_id, case_id, criterion_id, rater, passed, scope=scope, reason=reason, dimension=dimension))
+
+
+@judge_app.command("queue")
+def judge_queue_cmd(project_id: str, scope: str = typer.Option("audit"), limit: int = typer.Option(20), base_dir: Optional[Path] = BaseDirOption):
+    """What to label next."""
+    _echo_json(golden_labels_mod.label_queue(_base_dir(base_dir), project_id, scope=scope, limit=limit))
+
+
+@judge_app.command("stats")
+def judge_stats_cmd(project_id: str, scope: str = typer.Option("audit"), base_dir: Optional[Path] = BaseDirOption):
+    """Golden-set health, milestones, inter/intra-rater kappa."""
+    _echo_json(golden_labels_mod.stats(_base_dir(base_dir), project_id, scope))
+
+
+@judge_app.command("replay-prepare")
+def judge_replay_prepare_cmd(
+    project_id: str, scope: str = typer.Option("audit"), split: str = typer.Option("select"), trials: int = typer.Option(3),
+    only_trusted: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Create a replay task list for the production (Desktop) judge to work through."""
+    _echo_json(judge_replay_mod.prepare(_base_dir(base_dir), project_id, scope=scope, split=split, trials=trials, only_trusted=only_trusted))
+
+
+@judge_app.command("replay-status")
+def judge_replay_status_cmd(project_id: str, replay_id: str, base_dir: Optional[Path] = BaseDirOption):
+    _echo_json(judge_replay_mod.progress(_base_dir(base_dir), project_id, replay_id))
+
+
+@judge_app.command("replay-score")
+def judge_replay_score_cmd(project_id: str, replay_id: str, allow_partial: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Score a finished replay (kappa+CI, TPR/TNR, unknown rate, pass^k, per dimension)."""
+    _echo_json(judge_replay_mod.score(_base_dir(base_dir), project_id, replay_id, allow_partial=allow_partial))
+
+
+@judge_app.command("rounds")
+def judge_rounds_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Hold-out rounds and the 'N consecutive passes' Gate 1 exit."""
+    _echo_json(judge_replay_mod.rounds_status(_base_dir(base_dir), project_id))
+
+
+@judge_app.command("prompt")
+def judge_prompt_cmd(name: str = typer.Argument(judge_prompts_mod.DEFAULT_NAME), version: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """Print a versioned judge prompt (default: current) with its hash."""
+    p = judge_prompts_mod.get(_base_dir(base_dir), name, version)
+    typer.echo(f"# {p['name']} {p['version']} sha={p['sha']} status={p['status']}\n")
+    typer.echo(p["text"])
+
+
+@judge_app.command("prompt-register")
+def judge_prompt_register_cmd(
+    file: Path, name: str = typer.Option(judge_prompts_mod.DEFAULT_NAME), rationale: str = typer.Option(""), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Register a candidate judge prompt from a file (the manual optimizer's output)."""
+    _echo_json(judge_prompts_mod.register(_base_dir(base_dir), file.read_text(), name=name, rationale=rationale))
+
+
+# ---------------------------------------------------------------------------
+# lessons (Level 7, Gate 2)
+# ---------------------------------------------------------------------------
+
+@lessons_app.command("migrate-global")
+def lessons_migrate_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """One commit: move the global policy tier into the git-backed _policy repo."""
+    _echo_json(lifecycle_mod.migrate_global_to_repo(_base_dir(base_dir)))
+
+
+@lessons_app.command("seed-starters")
+def lessons_seed_cmd(project_id: str, approve: bool = typer.Option(False, help="activate them now (a human decision); default leaves them candidates"), base_dir: Optional[Path] = BaseDirOption):
+    """Write the five starter web-ui lessons as global candidates."""
+    _echo_json(lifecycle_mod.seed_starter_lessons(_base_dir(base_dir), project_id=project_id, approve=approve))
+
+
+@lessons_app.command("add")
+def lessons_add_cmd(
+    project_id: str, rule: str, when: str, dimension: list[str] = typer.Option([]), evidence: list[str] = typer.Option([]),
+    activate: bool = typer.Option(False), locked: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption,
+):
+    """Add a lesson as the operator (candidate unless --activate)."""
+    _echo_json(lifecycle_mod.add_lesson(_base_dir(base_dir), project_id, rule=rule, when=when, dimensions=dimension, evidence_runs=evidence or ["operator"], actor="human", status="active" if activate else "candidate", locked=locked))
+
+
+@lessons_app.command("set")
+def lessons_set_cmd(project_id: str, entry_id: str, status: str, reason: str = typer.Option(""), base_dir: Optional[Path] = BaseDirOption):
+    """Operator transition of one entry (active|retired|rejected)."""
+    _echo_json(lifecycle_mod.transition(_base_dir(base_dir), None if project_id == "-" else project_id, entry_id, status, actor="human", reason=reason))
+
+
+@lessons_app.command("list")
+def lessons_list_cmd(project_id: str, status: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    ents = [lifecycle_mod.normalize(e) for e in policy_mod.list_entries(_base_dir(base_dir), project_id)]
+    _echo_json([lifecycle_mod._compact(e) for e in ents if e.get("entry_type") == "lesson" and (status is None or e["status"] == status)])
+
+
+@lessons_app.command("snapshot")
+def lessons_snapshot_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """Freeze the lessons a judge would see; prints the snapshot id to pin a replay to."""
+    typer.echo(lifecycle_mod.snapshot(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("gate-prepare")
+def lessons_gate_prepare_cmd(project_id: str, candidate: list[str], split: str = typer.Option("select"), trials: int = typer.Option(3), after_gate: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """Benefit gate: create the without/with replays for candidate lessons."""
+    _echo_json(benefit_gate_mod.prepare(_base_dir(base_dir), project_id, candidate, split=split, trials=trials, after_gate=after_gate))
+
+
+@lessons_app.command("gate-decide")
+def lessons_gate_decide_cmd(project_id: str, gate_id: str, apply: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Compare the two replays; --apply activates (accepted) or rejects (rejected) the candidates."""
+    bd = _base_dir(base_dir)
+    d = benefit_gate_mod.decide(bd, project_id, gate_id)
+    _echo_json({"decision": d, "applied": benefit_gate_mod.apply(bd, project_id, gate_id) if apply else None})
+
+
+@lessons_app.command("dream-prepare")
+def lessons_dream_prepare_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """NO_ACTION unless enough new train-split disagreements; else the packet for a Desktop dream session."""
+    _echo_json(dream_mod.prepare(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("dream-submit")
+def lessons_dream_submit_cmd(project_id: str, key: str, ops_file: Path, base_dir: Optional[Path] = BaseDirOption):
+    """Validate + apply a dream's operations list (JSON file) on a dream/<date> branch."""
+    raw = json.loads(ops_file.read_text())
+    _echo_json(dream_mod.submit(_base_dir(base_dir), project_id, key, raw["ops"] if isinstance(raw, dict) else raw))
+
+
+@lessons_app.command("dream-gate")
+def lessons_dream_gate_cmd(project_id: str, key: str, final: bool = typer.Option(False), conclude: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Start (or with --conclude, decide) the select gate; add --final for the test-split confirmation."""
+    bd = _base_dir(base_dir)
+    _echo_json(dream_mod.conclude_gate(bd, project_id, key, final=final) if conclude else dream_mod.start_gate(bd, project_id, key, final=final))
+
+
+@lessons_app.command("dream-approve")
+def lessons_dream_approve_cmd(project_id: str, key: str, approved_by: str = typer.Option(..., help="your name -- this is the human control"), base_dir: Optional[Path] = BaseDirOption):
+    """Step 6: merge the dream branch and activate its gated lessons."""
+    _echo_json(dream_mod.finalize(_base_dir(base_dir), project_id, key, approved_by=approved_by))
+
+
+@lessons_app.command("curriculum")
+def lessons_curriculum_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
+    """3-5 labelling targets near the judge's frontier."""
+    _echo_json(curriculum_mod.propose(_base_dir(base_dir), project_id))
+
+
+@lessons_app.command("entropy")
+def lessons_entropy_cmd(project_id: str, apply: bool = typer.Option(False), base_dir: Optional[Path] = BaseDirOption):
+    """Monthly hygiene: report (default) or retire clearly dead lessons (--apply)."""
+    _echo_json(entropy_mod.sweep(_base_dir(base_dir), project_id, apply=apply))
+
+
+@lessons_app.command("for-judge")
+def lessons_for_judge_cmd(project_id: str, dimension: Optional[str] = typer.Option(None), snapshot: Optional[str] = typer.Option(None), base_dir: Optional[Path] = BaseDirOption):
+    """What a judge would be shown right now (or under a pinned snapshot)."""
+    _echo_json(lifecycle_mod.lessons_for_judge(_base_dir(base_dir), project_id, dimension=dimension, snapshot=snapshot))
+
+
+
+@lessons_app.command("set-domain")
+def lessons_set_domain_cmd(project_id: str, domain: str, base_dir: Optional[Path] = BaseDirOption):
+    """Tag a project with an artifact domain (e.g. web-ui) so global lessons of that domain fire for it."""
+    lifecycle_mod.set_project_domain(_base_dir(base_dir), project_id, domain)
+    typer.echo(f"{project_id}: domain={domain}")
+
+
+# ---------------------------------------------------------------------------
+# manager (Level 7, Gate 3)
+# ---------------------------------------------------------------------------
+
+@manager_app.command("snapshot")
+def manager_snapshot_cmd(triggers_file: Optional[Path] = typer.Option(None, help="JSON list from list_triggers"), base_dir: Optional[Path] = BaseDirOption):
+    """ol_snapshot: per-project state with reason codes (read-only)."""
+    trig = json.loads(triggers_file.read_text()) if triggers_file else None
+    _echo_json(manager_plan_mod.collect(_base_dir(base_dir), triggers=trig))
+
+
+@manager_app.command("plan")
+def manager_plan_cmd(
+    mode: str = typer.Option("assisted"), pilot: list[str] = typer.Option([]), fixture: Optional[Path] = typer.Option(None, help="plan a recorded snapshot instead of the live one"),
+    triggers_file: Optional[Path] = typer.Option(None), plan_only: bool = typer.Option(True, "--plan-only/--execute", help="--plan-only (default) prints intended actions and executes nothing"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Print the actions the alert catalogue prescribes. Executes only with --execute, and only `execute`-class allowlisted actions."""
+    bd = _base_dir(base_dir)
+    if fixture:
+        snap = json.loads(fixture.read_text())["snapshot"]
+    else:
+        snap = manager_plan_mod.collect(bd, triggers=json.loads(triggers_file.read_text()) if triggers_file else None)
+    result = manager_plan_mod.plan(snap, mode=mode, pilot=pilot)
+    if not plan_only:
+        result["executed"] = [manager_plan_mod.execute(bd, a) for a in result["actions"] if a["class"] == "execute"]
+    _echo_json(result)
+
+
+@manager_app.command("fixtures")
+def manager_fixtures_cmd():
+    """Run every recorded snapshot fixture through the planner (the manager's golden set)."""
+    bad = 0
+    for fx in manager_plan_mod.load_fixtures():
+        for mode, r in manager_plan_mod.run_fixture(fx).items():
+            typer.echo(f"{'ok  ' if r['ok'] else 'FAIL'} {fx['name']} [{mode}] {r['got'] if not r['ok'] else ''}")
+            bad += 0 if r["ok"] else 1
+    raise typer.Exit(1 if bad else 0)
+
+
+@lessons_app.command("freeze")
+def lessons_freeze_cmd(reason: str = typer.Argument("operator"), base_dir: Optional[Path] = BaseDirOption):
+    """Stop the gate and the dream from activating lessons."""
+    _echo_json(lifecycle_mod.freeze(_base_dir(base_dir), reason))
+
+
+@lessons_app.command("unfreeze")
+def lessons_unfreeze_cmd(base_dir: Optional[Path] = BaseDirOption):
+    typer.echo("unfrozen" if lifecycle_mod.unfreeze(_base_dir(base_dir)) else "was not frozen")
 
 
 if __name__ == "__main__":

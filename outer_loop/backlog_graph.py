@@ -20,7 +20,7 @@ await_elicitation itself.
 
 Concurrent drafting sessions for the same project are fine -- each
 start_backlog_draft(...) call gets its own thread_id, so there's no
-locking here, unlike start_run's one-active-run-per-project guard (which
+locking here, unlike start_run's one-active-run-per-project guard (rails.admit_run_start, added in Gate 0; before that this comment described a guard that did not exist) (which
 still applies only to actual worktrees/runs, not to drafting).
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command
 from pydantic import ValidationError
 
-from . import backlog_nodes as nodes
+from . import backlog_nodes as nodes, rails
 from . import git_ops
 from . import graph as graph_mod
 from .state import BacklogDraftState, ElicitationOutput, NorthStar, Observation, Persona
@@ -92,6 +92,7 @@ def start_backlog_draft(graph, *, project_id: str, base_dir: Path) -> tuple[dict
     a previous session, so it's correct even against a project other
     sessions have already drafted into."""
     base_dir = Path(base_dir)
+    rails.require_not_paused(base_dir, "a backlog draft")
     workspace_path = base_dir / "workspace" / project_id
     if not workspace_path.exists():
         raise FileNotFoundError(f"no such project: {project_id} (call outer_loop.init_project first)")

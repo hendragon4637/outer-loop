@@ -40,10 +40,23 @@ worktree" covers three genuinely different trust boundaries:
 Every profile denies write access anywhere outside its allowed paths
 unconditionally, including other projects' worktrees and the rest of
 this machine -- that's the one property this module exists to
-guarantee regardless of which profile is used. It does not restrict
-network access at all; that's a separate, un-addressed concern (the
-GRADER_READONLY profile in particular still needs to reach a live
-artifact over localhost -- see ARTIFACT_RUNTIME's own docstring note).
+guarantee regardless of which profile is used.
+
+Gate 0 additions (Level 7 plan): every unit now also gets resource
+limits (MemoryMax, TasksMax, optional CPUQuota, and RuntimeMaxSec when
+the caller passes a timeout), and network access can be restricted per
+profile via ``OUTER_LOOP_SANDBOX_NET_<PROFILE>`` = ``open`` (default,
+unchanged behaviour) | ``loopback`` (127.0.0.0/8 and ::1 only) |
+``allowlist`` (loopback plus the CIDRs in ``OUTER_LOOP_SANDBOX_NET_ALLOW``)
+-- implemented with systemd's IPAddressDeny/IPAddressAllow. These need a
+systemd with cgroup-BPF IP filtering; they could not be exercised in this
+package's own dev container (no systemd), only their generated unit
+arguments are tested -- verify on the AI device with
+``scenarios/scenario_21_rails.py``'s documented manual check and
+``systemd-run --scope -p IPAddressDeny=any -p IPAddressAllow=localhost
+curl https://example.com``. ``scrub_env()`` additionally strips
+orchestrator credentials from child environments when
+``OUTER_LOOP_SANDBOX_SCRUB_ENV=1``.
 
 Nesting note: a process already running under GRADER_READONLY that
 itself shells out to `make run` (e.g. an eval-plan-compiling harness
@@ -84,10 +97,13 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import re
 import time
 import uuid
 from pathlib import Path
 from typing import Optional, Sequence
+
+from . import rails
 
 WORKTREE_WRITE = "worktree_write"
 ARTIFACT_RUNTIME = "artifact_runtime"
@@ -171,8 +187,66 @@ def _systemd_run_prefix() -> list[str]:
     return ["systemd-run", "--user"] if os.environ.get(_USER_SCOPE_ENV) == "1" else ["systemd-run"]
 
 
+def _limit_args(timeout: Optional[float] = None) -> list[str]:
+    """Resource limits applied to every unit. Generous defaults (they exist
+    to stop runaway fork/memory bombs, not to tune normal builds); override
+    or set to ``0``/empty to omit."""
+    out: list[str] = []
+    mem = os.environ.get("OUTER_LOOP_SANDBOX_MEMORY_MAX", "8G")
+    tasks = os.environ.get("OUTER_LOOP_SANDBOX_TASKS_MAX", "2048")
+    cpu = os.environ.get("OUTER_LOOP_SANDBOX_CPU_QUOTA", "")
+    if mem and mem != "0":
+        out += ["-p", f"MemoryMax={mem}"]
+    if tasks and tasks != "0":
+        out += ["-p", f"TasksMax={tasks}"]
+    if cpu and cpu != "0":
+        out += ["-p", f"CPUQuota={cpu}"]
+    if timeout and timeout > 0:
+        # Defense in depth behind the caller's own timeout handling: systemd
+        # ends the whole scope if it outlives the deadline plus slack.
+        out += ["-p", f"RuntimeMaxSec={int(timeout) + 30}"]
+    return out
+
+
+_CIDR_RE = re.compile(r"^[0-9a-fA-F:.]+(/\d{1,3})?$")
+
+
+def _network_args(profile: str) -> list[str]:
+    mode = os.environ.get(f"OUTER_LOOP_SANDBOX_NET_{profile.upper()}", "open").strip().lower()
+    if mode == "open":
+        return []
+    if mode not in ("loopback", "allowlist"):
+        raise ValueError(f"OUTER_LOOP_SANDBOX_NET_{profile.upper()} must be open|loopback|allowlist, got {mode!r}")
+    allow = ["localhost"]
+    if mode == "allowlist":
+        for cidr in re.split(r"[\s,]+", os.environ.get("OUTER_LOOP_SANDBOX_NET_ALLOW", "")):
+            if not cidr:
+                continue
+            if not _CIDR_RE.match(cidr):
+                raise ValueError(f"OUTER_LOOP_SANDBOX_NET_ALLOW entry {cidr!r} is not an IP or CIDR")
+            allow.append(cidr)
+    return ["-p", "IPAddressDeny=any", "-p", "IPAddressAllow=" + " ".join(allow)]
+
+
+_SECRET_NAME_RE = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY|CREDENTIAL)", re.I)
+
+
+def scrub_env(env: Optional[dict[str, str]]) -> Optional[dict[str, str]]:
+    """Opt-in (``OUTER_LOOP_SANDBOX_SCRUB_ENV=1``): drop credential-looking
+    variables from a child's environment, except names listed in
+    ``OUTER_LOOP_SANDBOX_ENV_ALLOW`` (comma-separated). Mitigates the
+    long-lived-secrets-in-the-sandbox finding; leave it off if your agent
+    needs a provider key from the inherited environment and pass that key
+    through the allow-list instead."""
+    if os.environ.get("OUTER_LOOP_SANDBOX_SCRUB_ENV") != "1":
+        return env
+    allow = {x.strip() for x in os.environ.get("OUTER_LOOP_SANDBOX_ENV_ALLOW", "").split(",") if x.strip()}
+    base = env if env is not None else dict(os.environ)
+    return {k: v for k, v in base.items() if k in allow or not _SECRET_NAME_RE.search(k)}
+
+
 def _unit_args(
-    profile: str, cwd: Path, extra_writable_paths: Sequence[Path]
+    profile: str, cwd: Path, extra_writable_paths: Sequence[Path], timeout: Optional[float] = None
 ) -> list[str]:
     if profile not in _PROFILES:
         raise ValueError(f"profile must be one of {sorted(_PROFILES)}, got {profile!r}")
@@ -189,6 +263,8 @@ def _unit_args(
         "-p", "NoNewPrivileges=yes",
         "--property=WorkingDirectory=" + str(cwd),
     ]
+    args += _limit_args(timeout)
+    args += _network_args(profile)
     writable: list[Path] = []
     if profile == WORKTREE_WRITE:
         writable.append(cwd)
@@ -198,8 +274,35 @@ def _unit_args(
     # extra_writable_paths the caller explicitly passes.
     writable.extend(Path(p).resolve() for p in extra_writable_paths)
     for path in writable:
-        args.append(f"-p ReadWritePaths={path}")
+        # Two argv elements, not "-p ReadWritePaths=..." as one string: the
+        # single-string form hands systemd-run an option argument with a
+        # leading space (found in the Level 7 gap analysis; fixed here).
+        args += ["-p", f"ReadWritePaths={path}"]
     return args
+
+
+def _run_group(
+    cmd: Sequence[str], *, cwd: Path, env, capture_output: bool, text: bool, timeout: Optional[float], check: bool
+) -> subprocess.CompletedProcess:
+    """subprocess.run, but a timeout terminates the whole process group
+    (SIGTERM, then SIGKILL) instead of only the direct child. Raises
+    subprocess.TimeoutExpired after cleanup, like subprocess.run."""
+    proc = subprocess.Popen(
+        list(cmd), cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE if capture_output else None,
+        stderr=subprocess.PIPE if capture_output else None,
+        text=text, start_new_session=True,
+    )
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        rails.terminate_process_group(proc)
+        out, err = proc.communicate()
+        raise subprocess.TimeoutExpired(list(cmd), timeout, output=out, stderr=err) from exc
+    result = subprocess.CompletedProcess(list(cmd), proc.returncode, out, err)
+    if check:
+        result.check_returncode()
+    return result
 
 
 def sandboxed_run(
@@ -217,15 +320,13 @@ def sandboxed_run(
     """subprocess.run, sandboxed per `profile` when systemd-run is
     actually usable (see is_available()), a plain unsandboxed
     subprocess.run otherwise -- same call shape either way, so callers
-    don't need their own branch."""
+    don't need their own branch. A timeout now terminates the whole
+    process group (SIGTERM then SIGKILL) on both paths."""
     if is_available():
-        full_cmd = [*_unit_args(profile, cwd, extra_writable_paths), "--", *cmd]
-        return subprocess.run(
-            full_cmd, cwd=cwd, env=env, capture_output=capture_output, text=text, timeout=timeout, check=check, stdin=subprocess.DEVNULL
-        )
-    return subprocess.run(
-        list(cmd), cwd=cwd, env=env, capture_output=capture_output, text=text, timeout=timeout, check=check, stdin=subprocess.DEVNULL
-    )
+        full_cmd = [*_unit_args(profile, cwd, extra_writable_paths, timeout), "--", *cmd]
+    else:
+        full_cmd = list(cmd)
+    return _run_group(full_cmd, cwd=cwd, env=env, capture_output=capture_output, text=text, timeout=timeout, check=check)
 
 
 def sandboxed_popen(

@@ -1,0 +1,31 @@
+{
+  "_note": "Drafted from the failure classes the plan names (contrast and theme, completeness, empty state, error handling, interactivity), NOT from the live observation log -- replace or extend them from real failures. They seed as `candidate` and reach a judge only after a benefit gate or an explicit human approval.",
+  "domain": "web-ui",
+  "lessons": [
+    {
+      "key": "contrast-theme",
+      "rule": "Text whose contrast against its background is below 4.5:1 is illegible, including in dark theme and in hover, focus and disabled states; a light-theme pass does not cover them.",
+      "when": "a criterion about readability, visual design or theme support"
+    },
+    {
+      "key": "completeness",
+      "rule": "A page whose shell loads but whose sections hold placeholder, lorem-ipsum or TODO text is incomplete, even when every route responds.",
+      "when": "a criterion requires a feature, page or content to be complete"
+    },
+    {
+      "key": "empty-state",
+      "rule": "A list or table with no data should explain that it is empty; a blank area, or a spinner that never resolves, fails an empty-state requirement.",
+      "when": "a criterion covers behaviour when there is no data yet"
+    },
+    {
+      "key": "error-handling",
+      "rule": "When a request fails or input is invalid, a usable interface shows a readable message and a way to recover; a silent no-op or a raw exception overlay fails.",
+      "when": "a criterion covers failure, offline or invalid input behaviour"
+    },
+    {
+      "key": "interactivity",
+      "rule": "A control that looks clickable but changes nothing, or whose effect appears only after a reload, does not satisfy an interaction requirement.",
+      "when": "a criterion requires a working interaction or live update"
+    }
+  ]
+}

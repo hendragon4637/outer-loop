@@ -59,7 +59,7 @@ there), just no longer the deterministic contract-bearing file.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 import yaml
 
@@ -132,6 +132,35 @@ def _short(text: str, limit: int = 140) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+def _lessons_suffix(block: str) -> str:
+    """Lessons are plain text appended after the template; braces are neutralised
+    so a lesson can never be read as a promptfoo template variable."""
+    if not block:
+        return ""
+    return "\n\n" + block.replace("{", "(").replace("}", ")")
+
+
+def lessons_for_criteria(config: Any, worktree_path: Path, criteria: list[dict]) -> dict[str, str]:
+    """Rendered lessons per criterion for the promptfoo path. Off unless
+    OUTER_LOOP_INJECT_LESSONS=1 (lessons only reach production prompts once
+    the operator has turned them on); only `active` judge-consumer lessons
+    can ever appear (policy_lifecycle.lessons_for_judge)."""
+    import os
+
+    if os.environ.get("OUTER_LOOP_INJECT_LESSONS", "0").lower() not in ("1", "true", "yes"):
+        return {}
+    from . import policy_lifecycle
+
+    base_dir = Path(((config or {}).get("configurable") or {}).get("base_dir", "."))
+    project_id = Path(worktree_path).parent.name
+    out: dict[str, str] = {}
+    for c in criteria:
+        block = policy_lifecycle.render_lessons(policy_lifecycle.lessons_for_judge(base_dir, project_id, query=c.get("statement", "")))
+        if block:
+            out[c["id"]] = block
+    return out
+
+
 def render_promptfoo_config(
     acceptance_criteria: list[dict],
     worktree_path: Path,
@@ -140,9 +169,14 @@ def render_promptfoo_config(
     objective_summary: str = "",
     provider_id: str = "opencode:sdk",
     instruction_template: str = INSTRUCTION_TEMPLATE,
+    lessons: Optional[dict[str, str]] = None,
     agent: Optional[str] = None,
 ) -> str:
-    """`instruction_template` defaults to the batched INSTRUCTION_TEMPLATE;
+    """`lessons` (Level 7, Gate 2) maps criterion id -> a rendered lessons
+    block (policy_lifecycle.render_lessons) appended to that criterion's
+    rubric; see lessons_for_criteria. None/empty leaves every rubric as before.
+
+    `instruction_template` defaults to the batched INSTRUCTION_TEMPLATE;
     the live-artifact loop in evaluate()/evaluate_northstar() passes
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE instead, always with a single-
     criterion `acceptance_criteria` list -- see that template's own
@@ -207,7 +241,7 @@ def render_promptfoo_config(
                     "type": "agent-rubric",
                     "metric": c["id"],
                     "threshold": 1,
-                    "value": instruction_template,
+                    "value": instruction_template + _lessons_suffix((lessons or {}).get(c["id"], "")),
                     "provider": {
                         "id": provider_id,
                         "config": provider_config,

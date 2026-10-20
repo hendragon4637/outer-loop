@@ -112,7 +112,7 @@ still call the Spec-Delta Translator LLM directly and loop back to
 the retry loop fast. It's the only node left, in either graph, that still
 calls an LLM on its own initiative.
 
-There is no enforced one-active-run-per-project guard yet -- still a
+(Superseded by Gate 0: rails.py now enforces one active run per project, a WIP cap, dedup, a circuit breaker and budgets -- see env.gates.example.) There was no enforced one-active-run-per-project guard before that -- still a
 design recommendation, not code, unrelated to this change. There is also,
 deliberately, no such guard on backlog drafting: concurrent drafting
 sessions for the same project don't touch a worktree and don't conflict.

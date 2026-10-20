@@ -611,6 +611,10 @@ def list_audits_for_project(base_dir: Path, project_id: str) -> list[dict[str, A
                 "status": "finished",
                 "passed": passed,
                 "total": total,
+                # Gate 1: findings the judge could not call (verdict "unknown")
+                # count against `score` (they are not passes) but are reported
+                # separately so a low score is not mistaken for failing criteria.
+                "unknown": sum(1 for f in findings if f.get("verdict") == "unknown"),
                 "score": (passed / total) if total else None,
                 "as_of": datetime.fromtimestamp(as_of_mtime, tz=timezone.utc).isoformat(),
             })

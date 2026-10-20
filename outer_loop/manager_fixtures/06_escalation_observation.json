@@ -1,0 +1,115 @@
+{
+  "name": "06_escalation_observation",
+  "description": "Unhandled ESCALATION observation: always a proposal.",
+  "pilot": [
+    "alpha"
+  ],
+  "snapshot": {
+    "schema": 1,
+    "at": "2026-10-19T09:00:00+00:00",
+    "paused": null,
+    "lessons_frozen": null,
+    "wip": {
+      "active": 0,
+      "cap": 3,
+      "runs": []
+    },
+    "wallclock_s": 14400,
+    "stale_locks": [],
+    "budget": {
+      "day": "2026-10-19",
+      "used": {
+        "runs": 2,
+        "harness_seconds": 600.0,
+        "est_tokens": 1000
+      },
+      "limits": {
+        "runs": 12,
+        "harness_seconds": 0,
+        "est_tokens": 0
+      },
+      "exhausted": []
+    },
+    "decision": "ELIGIBLE",
+    "reasons": [],
+    "projects": {
+      "alpha": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": null,
+        "lock": null,
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [],
+        "pending_reviews": [],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      },
+      "beta": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": null,
+        "lock": null,
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [
+          {
+            "observation_id": "beta-obs-1",
+            "summary": "ESCALATION: the maker needs a Stripe connector",
+            "logged_at": "2026-10-19T06:00:00+00:00"
+          }
+        ],
+        "pending_reviews": [],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      }
+    },
+    "triggers": []
+  },
+  "expect": {
+    "assisted": [
+      "ESCALATION_OBSERVATION:beta->propose:propose_change"
+    ],
+    "unattended": [
+      "ESCALATION_OBSERVATION:beta->propose:propose_change"
+    ]
+  }
+}

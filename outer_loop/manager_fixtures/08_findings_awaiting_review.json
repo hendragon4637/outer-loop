@@ -1,0 +1,128 @@
+{
+  "name": "08_findings_awaiting_review",
+  "description": "Pending reviews: unknown first, then low-confidence, then the rest.",
+  "pilot": [
+    "alpha"
+  ],
+  "snapshot": {
+    "schema": 1,
+    "at": "2026-10-19T09:00:00+00:00",
+    "paused": null,
+    "lessons_frozen": null,
+    "wip": {
+      "active": 0,
+      "cap": 3,
+      "runs": []
+    },
+    "wallclock_s": 14400,
+    "stale_locks": [],
+    "budget": {
+      "day": "2026-10-19",
+      "used": {
+        "runs": 2,
+        "harness_seconds": 600.0,
+        "est_tokens": 1000
+      },
+      "limits": {
+        "runs": 12,
+        "harness_seconds": 0,
+        "est_tokens": 0
+      },
+      "exhausted": []
+    },
+    "decision": "ELIGIBLE",
+    "reasons": [],
+    "projects": {
+      "alpha": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": null,
+        "lock": null,
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [],
+        "pending_reviews": [
+          {
+            "audit_id": "audit-1",
+            "criterion_id": "c-pass-high",
+            "verdict": "pass",
+            "confidence": 0.95
+          },
+          {
+            "audit_id": "audit-1",
+            "criterion_id": "c-low",
+            "verdict": "fail",
+            "confidence": 0.4
+          },
+          {
+            "audit_id": "audit-1",
+            "criterion_id": "c-unknown",
+            "verdict": "unknown",
+            "confidence": null
+          }
+        ],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      },
+      "beta": {
+        "admit": true,
+        "reasons": [],
+        "breaker": {
+          "project_id": "x",
+          "consecutive_failures": 0,
+          "open": false,
+          "half_open": false,
+          "opened_at": null,
+          "reopens_at": null,
+          "last_failure": null
+        },
+        "active_run": null,
+        "lock": null,
+        "kill_attempts": 0,
+        "backlog": {
+          "todo": 3,
+          "in_progress": 0,
+          "failed": 0,
+          "done": 4,
+          "oldest_todo_age_h": 20.0
+        },
+        "escalation_observations": [],
+        "pending_reviews": [],
+        "judge": {
+          "rounds": 3,
+          "last_ok": true,
+          "kappa": 0.71,
+          "failed": []
+        }
+      }
+    },
+    "triggers": []
+  },
+  "expect": {
+    "assisted": [
+      "FINDINGS_AWAITING_REVIEW:alpha->propose:queue_morning_review"
+    ],
+    "unattended": [
+      "FINDINGS_AWAITING_REVIEW:alpha->propose:queue_morning_review"
+    ]
+  }
+}

@@ -48,7 +48,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional
 
-from . import gitea, github_mirror, ports
+from . import gitea, github_mirror, ports, rails, sandbox
 
 OUTER_LOOP_DIR = ".outer_loop"
 
@@ -171,7 +171,7 @@ def _as_main_workspace_checkout(worktree_path: Path) -> Optional[str]:
 
 
 def write_and_commit_outer_loop_files(
-    worktree_path: Path, files: dict[str, str], message: str
+    worktree_path: Path, files: dict[str, str | bytes], message: str
 ) -> str:
     """Writes {relative_filename: content} under .outer_loop/, commits,
     returns the new commit sha. Only the outer loop should ever call
@@ -181,12 +181,24 @@ def write_and_commit_outer_loop_files(
     a project's workspace checkout -- both are just git working
     directories with a `.outer_loop/` subdir (see the module docstring).
     A name may include a subdirectory (e.g. "backlog/<id>.json"); parent
-    directories are created as needed."""
+    directories are created as needed.
+
+    `content` is `str` for every existing caller (JSON blobs, text
+    bodies) and is written with `write_text` exactly as before. It may
+    also be `bytes` -- a reference/policy artifact file (image, doc,
+    whatever) -- written with `write_bytes` instead; git stages and
+    commits it the same way either type, so callers can mix str and
+    bytes entries in one `files` dict and get a single commit covering
+    both, same as references.add_reference's own
+    content.txt+metadata.json pairing."""
     with _writable_outer_loop_dir(worktree_path) as d:
         for name, content in files.items():
             path = d / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content)
+            if isinstance(content, bytes):
+                path.write_bytes(content)
+            else:
+                path.write_text(content)
         rel_paths = [f"{OUTER_LOOP_DIR}/{name}" for name in files]
         _run_git(["add", *rel_paths], cwd=worktree_path)
         # Resubmitting identical content (e.g. the same evaluation plan
@@ -316,6 +328,39 @@ def create_readonly_worktree(base_dir: Path, project_id: str, label: str, *, ref
     return worktree_path
 
 
+def create_branch_worktree(base_dir: Path, project_id: str, branch: str, label: str, *, ref: str = "master") -> Path:
+    """A writable worktree on a NEW branch cut from `ref` -- where a
+    proposal job (the dream, Level 7 Gate 2) writes through
+    write_and_commit_outer_loop_files without touching master. Nothing
+    reaches master until merge_branch. Refuses an existing branch name so a
+    retry never silently reuses half-finished work."""
+    workspace_path = base_dir / "workspace" / project_id
+    if not workspace_path.exists():
+        raise FileNotFoundError(f"no such project: {project_id}")
+    worktree_path = base_dir / "worktrees" / project_id / label
+    _run_git(["worktree", "add", "-b", branch, str(worktree_path), ref], cwd=workspace_path)
+    return worktree_path
+
+
+def merge_branch(base_dir: Path, project_id: str, branch: str) -> str:
+    """Merge a proposal branch into master (same guard-lifting as promote_run)."""
+    return promote_run(base_dir, project_id, branch)
+
+
+def remove_branch_worktree(base_dir: Path, project_id: str, label: str, branch: Optional[str] = None) -> None:
+    """Drop a proposal worktree and (optionally) its branch -- the rejected-
+    proposal path. Unmerged work is discarded; the decision record stays."""
+    workspace_path = base_dir / "workspace" / project_id
+    worktree_path = base_dir / "worktrees" / project_id / label
+    if worktree_path.exists():
+        guarded = worktree_path / OUTER_LOOP_DIR
+        if guarded.is_dir():
+            guarded.chmod(stat.S_IRWXU)  # lifted so git can delete the files
+        _run_git(["worktree", "remove", "--force", str(worktree_path)], cwd=workspace_path)
+    if branch:
+        _run_git(["branch", "-D", branch], cwd=workspace_path)
+
+
 def promote_run(base_dir: Path, project_id: str, branch_name: str) -> str:
     """git merge <branch_name> into master, run from the workspace repo
     (which stays checked out on master; the branch lives in its own
@@ -437,6 +482,45 @@ def check_makefile_precondition(worktree_path: Path) -> tuple[bool, str]:
     return True, "ok"
 
 
+def _make_timeout(env_name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(env_name, default))
+    except ValueError:
+        return float(default)
+
+
+def _run_make(
+    worktree_path: Path, target: str, env: Optional[dict[str, str]], profile: str, timeout_env: str, default_timeout: float
+) -> subprocess.CompletedProcess:
+    """`make <target>` with a hard wall clock. On timeout the whole process
+    group gets SIGTERM, then SIGKILL (rails.run_with_deadline) and
+    subprocess.TimeoutExpired is raised. When OUTER_LOOP_SANDBOX_MAKE=1 and
+    systemd-run is usable the call is additionally confined per `profile`
+    (opt-in: confining `make install` blocks writes to ~/.cache and similar
+    on many stacks)."""
+    timeout = _make_timeout(timeout_env, default_timeout)
+    if os.environ.get("OUTER_LOOP_SANDBOX_MAKE") == "1" and sandbox.is_available():
+        return sandbox.sandboxed_run(["make", target], cwd=worktree_path, profile=profile, env=env, timeout=timeout)
+    return rails.run_with_deadline(["make", target], cwd=worktree_path, timeout_s=timeout, env=env)
+
+
+def run_makefile_test(worktree_path: Path, env: Optional[dict[str, str]] = None) -> tuple[bool, str]:
+    """Evidence gate (Level 7 plan, Gate 0): actually runs `make test` and
+    trusts its exit code, instead of check_makefile_precondition's
+    existence-only check. Called from nodes.check_precondition when
+    OUTER_LOOP_VERIFY_MAKE_TEST=1. Same (bool, reason) shape as
+    run_makefile_install; the tail of the output is the reason on failure."""
+    merged_env = {**os.environ, **(env or {})} if env else None
+    try:
+        result = _run_make(worktree_path, "test", merged_env, sandbox.WORKTREE_WRITE, "OUTER_LOOP_TEST_TIMEOUT_S", 900)
+    except subprocess.TimeoutExpired as exc:
+        return False, f"make test timed out after {exc.timeout:g}s (process group terminated)"
+    if result.returncode == 0:
+        return True, "ok"
+    output = (result.stdout + result.stderr).strip()
+    return False, f"make test failed (exit {result.returncode})" + (f": {output[-4000:]}" if output else "")
+
+
 def run_makefile_install(worktree_path: Path, env: Optional[dict[str, str]] = None) -> tuple[bool, str]:
     """Runs `make install` once, deterministically, against a freshly cut
     worktree (run or audit) -- never assumed to already be set up. A
@@ -458,13 +542,10 @@ def run_makefile_install(worktree_path: Path, env: Optional[dict[str, str]] = No
     see load_project_env below for where a project's own secrets come
     from."""
     merged_env = {**os.environ, **(env or {})} if env else None
-    result = subprocess.run(
-        ["make", "install"],
-        cwd=worktree_path,
-        capture_output=True,
-        text=True,
-        env=merged_env,
-    )
+    try:
+        result = _run_make(worktree_path, "install", merged_env, sandbox.WORKTREE_WRITE, "OUTER_LOOP_INSTALL_TIMEOUT_S", 1800)
+    except subprocess.TimeoutExpired as exc:
+        return False, f"make install timed out after {exc.timeout:g}s (process group terminated)"
     if result.returncode == 0:
         return True, "ok"
     output = (result.stdout + result.stderr).strip()
@@ -566,6 +647,8 @@ def start_live_artifact(worktree_path: Path, env: Optional[dict[str, str]] = Non
     wait_live_artifact_ready's job, kept separate so a caller can poll
     without needing to know how the process itself was started."""
     merged_env = {**os.environ, **(env or {})} if env else None
+    if os.environ.get("OUTER_LOOP_SANDBOX_MAKE") == "1" and sandbox.is_available():
+        return sandbox.sandboxed_popen(["make", "run"], cwd=worktree_path, profile=sandbox.ARTIFACT_RUNTIME, env=merged_env)
     return subprocess.Popen(
         ["make", "run"],
         cwd=worktree_path,
@@ -607,13 +690,13 @@ def wait_live_artifact_ready(
         # relying on every project's Makefile to remember `@` on this one
         # target isn't safe to assume, so this suppresses it at the call
         # site instead.
-        result = subprocess.run(
-            ["make", "-s", "ready"],
-            cwd=worktree_path,
-            capture_output=True,
-            text=True,
-            env=merged_env,
-        )
+        try:
+            result = rails.run_with_deadline(
+                ["make", "-s", "ready"], cwd=worktree_path, env=merged_env,
+                timeout_s=max(5.0, min(60.0, timeout)),
+            )
+        except subprocess.TimeoutExpired:
+            result = subprocess.CompletedProcess(["make", "-s", "ready"], 124, "", "make ready poll timed out")
         if result.returncode == 0:
             return True, result.stdout.strip()[-2000:]
         last_output = (result.stdout + result.stderr).strip()
@@ -640,22 +723,20 @@ def stop_live_artifact(
     wait_live_artifact_ready failure where no process reference survived)
     -- `make stop` alone still runs."""
     merged_env = {**os.environ, **(env or {})} if env else None
-    result = subprocess.run(
-        ["make", "stop"],
-        cwd=worktree_path,
-        capture_output=True,
-        text=True,
-        env=merged_env,
-    )
+    try:
+        result = rails.run_with_deadline(
+            ["make", "stop"], cwd=worktree_path, timeout_s=_make_timeout("OUTER_LOOP_STOP_TIMEOUT_S", 120), env=merged_env
+        )
+    except subprocess.TimeoutExpired:
+        result = subprocess.CompletedProcess(["make", "stop"], 124, "", "make stop timed out; process group terminated")
     ok = result.returncode == 0
     output = (result.stdout + result.stderr).strip()
     reason = "ok" if ok else f"make stop failed (exit {result.returncode})" + (f": {output[-2000:]}" if output else "")
 
+    # SIGTERM, a short grace period, then SIGKILL: a hung artifact must not
+    # survive into the next criterion's supposedly-fresh instance.
     if process is not None and process.poll() is None:
-        try:
-            os.killpg(os.getpgid(process.pid), signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+        rails.terminate_process_group(process, grace_s=_make_timeout("OUTER_LOOP_STOP_GRACE_S", 5))
     return ok, reason
 
 

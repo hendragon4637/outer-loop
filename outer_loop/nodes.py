@@ -7,6 +7,7 @@ The gate is "all findings pass," full stop.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from . import git_ops, plan_executor
+from . import git_ops, observability, plan_executor, rails
 from .evaluation_runner import run_promptfoo_eval
 from .llm import InvalidAgenticOutput, call_json_validated, get_llm
 from .prompts import SPEC_DELTA_TRANSLATOR
@@ -23,6 +24,7 @@ from .rubric_renderer import (
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
     render_eval_context,
     render_live_artifact_context,
+    lessons_for_criteria,
     render_promptfoo_config,
 )
 from .state import ElicitationOutput, EvaluationFinding
@@ -208,6 +210,13 @@ def check_precondition(state: dict, config: RunnableConfig) -> dict:
         base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
         project_env = git_ops.load_project_env(base_dir, state["project_id"])
         ok, reason = git_ops.run_makefile_install(worktree_path, env=project_env)
+    if ok and os.environ.get("OUTER_LOOP_VERIFY_MAKE_TEST") == "1":
+        # Evidence gate (Level 7 plan, Gate 0): the judge never sees a
+        # build that does not pass its own `make test`. Opt-in because it
+        # changes what counts as a runnable submission; turn it on once the
+        # project Makefiles are known to have a meaningful test target.
+        ok, reason = git_ops.run_makefile_test(worktree_path, env=git_ops.load_project_env(
+            Path((config.get("configurable") or {}).get("base_dir", ".")), state["project_id"]))
     if ok:
         # Same "run once, deterministically, right after install"
         # treatment as make install itself -- see git_ops.
@@ -347,6 +356,7 @@ def evaluate(state: dict, config: RunnableConfig) -> dict:
             worktree_path,
             task_spec_id=state["task_spec"]["task_spec_id"],
             objective_summary=state["task_spec"]["objective_summary"],
+            lessons=lessons_for_criteria(config, worktree_path, remaining_batched),
             agent="eval-run",
         )
         git_ops.write_and_commit_outer_loop_files(
@@ -421,6 +431,7 @@ def _evaluate_live_artifact_criteria(
                 task_spec_id=task_spec_id,
                 objective_summary=f"live-artifact check: {criterion['id']}",
                 instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
+                lessons=lessons_for_criteria(config, worktree_path, [criterion]),
                 agent="eval-run",
             )
             git_ops.write_and_commit_outer_loop_files(
@@ -571,6 +582,22 @@ def route_after_translation(state: dict) -> str:
 # Promotion / escalation
 # ---------------------------------------------------------------------------
 
+def _rails_finish(base_dir: Path, state: dict, outcome: str, detail: str = "") -> None:
+    """Terminal-node hook for the Gate 0 rails: free the run lock, feed the
+    circuit breaker, score the trace. Never allowed to break a promotion
+    or escalation that already happened -- failures here are swallowed."""
+    try:
+        rails.release_run(
+            base_dir, state["project_id"], outcome=outcome, detail=detail, run_number=state.get("run_number")
+        )
+    except Exception:  # noqa: bookkeeping must not undo a recorded outcome
+        pass
+    try:
+        observability.score_run_outcome(state["project_id"], state.get("run_number"), outcome, detail)
+    except Exception:  # noqa
+        pass
+
+
 def promote(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
     # Record the outcome on the run branch itself, before it's merged, so
@@ -585,6 +612,7 @@ def promote(state: dict, config: RunnableConfig) -> dict:
     configurable = config.get("configurable") or {}
     base_dir = Path(configurable["base_dir"])
     commit_sha = git_ops.promote_run(base_dir, state["project_id"], state["run_branch"])
+    _rails_finish(base_dir, state, "promoted")
     return {"outcome": "promoted", "promoted_commit_sha": commit_sha}
 
 
@@ -598,4 +626,7 @@ def escalate(state: dict, config: RunnableConfig) -> dict:
         },
         message="outer-loop: record outcome (escalated)",
     )
+    base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
+    reason = (state.get("escalation") or {}).get("trigger_reason", "escalated")
+    _rails_finish(base_dir, state, "escalated", detail=str(reason))
     return {"outcome": "escalated"}
