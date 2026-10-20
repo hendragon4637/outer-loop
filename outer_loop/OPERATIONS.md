@@ -126,10 +126,10 @@ see `env.gates.example` ("Level 7 custody") for every flag and knob.
 **Run the worker** (jobs survive a Desktop/MCP restart only while a worker is alive;
 without one the MCP server falls back to a thread and says so in the tool result):
 
-* systemd user service — `deploy/systemd/outer-loop-worker.service` (edit the two
-  paths), then `loginctl enable-linger "$USER"` and
+* **Default:** systemd user service on the AI device that runs the MCP server (Desktop reaches
+  it over SSH, so the worker must live on that host) — `deploy/systemd/outer-loop-worker.service` (edit the paths), then `loginctl enable-linger "$USER"` and
   `systemctl --user enable --now outer-loop-worker.service`.
-* docker compose — `deploy/docker/docker-compose.worker.yml` (mount the same base dir).
+* Fallback only: docker compose — `deploy/docker/docker-compose.worker.yml` (mount the same base dir).
 * Optional tier 0 (no model): `outer-loop-tier0.timer` reaps leases, refreshes the rails
   heartbeat and writes `.rails/tier0.json` with `needs_model`.
 
