@@ -40,7 +40,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from . import git_ops, judge_metrics, review as review_mod
+from . import flags, git_ops, judge_metrics, review as review_mod
 from .golden import GOLDEN_SUBDIR, NORTHSTAR_GOLDEN_SUBDIR
 
 SPLITS = ("train", "select", "test")
@@ -96,6 +96,14 @@ def _h(seed: str, case_id: str) -> int:
     return int(hashlib.sha256(f"{seed}:{case_id}".encode()).hexdigest(), 16)
 
 
+def group_of(cid: str, case: dict[str, Any]) -> str:
+    """The unit that must not straddle splits: all criteria captured from the
+    same audit / run (same artifact) or an explicit ``group`` (e.g. an app or
+    a cluster of near-duplicate artifacts). Review C12: splitting per case let
+    the same artifact's criteria land in train *and* test."""
+    return str(case.get("group") or case.get("audit_id") or case.get("run_id") or cid)
+
+
 def assign_splits(
     base_dir: Path, project_id: str, *, scope: str = "audit", ratios: tuple[float, float, float] = DEFAULT_RATIOS,
     seed: str = "outer-loop",
@@ -103,24 +111,40 @@ def assign_splits(
     """Assign a split to every case that has none. Existing assignments are
     never touched. New cases are dealt (in a stable hash order) to whichever
     split is furthest below its target share *within the case's pass/fail
-    class*, so each split stays class-balanced as the set grows."""
+    class*, so each split stays class-balanced as the set grows.
+
+    With OUTER_LOOP_L7_PROVENANCE on, the unit dealt is a *group* (see
+    ``group_of``): a case whose group already has an assigned member inherits
+    that split, and the cases of a new group are dealt together."""
     if abs(sum(ratios) - 1.0) > 1e-9:
         raise ValueError("ratios must sum to 1")
     cases = load_cases(base_dir, project_id, scope)
+    grouped = flags.enabled("OUTER_LOOP_L7_PROVENANCE")
     counts: dict[tuple[str, str], int] = {}
     for c in cases.values():
         if c.get("split") in SPLITS:
             counts[(case_class(c), c["split"])] = counts.get((case_class(c), c["split"]), 0) + 1
-    todo = sorted((cid for cid, c in cases.items() if c.get("split") not in SPLITS), key=lambda cid: _h(seed, cid))
+    group_split: dict[str, str] = {}
+    if grouped:
+        for cid, c in cases.items():
+            if c.get("split") in SPLITS:
+                group_split.setdefault(group_of(cid, c), c["split"])
+    todo = sorted((cid for cid, c in cases.items() if c.get("split") not in SPLITS), key=lambda cid: _h(seed, group_of(cid, cases[cid]) if grouped else cid))
     changed: dict[str, dict[str, Any]] = {}
     for cid in todo:
         cls = case_class(cases[cid])
-        total = sum(counts.get((cls, s), 0) for s in SPLITS) + 1
-        best = max(
-            range(len(SPLITS)),
-            key=lambda i: (ratios[i] * total - counts.get((cls, SPLITS[i]), 0), -i),
-        )
-        split = SPLITS[best]
+        g = group_of(cid, cases[cid])
+        if grouped and g in group_split:
+            split = group_split[g]
+        else:
+            total = sum(counts.get((cls, s), 0) for s in SPLITS) + 1
+            best = max(
+                range(len(SPLITS)),
+                key=lambda i: (ratios[i] * total - counts.get((cls, SPLITS[i]), 0), -i),
+            )
+            split = SPLITS[best]
+            if grouped:
+                group_split[g] = split
         counts[(cls, split)] = counts.get((cls, split), 0) + 1
         cases[cid]["split"] = split
         changed[cid] = cases[cid]
@@ -242,6 +266,10 @@ def stats(base_dir: Path, project_id: str, scope: str = "audit") -> dict[str, An
             later = [l for l in labels if l["rater"] == r and l["round"] > 1]
             if later:
                 intra.append((l1["pass"], max(later, key=lambda x: x["round"])["pass"]))
+    by_prov: dict[str, int] = {}
+    for _cid, _case, _e in iter_entries(cases):
+        k = _e.get("provenance") or _case.get("provenance") or "unknown"
+        by_prov[k] = by_prov.get(k, 0) + 1
     trusted = by_status.get("double", 0) + by_status.get("adjudicated", 0)
     next_ms = next((m for m in MILESTONES if trusted < m), None)
     return {
@@ -249,6 +277,7 @@ def stats(base_dir: Path, project_id: str, scope: str = "audit") -> dict[str, An
         "by_status": by_status,
         "by_split": by_split,
         "by_dimension": dims,
+        "by_provenance": by_prov,
         "trusted": trusted,
         "milestone": {"targets": list(MILESTONES), "next": next_ms, "remaining": (next_ms - trusted) if next_ms else 0},
         "inter_rater_kappa": judge_metrics.inter_rater_kappa(inter),
@@ -285,3 +314,15 @@ def label_queue(base_dir: Path, project_id: str, *, scope: str = "audit", limit:
                     items.append({"kind": "label_unknown_finding", "priority": 3, "audit_id": ad.name, "criterion": f["acceptance_criterion_id"], "reason": f.get("reason", "")[:200]})
     items.sort(key=lambda i: (i["priority"], str(i.get("case_id") or i.get("audit_id")), i["criterion"]))
     return items[: max(0, limit)]
+
+
+def blind_pairs(base_dir: Path, project_id: str, scope: str = "audit") -> list[tuple[Any, Any]]:
+    """(human, judge) pairs from entries whose label is ``blind`` -- the only
+    labels the authority ladder and Gate 1 may count (a ``discussed`` label was
+    shaped by the judge it is supposed to grade). Entries without a recorded
+    judge verdict are skipped."""
+    out = []
+    for _cid, case, e in iter_entries(load_cases(base_dir, project_id, scope)):
+        if (e.get("provenance") or case.get("provenance")) == "blind" and e.get("judge_verdict") is not None:
+            out.append((bool(e.get("pass")), e.get("judge_verdict")))
+    return out

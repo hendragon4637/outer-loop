@@ -238,10 +238,18 @@ def capture_northstar_golden_from_review(
                 "acceptance_criterion_id": finding["acceptance_criterion_id"],
                 "pass": review["human_pass"],
                 "reason": review.get("note") or finding.get("reason", ""),
+                # Level 7: which kind of label this is, and what the judge said, so
+                # the authority ladder can use blind labels only
+                **({"provenance": review["provenance"]} if review.get("provenance") else {}),
+                **({"judge_verdict": finding.get("verdict")} if finding.get("verdict") else {}),
             }
         ],
         "reasoning_agree": review.get("reasoning_agree"),
     }
+    if review.get("provenance"):
+        record["provenance"] = review["provenance"]
+    if review.get("selection"):
+        record["selection"] = review["selection"]
     if artifact_ref is not None:
         record["artifact_ref"] = artifact_ref
     return record

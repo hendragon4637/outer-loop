@@ -84,7 +84,7 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from . import backlog_graph as backlog_graph_mod
-from . import data_routing, git_ops, rails
+from . import data_routing, flags, git_ops, rails
 from . import graph as graph_mod
 from . import northstar_graph as northstar_graph_mod
 from . import sandbox
@@ -175,13 +175,16 @@ def _run_opencode(agent: str, worktree_path: Path, task: str, *, profile: str, t
         # subprocess.run, which raises TimeoutExpired (and kills only the
         # direct child); surface it as a SupervisorError like every other
         # harness failure instead of letting a raw TimeoutExpired escape.
-        result = sandbox.sandboxed_run(
-            [binary, "run", "--agent", agent, "--dir", str(worktree_path), "--format", "json", task],
-            cwd=_OPENCODE_DIR,
-            profile=profile,
-            timeout=timeout,
-            env=sandbox.scrub_env(_opencode_env()),
-        )
+        # active_run registers the confined child's process group so the
+        # manager's kill_run can actually terminate it (review C2).
+        with rails.active_run(base_dir, project_id):
+            result = sandbox.sandboxed_run(
+                [binary, "run", "--agent", agent, "--dir", str(worktree_path), "--format", "json", task],
+                cwd=_OPENCODE_DIR,
+                profile=profile,
+                timeout=timeout,
+                env=sandbox.scrub_env(_opencode_env()),
+            )
     except subprocess.TimeoutExpired as exc:
         raise SupervisorError(f"opencode --agent {agent} timed out after {timeout:g}s") from exc
     finally:
@@ -486,6 +489,7 @@ def drive_run_to_outcome(
         return {"status": "finished", "outcome": snapshot.values.get("outcome"), "attempts": 0}
 
     attempts = 0
+    rails.begin_attempt(base_dir, project_id, run_number)
     while True:
         snapshot = graph.get_state(config)
         if not snapshot.next:
@@ -512,7 +516,7 @@ def drive_run_to_outcome(
 
         if stage == "await_inner_loop":
             if attempts >= max_retries:
-                rails.record_outcome(base_dir, project_id, False, detail=f"max_retries ({max_retries}) spent")
+                _stop_failed(base_dir, project_id, run_number, f"max_retries ({max_retries}) spent")
                 return {
                     "status": "stopped",
                     "reason": f"max_retries ({max_retries}) spent on await_inner_loop attempts",
@@ -524,20 +528,34 @@ def drive_run_to_outcome(
                 run_inner_loop_auto(base_dir, project_id, run_number, task=inner_loop_task, timeout=timeout)
             except SupervisorError as exc:
                 if "PAUSED" not in str(exc):  # a PAUSE refusal is not a failure of the run
-                    rails.record_outcome(base_dir, project_id, False, detail=str(exc))
+                    _stop_failed(base_dir, project_id, run_number, str(exc))
                 return {"status": "stopped", "reason": str(exc), "paused_at": "await_inner_loop", "attempts": attempts}
         else:  # await_evaluation_plan
             try:
                 run_eval_plan_auto(base_dir, project_id, run_number, task=eval_plan_task, timeout=timeout)
             except SupervisorError as exc:
                 if "PAUSED" not in str(exc):
-                    rails.record_outcome(base_dir, project_id, False, detail=str(exc))
+                    _stop_failed(base_dir, project_id, run_number, str(exc))
                 return {
                     "status": "stopped",
                     "reason": str(exc),
                     "paused_at": "await_evaluation_plan",
                     "attempts": attempts,
                 }
+
+
+def _stop_failed(base_dir: Path, project_id: str, run_number: int, detail: str) -> None:
+    """The supervisor gives up on a run for a reason other than PAUSE.
+
+    Before Level 7 review C3 this only fed the breaker and left the run lock
+    held until its 6 h TTL, so the project looked "active" (and counted
+    against the WIP cap) with nothing running. Now the lock is released too,
+    and the breaker is fed once for this run (``release_run`` is
+    idempotent per run number)."""
+    if flags.enabled("OUTER_LOOP_L7_RELEASE_ON_STOP"):
+        rails.release_run(base_dir, project_id, outcome="failed", detail=detail, run_number=run_number)
+    else:
+        rails.record_outcome(base_dir, project_id, False, detail=detail)
 
 
 def _next_run_number(base_dir: Path, project_id: str) -> int:

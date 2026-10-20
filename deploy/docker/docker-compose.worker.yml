@@ -1,0 +1,30 @@
+# FALLBACK (the default is the systemd user service, deploy/systemd/): use this only if you cannot run systemd user units on the AI device.
+# Alternative to systemd: run the job worker and the tier-0 check as containers that
+# share outer-loop-home with the MCP server. Build an image with the repo installed
+# (pip install -e .), opencode, git and make; then:
+#
+#   OUTER_LOOP_HOME=/opt/aipc/meta-outer-loop-system/outer-loop-home docker compose -f deploy/docker/docker-compose.worker.yml up -d
+#
+# The MCP server (spawned by Claude Desktop over SSH) must see the SAME base dir
+# and the same SQLite file (jobs/jobs.sqlite3) -- mount the host directory, not a
+# named volume, and keep it on a local disk (SQLite WAL does not work over NFS).
+services:
+  worker:
+    image: outer-loop:latest
+    restart: always
+    command: ["python", "-m", "outer_loop.job_worker", "--concurrency", "2"]
+    environment:
+      OUTER_LOOP_BASE_DIR: /home-dir
+    env_file: [../../.env]
+    volumes:
+      - ${OUTER_LOOP_HOME:?set OUTER_LOOP_HOME}:/home-dir
+    stop_grace_period: 60s
+  tier0:
+    image: outer-loop:latest
+    restart: always
+    entrypoint: ["sh", "-c", "while true; do python -m outer_loop.tier0; sleep 600; done"]
+    environment:
+      OUTER_LOOP_BASE_DIR: /home-dir
+    env_file: [../../.env]
+    volumes:
+      - ${OUTER_LOOP_HOME:?set OUTER_LOOP_HOME}:/home-dir

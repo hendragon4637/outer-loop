@@ -1,0 +1,28 @@
+# Detached job worker (Level 7). Install as a *user* unit on the AI device that runs the
+# MCP server (Claude Desktop reaches it over SSH via mcp-ssh.sh; the worker must be on that host), and enable lingering so it survives logout and Desktop restarts:
+#
+#   mkdir -p ~/.config/systemd/user && cp deploy/systemd/outer-loop-*.{service,timer} ~/.config/systemd/user/
+#   loginctl enable-linger "$USER"
+#   systemctl --user daemon-reload && systemctl --user enable --now outer-loop-worker.service
+#
+# Edit the two paths below (venv python, base dir) first.
+[Unit]
+Description=outer-loop job worker (durable background jobs)
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+# same opencode build the SSH MCP launcher (mcp-ssh.sh) pins; adjust to your node version
+Environment=PATH=/home/aipc/.nvm/versions/node/v22.22.1/bin:/usr/local/bin:/usr/bin:/bin
+# load the same .env the MCP server uses (provider keys, rails limits, L7 flags)
+EnvironmentFile=-/opt/aipc/meta-outer-loop-system/.env
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.job_worker --concurrency 2
+Restart=always
+RestartSec=5
+# a graceful stop lets a running job finish its current step; its lease then expires and the reaper resolves it
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=default.target

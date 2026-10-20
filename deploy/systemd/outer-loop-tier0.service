@@ -1,0 +1,10 @@
+# Tier 0 manager check: no model, no quota. Triggered by outer-loop-tier0.timer.
+[Unit]
+Description=outer-loop tier-0 check (reap leases, rails heartbeat, plan-only manager)
+
+[Service]
+Type=oneshot
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+EnvironmentFile=-/opt/aipc/meta-outer-loop-system/.env
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.tier0
+# add `--execute --pilot <project ids>` only after reading manager_plan's alert catalogue

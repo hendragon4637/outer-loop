@@ -45,6 +45,7 @@ import random
 from collections import defaultdict
 from typing import Any, Iterable, Optional, Sequence
 
+from . import flags
 from .kappa import cohens_kappa
 
 UNKNOWN = "unknown"
@@ -57,6 +58,12 @@ DEFAULT_THRESHOLDS: dict[str, Optional[float]] = {
     "n_min": 20,               # plan: milestone labeling at 20, then 40
     "pass_hat_k_min": None,    # reported, not gated, unless set
     "consecutive_rounds": 3,   # plan: three consecutive rounds
+    # Level 7 review C6 (OUTER_LOOP_L7_GATE1_BOUNDS): a point estimate on ~20-40
+    # items says little, so the *lower* confidence bounds must clear a floor too.
+    # PLACEHOLDERS, deliberately below the ladder's L3 bars (0.70 / 0.4).
+    "lb_min": 0.5,             # Wilson lower bound for TPR and TNR
+    "kappa_lb_min": 0.3,       # bootstrap lower bound for kappa
+    "round_max_overlap": 0.5,  # share of a round's items already seen in a counted round
 }
 
 
@@ -70,6 +77,9 @@ def thresholds(overrides: Optional[dict[str, Any]] = None) -> dict[str, Optional
         ("n_min", "OUTER_LOOP_JUDGE_N_MIN"),
         ("pass_hat_k_min", "OUTER_LOOP_JUDGE_PASS_K_MIN"),
         ("consecutive_rounds", "OUTER_LOOP_JUDGE_ROUNDS"),
+        ("lb_min", "OUTER_LOOP_JUDGE_LB_MIN"),
+        ("kappa_lb_min", "OUTER_LOOP_JUDGE_KAPPA_LB_MIN"),
+        ("round_max_overlap", "OUTER_LOOP_JUDGE_ROUND_MAX_OVERLAP"),
     ):
         raw = os.environ.get(env)
         if raw not in (None, ""):
@@ -254,6 +264,14 @@ def summarize(
         need(label, v is not None and v >= th[f"{key}_min"], f"{label}={'n/a' if v is None else f'{v:.3f}'} < {th[f'{key}_min']:g}")
     ur = out["unknown_rate"]
     need("unknown_rate", ur is not None and ur <= th["unknown_max"], f"unknown_rate={'n/a' if ur is None else f'{ur:.3f}'} > {th['unknown_max']:g}")
+    if flags.enabled("OUTER_LOOP_L7_GATE1_BOUNDS"):
+        for key, label in (("tpr", "TPR"), ("tnr", "TNR")):
+            ci = out.get(f"{key}_ci")
+            lo = ci[0] if ci else None
+            need(f"{label}_lower", lo is not None and lo >= th["lb_min"], f"{label} lower bound={'n/a' if lo is None else f'{lo:.3f}'} < {th['lb_min']:g}")
+        kci = out.get("kappa_ci")
+        klo = kci[0] if kci else None
+        need("kappa_lower", klo is not None and klo >= th["kappa_lb_min"], f"kappa lower bound={'n/a' if klo is None else f'{klo:.3f}'} < {th['kappa_lb_min']:g}")
     if th["pass_hat_k_min"] is not None and trials:
         kmax = str(max(k_values))
         pk = out["pass_hat_k"].get(kmax)
@@ -274,12 +292,27 @@ def group_pairs(records: Iterable[dict[str, Any]], key: str = "dimension") -> di
 def rounds_gate(history: Sequence[dict[str, Any]], *, need: Optional[int] = None) -> dict[str, Any]:
     """The plan's exit criterion: the last ``need`` hold-out rounds must all
     have passed their gate. ``history`` is oldest-first, each item having
-    ``ok`` (bool). Returns {'ok', 'streak', 'need', 'rounds'}."""
-    need_n = int(need if need is not None else (thresholds()["consecutive_rounds"] or 3))
-    streak = 0
+    ``ok`` (bool). Returns {'ok', 'streak', 'need', 'rounds'}.
+
+    Level 7 review C6: with OUTER_LOOP_L7_GATE1_BOUNDS on, a passing round only
+    adds to the streak if most of its items (``item_keys``) are new relative to
+    the rounds already counted -- three re-scorings of the same 30 items are one
+    round of evidence, not three. Repeats neither add to nor break the streak
+    (``repeats`` reports how many were ignored)."""
+    th = thresholds()
+    need_n = int(need if need is not None else (th["consecutive_rounds"] or 3))
+    distinct = flags.enabled("OUTER_LOOP_L7_GATE1_BOUNDS")
+    streak, repeats = 0, 0
+    seen: set[str] = set()
     for r in reversed(history):
-        if r.get("ok"):
-            streak += 1
-        else:
+        if not r.get("ok"):
             break
-    return {"ok": streak >= need_n, "streak": streak, "need": need_n, "rounds": len(history)}
+        keys = set(r.get("item_keys") or [])
+        if distinct and keys and seen:
+            overlap = len(keys & seen) / len(keys)
+            if overlap > (th["round_max_overlap"] if th["round_max_overlap"] is not None else 0.5):
+                repeats += 1
+                continue
+        streak += 1
+        seen |= keys
+    return {"ok": streak >= need_n, "streak": streak, "need": need_n, "rounds": len(history), "repeats": repeats}

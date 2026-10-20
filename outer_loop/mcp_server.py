@@ -133,6 +133,12 @@ from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
 from . import rails as rails_mod
+from . import flags as flags_mod
+from . import audit_sampler as audit_sampler_mod
+from . import authority as authority_mod
+from . import drift as drift_mod
+from . import jobstore as jobstore_mod
+from . import promoter as promoter_mod
 from . import references as references_mod
 from . import review as review_mod
 from . import status as status_mod
@@ -486,6 +492,8 @@ def _load_jobs_from_disk() -> None:
             record = json.loads(f.read_text())
         except (json.JSONDecodeError, OSError):
             continue
+        if not isinstance(record, dict) or "job_id" not in record:
+            continue  # not a legacy job record (e.g. a stray file in jobs/)
         if record.get("status") == "running":
             record["status"] = "error"
             record["error"] = (
@@ -543,6 +551,19 @@ def _start_job(tool_name: str, fn, **kwargs) -> dict:
     JSON-shaped by FastMCP's own schema validation on the way in."""
     # Gate 0: no new background work while <base_dir>/PAUSE exists.
     rails_mod.require_not_paused(BASE_DIR, f"starting {tool_name}")
+    # Level 7: hand the job to the detached worker when one is alive, so a
+    # Desktop restart of this stdio process cannot kill it. Falls back to the
+    # in-process thread (the old behaviour) when no worker is running.
+    if (
+        flags_mod.enabled("OUTER_LOOP_DURABLE_JOBS")
+        and tool_name in jobstore_mod.DURABLE_TOOLS
+        and jobstore_mod.worker_alive(BASE_DIR)
+    ):
+        rec = jobstore_mod.enqueue(BASE_DIR, tool_name, {k: (str(v) if isinstance(v, Path) else v) for k, v in kwargs.items()})
+        return {
+            "job_id": rec["job_id"], "status": "already_running" if rec.get("deduplicated") else "started",
+            "tool": tool_name, "durable": True,
+        }
     _cleanup_old_jobs()
     job_id = uuid.uuid4().hex[:12]
     record = {
@@ -559,10 +580,26 @@ def _start_job(tool_name: str, fn, **kwargs) -> dict:
         _jobs[job_id] = record
         _write_job(record)
     threading.Thread(target=_run_job, args=(job_id, fn, kwargs), daemon=True).start()
-    return {"job_id": job_id, "status": "started", "tool": tool_name}
+    out = {"job_id": job_id, "status": "started", "tool": tool_name, "durable": False}
+    if flags_mod.enabled("OUTER_LOOP_DURABLE_JOBS") and tool_name in jobstore_mod.DURABLE_TOOLS:
+        out["warning"] = "no job worker is running; this job lives inside the MCP server process and dies if Desktop restarts it"
+    return out
 
 
 _load_jobs_from_disk()
+
+
+def _durable_view(d: dict) -> dict:
+    """A jobstore row in the same shape as the legacy in-memory record, so
+    pollers written against the old job_status keep working: queued and
+    running both read as "running" (``queue_state`` says which)."""
+    status = "running" if d["status"] in ("queued", "running") else d["status"]
+    return {
+        "job_id": d["job_id"], "tool": d["tool"], "args": d["args"], "status": status, "queue_state": d["status"],
+        "result": d["result"], "error": d["error"], "started_at": d["started_at_iso"] or d["created_at_iso"],
+        "finished_at": d["finished_at_iso"], "durable": True, "attempts": d["attempts"],
+        "heartbeat_at": d["heartbeat_at_iso"], "lease_expires_at": d["lease_expires_at_iso"],
+    }
 
 
 @_tool()
@@ -580,7 +617,10 @@ def job_status(job_id: str) -> dict:
     with _jobs_lock:
         record = _jobs.get(job_id)
     if record is None:
-        raise ValueError(f"no such job: {job_id}")
+        durable = jobstore_mod.get(BASE_DIR, job_id)
+        if durable is None:
+            raise ValueError(f"no such job: {job_id}")
+        return _durable_view(durable)
     return record
 
 
@@ -595,12 +635,12 @@ def job_list() -> dict:
     after a job finished)."""
     with _jobs_lock:
         records = sorted(_jobs.values(), key=lambda r: r["started_at"], reverse=True)
-    return {
-        "jobs": [
-            {k: r[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")}
-            for r in records
-        ]
-    }
+    jobs = [{k: r[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")} for r in records]
+    for d in jobstore_mod.list_jobs(BASE_DIR):
+        v = _durable_view(d)
+        jobs.append({k: v[k] for k in ("job_id", "tool", "status", "started_at", "finished_at")} | {"durable": True})
+    jobs.sort(key=lambda r: r["started_at"] or "", reverse=True)
+    return {"jobs": jobs}
 
 
 # ---------------------------------------------------------------------------
@@ -1171,10 +1211,19 @@ def findings_review_run(
 @_tool()
 def findings_review_audit(
     project_id: str, audit_id: str, criterion: str, human_pass: bool, verdict: str, note: str = "", reviewer: str = "",
-    reasoning_agree: Optional[bool] = None,
+    reasoning_agree: Optional[bool] = None, commit_id: Optional[str] = None, draw_id: Optional[str] = None,
 ) -> dict:
     """Same as findings_review_run, for a north-star audit's finding.
-    See findings_review_run for what reasoning_agree captures."""
+    See findings_review_run for what reasoning_agree captures.
+
+    Level 7 label provenance: pass `commit_id` (from audit_commit_verdict) when
+    the owner's verdict was recorded BEFORE the judge's was revealed -- the
+    review is then tagged `blind` (nothing shown) or `committed_first` (verdict
+    shown, reasoning not), and is refused if human_pass contradicts the commit.
+    Without a commit it is tagged `discussed`, which teaches lessons but never
+    counts toward the judge's authority. Pass `draw_id` when the item came from
+    audit_sample_draw so its slice and selection probability are stored with the
+    review (needed for unbiased false-pass estimates)."""
     ws = _project_workspace(project_id)
     findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
     if not findings_path.exists():
@@ -1183,14 +1232,135 @@ def findings_review_audit(
     match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
     if match is None:
         raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}")
+    selection = None
+    if draw_id:
+        try:
+            item = next(i for i in audit_sampler_mod.load_draw(BASE_DIR, draw_id)["items"] if i["item_id"] == f"{project_id}/{audit_id}/{criterion}")
+            selection = audit_sampler_mod.selection_of(item)
+        except (FileNotFoundError, StopIteration) as exc:
+            raise ValueError(f"{project_id}/{audit_id}/{criterion} is not in draw {draw_id}") from exc
     try:
         return review_mod.record_review(
             ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion,
             commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
-            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree,
+            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree, commit_id=commit_id, selection=selection,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_commit_verdict(
+    project_id: str, audit_id: str, criterion: str, human_pass: bool, reviewer: str, anchored: bool = False
+) -> dict:
+    """Commit-before-reveal: record the OWNER's own pass/fail for one audit finding
+    before the judge's verdict is shown. anchored=false: nothing from the judge was
+    shown (-> the later review is `blind`); anchored=true: the judge's verdict (not
+    its reasoning) was visible (-> `committed_first`). Returns a commit_id to pass to
+    audit_sample_reveal (blind items) and findings_review_audit."""
+    ws = _project_workspace(project_id)
+    try:
+        return review_mod.commit_verdict(
+            ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion, human_pass=human_pass, reviewer=reviewer, anchored=anchored,
+        )
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_sample_plan(minutes: float = 30.0) -> dict:
+    """How many blind / one-tap / cluster items fit the owner's weekly review
+    minutes (assumed seconds per item -- measure and override via env)."""
+    return audit_sampler_mod.plan_week(minutes)
+
+
+@_tool()
+def audit_sample_draw(minutes: float = 30.0, project_ids: Optional[list[str]] = None, seed: Optional[int] = None) -> dict:
+    """Draw this week's audit list from judged-but-unreviewed findings across
+    projects: a PASS-weighted RANDOM slice (inclusion probability logged -- the only
+    slice usable for false-pass estimates), a TARGETED slice (unknown/borderline/new
+    criteria -- finds bugs, never used for rates) and a CLUSTER slice (one decision
+    adjudicates >= 3 near-identical items). `blind` items come back WITHOUT the
+    judge's verdict: show the owner the artifact, call audit_commit_verdict, then
+    audit_sample_reveal. Review each with findings_review_audit(..., draw_id=...)."""
+    return audit_sampler_mod.draw(BASE_DIR, minutes=minutes, project_ids=project_ids, seed=seed)
+
+
+@_tool()
+def audit_sample_reveal(draw_id: str, item_id: str, commit_id: Optional[str] = None) -> dict:
+    """The judge's verdict and reason for one drawn item. A `blind` item needs the
+    commit_id of the owner's committed verdict (commit-before-reveal is enforced)."""
+    try:
+        return audit_sampler_mod.reveal(BASE_DIR, draw_id, item_id, commit_id)
+    except (PermissionError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_estimates(project_ids: Optional[list[str]] = None) -> dict:
+    """What the owner's blind random-slice labels say so far: inverse-probability
+    false-pass estimate with effective n and 95% upper bound, the clean streak, and
+    label counts by provenance."""
+    ls = audit_sampler_mod.labels(BASE_DIR, project_ids)
+    rp = [l for l in ls if l["provenance"] == "blind" and (l["selection"] or {}).get("slice") == "random" and l["judge_verdict"] == "pass"]
+    streak = 0
+    for l in reversed(rp):
+        if not l["human_pass"]:
+            break
+        streak += 1
+    by_prov: dict[str, int] = {}
+    for l in ls:
+        by_prov[l["provenance"] or "untagged"] = by_prov.get(l["provenance"] or "untagged", 0) + 1
+    return {
+        "labels": len(ls), "by_provenance": by_prov, "random_pass_blind": len(rp), "false_pass": audit_sampler_mod.false_pass_estimate(rp),
+        "clean_streak": streak, "false_pass_upper95_from_streak": round(audit_sampler_mod.clean_bound(streak), 4),
+    }
+
+
+@_tool()
+def authority_evaluate(scope: str = "default") -> dict:
+    """Recompute the judge's authority level (L0 shadow / L1 block-only / L2
+    auto-promote reversible low-stakes / L3 broader) for a scope (a project domain,
+    or "default" for all) from the owner's blind random-PASS labels, applying
+    automatic demotion (false pass, CUSUM alarm, judge model/prompt/snapshot change)."""
+    return authority_mod.evaluate(BASE_DIR, scope)
+
+
+@_tool()
+def authority_decide(
+    project_id: str, audit_id: str, reversible: bool = True, stakes: str = "low", action_kind: Optional[str] = None
+) -> dict:
+    """What the judge's verdict on this audit may do right now: block, advise_block
+    (L0), hold_for_owner, or auto_promote_ok. action_kind in {money_out,
+    new_external_recipient, legal_commitment, credentials, deletion, public_posting}
+    always holds for the owner. Call this before acting on a judge verdict."""
+    try:
+        return authority_mod.decide(BASE_DIR, project_id, audit_id, reversible=reversible, stakes=stakes, action_kind=action_kind)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def drift_anchor_record(scope: str, fingerprint: str, verdicts: dict) -> dict:
+    """Freeze verdicts ({item_key: pass|fail|unknown}) the judge gave while trusted."""
+    return drift_mod.anchor_record(BASE_DIR, scope, fingerprint, verdicts)
+
+
+@_tool()
+def drift_anchor_check(scope: str, current: dict) -> dict:
+    """Compare today's verdicts on the frozen anchor items; flags pass<->fail flips."""
+    return drift_mod.anchor_compare(BASE_DIR, scope, current)
+
+
+@_tool()
+def policy_graduate_lesson(project_id: str, entry_id: str, evidence: str) -> dict:
+    """End a probationary (tighten-only) lesson's probation. Only on a human's
+    explicit instruction or a benefit-gate acceptance; `evidence` is recorded."""
+    try:
+        e = lifecycle_mod.graduate(BASE_DIR, project_id, entry_id, evidence=evidence, actor="human")
+    except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entry_id": e["entry_id"], "probation": e.get("probation", False)}
 
 
 @_tool()
@@ -1509,9 +1679,28 @@ def policy_snapshot(project_id: str) -> dict:
 
 
 @_tool()
-def policy_record_outcome(project_id: str, entry_ids: list[str], agreed: bool) -> dict:
-    """After a human reviews a finding that used these lessons: bump agreed/disagreed counters (may retire a lesson that keeps losing)."""
-    return {"entries": [{"entry_id": e["entry_id"], "status": e["status"], "uses": e["uses"]} for e in lifecycle_mod.record_outcome(BASE_DIR, project_id, entry_ids, agreed=agreed)]}
+def policy_record_outcome(
+    project_id: str, entry_ids: list[str], agreed: bool,
+    audit_id: Optional[str] = None, run_number: Optional[int] = None, criterion: Optional[str] = None,
+) -> dict:
+    """After a human reviews a finding that used these lessons: bump agreed/disagreed counters (may retire a lesson that keeps losing).
+
+    Level 7: the counters decide retirement, so they only move for a finding
+    that has a recorded human review. Pass `criterion` plus either `audit_id`
+    (a north-star audit finding) or `run_number` (a run finding); the latest
+    review for it must exist, name a non-"auto" reviewer, and its verdict must
+    agree with `agreed` (record it first with findings_review_audit /
+    findings_review_run)."""
+    review = None
+    if criterion and audit_id:
+        review = _latest_review(_project_workspace(project_id), criterion, scope_id=audit_id)
+    elif criterion and run_number is not None:
+        review = _latest_review(_run_worktree(project_id, run_number), criterion, scope_id=f"run-{run_number}")
+    try:
+        entries = lifecycle_mod.record_outcome(BASE_DIR, project_id, entry_ids, agreed=agreed, review=review)
+    except lifecycle_mod.PolicyViolation as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entries": [{"entry_id": e["entry_id"], "status": e["status"], "uses": e["uses"]} for e in entries]}
 
 
 @_tool()
@@ -1573,12 +1762,19 @@ def manager_plan(mode: str = "assisted", pilot: Optional[list[str]] = None, trig
 
 
 @_tool()
-def manager_execute(action: dict) -> dict:
+def manager_execute(
+    action: dict, mode: str = "unattended", pilot: Optional[list[str]] = None, triggers: Optional[list[dict]] = None
+) -> dict:
     """Carry out ONE action that manager_plan returned with class "execute".
     Only the allowlisted actions implemented in code run here (pause_all,
     freeze_lessons, kill_run); the rest come back as `delegated` for the
-    session to do with its own tools. Anything not planned as execute is refused."""
-    return manager_plan_mod.execute(BASE_DIR, action)
+    session to do with its own tools. Anything not planned as execute is refused.
+
+    The action you pass is NOT trusted: the snapshot is re-planned here (with
+    the same `mode`, `pilot` and `triggers` you gave manager_plan) and only an
+    action the plan prescribes as `execute` right now -- same alert, project and
+    action -- runs, using the server's own copy of it."""
+    return manager_plan_mod.execute_verified(BASE_DIR, action, mode=mode, pilot=pilot or [], triggers=triggers)
 
 
 @_tool()
@@ -1748,21 +1944,36 @@ def run_make_target(
 
 @_tool()
 def promote_from_github(project_id: str, branch_name: str) -> dict:
-    """Fetches branch_name from this project's `github` remote (a cloud
-    session's own inner-loop work, pushed directly to GitHub -- see
-    github_mirror.py's module docstring) and merges it into this
-    device's Gitea-tracked master, the same way run_submit_evaluation_
-    plan's eventual promote_run call brings a locally-driven run's
-    branch home. This is the one step that makes a cloud-produced change
-    actually land in Gitea rather than sitting on GitHub indefinitely --
-    call it once a cloud-run branch is actually finished, not on every
-    push to it. Raises ValueError if GitHub isn't configured, isn't
-    reachable, or the branch doesn't exist there."""
+    """Lands a cloud/Desktop session's finished branch on this device's master
+    -- but only through the device-owned gate (Level 7): PAUSE / run-lock /
+    circuit-breaker rails, deterministic diff sensors (deleted tests, new
+    skips, lowered thresholds, edits to protected gate paths), `make test` in
+    a clean checkout of the exact merge result with zero-collected-tests
+    treated as failure, and a compare-and-swap onto master. Returns the
+    promotion record (`status: promoted | noop`); a refusal raises ValueError
+    whose message starts with the stable code (PAUSED, LOCKED, BREAKER_OPEN,
+    FETCH, SENSOR, VERIFY_FAILED, VERIFY_REQUIRED, MASTER_MOVED). The branch
+    is never merged any other way. (OUTER_LOOP_L7_PROMOTE_GATE=0 restores the
+    old ungated merge.) Raises ValueError if GitHub isn't configured or the
+    branch doesn't exist there."""
+    if not promoter_mod.enabled():
+        try:
+            sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
+        except git_ops.GitHubPromoteError as exc:
+            raise ValueError(str(exc)) from exc
+        return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha, "gated": False}
     try:
-        sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
-    except git_ops.GitHubPromoteError as exc:
+        rec = promoter_mod.promote(BASE_DIR, project_id, branch_name)
+    except promoter_mod.PromotionRefused as exc:
         raise ValueError(str(exc)) from exc
-    return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha}
+    return {"project_id": project_id, "branch_name": branch_name, "commit_sha": rec.get("master_after") or rec.get("master_before"), "gated": True, **rec}
+
+
+@_tool()
+def promotion_history(limit: int = 20) -> dict:
+    """The device's promotion log, newest first: every gated promote attempt with
+    its sensors, verification result and outcome (accepted or refused)."""
+    return {"promotions": promoter_mod.history(BASE_DIR, limit=limit)}
 
 
 # ---------------------------------------------------------------------------

@@ -49,7 +49,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from . import git_ops, golden_labels, policy as policy_mod, policy_repo, write_tiers
+from . import flags, git_ops, golden_labels, policy as policy_mod, policy_repo, write_tiers
 
 SNAP_DIR = "policy/snapshots"
 PROPOSAL_REJECTIONS = "policy/rejected_proposals.json"
@@ -111,6 +111,8 @@ def normalize(entry: dict[str, Any]) -> dict[str, Any]:
     e.setdefault("evidence_runs", [])
     e.setdefault("agreed_count", 0)
     e.setdefault("disagreed_count", 0)
+    e.setdefault("dream_up_count", 0)      # dream votes: telemetry only, never move retirement (review C4)
+    e.setdefault("dream_down_count", 0)
     e.setdefault("uses", 0)
     e.setdefault("locked", False)
     e.setdefault("origin", "human")
@@ -250,16 +252,35 @@ def expire_due(base_dir: Path, project_id: Optional[str], *, now: Optional[datet
     return changed
 
 
-def record_outcome(base_dir: Path, project_id: Optional[str], entry_ids: Iterable[str], *, agreed: bool) -> list[dict[str, Any]]:
+def record_outcome(
+    base_dir: Path, project_id: Optional[str], entry_ids: Iterable[str], *, agreed: bool,
+    source: str = "human_review", review: Optional[dict[str, Any]] = None,
+) -> list[dict[str, Any]]:
     """A human review of a finding that used these entries: bump the counters,
     and retire any lesson whose disagreed count now exceeds its agreed count
-    after ``min_uses`` uses (tier B append + system retirement)."""
+    after ``min_uses`` uses (tier B append + system retirement).
+
+    Level 7 review C4: the counters decide retirement, so they may only move
+    on the strength of a recorded human review. With
+    OUTER_LOOP_L7_RESTRICT_OUTCOMES on, ``source`` must be ``human_review``
+    and ``review`` (the FindingReview record) must be given, name a
+    non-``auto`` reviewer, and its verdict must match ``agreed``. Dream votes
+    go to ``dream_up_count`` / ``dream_down_count`` instead."""
+    if flags.enabled("OUTER_LOOP_L7_RESTRICT_OUTCOMES"):
+        if source != "human_review":
+            raise PolicyViolation("OUTCOME_SOURCE", f"outcome counters only move on a human review, not {source!r}")
+        if review is None:
+            raise PolicyViolation("OUTCOME_NO_REVIEW", "a recorded human review is required (pass audit_id/run_number and criterion)")
+        if str(review.get("reviewer", "")).strip().lower() in ("", "auto"):
+            raise PolicyViolation("OUTCOME_REVIEWER", "the review must name a human reviewer, not 'auto'")
+        if (review.get("verdict") == "agree") != bool(agreed):
+            raise PolicyViolation("OUTCOME_MISMATCH", f"review {review.get('review_id')} says {review.get('verdict')!r} but agreed={agreed}")
     out = []
     for eid in entry_ids:
         e = find(base_dir, project_id, eid)
         e["uses"] += 1
         e["agreed_count" if agreed else "disagreed_count"] += 1
-        _hist(e, "outcome", agreed=agreed)
+        _hist(e, "outcome", agreed=agreed, source=source, review_id=(review or {}).get("review_id"))
         retire = (
             e["status"] == "active" and not e.get("locked")
             and e["uses"] >= settings()["min_uses"] and e["disagreed_count"] > e["agreed_count"]
@@ -269,6 +290,43 @@ def record_outcome(base_dir: Path, project_id: Optional[str], entry_ids: Iterabl
             e = transition(base_dir, project_id, eid, "retired", actor="system", reason=f"disagreed {e['disagreed_count']} > agreed {e['agreed_count']} over {e['uses']} uses")
         out.append(e)
     return out
+
+
+# ---------------------------------------------------------------------------
+# probationary lessons (Level 7 bootstrapping: tighten-only until labels exist)
+# ---------------------------------------------------------------------------
+
+_LOOSENING = [
+    (r"\b(ignore|disregard|skip|overlook|tolerate|forgive)\b", "tells the judge to ignore something"),
+    (r"\b(accept|allow|permit|okay|ok)\b.{0,30}\b(even if|anyway|regardless|without)\b", "accepts a defect"),
+    (r"\b(do not|don't|never|no need to)\b.{0,20}\b(fail|flag|penali[sz]e|reject|block)\b", "removes a failure condition"),
+    (r"\b(lenient|lenience|relax|loosen|lower the (bar|threshold)|less strict)\b", "loosens a bar"),
+    (r"\b(treat|count|mark)\b.{0,25}\bas (a )?(pass|passed|passing|ok|fine)\b", "turns something into a pass"),
+]
+
+
+def loosening_hits(text: str) -> list[str]:
+    """Reasons a rule reads as *loosening* a verdict. A probationary lesson may
+    only add a check, add a caution, or turn a pass into ``unknown``; it may
+    never make a failing artifact pass. This is a conservative text screen (it
+    cannot prove a rule tightens), applied on top of ``injection_hits``."""
+    return [why for pat, why in _LOOSENING if re.search(pat, text or "", re.I | re.S)]
+
+
+def is_probationary(e: dict[str, Any]) -> bool:
+    return bool(e.get("probation")) and e.get("status") == "active"
+
+
+def graduate(base_dir: Path, project_id: Optional[str], entry_id: str, *, evidence: str, actor: str = "human") -> dict[str, Any]:
+    """End a lesson's probation (only a human or a passed benefit gate may)."""
+    if actor not in ("human", "gate"):
+        raise PolicyViolation("GRADUATE_ACTOR", "only a human or the benefit gate may graduate a probationary lesson")
+    e = find(base_dir, project_id, entry_id)
+    e["probation"] = False
+    e["tighten_only"] = False
+    _hist(e, "graduated", actor=actor, evidence=evidence[:300])
+    _save(base_dir, e, f"policy: {entry_id} graduated from probation")
+    return e
 
 
 # ---------------------------------------------------------------------------
@@ -384,6 +442,10 @@ def add_lesson(
     a dream-branch worktree to write into instead of master."""
     fields = {"rule": rule, "when": when, "evidence_runs": evidence_runs or [], "derived_from": derived_from or [], "scope": scope, "domain": domain}
     validate_proposal(base_dir, project_id, fields)
+    if actor == "dream" and flags.enabled("OUTER_LOOP_L7_PROBATION"):
+        hits = loosening_hits(f"{rule} {when}")
+        if hits:
+            raise PolicyViolation("LOOSENING", "a probationary (tighten-only) lesson may not loosen a verdict: " + "; ".join(hits))
     write_tiers.check(actor, frm=None, to=status, entry=None)
     entry = policy_mod.build_entry(
         entry_type="lesson", scope=scope, project_id=None if scope == "global" else project_id, statement=f"{rule} (applies when: {when})",
@@ -393,6 +455,9 @@ def add_lesson(
     )
     if merged_from:
         entry["merged_from"] = list(merged_from)
+    if actor == "dream" and flags.enabled("OUTER_LOOP_L7_PROBATION"):
+        entry["probation"] = True
+        entry["tighten_only"] = True
     if root is not None:
         git_ops.write_and_commit_outer_loop_files(root, {f"{policy_mod.POLICY_SUBDIR}/{entry['entry_id']}.json": git_ops.dump_json(entry)}, message=f"policy: candidate {entry['entry_id']} (dream)")
     else:
@@ -445,6 +510,7 @@ def _compact(e: dict[str, Any]) -> dict[str, Any]:
         "derived_from": e.get("derived_from") or [], "evidence_runs": e.get("evidence_runs") or [],
         "agreed": e.get("agreed_count", 0), "disagreed": e.get("disagreed_count", 0), "status": e.get("status", "active"),
         "consumers": e.get("consumers") or ["judge"], "entry_type": e.get("entry_type", "lesson"),
+        "probation": bool(e.get("probation")), "tighten_only": bool(e.get("tighten_only")),
     }
 
 
@@ -492,7 +558,11 @@ def _select(cands: list[dict[str, Any]], *, query: str, top_k: Optional[int] = N
     s = settings()
     top_k = s["top_k"] if top_k is None else top_k
     max_tokens = s["max_tokens"] if max_tokens is None else max_tokens
-    bm25_from = s["bm25_from"] if bm25_from is None else bm25_from
+    if bm25_from is None:
+        # Level 7 review C9: ranking only started above 30 candidates while only 5
+        # are ever shown, so with 6-30 lessons the choice was recency, not
+        # relevance. Rank as soon as there is more to choose from than fits.
+        bm25_from = top_k if (flags.enabled("OUTER_LOOP_L7_GATE1_BOUNDS") and not os.environ.get("OUTER_LOOP_BM25_FROM")) else s["bm25_from"]
     cands = list(cands)
     rel: dict[str, float] = {}
     if query and len(cands) > bm25_from:
@@ -521,7 +591,11 @@ def _select(cands: list[dict[str, Any]], *, query: str, top_k: Optional[int] = N
 
 
 def _public(c: dict[str, Any]) -> dict[str, Any]:
-    return {k: c[k] for k in ("entry_id", "rule", "when", "scope", "locked", "origin")}
+    out = {k: c[k] for k in ("entry_id", "rule", "when", "scope", "locked", "origin")}
+    if c.get("probation"):
+        out["probation"] = True
+        out["tighten_only"] = True
+    return out
 
 
 def lessons_for_judge(
@@ -550,7 +624,8 @@ def render_lessons(lessons: list[dict[str, Any]]) -> str:
         return ""
     lines = ["Lessons learned from past human reviews (plain observations; weigh them, cite the id if one changed your verdict):"]
     for l in lessons:
-        lines.append(f"- [{l['entry_id']}] when {l['when']}: {l['rule']}")
+        tag = " (probationary: may add a check, a caution, or turn a pass into unknown -- never turns a fail into a pass)" if l.get("probation") else ""
+        lines.append(f"- [{l['entry_id']}]{tag} when {l['when']}: {l['rule']}")
     return "\n".join(lines)
 
 

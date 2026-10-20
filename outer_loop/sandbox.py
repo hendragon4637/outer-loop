@@ -293,12 +293,15 @@ def _run_group(
         stderr=subprocess.PIPE if capture_output else None,
         text=text, start_new_session=True,
     )
+    ctx = rails.track_child(proc)
     try:
         out, err = proc.communicate(timeout=timeout)
     except subprocess.TimeoutExpired as exc:
         rails.terminate_process_group(proc)
         out, err = proc.communicate()
         raise subprocess.TimeoutExpired(list(cmd), timeout, output=out, stderr=err) from exc
+    finally:
+        rails.untrack_child(ctx, proc)
     result = subprocess.CompletedProcess(list(cmd), proc.returncode, out, err)
     if check:
         result.check_returncode()

@@ -313,6 +313,15 @@ class FindingReview(BaseModel):
     note: str = ""
     reviewer: str = ""
     reviewed_at: str
+    # Level 7 label provenance (additive; old records stay valid). Where the
+    # human's verdict came from, because only some labels may gate the judge:
+    #   blind           -- committed before the judge's verdict or critique was shown
+    #   committed_first -- committed after seeing the verdict, before the discussion
+    #   discussed       -- formed in conversation with the judge (teaches lessons;
+    #                      never counts toward the authority ladder)
+    provenance: Optional[Literal["blind", "committed_first", "discussed"]] = None
+    commit_id: Optional[str] = None
+    selection: Optional[dict] = None  # audit_sampler: {draw_id, slice, prob}
 
 
 class EvaluationPlanCriterion(BaseModel):

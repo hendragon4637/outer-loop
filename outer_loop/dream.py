@@ -38,7 +38,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
-from . import benefit_gate, git_ops, golden_labels, judge_replay, policy as policy_mod, policy_lifecycle as lc
+from . import benefit_gate, flags, git_ops, golden_labels, judge_replay, policy as policy_mod, policy_lifecycle as lc
 
 DREAM_DIR = "dream"
 OPS = ("ADD", "EDIT", "UPVOTE", "DOWNVOTE", "MERGE", "RETIRE")
@@ -301,7 +301,12 @@ def submit(base_dir: Path, project_id: str, key: str, ops: Any, *, session_id: s
     for vt in votes:
         p = root / git_ops.OUTER_LOOP_DIR / policy_mod.POLICY_SUBDIR / f"{vt['id']}.json"
         e = lc.normalize(json.loads(p.read_text()))
-        e["agreed_count" if vt["up"] else "disagreed_count"] += 1
+        # Level 7 review C4: a dream vote is the model's opinion, not a human
+        # review -- it must not move the counters that retire lessons.
+        if flags.enabled("OUTER_LOOP_L7_RESTRICT_OUTCOMES"):
+            e["dream_up_count" if vt["up"] else "dream_down_count"] = int(e.get("dream_up_count" if vt["up"] else "dream_down_count", 0)) + 1
+        else:
+            e["agreed_count" if vt["up"] else "disagreed_count"] += 1
         lc._hist(e, "dream_vote", up=vt["up"], key=key)
         git_ops.write_and_commit_outer_loop_files(root, {f"{policy_mod.POLICY_SUBDIR}/{vt['id']}.json": git_ops.dump_json(e)}, message=f"dream {key}: vote on {vt['id']}")
     rec = {
