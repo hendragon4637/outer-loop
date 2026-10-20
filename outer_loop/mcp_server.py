@@ -134,6 +134,9 @@ from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
 from . import rails as rails_mod
 from . import flags as flags_mod
+from . import audit_sampler as audit_sampler_mod
+from . import authority as authority_mod
+from . import drift as drift_mod
 from . import jobstore as jobstore_mod
 from . import promoter as promoter_mod
 from . import references as references_mod
@@ -489,6 +492,8 @@ def _load_jobs_from_disk() -> None:
             record = json.loads(f.read_text())
         except (json.JSONDecodeError, OSError):
             continue
+        if not isinstance(record, dict) or "job_id" not in record:
+            continue  # not a legacy job record (e.g. a stray file in jobs/)
         if record.get("status") == "running":
             record["status"] = "error"
             record["error"] = (
@@ -1206,10 +1211,19 @@ def findings_review_run(
 @_tool()
 def findings_review_audit(
     project_id: str, audit_id: str, criterion: str, human_pass: bool, verdict: str, note: str = "", reviewer: str = "",
-    reasoning_agree: Optional[bool] = None,
+    reasoning_agree: Optional[bool] = None, commit_id: Optional[str] = None, draw_id: Optional[str] = None,
 ) -> dict:
     """Same as findings_review_run, for a north-star audit's finding.
-    See findings_review_run for what reasoning_agree captures."""
+    See findings_review_run for what reasoning_agree captures.
+
+    Level 7 label provenance: pass `commit_id` (from audit_commit_verdict) when
+    the owner's verdict was recorded BEFORE the judge's was revealed -- the
+    review is then tagged `blind` (nothing shown) or `committed_first` (verdict
+    shown, reasoning not), and is refused if human_pass contradicts the commit.
+    Without a commit it is tagged `discussed`, which teaches lessons but never
+    counts toward the judge's authority. Pass `draw_id` when the item came from
+    audit_sample_draw so its slice and selection probability are stored with the
+    review (needed for unbiased false-pass estimates)."""
     ws = _project_workspace(project_id)
     findings_path = ws / git_ops.OUTER_LOOP_DIR / "audits" / audit_id / "findings.json"
     if not findings_path.exists():
@@ -1218,14 +1232,135 @@ def findings_review_audit(
     match = next((f for f in findings if f["acceptance_criterion_id"] == criterion), None)
     if match is None:
         raise ValueError(f"no finding for criterion {criterion!r} in {project_id}/{audit_id}")
+    selection = None
+    if draw_id:
+        try:
+            item = next(i for i in audit_sampler_mod.load_draw(BASE_DIR, draw_id)["items"] if i["item_id"] == f"{project_id}/{audit_id}/{criterion}")
+            selection = audit_sampler_mod.selection_of(item)
+        except (FileNotFoundError, StopIteration) as exc:
+            raise ValueError(f"{project_id}/{audit_id}/{criterion} is not in draw {draw_id}") from exc
     try:
         return review_mod.record_review(
             ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion,
             commit_sha=match.get("commit_sha") or "unknown", human_pass=human_pass, verdict=verdict,
-            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree,
+            note=note, reviewer=reviewer, reasoning_agree=reasoning_agree, commit_id=commit_id, selection=selection,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_commit_verdict(
+    project_id: str, audit_id: str, criterion: str, human_pass: bool, reviewer: str, anchored: bool = False
+) -> dict:
+    """Commit-before-reveal: record the OWNER's own pass/fail for one audit finding
+    before the judge's verdict is shown. anchored=false: nothing from the judge was
+    shown (-> the later review is `blind`); anchored=true: the judge's verdict (not
+    its reasoning) was visible (-> `committed_first`). Returns a commit_id to pass to
+    audit_sample_reveal (blind items) and findings_review_audit."""
+    ws = _project_workspace(project_id)
+    try:
+        return review_mod.commit_verdict(
+            ws, scope="audit", scope_id=audit_id, acceptance_criterion_id=criterion, human_pass=human_pass, reviewer=reviewer, anchored=anchored,
+        )
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_sample_plan(minutes: float = 30.0) -> dict:
+    """How many blind / one-tap / cluster items fit the owner's weekly review
+    minutes (assumed seconds per item -- measure and override via env)."""
+    return audit_sampler_mod.plan_week(minutes)
+
+
+@_tool()
+def audit_sample_draw(minutes: float = 30.0, project_ids: Optional[list[str]] = None, seed: Optional[int] = None) -> dict:
+    """Draw this week's audit list from judged-but-unreviewed findings across
+    projects: a PASS-weighted RANDOM slice (inclusion probability logged -- the only
+    slice usable for false-pass estimates), a TARGETED slice (unknown/borderline/new
+    criteria -- finds bugs, never used for rates) and a CLUSTER slice (one decision
+    adjudicates >= 3 near-identical items). `blind` items come back WITHOUT the
+    judge's verdict: show the owner the artifact, call audit_commit_verdict, then
+    audit_sample_reveal. Review each with findings_review_audit(..., draw_id=...)."""
+    return audit_sampler_mod.draw(BASE_DIR, minutes=minutes, project_ids=project_ids, seed=seed)
+
+
+@_tool()
+def audit_sample_reveal(draw_id: str, item_id: str, commit_id: Optional[str] = None) -> dict:
+    """The judge's verdict and reason for one drawn item. A `blind` item needs the
+    commit_id of the owner's committed verdict (commit-before-reveal is enforced)."""
+    try:
+        return audit_sampler_mod.reveal(BASE_DIR, draw_id, item_id, commit_id)
+    except (PermissionError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def audit_estimates(project_ids: Optional[list[str]] = None) -> dict:
+    """What the owner's blind random-slice labels say so far: inverse-probability
+    false-pass estimate with effective n and 95% upper bound, the clean streak, and
+    label counts by provenance."""
+    ls = audit_sampler_mod.labels(BASE_DIR, project_ids)
+    rp = [l for l in ls if l["provenance"] == "blind" and (l["selection"] or {}).get("slice") == "random" and l["judge_verdict"] == "pass"]
+    streak = 0
+    for l in reversed(rp):
+        if not l["human_pass"]:
+            break
+        streak += 1
+    by_prov: dict[str, int] = {}
+    for l in ls:
+        by_prov[l["provenance"] or "untagged"] = by_prov.get(l["provenance"] or "untagged", 0) + 1
+    return {
+        "labels": len(ls), "by_provenance": by_prov, "random_pass_blind": len(rp), "false_pass": audit_sampler_mod.false_pass_estimate(rp),
+        "clean_streak": streak, "false_pass_upper95_from_streak": round(audit_sampler_mod.clean_bound(streak), 4),
+    }
+
+
+@_tool()
+def authority_evaluate(scope: str = "default") -> dict:
+    """Recompute the judge's authority level (L0 shadow / L1 block-only / L2
+    auto-promote reversible low-stakes / L3 broader) for a scope (a project domain,
+    or "default" for all) from the owner's blind random-PASS labels, applying
+    automatic demotion (false pass, CUSUM alarm, judge model/prompt/snapshot change)."""
+    return authority_mod.evaluate(BASE_DIR, scope)
+
+
+@_tool()
+def authority_decide(
+    project_id: str, audit_id: str, reversible: bool = True, stakes: str = "low", action_kind: Optional[str] = None
+) -> dict:
+    """What the judge's verdict on this audit may do right now: block, advise_block
+    (L0), hold_for_owner, or auto_promote_ok. action_kind in {money_out,
+    new_external_recipient, legal_commitment, credentials, deletion, public_posting}
+    always holds for the owner. Call this before acting on a judge verdict."""
+    try:
+        return authority_mod.decide(BASE_DIR, project_id, audit_id, reversible=reversible, stakes=stakes, action_kind=action_kind)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def drift_anchor_record(scope: str, fingerprint: str, verdicts: dict) -> dict:
+    """Freeze verdicts ({item_key: pass|fail|unknown}) the judge gave while trusted."""
+    return drift_mod.anchor_record(BASE_DIR, scope, fingerprint, verdicts)
+
+
+@_tool()
+def drift_anchor_check(scope: str, current: dict) -> dict:
+    """Compare today's verdicts on the frozen anchor items; flags pass<->fail flips."""
+    return drift_mod.anchor_compare(BASE_DIR, scope, current)
+
+
+@_tool()
+def policy_graduate_lesson(project_id: str, entry_id: str, evidence: str) -> dict:
+    """End a probationary (tighten-only) lesson's probation. Only on a human's
+    explicit instruction or a benefit-gate acceptance; `evidence` is recorded."""
+    try:
+        e = lifecycle_mod.graduate(BASE_DIR, project_id, entry_id, evidence=evidence, actor="human")
+    except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entry_id": e["entry_id"], "probation": e.get("probation", False)}
 
 
 @_tool()

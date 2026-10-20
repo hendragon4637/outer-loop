@@ -39,7 +39,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from . import calibration_diff, git_ops, golden_labels, judge_metrics, judge_replay, policy as policy_mod, policy_lifecycle as lc
+from . import calibration_diff, flags, git_ops, golden_labels, judge_metrics, judge_replay, policy as policy_mod, policy_lifecycle as lc
 
 GATE_DIR = "benefit_gates"
 
@@ -161,6 +161,14 @@ def decide(base_dir: Path, project_id: str, gate_id: str, *, min_fixed: int = 1)
     if len(diff["fixed"]) < min_fixed:
         reasons.append(f"NO_FIX: fixed {len(diff['fixed'])} criteria, need >= {min_fixed}")
     fixed_keys = {(f["case_id"], f["acceptance_criterion_id"]) for f in diff["fixed"]}
+    if flags.enabled("OUTER_LOOP_L7_GATE1_BOUNDS"):
+        # Level 7 review C7: an item the baseline judge answered inconsistently
+        # across its own trials can "flip" with no lesson at all. Only items the
+        # baseline got wrong *every time* count as evidence the lesson helped.
+        stable = {k for k in fixed_keys if k in base_items and len(set(base_items[k]["verdicts"])) == 1}
+        noisy = sorted("/".join(k) for k in fixed_keys - stable)
+        if len(stable) < min_fixed:
+            reasons.append(f"NOISE_FLOOR: only {len(stable)} stably-wrong item(s) fixed (need >= {min_fixed}); {len(noisy)} flipped item(s) were already inconsistent in the baseline: {', '.join(noisy[:5])}")
     missing_targets = [t for t in rec["targets"] if tuple(t) not in fixed_keys]
     if missing_targets:
         reasons.append("TARGET_NOT_FIXED: " + ", ".join("/".join(t) for t in missing_targets))

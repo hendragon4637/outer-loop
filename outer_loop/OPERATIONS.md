@@ -117,3 +117,41 @@ only runs/day is hard.
   `OUTER_LOOP_INJECT_LESSONS=1`; the Desktop judge reads lessons through
   `policy_lessons_for_judge` regardless (active lessons only).
 * Golden *examples* (few-shot) are not yet injected anywhere; only lessons are.
+
+## 8. Level 7 custody (branch `feat/level7-custody`)
+
+Proven by scenarios 26 and 27 (no LLM, no device). All switches default **ON**;
+see `env.gates.example` ("Level 7 custody") for every flag and knob.
+
+**Run the worker** (jobs survive a Desktop/MCP restart only while a worker is alive;
+without one the MCP server falls back to a thread and says so in the tool result):
+
+* systemd user service — `deploy/systemd/outer-loop-worker.service` (edit the two
+  paths), then `loginctl enable-linger "$USER"` and
+  `systemctl --user enable --now outer-loop-worker.service`.
+* docker compose — `deploy/docker/docker-compose.worker.yml` (mount the same base dir).
+* Optional tier 0 (no model): `outer-loop-tier0.timer` reaps leases, refreshes the rails
+  heartbeat and writes `.rails/tier0.json` with `needs_model`.
+
+The worker, the MCP server and the CLI must share one base dir on **local disk**
+(SQLite WAL does not work over NFS). Check `rails_snapshot` → `durable_jobs`.
+
+**Promotion** is no longer a blind merge: `promote_from_github` checks PAUSE/lock/breaker,
+pins the commit, runs deterministic diff sensors, runs `make test` on a clean worktree at
+master with the candidate merged, then fast-forwards master (refused as `MASTER_MOVED` if
+master advanced). Projects without a `make test` target are refused unless
+`OUTER_LOOP_PROMOTE_VERIFY_REQUIRED=0`. History: MCP `promotion_history`.
+
+**Weekly review (≈30 min)**: `audit_sample_draw` → for blind items `audit_commit_verdict`
+first, then `audit_sample_reveal` → `findings_review_audit(commit_id, draw_id)` →
+`golden_capture_from_review_audit` → `policy_record_outcome(audit_id, criterion)`.
+Only blind labels count toward the authority ladder. `authority_evaluate` shows the
+level, evidence and why; a false pass in the random PASS slice, a CUSUM alarm or a changed
+judge fingerprint (model + prompt version + policy snapshot) demotes automatically.
+`authority_decide` is the one call a scheduled session makes before acting on a verdict;
+money out, new external recipients, legal commitments, credentials, deletion and public
+posting always go to the owner.
+
+**Not proven here**: systemd/docker on your host, the real Desktop sessions calling the new
+tools (the Project and scheduled-task prompts must be updated — see the implementation plan),
+and the estimates' usefulness before you have a few weeks of blind labels.

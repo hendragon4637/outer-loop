@@ -247,6 +247,8 @@ def score(
             "replay_id": replay_id, "at": _now(), "ok": overall["gate"]["ok"], "failed": overall["gate"]["failed"],
             "judge_prompt_version": header["judge_prompt"]["version"], "kappa": overall["kappa"], "kappa_ci": overall["kappa_ci"],
             "tpr": overall["tpr"], "tnr": overall["tnr"], "unknown_rate": overall["unknown_rate"], "n": overall["n"],
+            # Level 7 review C6: which items this round was scored on, so repeats of the same hold-out are not counted as independent rounds
+            "item_keys": sorted(f"{c}/{k}" for (c, k) in items),
         }
         rounds = _load_rounds(ws)
         if not any(r["replay_id"] == replay_id for r in rounds):

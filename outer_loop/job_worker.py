@@ -43,7 +43,23 @@ _TARGETS: dict[str, tuple[str, str, bool]] = {
 }
 
 
+def _extra_targets() -> dict[str, str]:
+    """``OUTER_LOOP_WORKER_EXTRA_TARGETS="tool=package.module:function,..."`` adds
+    targets without a code change (the scenarios use it to run a deliberately
+    slow job in a separate worker process)."""
+    out = {}
+    for part in os.environ.get("OUTER_LOOP_WORKER_EXTRA_TARGETS", "").split(","):
+        if "=" in part and ":" in part:
+            tool, ref = part.split("=", 1)
+            out[tool.strip()] = ref.strip()
+    return out
+
+
 def resolve(tool: str, base_dir: Path) -> Callable[..., Any]:
+    extra = _extra_targets().get(tool)
+    if extra:
+        mod_name, attr = extra.split(":", 1)
+        return getattr(importlib.import_module(mod_name), attr)
     if tool not in _TARGETS:
         raise KeyError(f"worker has no target for tool {tool!r}")
     mod_name, attr, _ = _TARGETS[tool]
@@ -77,7 +93,7 @@ def run_one(base_dir: Path, job: dict[str, Any], owner: str, *, lease_s: float, 
     try:
         fn = resolve(job["tool"], base_dir)
         kwargs = dict(job["args"])
-        if _TARGETS[job["tool"]][2] or "base_dir" in kwargs:
+        if job["tool"] in _TARGETS and (_TARGETS[job["tool"]][2] or "base_dir" in kwargs):
             kwargs["base_dir"] = Path(kwargs.get("base_dir") or base_dir)
         with rails.active_run(base_dir, job.get("project_id") or kwargs.get("project_id") or ""):
             result = fn(**kwargs)

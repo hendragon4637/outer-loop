@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -146,7 +147,7 @@ def main() -> int:
             for i in range(lo, hi):
                 cid = f"case-{i:03d}"
                 files[f"golden/northstar/{cid}.json"] = git_ops.dump_json({
-                    "case_id": cid, "source_commit": "deadbeef", "audit_id": "audit-x",
+                    "case_id": cid, "source_commit": "deadbeef", "audit_id": f"audit-{cid}",
                     "north_star_acceptance_criterion": {"id": f"c{i}", "statement": f"criterion {i} holds"},
                     "golden_evaluation_result": [{"acceptance_criterion_id": f"c{i}", "pass": i % 2 == 0, "reason": "human said so"}],
                 })
@@ -268,7 +269,10 @@ def main() -> int:
         rid = run_replay(perfect, split="select", trials=3, judge_prompt_version="v1")
         sc = judge_replay.score(base, "proj-gold", rid)
         o = sc["overall"]
-        _check(sc["items"] == 32 and o["kappa"] == 1.0 and o["tpr"] == 1.0 and o["tnr"] == 1.0 and o["gate"]["ok"], f"{o['gate']} {sc['items']}")
+        # the select split holds 32 cases; the ones the labelling step left in conflict have no reference verdict and are not replayed
+        _n_ref = sum(1 for c in golden_labels.load_cases(base, "proj-gold").values()
+                     if c.get("split") == "select" and c["golden_evaluation_result"][0].get("label_status") != "conflict")
+        _check(sc["items"] == _n_ref and 28 <= _n_ref <= 32 and o["kappa"] == 1.0 and o["tpr"] == 1.0 and o["tnr"] == 1.0 and o["gate"]["ok"], f"{o['gate']} {sc['items']}")
         _check(o["pass_hat_k"]["3"] == 1.0, "perfect judge pass^3 == 1")
         _check(set(sc["by_dimension"]) == {"functionality", "theme"}, f"dims {set(sc['by_dimension'])}")
         _check(sc["judge_prompt"]["version"] == "v1" and sc["policy_snapshot"] == "none", "prompt/policy provenance not pinned on the replay")
@@ -340,8 +344,15 @@ def main() -> int:
         for _ in range(3):
             test_round(perfect)
         st = judge_replay.rounds_status(base, "proj-gold")
-        _check(st["ok"] and st["streak"] == 3, f"{st['streak']}")
-        print("    ok: noisy round reset the streak; three consecutive passing test rounds = exit criterion")
+        # Level 7 review C6: three re-scorings of the *same* test items are one round of evidence, not three
+        _check(st["streak"] == 1 and st["repeats"] == 2 and not st["ok"], f"repeats must not count as independent rounds: {st['streak']} {st.get('repeats')}")
+        os.environ["OUTER_LOOP_L7_GATE1_BOUNDS"] = "0"
+        try:
+            st = judge_replay.rounds_status(base, "proj-gold")
+            _check(st["ok"] and st["streak"] == 3, f"legacy (bounds off) behaviour: {st['streak']}")
+        finally:
+            os.environ.pop("OUTER_LOOP_L7_GATE1_BOUNDS", None)
+        print("    ok: noisy round reset the streak; three consecutive passing rounds = exit (three repeats of the same items count once with Level 7 bounds on)")
 
         print("PASS: Gate 1 judge measurement")
         return 0

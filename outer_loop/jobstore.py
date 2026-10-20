@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Iterator, Optional
 
 DB_NAME = "jobs.sqlite3"
-WORKER_FILE = "worker.json"
+WORKER_FILE = "worker.heartbeat"  # not *.json: mcp_server globs jobs/*.json for legacy job records
 
 #: tools that run on the worker when one is alive (everything ``_start_job`` serves)
 DURABLE_TOOLS = (
