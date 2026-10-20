@@ -1,4 +1,22 @@
-# Scheduler prompt patches (text only — NOT applied to any live trigger)
+# Scheduler prompt patches
+
+**Applied 2026-10-20 to all 7 outer_loop scheduled tasks** (cron and enabled/disabled state unchanged; the
+manual task is still enabled, the rest were already disabled). Added text is wrapped in `[L7 ...]` / `[/L7 ...]`
+markers so it can be removed mechanically. Non-additive edits, for rollback: the crash-retry sentence in
+the opencode and manual forward tasks (it matched "MCP server process restarted"; now also matches a lost
+worker / expired lease), the ops digest STEP 1 (36-hour window replaced by `ol_snapshot` + `manager_plan`)
+and STEP 2 (health facts added), "five independent scheduled tasks" reworded, and the Claude Desktop
+forward tasks' STEP 3 (`promote_from_github` refusal handling, required `make test`). Audit cycle: judging
+block added before STEP 6, STEP 7 findings carry judge provenance, then `authority_decide` (advisory).
+Not applied: the "fresh subagent per dimension" judging of section C below (unverified that subagents of a
+Desktop scheduled session can reach the MCP tools); the audit cycle grades criterion by criterion in one
+session instead, so independence between criteria is weaker.
+
+The original text below is kept for reference.
+
+---
+
+(historical header) text only, before it was applied:
 
 These are insert/replace blocks for the existing scheduled-task prompts. I did
 not apply them: all outer_loop triggers were disabled when this was written, and
