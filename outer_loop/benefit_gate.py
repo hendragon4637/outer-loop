@@ -243,7 +243,16 @@ def promote_global(base_dir: Path, entry_id: str, evidence: list[tuple[str, str]
     base_dir = Path(base_dir)
     projects = {p for p, _ in evidence}
     if len(projects) < 2:
-        raise lc.PolicyViolation("NEEDS_TWO_PROJECTS", "global promotion needs accepted benefit gates in at least two projects")
+        # A domain's calibration project is the one place a single project's evidence is
+        # accepted, and only from a passed final accept on the held-out test split. The
+        # promoted copy stays probationary + tighten-only and domain-scoped.
+        only = next(iter(projects), None)
+        single_ok = (
+            flags.enabled("OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE") and len(projects) == 1 and lc.is_calibration(only)
+            and all(load(base_dir, pid, gid).get("split") == "test" for pid, gid in evidence)
+        )
+        if not single_ok:
+            raise lc.PolicyViolation("NEEDS_TWO_PROJECTS", "global promotion needs accepted benefit gates in at least two projects (or a passed test-split gate in a calibration project)")
     src: Optional[dict[str, Any]] = None
     rule_h = None
     for pid, gid in evidence:
@@ -265,6 +274,8 @@ def promote_global(base_dir: Path, entry_id: str, evidence: list[tuple[str, str]
     promoted = policy_mod.promote_entry(base_dir, pid0, entry_id)
     promoted = lc.find(base_dir, None, promoted["entry_id"])
     promoted["status"], promoted["gate_id"] = "active", "+".join(g for _, g in evidence)
+    if src.get("probation"):  # a promoted lesson keeps its probation: only a human or a gate graduates it
+        promoted["probation"], promoted["tighten_only"] = True, bool(src.get("tighten_only", True))
     lc._hist(promoted, "promoted", projects=sorted(projects), gates=[g for _, g in evidence])
     lc._save(base_dir, promoted, f"policy: promote {entry_id} to global as {promoted['entry_id']}")
     return promoted

@@ -172,6 +172,10 @@ def evaluate(base_dir: Path, scope: str = "default", *, project_ids: Optional[li
         **permissions(level),
     }
     if persist and (level != prev_level or fp != st.get("fingerprint") or last_label_at != st.get("last_label_at")):
+        if demote and flags.enabled("OUTER_LOOP_L7_PAUSE_AUTO_ON_DEMOTION"):
+            from . import dream  # local: dream imports the whole policy stack
+
+            dream.auto_pause(base_dir, f"judge demoted in scope {scope}: " + "; ".join(demote)[:200])
         if demote:
             st["demotions"] = int(st.get("demotions", 0)) + 1
         if level != prev_level or demote:

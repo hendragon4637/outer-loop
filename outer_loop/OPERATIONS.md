@@ -155,3 +155,70 @@ posting always go to the owner.
 **Not proven here**: systemd/docker on your host, the real Desktop sessions calling the new
 tools (the Project and scheduled-task prompts must be updated — see the implementation plan),
 and the estimates' usefulness before you have a few weeks of blind labels.
+
+## 9. Seeding, calibration projects and self-approval (branch `feat/judge-seeding-validation`)
+
+Proven by scenarios 28–30 (no LLM, no device). All switches default **ON**; knobs are in
+`env.gates.example` ("Seeding, calibration and self-approval").
+
+**What this adds.** A way to exercise the whole learning loop (golden set → judge replay →
+dream → benefit gate → approval → global lessons) without waiting for your weekly blind
+labels, and a way to seed the judge with *your* knowledge by interview.
+
+* **Calibration projects** are named `_calibration-<domain>` (one per domain, tagged with that
+  domain). Their golden cases come from an interview (`provenance: interview`) or the simulator
+  (`provenance: synthetic`). They feed the dream and the benefit gate **only**. The authority
+  ladder and Gate 1 count blind human labels and nothing else (`blind_pairs`), and the owner's
+  label queue skips them.
+* **Seed lessons** (`policy_seed_lessons`, or `outer-loop lessons seed-starters`) are global,
+  domain-scoped, **probationary and tighten-only**, screened for instructions and for
+  loosening wording ("ignore", "tolerate", "minor ... acceptable", ...). They are candidates
+  until you confirm them in the interview readback; a candidate never reaches a judge.
+* **Seed inbox**: `golden_case_create(artifact_paths=...)` reads only from `<base>/seed_inbox`
+  (`OUTER_LOOP_SEED_INBOX`), so a tool argument can never copy an arbitrary server file into a repo
+  a judge can read. Put images, video, audio and PDFs there first.
+* **Label locations are unreadable** in calibration projects: `list_worktree_files` /
+  `read_worktree_file` refuse `.outer_loop` and `.git` for `kind='workspace'`, so a replaying
+  judge can read a case's artifact (`cases/<id>/`) but not the reference labels beside it.
+* **Work queue**: `calibration_work` (MCP) lists the next concrete actions across the
+  `_calibration-*` projects (grade, conclude, start gate, approve, re-measure, dream). The two
+  scheduled prompts in `desktop_projects/` each do the first action of their own kind and stop.
+* **Domains** (`docs`, `research-brief`, `data-dashboard`, `web-ui`, `video`, `audio`,
+  `company-ops`) decide which projects receive a global lesson. An untagged project receives
+  none. `outer-loop domains init-calibration` creates all `_calibration-<domain>` projects at once; `outer-loop domains suggest` proposes tags from names and files; `domains apply FILE`
+  writes them after you edit the file. Nothing is tagged without you.
+* **Simulator**: `outer-loop sim seed-calibration --worlds 4 --heldout bad_dependency` builds
+  `_calibration-company-ops` from a simulated agency business (ledger, report, approved parties,
+  approvals, cash plan) with six planted fault families. An independent checker recomputes every
+  verdict from the files, so the labels are exact. Planted faults are easier than natural ones:
+  treat the resulting accuracy as a floor, not a measure of real-world quality.
+* **Self-approval** (`dream_finalize_auto`, actor `desktop-auto`): a fresh Desktop session may
+  approve and merge a dream that passed its select and test gates, only if every lesson is
+  tighten-only, nothing is retired, the test gate fixed ≥ `OUTER_LOOP_AUTO_APPROVE_MIN_FIXED`
+  items with 0 regressions, the approver session differs from the proposer's, lessons are not
+  frozen, auto-approval is not paused, and fewer than `OUTER_LOOP_AUTO_APPROVE_PER_WEEK` lessons
+  were approved in 7 days. A judge demotion pauses it until you run `lessons auto-resume`.
+  In a calibration project one passed **test-split** gate is enough to copy the lesson to the
+  global tier (still probationary, still domain-scoped); every other project needs accepted
+  gates in two projects. You can veto this single-project waiver with
+  `OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE=0` or switch promotion off with
+  `OUTER_LOOP_AUTO_PROMOTE_GLOBAL=0`.
+
+**Cost (my arithmetic, not measured).** A replay is one Desktop session per (item, trial). A
+calibration set of 4 simulated worlds has 168 entries (train 72 / select 36 / test 60). A gate
+runs two arms, so about 72 sessions for the select phase and 120 for the test phase at 1 trial;
+three trials triple that. Start with `OUTER_LOOP_GATE_TRIALS=1`. One trial removes the gate's
+noise floor (an item the baseline judge answers inconsistently cannot be detected), which is
+why auto-approval separately requires ≥ 2 fixed items and 0 regressions. Measure real session
+counts per week under your plan before raising the trial count.
+
+**Your weekly 30 minutes now also contains** `lessons_auto_digest` (what Desktop approved,
+with each lesson's status): read it, `lessons_revert` anything you dislike. Reverted lessons stop
+counting toward the weekly cap. Nothing the digest shows has been audited by a blind human label
+unless it appears in your sample.
+
+**Not proven here**: real Desktop sessions following the Project and scheduled-task prompts;
+that a live Claude judge reacts to lessons the way the scripted stand-in does; whether
+`desktop-auto` lessons drift the judge (watch the digest and the authority ladder for
+demotions); video and audio judging (depends on what Desktop can open in a replay session);
+the loosening screen is a regex heuristic, not a guarantee.

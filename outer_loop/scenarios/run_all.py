@@ -1,5 +1,5 @@
 """
-Runs all twenty-seven scenarios back to back and prints a one-line summary.
+Runs all thirty scenarios back to back and prints a one-line summary.
 
 Run:  python -m outer_loop.scenarios.run_all
 Expected total runtime: scenarios 1 & 2 are independently under 10
@@ -41,6 +41,9 @@ from . import (
     scenario_25_two_weeks,
     scenario_26_custody,
     scenario_27_labels_ladder,
+    scenario_28_seed_and_cases,
+    scenario_29_dream_auto,
+    scenario_30_sim,
 )
 
 
@@ -73,6 +76,9 @@ def main() -> int:
         "25. Gate 4 fourteen unattended days (simulated clock, real rails + manager)": scenario_25_two_weeks.main() == 0,
         "26. Level 7 custody (safety fixes, durable jobs + worker, gated promoter, PAUSE, tier 0)": scenario_26_custody.main() == 0,
         "27. Level 7 labels (provenance, audit sampler, authority ladder, drift, probation, Gate 1 bounds)": scenario_27_labels_ladder.main() == 0,
+        "28. Seeding + calibration cases (screened seed lessons, golden_case_create, domains, artifact replay)": scenario_28_seed_and_cases.main() == 0,
+        "29. Dream auto-approval (refusal codes, success path, global waiver, digest/revert, demotion pause)": scenario_29_dream_auto.main() == 0,
+        "30. Simulated company (checker == truth, grouped/held-out calibration cases, harness separates oracle from rubber stamp)": scenario_30_sim.main() == 0,
     }
 
     print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")

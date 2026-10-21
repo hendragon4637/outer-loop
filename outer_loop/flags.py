@@ -28,6 +28,15 @@ OUTER_LOOP_L7_AUTHORITY        authority ladder / drift alarms are computed and 
 OUTER_LOOP_L7_PROBATION        lessons mined by the dream are probationary, tighten-only
 OUTER_LOOP_L7_GATE1_BOUNDS     Gate 1 and the benefit gate use lower confidence bounds
                                and a noise floor instead of point estimates (C6, C7)
+OUTER_LOOP_L7_AUTO_APPROVE     Claude Desktop may approve a dream whose lessons are all
+                               tighten-only, as the separate actor ``desktop-auto``
+OUTER_LOOP_AUTO_PROMOTE_GLOBAL an auto-approved calibration lesson is also copied to the
+                               global tier (domain-scoped, still probationary)
+OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE
+                               a passed test-split gate in ONE calibration project is
+                               enough for global promotion (otherwise two projects)
+OUTER_LOOP_L7_PAUSE_AUTO_ON_DEMOTION
+                               a judge demotion pauses auto-approval until a human resumes
 =============================  ==================================================
 """
 from __future__ import annotations
@@ -55,6 +64,10 @@ ALL_FLAGS = (
     "OUTER_LOOP_L7_AUTHORITY",
     "OUTER_LOOP_L7_PROBATION",
     "OUTER_LOOP_L7_GATE1_BOUNDS",
+    "OUTER_LOOP_L7_AUTO_APPROVE",
+    "OUTER_LOOP_AUTO_PROMOTE_GLOBAL",
+    "OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE",
+    "OUTER_LOOP_L7_PAUSE_AUTO_ON_DEMOTION",
 )
 
 

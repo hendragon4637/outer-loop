@@ -36,6 +36,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
@@ -45,6 +48,14 @@ from .golden import GOLDEN_SUBDIR, NORTHSTAR_GOLDEN_SUBDIR
 
 SPLITS = ("train", "select", "test")
 DEFAULT_RATIOS = (0.2, 0.4, 0.4)
+# Labels that did not come from a blind review of a real judged artifact. They
+# feed the learning loop (dream, benefit gate) but never the authority ladder
+# or Gate 1 (`blind_pairs` counts only provenance == "blind").
+SEED_PROVENANCE = ("interview", "synthetic")
+SEED_RATIOS = (0.5, 0.25, 0.25)  # calibration sets are small; keep train big enough to learn from
+CASE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,79}$")
+MAX_CASE_FILES = 50
+CASES_DIR = "cases"
 MILESTONES = (20, 40)
 ADJUDICATOR_PREFIX = "adjudicator"
 
@@ -299,7 +310,7 @@ def label_queue(base_dir: Path, project_id: str, *, scope: str = "audit", limit:
         st = e.get("label_status") or resolve(e)["status"]
         if st == "conflict":
             items.append({"kind": "adjudicate", "priority": 1, "case_id": cid, "criterion": e["acceptance_criterion_id"], "split": case.get("split")})
-        elif st in ("legacy", "single"):
+        elif st in ("legacy", "single") and (e.get("provenance") or case.get("provenance")) not in SEED_PROVENANCE:
             items.append({"kind": "second_label", "priority": 2, "case_id": cid, "criterion": e["acceptance_criterion_id"], "split": case.get("split")})
     ws = Path(base_dir) / "workspace" / project_id
     audits = ws / git_ops.OUTER_LOOP_DIR / "audits"
@@ -314,6 +325,140 @@ def label_queue(base_dir: Path, project_id: str, *, scope: str = "audit", limit:
                     items.append({"kind": "label_unknown_finding", "priority": 3, "audit_id": ad.name, "criterion": f["acceptance_criterion_id"], "reason": f.get("reason", "")[:200]})
     items.sort(key=lambda i: (i["priority"], str(i.get("case_id") or i.get("audit_id")), i["criterion"]))
     return items[: max(0, limit)]
+
+
+def _safe_rel(name: str) -> str:
+    raw = str(name).replace("\\", "/")
+    if raw.startswith("/") or (len(raw) > 1 and raw[1] == ":"):
+        raise ValueError(f"unsafe artifact path {name!r} (absolute)")
+    n = raw.strip("/")
+    parts = n.split("/")
+    if not n or len(n) > 200 or any(p in ("", ".", "..") for p in parts) or parts[0].startswith(".") or n.startswith(".outer_loop"):
+        raise ValueError(f"unsafe artifact path {name!r}")
+    return n
+
+
+def seed_inbox(base_dir: Path) -> Path:
+    """The only place ``artifact_paths`` may read from (OUTER_LOOP_SEED_INBOX, default
+    ``<base>/seed_inbox``). A tool argument must never be able to copy an arbitrary
+    server file (a key, a .env) into a repo a judge can read."""
+    raw = os.environ.get("OUTER_LOOP_SEED_INBOX", "").strip()
+    return Path(raw).expanduser() if raw else Path(base_dir) / "seed_inbox"
+
+
+def seed_ratios() -> tuple[float, float, float]:
+    raw = os.environ.get("OUTER_LOOP_SEED_SPLIT_RATIOS", "")
+    try:
+        r = tuple(float(x) for x in raw.split(",")) if raw.strip() else SEED_RATIOS
+        if len(r) == 3 and abs(sum(r) - 1.0) < 1e-9 and all(x > 0 for x in r):
+            return r  # type: ignore[return-value]
+    except ValueError:
+        pass
+    return SEED_RATIOS
+
+
+def create_case(
+    base_dir: Path, project_id: str, case_id: str, *, criteria: list[dict[str, Any]], provenance: str, rater: str,
+    artifact_files: Optional[dict[str, str]] = None, artifact_paths: Optional[list[str]] = None, copy_from: Optional[dict[str, Any]] = None,
+    group: Optional[str] = None, split: Optional[str] = None, scope: str = "audit", domain: Optional[str] = None, assign: bool = True,
+) -> dict[str, Any]:
+    """Create one golden case from an artifact that did not come from a run or an
+    audit: a worked example from an interview, or a planted-fault artifact from the
+    simulator. The artifact files are committed into the project's own repo under
+    ``cases/<case_id>/`` and the case is anchored to that commit, so a judge replay
+    can read exactly what the labeller saw.
+
+    criteria: [{id, statement, pass, reason?, dimension?, classification?, anti_criteria?}]
+    provenance: ``interview`` | ``synthetic`` (never ``blind``: that is earned by the
+    commit-before-reveal protocol and is the only label the authority ladder counts).
+    Sources for the artifact (at least one file overall): ``artifact_files`` {relpath: text},
+    ``artifact_paths`` [files inside the seed inbox on this device], ``copy_from`` {project_id, ref, paths}
+    (files of another project at a commit, e.g. a real output shown in an interview).
+    ``group`` keeps near-duplicates in one split; ``split`` forces a split (use
+    ``test`` to hold a whole fault family out)."""
+    from .references import ARTIFACT_MAX_BYTES  # local: keep import graph unchanged for callers
+
+    base_dir = Path(base_dir)
+    if provenance not in SEED_PROVENANCE:
+        raise ValueError(f"provenance must be one of {SEED_PROVENANCE} (a blind label is earned by commit_verdict, not created)")
+    if not CASE_ID_RE.match(case_id or ""):
+        raise ValueError(f"case_id must match {CASE_ID_RE.pattern}")
+    if not rater or not str(rater).strip():
+        raise ValueError("rater is required")
+    if split is not None and split not in SPLITS:
+        raise ValueError(f"split must be one of {SPLITS}")
+    if not criteria:
+        raise ValueError("at least one criterion is required")
+    ws = base_dir / "workspace" / project_id
+    if not ws.exists():
+        raise FileNotFoundError(f"no such project: {project_id}")
+    if case_id in load_cases(base_dir, project_id, scope):
+        raise ValueError(f"case {case_id!r} already exists in {project_id} (cases are never overwritten)")
+    seen: set[str] = set()
+    for c in criteria:
+        if not c.get("id") or not str(c.get("statement") or "").strip() or "pass" not in c or c["pass"] is None:
+            raise ValueError("each criterion needs id, statement and a boolean pass")
+        if c["id"] in seen:
+            raise ValueError(f"duplicate criterion id {c['id']!r}")
+        seen.add(c["id"])
+    blobs: dict[str, bytes] = {}
+    for name, text in (artifact_files or {}).items():
+        blobs[_safe_rel(name)] = str(text).encode("utf-8")
+    inbox = seed_inbox(base_dir)
+    for pth in artifact_paths or []:
+        src = Path(pth).expanduser().resolve()
+        if inbox.resolve() not in src.parents:
+            raise ValueError(f"artifact_paths must be files inside the seed inbox {inbox} (got {pth!r}); put the file there first")
+        if not src.is_file():
+            raise FileNotFoundError(f"artifact path is not a file: {pth}")
+        blobs[_safe_rel(src.name)] = src.read_bytes()
+    if copy_from:
+        src_ws = base_dir / "workspace" / str(copy_from.get("project_id") or "")
+        ref = str(copy_from.get("ref") or "master")
+        if not src_ws.exists() or not re.match(r"^[A-Za-z0-9._/-]{1,100}$", ref):
+            raise ValueError("copy_from needs an existing project_id and a plain git ref")
+        for pth in copy_from.get("paths") or []:
+            rel = _safe_rel(pth)
+            out = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=src_ws, capture_output=True)
+            if out.returncode != 0:
+                raise FileNotFoundError(f"{copy_from.get('project_id')}@{ref} has no file {rel!r}")
+            blobs[rel] = out.stdout
+    if not blobs:
+        raise ValueError("a case needs at least one artifact file (artifact_files, artifact_paths or copy_from)")
+    if len(blobs) > MAX_CASE_FILES:
+        raise ValueError(f"at most {MAX_CASE_FILES} artifact files per case")
+    for name, data in blobs.items():
+        if len(data) > ARTIFACT_MAX_BYTES:
+            raise ValueError(f"{name!r} is over the {ARTIFACT_MAX_BYTES}-byte OUTER_LOOP_ARTIFACT_MAX_BYTES limit")
+    adir = f"{CASES_DIR}/{case_id}"
+    for name, data in blobs.items():
+        dest = ws / adir / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    git_ops._run_git(["add", "--", adir], cwd=ws)
+    git_ops._run_git(["commit", "-m", f"outer-loop: calibration case {case_id} ({provenance})"], cwd=ws)
+    sha = git_ops.get_commit_sha(ws)
+    now = _now()
+    entries = [{
+        "acceptance_criterion_id": c["id"], "pass": bool(c["pass"]), "reason": str(c.get("reason") or ""), "dimension": c.get("dimension"),
+        "anti_criteria": list(c.get("anti_criteria") or []),
+        "labels": [{"rater": rater, "pass": bool(c["pass"]), "at": now, "round": 1}], "label_status": "single",
+        "reference_verdict": bool(c["pass"]), "provenance": provenance,
+    } for c in criteria]
+    case = {
+        "case_id": case_id, "source_commit": sha, "artifact_dir": adir, "provenance": provenance, "group": group or case_id, "created_at": now, "created_by": rater,
+        "task_spec": {
+            "kind": "calibration", "domain": domain,
+            "acceptance_criteria": [{"id": c["id"], "statement": c["statement"], "classification": c.get("classification"), "dimension": c.get("dimension")} for c in criteria],
+        },
+        "golden_evaluation_result": entries,
+        **({"split": split} if split else {}),
+    }
+    _write_cases(base_dir, project_id, scope, {case_id: case}, f"outer-loop: calibration golden case {case_id}")
+    assigned = None
+    if assign:
+        assigned = assign_splits(base_dir, project_id, scope=scope, ratios=seed_ratios())["assigned"].get(case_id) or split
+    return {"case_id": case_id, "source_commit": sha, "files": sorted(blobs), "criteria": len(entries), "split": assigned or split, "provenance": provenance}
 
 
 def blind_pairs(base_dir: Path, project_id: str, scope: str = "audit") -> list[tuple[Any, Any]]:

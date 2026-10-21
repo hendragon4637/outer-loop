@@ -358,6 +358,24 @@ def rule_hash(rule: str) -> str:
     return hashlib.sha256(_norm_text(rule).encode()).hexdigest()[:16]
 
 
+CALIB_PREFIX = "_calibration-"
+DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
+# the domains outer_loop ships guidance for; any slug matching DOMAIN_RE is accepted
+KNOWN_DOMAINS = ("docs", "research-brief", "data-dashboard", "web-ui", "video", "audio", "company-ops")
+
+
+def is_calibration(project_id: Optional[str]) -> bool:
+    """Calibration projects hold interview / synthetic golden cases, not real work."""
+    return bool(project_id) and str(project_id).startswith(CALIB_PREFIX)
+
+
+def check_domain(domain: str) -> str:
+    d = (domain or "").strip().lower()
+    if not DOMAIN_RE.match(d):
+        raise PolicyViolation("BAD_DOMAIN", f"domain must match {DOMAIN_RE.pattern} (e.g. {', '.join(KNOWN_DOMAINS)}), got {domain!r}")
+    return d
+
+
 def project_domain(base_dir: Path, project_id: str) -> Optional[str]:
     p = Path(base_dir) / "workspace" / project_id / git_ops.OUTER_LOOP_DIR / DOMAIN_FILE
     try:
@@ -369,6 +387,7 @@ def project_domain(base_dir: Path, project_id: str) -> Optional[str]:
 def set_project_domain(base_dir: Path, project_id: str, domain: str) -> None:
     """Tag a project with an artifact domain (e.g. ``web-ui``); global lessons
     carrying a domain only fire for projects with the same one."""
+    domain = check_domain(domain)
     git_ops.write_and_commit_outer_loop_files(
         Path(base_dir) / "workspace" / project_id, {DOMAIN_FILE: git_ops.dump_json({"domain": domain})}, message=f"outer-loop: policy domain {domain}"
     )
@@ -744,28 +763,76 @@ def migrate_global_to_repo(base_dir: Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 SEED_FILE = Path(__file__).parent / "policy_seed" / "starter_lessons.json"
+SEED_MAX_LESSONS = 25
+SEED_ORIGINS = ("seed", "interview")
+
+
+def seed_lessons(
+    base_dir: Path, *, lessons: list[dict[str, Any]], domain: str, origin: str = "seed", approve: bool = False, actor: str = "human",
+    evidence: str = "seed",
+) -> dict[str, Any]:
+    """Write lessons as GLOBAL, domain-scoped entries. They seed as ``candidate``:
+    a candidate never reaches a judge, so seeding is safe to run; activation is
+    a benefit gate or ``approve=True`` (a human decision).
+
+    Every lesson is screened like a dream proposal (no instructions to the
+    judge, no loosening wording) and, with OUTER_LOOP_L7_PROBATION on, is
+    marked ``probation`` + ``tighten_only`` -- so an approved seed can add a
+    check or a caution but can never turn a failing artifact into a pass.
+    Idempotent by rule hash. ``lessons`` items: {rule, when, dimensions?}."""
+    if origin not in SEED_ORIGINS:
+        raise PolicyViolation("BAD_ORIGIN", f"origin must be one of {SEED_ORIGINS}")
+    domain = check_domain(domain)
+    if not lessons or len(lessons) > SEED_MAX_LESSONS:
+        raise PolicyViolation("BAD_LESSON_COUNT", f"give 1..{SEED_MAX_LESSONS} lessons per call, got {len(lessons or [])}")
+    cap = settings()["max_rule_chars"]
+    for item in lessons:
+        rule, when = str(item.get("rule") or "").strip(), str(item.get("when") or "").strip()
+        if not rule or not when:
+            raise PolicyViolation("BAD_LESSON", "each lesson needs a non-empty rule and when")
+        if len(rule) > cap or len(when) > cap:
+            raise PolicyViolation("BAD_LESSON", f"rule/when over {cap} characters: {rule[:40]!r}")
+        bad = injection_hits(f"{rule} {when}")
+        if bad:
+            raise PolicyViolation("INJECTION", f"{rule[:40]!r}: " + "; ".join(bad))
+        loose = loosening_hits(f"{rule} {when}")
+        if loose and flags.enabled("OUTER_LOOP_L7_PROBATION"):
+            raise PolicyViolation("LOOSENING", f"{rule[:40]!r}: a seeded (tighten-only) lesson may not loosen a verdict: " + "; ".join(loose))
+    base_dir = Path(base_dir)
+    migrate_global_to_repo(base_dir)
+    have = {rule_hash(e.get("rule") or e.get("statement") or ""): e for e in policy_mod.list_entries(base_dir, None, scope="global")}
+    created: list[str] = []
+    activated: list[str] = []
+    skipped = 0
+    probation = flags.enabled("OUTER_LOOP_L7_PROBATION")
+    for item in lessons:
+        rule, when = str(item["rule"]).strip(), str(item["when"]).strip()
+        if rule_hash(rule) in have:
+            prior = have[rule_hash(rule)]
+            if approve and normalize(prior)["status"] == "candidate" and prior.get("domain") == domain:
+                # seeded earlier, confirmed now: activate the existing candidate instead of duplicating it
+                transition(base_dir, None, prior["entry_id"], "active", actor=actor, reason=f"{origin} lesson approved by operator")
+                activated.append(prior["entry_id"])
+            else:
+                skipped += 1
+            continue
+        dims = [str(d) for d in (item.get("dimensions") or [])]
+        entry = policy_mod.build_entry(
+            entry_type="lesson", scope="global", statement=f"{rule} (applies when: {when})", applies_to={"dimension": dims, "domain": domain},
+            rule=rule, when=when, status="candidate", domain=domain, origin=origin, evidence_runs=[f"{origin}:{evidence}"],
+        )
+        if probation:
+            entry["probation"], entry["tighten_only"] = True, True
+        policy_mod.write_entry(base_dir, entry)
+        have[rule_hash(rule)] = entry
+        created.append(entry["entry_id"])
+        if approve:
+            transition(base_dir, None, entry["entry_id"], "active", actor=actor, reason=f"{origin} lesson approved by operator")
+    return {"created": created, "activated": activated, "skipped": skipped, "approved": bool(approve), "domain": domain, "origin": origin, "probation": probation}
 
 
 def seed_starter_lessons(base_dir: Path, *, project_id: str, approve: bool = False, actor: str = "human") -> dict[str, Any]:
-    """Write the five starter lessons as GLOBAL ``web-ui`` entries (migrating
-    the global tier into the _policy repo first). They seed as ``candidate``:
-    a candidate never reaches a judge, so seeding is safe to run; activation
-    is a benefit gate or ``approve=True`` (a human decision). Idempotent by
-    rule hash. ``project_id`` is only used for the duplicate/evidence checks."""
-    base_dir = Path(base_dir)
-    migrate_global_to_repo(base_dir)
+    """The five packaged starter ``web-ui`` lessons (see ``seed_lessons``).
+    ``project_id`` is kept for the old signature; seeding is global."""
     spec = json.loads(SEED_FILE.read_text())
-    have = {rule_hash(e.get("rule") or e.get("statement") or "") for e in policy_mod.list_entries(base_dir, None, scope="global")}
-    created = []
-    for item in spec["lessons"]:
-        if rule_hash(item["rule"]) in have:
-            continue
-        entry = policy_mod.build_entry(
-            entry_type="lesson", scope="global", statement=f"{item['rule']} (applies when: {item['when']})", applies_to={"dimension": [], "domain": spec["domain"]},
-            rule=item["rule"], when=item["when"], status="candidate", domain=spec["domain"], origin="seed", evidence_runs=["seed:starter-lessons"],
-        )
-        policy_mod.write_entry(base_dir, entry)
-        created.append(entry["entry_id"])
-        if approve:
-            transition(base_dir, None, entry["entry_id"], "active", actor=actor, reason="starter lesson approved by operator")
-    return {"created": created, "approved": bool(approve), "domain": spec["domain"]}
+    return seed_lessons(base_dir, lessons=spec["lessons"], domain=spec["domain"], origin="seed", approve=approve, actor=actor, evidence="starter-lessons")

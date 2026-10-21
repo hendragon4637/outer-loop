@@ -34,7 +34,8 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+import os
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -75,8 +76,16 @@ def _write(base_dir: Path, project_id: str, files: dict[str, Any], message: str)
     git_ops.write_and_commit_outer_loop_files(_ws(base_dir, project_id), {f"{DREAM_DIR}/{k}": git_ops.dump_json(v) for k, v in files.items()}, message=message)
 
 
-def min_signals() -> int:
+def min_signals(project_id: Optional[str] = None) -> int:
+    """New train-split disagreements needed before a dream is worth a session.
+    Calibration projects hold small, deliberately labelled sets, so they use a
+    lower bar (OUTER_LOOP_DREAM_MIN_SIGNALS_CALIB, default 6)."""
     import os
+    if lc.is_calibration(project_id):
+        try:
+            return int(os.environ.get("OUTER_LOOP_DREAM_MIN_SIGNALS_CALIB", 6))
+        except ValueError:
+            return 6
     try:
         return int(os.environ.get("OUTER_LOOP_DREAM_MIN_SIGNALS", 10))
     except ValueError:
@@ -133,7 +142,7 @@ def prepare(base_dir: Path, project_id: str, *, scope: str = "audit", min_items:
     """The packet for a Desktop dream session, or NO_ACTION / ALREADY_DONE."""
     base_dir = Path(base_dir)
     ws = _ws(base_dir, project_id)
-    need = min_signals() if min_items is None else min_items
+    need = min_signals(project_id) if min_items is None else min_items
     items = disagreements(base_dir, project_id, scope=scope)[:MAX_ITEMS]
     if len(items) < need:
         return {"status": "NO_ACTION", "reason": f"{len(items)} new disagreement(s) < {need}", "items": len(items)}
@@ -286,7 +295,7 @@ def submit(base_dir: Path, project_id: str, key: str, ops: Any, *, session_id: s
             ids = [op["id"]] if kind == "EDIT" else list(op.get("ids") or [])
             dims = op.get("dimensions") or (lc._dims(lc.find(base_dir, project_id, ids[0])) if ids else [])
             e = lc.add_lesson(
-                base_dir, project_id, rule=op["rule"], when=op["when"], dimensions=dims, actor="dream", evidence_runs=ev, root=root,
+                base_dir, project_id, rule=op["rule"], when=op["when"], dimensions=dims, actor="dream", evidence_runs=ev, root=root, domain=lc.project_domain(base_dir, project_id),
                 supersedes=ids[0] if kind in ("EDIT", "MERGE") else None, merged_from=ids if kind == "MERGE" else None,
                 expires_in_days=lc.settings()["proposal_ttl_days"],
             )
@@ -336,9 +345,33 @@ def _run(base_dir: Path, project_id: str, key: str) -> dict[str, Any]:
     return run
 
 
-def start_gate(base_dir: Path, project_id: str, key: str, *, trials: int = 3, final: bool = False, targets: Optional[list[tuple[str, str]]] = None) -> dict[str, Any]:
+def gate_trials(trials: Optional[int] = None) -> int:
+    """Trials per item for a benefit gate: the argument, else OUTER_LOOP_GATE_TRIALS, else 3.
+    One trial halves the Desktop sessions a gate costs but removes the gate's noise
+    floor (an item the baseline judge answered inconsistently cannot be detected), so
+    auto-approval separately demands >= 2 fixed items and 0 regressions."""
+    if trials is not None:
+        return max(1, int(trials))
+    try:
+        return max(1, int(os.environ.get("OUTER_LOOP_GATE_TRIALS", 3)))
+    except ValueError:
+        return 3
+
+
+def status(base_dir: Path, project_id: str, key: Optional[str] = None) -> dict[str, Any]:
+    """One dream run record, or a compact list of all of them."""
+    if key:
+        return _run(base_dir, project_id, key)
+    d = _ws(Path(base_dir), project_id) / git_ops.OUTER_LOOP_DIR / DREAM_DIR / "runs"
+    runs = [json.loads(p.read_text()) for p in sorted(d.glob("*.json"))] if d.is_dir() else []
+    keep = ("key", "status", "branch", "candidates", "select_gate", "test_gate", "last_decision", "session_id")
+    return {"runs": [{k: r.get(k) for k in keep} for r in runs]}
+
+
+def start_gate(base_dir: Path, project_id: str, key: str, *, trials: Optional[int] = None, final: bool = False, targets: Optional[list[tuple[str, str]]] = None) -> dict[str, Any]:
     """Create the benefit-gate replays for a proposed dream (select first;
     ``final=True`` creates the test-split confirmation after select passed)."""
+    trials = gate_trials(trials)
     run = _run(base_dir, project_id, key)
     need = "select_passed" if final else "proposed"
     if run["status"] != need:
@@ -399,3 +432,177 @@ def finalize(base_dir: Path, project_id: str, key: str, *, approved_by: str) -> 
     _write(base_dir, project_id, {f"runs/{key}.json": run}, f"outer-loop: dream {key} merged (approved by {approved_by})")
     git_ops.remove_branch_worktree(base_dir, project_id, run["label"])
     return {"key": key, "status": "merged", "activated": applied.get("entries", []), "retired": retired}
+
+
+# ---------------------------------------------------------------------------
+# 6b. auto-approval (Claude Desktop approves a dream, under its own actor)
+# ---------------------------------------------------------------------------
+#
+# The owner's choice: "even if it drifts, it is OK for now" -- but only for
+# lessons that can make the judge stricter and never more lenient. What makes that
+# safe is enforced here, not in a prompt:
+#   * every candidate is probationary + tighten-only and re-screened for loosening
+#   * no RETIRE / MERGE (those remove human-visible lessons)
+#   * the final accept (test split) passed with >= AUTO_MIN_FIXED fixed items
+#   * approver session != proposer session (a fresh session reviews)
+#   * lesson acceptance is not frozen and auto-approval is not paused
+#   * a weekly cap, and every approval is logged and revertible in one call
+# A judge demotion (false pass, CUSUM alarm) pauses auto-approval by itself.
+
+AUTO_ACTOR = "desktop-auto"
+AUTO_LOG = "auto_approvals.jsonl"
+AUTO_PAUSE = "auto_approve_pause.json"
+
+
+class AutoRefused(ValueError):
+    """Auto-approval refused; the message starts with a stable code."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(f"{code}: {message}")
+        self.code = code
+
+
+def _rails(base_dir: Path) -> Path:
+    d = Path(base_dir) / ".rails"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def auto_pause(base_dir: Path, reason: str) -> dict[str, Any]:
+    rec = {"at": _now().isoformat(), "reason": reason}
+    (_rails(base_dir) / AUTO_PAUSE).write_text(json.dumps(rec))
+    return rec
+
+
+def auto_paused(base_dir: Path) -> Optional[dict[str, Any]]:
+    p = Path(base_dir) / ".rails" / AUTO_PAUSE
+    try:
+        return json.loads(p.read_text()) if p.is_file() else None
+    except json.JSONDecodeError:
+        return {"reason": "unreadable pause file (treated as paused)"}
+
+
+def auto_resume(base_dir: Path) -> bool:
+    p = Path(base_dir) / ".rails" / AUTO_PAUSE
+    if p.is_file():
+        p.unlink()
+        return True
+    return False
+
+
+def _auto_rows(base_dir: Path) -> list[dict[str, Any]]:
+    p = Path(base_dir) / ".rails" / AUTO_LOG
+    if not p.is_file():
+        return []
+    out = []
+    for line in p.read_text().splitlines():
+        try:
+            out.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def _auto_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, default))
+    except ValueError:
+        return default
+
+
+def finalize_auto(base_dir: Path, project_id: str, key: str, *, session_id: str, promote_global: Optional[bool] = None) -> dict[str, Any]:
+    """Approve and merge a dream that passed its final (test) gate, as ``desktop-auto``.
+    Raises AutoRefused (stable code first) when any condition above fails; nothing
+    is changed in that case."""
+    base_dir = Path(base_dir)
+    if not flags.enabled("OUTER_LOOP_L7_AUTO_APPROVE"):
+        raise AutoRefused("AUTO_OFF", "OUTER_LOOP_L7_AUTO_APPROVE is off: a human must run finalize")
+    if (fz := lc.frozen(base_dir)):
+        raise AutoRefused("LESSONS_FROZEN", f"lesson acceptance is frozen ({fz.get('reason')})")
+    if (ps := auto_paused(base_dir)):
+        raise AutoRefused("AUTO_PAUSED", f"auto-approval is paused ({ps.get('reason')}); a human resumes it")
+    run = _run(base_dir, project_id, key)
+    if run["status"] != "ready_for_approval":
+        raise AutoRefused("NOT_READY", f"dream {key} is {run['status']}; it needs a passed select gate and a passed test gate")
+    if not session_id or session_id == run.get("session_id"):
+        raise AutoRefused("NEEDS_INDEPENDENT_SESSION", "the approving session must be a different, non-empty session id than the proposing one")
+    if run.get("retire_requests"):
+        raise AutoRefused("NO_RETIRE", "auto-approval never retires or merges lessons; a human approves runs with retire requests")
+    d = run.get("last_decision") or {}
+    need_fixed = _auto_int("OUTER_LOOP_AUTO_APPROVE_MIN_FIXED", 2)
+    if not d.get("accepted") or int(d.get("fixed", 0)) < need_fixed or int(d.get("regressed", 0)) != 0:
+        raise AutoRefused("GATE_TOO_THIN", f"final gate must be accepted with >= {need_fixed} fixed items and 0 regressions (got {d.get('fixed')}/{d.get('regressed')})")
+    root = Path(base_dir) / "worktrees" / project_id / run["label"]
+    for cid in run["candidates"]:
+        p = root / git_ops.OUTER_LOOP_DIR / policy_mod.POLICY_SUBDIR / f"{cid}.json"
+        if not p.is_file():
+            raise AutoRefused("CANDIDATE_MISSING", f"candidate {cid} not found on the dream branch")
+        e = json.loads(p.read_text())
+        if not (e.get("probation") and e.get("tighten_only")):
+            raise AutoRefused("NOT_TIGHTEN_ONLY", f"candidate {cid} is not probationary + tighten-only")
+        hits = lc.loosening_hits(f"{e.get('rule', '')} {e.get('when', '')}")
+        if hits:
+            raise AutoRefused("LOOSENING", f"candidate {cid} reads as loosening: " + "; ".join(hits))
+    cap = _auto_int("OUTER_LOOP_AUTO_APPROVE_PER_WEEK", 3)
+    cutoff = (_now() - timedelta(days=7)).isoformat()
+    used = sum(len([x for x in r.get("entries", []) if x not in r.get("reverted_ids", [])]) for r in _auto_rows(base_dir) if r.get("at", "") >= cutoff)
+    if used + len(run["candidates"]) > cap:
+        raise AutoRefused("WEEKLY_CAP", f"{used} lesson(s) auto-approved in the last 7 days, cap is {cap}")
+    out = finalize(base_dir, project_id, key, approved_by=AUTO_ACTOR)
+    ids = [x["entry_id"] if isinstance(x, dict) else x for x in out.get("activated", [])]
+    for eid in ids:
+        e = lc.find(base_dir, project_id, eid)
+        e["auto_approved"], e["approved_by"] = True, AUTO_ACTOR
+        lc._hist(e, "auto_approved", key=key, session_id=session_id, gate=run.get("test_gate"))
+        lc._save(base_dir, e, f"policy: {eid} auto-approved ({AUTO_ACTOR})")
+    promoted: list[str] = []
+    do_promote = flags.enabled("OUTER_LOOP_AUTO_PROMOTE_GLOBAL") if promote_global is None else promote_global
+    if do_promote and ids and lc.is_calibration(project_id):
+        for eid in ids:
+            try:
+                g = benefit_gate.promote_global(base_dir, eid, [(project_id, run["test_gate"])])
+                g["auto_approved"], g["approved_by"] = True, AUTO_ACTOR
+                lc._save(base_dir, g, f"policy: {g['entry_id']} global copy auto-approved")
+                promoted.append(g["entry_id"])
+            except lc.PolicyViolation as exc:
+                out.setdefault("promotion_refused", []).append({"entry_id": eid, "reason": str(exc)})
+    row = {"at": _now().isoformat(), "project_id": project_id, "key": key, "entries": ids, "global_copies": promoted, "session_id": session_id, "gate": run.get("test_gate")}
+    with (_rails(base_dir) / AUTO_LOG).open("a") as fh:
+        fh.write(json.dumps(row) + "\n")
+    return {**out, "approved_by": AUTO_ACTOR, "entries": ids, "global_copies": promoted}
+
+
+def auto_digest(base_dir: Path, *, days: int = 14) -> dict[str, Any]:
+    """What Claude auto-approved lately, with each lesson's current status, for the
+    weekly review (revert any of them with ``revert_auto``)."""
+    base_dir = Path(base_dir)
+    cutoff = (_now() - timedelta(days=days)).isoformat()
+    rows = []
+    for r in _auto_rows(base_dir):
+        if r.get("at", "") < cutoff:
+            continue
+        lessons = []
+        for eid in list(r.get("entries", [])) + list(r.get("global_copies", [])):
+            try:
+                e = lc.find(base_dir, r["project_id"] if eid in r.get("entries", []) else None, eid)
+                lessons.append({"entry_id": eid, "scope": e["scope"], "status": e["status"], "domain": e.get("domain"), "rule": e.get("rule"), "when": e.get("when")})
+            except FileNotFoundError:
+                lessons.append({"entry_id": eid, "status": "missing"})
+        rows.append({**{k: r[k] for k in ("at", "project_id", "key", "gate")}, "lessons": lessons})
+    return {"since_days": days, "auto_approved": rows, "paused": auto_paused(base_dir), "frozen": lc.frozen(base_dir),
+            "weekly_cap": _auto_int("OUTER_LOOP_AUTO_APPROVE_PER_WEEK", 3)}
+
+
+def revert_auto(base_dir: Path, entry_id: str, *, project_id: Optional[str] = None, reason: str = "") -> dict[str, Any]:
+    """Retire one lesson (project or global copy) on the operator's say-so and mark
+    it reverted in the auto-approval log so it stops counting toward the weekly cap."""
+    base_dir = Path(base_dir)
+    e = lc.transition(base_dir, project_id, entry_id, "retired", actor="human", reason=f"reverted auto-approval: {reason}"[:300])
+    p = Path(base_dir) / ".rails" / AUTO_LOG
+    if p.is_file():
+        rows = _auto_rows(base_dir)
+        for r in rows:
+            if entry_id in r.get("entries", []) or entry_id in r.get("global_copies", []):
+                r["reverted_ids"] = sorted(set(r.get("reverted_ids", [])) | {entry_id})
+        p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return {"entry_id": entry_id, "status": e["status"]}

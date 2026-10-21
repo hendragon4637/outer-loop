@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Weekly lesson consolidation (Level 7 dream). Use when the dream task fires or the operator says "run the dream". Triggered by signal, not the calendar: prints NO_ACTION unless enough new judge-vs-human disagreements exist. Proposes small operations on a dream branch; a human approves.
+description: Weekly lesson consolidation (Level 7 dream). Use when the dream task fires or the operator says "run the dream". Triggered by signal, not the calendar: prints NO_ACTION unless enough new judge-vs-reference disagreements exist. Proposes small operations on a dream branch; the gate steps and the approval are separate sessions (a human, or Desktop as the separate actor desktop-auto for tighten-only lessons).
 ---
 
 # dream
@@ -22,10 +22,22 @@ description: Weekly lesson consolidation (Level 7 dream). Use when the dream tas
 4. Call `dream_submit(project_id, key, ops, session_id)`.
    - `INVALID` → read `errors`, fix only what they name, resubmit once. A second `INVALID` → stop and report the codes.
    - `PROPOSED` → report the branch, candidates and requested retirements. Stop. Do not start the gate yourself.
-5. The benefit gate and the final approval are separate steps (`calibrate` playbook, then the operator's `lessons dream-approve`).
+5. Stop here. The gate and the approval are **different sessions** (an approver must not be the proposer):
+
+## Gate sessions (a later, separate session per step)
+- **Start**: `dream_gate_start(project_id, key)` (add `trials=1` for the shakedown) → two replays (without / with the candidate lessons). Grade every task of both with the `calibrate` playbook, Mode A, one task per fresh session.
+- **Conclude**: when both replays are fully graded, `dream_gate_conclude(project_id, key)`.
+  - `rejected` → the branch is discarded and the rule is remembered; stop.
+  - `select_passed` → `dream_gate_start(project_id, key, final=true)`, grade both replays, then `dream_gate_conclude(project_id, key, final=true)`.
+  - `ready_for_approval` → the dream waits for an approver.
+
+## Approval (a third session, never the one that proposed)
+- **Human**: `outer-loop lessons dream-approve <project> <key> --approved-by <your name>`. Always allowed; required when the dream has retire requests, a lesson that is not tighten-only, or auto-approval is off, paused or capped.
+- **Desktop, as `desktop-auto`**: only if `lessons_auto_status` shows `enabled` and neither `frozen` nor `auto_paused`. Call `dream_finalize_auto(project_id, key, session_id)` with **your own session id**, not the proposer's. The server enforces every condition; a refusal starts with a code (`NOT_READY`, `NEEDS_INDEPENDENT_SESSION`, `NO_RETIRE`, `GATE_TOO_THIN`, `NOT_TIGHTEN_ONLY`, `LOOSENING`, `WEEKLY_CAP`, `AUTO_PAUSED`, `LESSONS_FROZEN`, `AUTO_OFF`). Print the code and stop; never retry with a different session id to get around it, and never ask the server to relax a condition.
+- Everything auto-approved is listed in `lessons_auto_digest` for the weekly review, where the owner can revert it (`lessons_revert`).
 
 ## Output contract
-`NO_ACTION: <reason>` or `PROPOSED <branch>: +<n> candidates, <v> votes, <r> retire requests`.
+`NO_ACTION: <reason>` or `PROPOSED <branch>: +<n> candidates, <v> votes, <r> retire requests`. Gate sessions: `GATE_STARTED <gate ids>` or `CONCLUDED <status>`. Approval: `APPROVED <entry ids> by desktop-auto` or `REFUSED <code>`.
 
 ## Evidence required to claim done
-The `dream_submit` status and branch name, copied from the tool result.
+The `dream_submit` status and branch name, or the `dream_gate_*` / `dream_finalize_auto` result, copied from the tool result.

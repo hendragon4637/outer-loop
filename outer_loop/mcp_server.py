@@ -1363,6 +1363,186 @@ def policy_graduate_lesson(project_id: str, entry_id: str, evidence: str) -> dic
     return {"entry_id": e["entry_id"], "probation": e.get("probation", False)}
 
 
+# ---------------------------------------------------------------------------
+# seeding, calibration cases, dream gate steps, auto-approval
+# (feat/judge-seeding-validation) -- seeding via lifecycle_mod.seed_lessons,
+# cases via golden_labels.create_case, dream steps via dream.py
+# ---------------------------------------------------------------------------
+
+@_tool()
+def policy_set_domain(project_id: str, domain: str) -> dict:
+    """Tag a project with an artifact domain (e.g. docs, research-brief,
+    data-dashboard, web-ui, video, audio, company-ops). Global lessons carrying a
+    domain only reach projects with the same tag, so an untagged project gets none.
+    Calibration projects (named _calibration-<domain>) should carry their domain."""
+    try:
+        lifecycle_mod.set_project_domain(BASE_DIR, project_id, domain)
+    except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id)}
+
+
+@_tool()
+def calibration_work(project_id: Optional[str] = None) -> dict:
+    """What to do next in the calibration projects (_calibration-*), as an ordered list of
+    concrete actions: grade a replay task, conclude a gate, start a gate, approve a ready
+    dream, re-measure the judge, or try the dream. Read-only. A scheduled session calls this
+    first and does exactly the first action of its own kind."""
+    from . import calibration_work as cw_mod
+
+    return cw_mod.queue(BASE_DIR, [project_id] if project_id else None)
+
+
+@_tool()
+def calibration_project_ensure(domain: str) -> dict:
+    """Create the calibration project `_calibration-<domain>` for a domain if it does not
+    exist (no port, tagged with the domain). Idempotent. Interview examples and
+    synthetic cases live there, never in a real project."""
+    from .sim import calibration as sim_cal_mod
+
+    try:
+        lifecycle_mod.check_domain(domain)
+        pid = f"{lifecycle_mod.CALIB_PREFIX}{domain}"
+        created = sim_cal_mod.ensure_project(BASE_DIR, pid, domain)
+    except lifecycle_mod.PolicyViolation as exc:
+        raise ValueError(str(exc)) from exc
+    return {"project_id": pid, "domain": domain, "created": created}
+
+
+@_tool()
+def policy_get_domain(project_id: str) -> dict:
+    """The project's domain tag (null when untagged), plus the domains with guidance."""
+    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "known_domains": list(lifecycle_mod.KNOWN_DOMAINS)}
+
+
+@_tool()
+def policy_seed_lessons(domain: str, lessons: list[dict], origin: str = "interview", human_confirmed: bool = False, evidence: str = "interview") -> dict:
+    """Write domain-scoped GLOBAL lessons ({rule, when, dimensions?}) as candidates,
+    each marked probationary + tighten-only and screened for instructions and
+    loosening wording. Set human_confirmed=true ONLY after the person has heard each
+    lesson read back and said yes in this conversation: it then activates them (still
+    on probation). Candidates never reach a judge. Idempotent by rule text."""
+    try:
+        return lifecycle_mod.seed_lessons(BASE_DIR, lessons=lessons, domain=domain, origin=origin, approve=human_confirmed, actor="human", evidence=evidence)
+    except lifecycle_mod.PolicyViolation as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def golden_case_create(
+    project_id: str, case_id: str, criteria: list[dict], provenance: str, rater: str, artifact_files: Optional[dict] = None,
+    artifact_paths: Optional[list[str]] = None, copy_from: Optional[dict] = None, group: Optional[str] = None, split: Optional[str] = None,
+    domain: Optional[str] = None, scope: str = "audit",
+) -> dict:
+    """Create a golden case from an interview example or a planted-fault artifact
+    (not from a run). criteria: [{id, statement, pass, reason?, dimension?,
+    anti_criteria?}]. provenance is `interview` or `synthetic` -- never `blind`; such
+    cases feed the learning loop (dream, benefit gate) but never the authority
+    ladder. The artifact is committed under cases/<case_id>/ in the project:
+    artifact_files {relpath: text}, artifact_paths [files already placed in the seed inbox on the server, <base>/seed_inbox; anything outside it is refused], or
+    copy_from {project_id, ref, paths}. Splits are assigned right away
+    (OUTER_LOOP_SEED_SPLIT_RATIOS, frozen); `group` keeps variants together and
+    `split`="test" holds a whole family out."""
+    try:
+        return golden_labels_mod.create_case(
+            BASE_DIR, project_id, case_id, criteria=criteria, provenance=provenance, rater=rater, artifact_files=artifact_files,
+            artifact_paths=artifact_paths, copy_from=copy_from, group=group, split=split, scope=scope, domain=domain,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def dream_status(project_id: str, key: Optional[str] = None) -> dict:
+    """One dream run record (status, branch, candidates, gate ids, last decision) or all of them."""
+    try:
+        return dream_mod.status(BASE_DIR, project_id, key)
+    except FileNotFoundError as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def dream_gate_start(project_id: str, key: str, final: bool = False, trials: Optional[int] = None) -> dict:
+    """Weekly dream, step 3. Create the benefit-gate replays (without / with the
+    candidate lessons) for a PROPOSED dream; final=true creates the test-split
+    confirmation after the select gate passed. Grade each replay with
+    judge_replay_next / judge_replay_submit (one task per fresh session), then call
+    dream_gate_conclude. trials defaults to OUTER_LOOP_GATE_TRIALS (else 3)."""
+    try:
+        return dream_mod.start_gate(BASE_DIR, project_id, key, final=final, trials=trials)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def dream_gate_conclude(project_id: str, key: str, final: bool = False) -> dict:
+    """Weekly dream, step 4. Decide the pending gate once both replays are fully
+    graded. A failed gate discards the branch; a passed select moves on to the final
+    (test) gate; a passed final makes the dream ready for approval."""
+    try:
+        return dream_mod.conclude_gate(BASE_DIR, project_id, key, final=final)
+    except (ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def dream_finalize_auto(project_id: str, key: str, session_id: str, promote_global: Optional[bool] = None) -> dict:
+    """Weekly dream, step 5 (auto). Approve + merge a dream that passed its final
+    gate, as the separate actor `desktop-auto`. Refused (the message starts with a
+    stable code) unless: every lesson is probationary + tighten-only, no lesson is
+    retired or merged, the final gate fixed >= 2 items with 0 regressions, lesson
+    acceptance is not frozen, auto-approval is not paused, the weekly cap holds and
+    `session_id` is a different session than the one that proposed the dream. On a
+    calibration project the lessons are also copied to the global tier. Every
+    approval is logged; the operator can revert any (lessons_revert)."""
+    try:
+        return dream_mod.finalize_auto(BASE_DIR, project_id, key, session_id=session_id, promote_global=promote_global)
+    except (dream_mod.AutoRefused, lifecycle_mod.PolicyViolation, ValueError, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def lessons_auto_digest(days: int = 14) -> dict:
+    """Everything Claude auto-approved in the last `days` days with each lesson's
+    current status, plus whether auto-approval is paused or lessons are frozen. For
+    the weekly review: show it, and revert anything the owner dislikes."""
+    return dream_mod.auto_digest(BASE_DIR, days=days)
+
+
+@_tool()
+def lessons_revert(entry_id: str, project_id: Optional[str] = None, reason: str = "") -> dict:
+    """Retire one lesson on the owner's explicit instruction (project_id for a
+    project lesson, omit for a global one). Use for reverting an auto-approval."""
+    try:
+        return dream_mod.revert_auto(BASE_DIR, entry_id, project_id=project_id, reason=reason)
+    except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+
+
+@_tool()
+def lessons_auto_status() -> dict:
+    """Is lesson acceptance frozen, is auto-approval paused (a judge demotion pauses it), and the weekly cap."""
+    return {"frozen": lifecycle_mod.frozen(BASE_DIR), "auto_paused": dream_mod.auto_paused(BASE_DIR), "enabled": flags_mod.enabled("OUTER_LOOP_L7_AUTO_APPROVE")}
+
+
+@_tool()
+def lessons_auto_resume() -> dict:
+    """Resume auto-approval after a pause. Only on the owner's explicit instruction."""
+    return {"resumed": dream_mod.auto_resume(BASE_DIR)}
+
+
+@_tool()
+def lessons_promote_global(project_id: str, entry_id: str, gate_id: str) -> dict:
+    """Copy one accepted project lesson to the global tier (needs an accepted gate in
+    two projects, or a passed test-split gate in a calibration project). The copy keeps
+    its domain and its probation."""
+    try:
+        e = benefit_gate_mod.promote_global(BASE_DIR, entry_id, [(project_id, gate_id)])
+    except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
+        raise ValueError(str(exc)) from exc
+    return {"entry_id": e["entry_id"], "status": e["status"], "domain": e.get("domain"), "probation": e.get("probation", False)}
+
+
 @_tool()
 def findings_list_reviews_run(project_id: str, run_number: int) -> dict:
     scope_id = f"run-{run_number}"
@@ -1796,12 +1976,27 @@ def _latest_review(target: Path, criterion: str, *, scope_id: Optional[str] = No
 # code) without shelling into this device separately.
 # ---------------------------------------------------------------------------
 
+def _calibration_guard(project_id: str, kind: str, path: str) -> None:
+    """In a calibration project the reference labels sit next to the artifacts (.outer_loop/golden,
+    and the git history). A replaying judge must read the artifact only, so reads of those
+    locations are refused for kind='workspace'. Real projects are unchanged."""
+    if kind != "workspace" or not lifecycle_mod.is_calibration(project_id):
+        return
+    import posixpath
+
+    norm = posixpath.normpath(str(path).replace("\\", "/").lstrip("/") or ".")
+    first = norm.split("/")[0]
+    if first in (".outer_loop", ".git"):
+        raise ValueError(f"{path!r} is not readable in a calibration project (it holds the reference labels); read the case's artifact files under cases/")
+
+
 @_tool()
 def list_worktree_files(project_id: str, kind: str, path: str = "", run_number: Optional[int] = None, audit_id: Optional[str] = None) -> dict:
     """List files/directories directly under <target>/<path>. kind is
     'workspace' (the project's master checkout), 'run_worktree' (pass
     run_number), or 'audit_worktree' (pass audit_id). path is relative
     to that target's root and can never resolve outside it."""
+    _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
     if not target.is_dir():
@@ -1843,6 +2038,7 @@ def read_worktree_file(
     binary=False path) would corrupt the bytes rather than just truncate
     them. Capped at _MAX_BINARY_READ_BYTES (OUTER_LOOP_ARTIFACT_MAX_
     BYTES) instead of the 200KB text cap."""
+    _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
     if not target.is_file():
