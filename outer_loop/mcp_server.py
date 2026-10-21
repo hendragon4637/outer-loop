@@ -127,6 +127,7 @@ from . import manager_plan as manager_plan_mod
 from . import curriculum as curriculum_mod
 from . import dream as dream_mod
 from . import entropy as entropy_mod
+from . import human_controls as hc_mod
 from . import policy_lifecycle as lifecycle_mod
 from . import graph as graph_mod
 from . import harness_supervisor
@@ -1505,8 +1506,9 @@ def dream_finalize_auto(project_id: str, key: str, session_id: str, promote_glob
 def lessons_auto_digest(days: int = 14) -> dict:
     """Everything Claude auto-approved in the last `days` days with each lesson's
     current status, plus whether auto-approval is paused or lessons are frozen. For
-    the weekly review: show it, and revert anything the owner dislikes."""
-    return dream_mod.auto_digest(BASE_DIR, days=days)
+    the weekly review: show it, and revert anything the owner dislikes. Also lists the
+    human-only controls used over MCP (`human_actions_via_mcp`): check each was really the owner's."""
+    return {**dream_mod.auto_digest(BASE_DIR, days=days), "human_actions_via_mcp": hc_mod.recent(BASE_DIR, days)}
 
 
 @_tool()
@@ -1526,8 +1528,10 @@ def lessons_auto_status() -> dict:
 
 
 @_tool()
-def lessons_auto_resume() -> dict:
-    """Resume auto-approval after a pause. Only on the owner's explicit instruction."""
+def lessons_auto_resume(human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Resume auto-approval after a pause (a judge demotion pauses it). A human decision:
+    pass human_confirmed=true and approved_by=<the person's name> only after they said yes."""
+    hc_mod.require(BASE_DIR, "lessons_auto_resume", human_confirmed=human_confirmed, approved_by=approved_by)
     return {"resumed": dream_mod.auto_resume(BASE_DIR)}
 
 
@@ -1541,6 +1545,209 @@ def lessons_promote_global(project_id: str, entry_id: str, gate_id: str) -> dict
     except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
     return {"entry_id": e["entry_id"], "status": e["status"], "domain": e.get("domain"), "probation": e.get("probation", False)}
+
+
+def _ve(fn):
+    """Present policy/lookup errors to the caller as ValueError (stable code first)."""
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except ValueError:
+            raise
+        except (lifecycle_mod.PolicyViolation, dream_mod.AutoRefused, FileNotFoundError, KeyError) as exc:
+            raise ValueError(str(exc)) from exc
+    return wrapper
+
+
+def _human(tool: str, human_confirmed: bool, approved_by: str, detail: str = "") -> None:
+    hc_mod.require(BASE_DIR, tool, human_confirmed=human_confirmed, approved_by=approved_by, detail=detail)
+
+
+# ---- CLI parity: everything `outer-loop ...` can do is also a tool -----------------------------------------
+# Human-only controls take human_confirmed=true + approved_by=<the person's name> and are logged (human_controls.py).
+
+@_tool()
+@_ve
+def rails_check_model(model_id: str, data_class: str = "internal") -> dict:
+    """Would this model be allowed for a project of this data class (public | internal | restricted)?"""
+    from . import data_routing as data_routing_mod
+
+    ok, why = data_routing_mod.check(model_id, data_class)
+    return {"model": model_id, "data_class": data_class, "allowed": ok, "reason": why, "classified_as": data_routing_mod.classify_model(model_id)}
+
+
+@_tool()
+@_ve
+def judge_replay_status(project_id: str, replay_id: str) -> dict:
+    """How many tasks of a replay are graded and how many are pending."""
+    return judge_replay_mod.progress(BASE_DIR, project_id, replay_id)
+
+
+@_tool()
+@_ve
+def judge_prompt_register(text: str, name: str = judge_prompts_mod.DEFAULT_NAME, rationale: str = "", human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Register a candidate judge prompt (human decision: changing the judge changes what its verdicts mean)."""
+    _human("judge_prompt_register", human_confirmed, approved_by, f"{name}: {rationale[:120]}")
+    return judge_prompts_mod.register(BASE_DIR, text, name=name, rationale=rationale)
+
+
+@_tool()
+@_ve
+def northstar_audit_list(project_id: str) -> dict:
+    """Every audit this project has any committed trace of, newest first."""
+    return {"audits": status_mod.list_audits_for_project(BASE_DIR, project_id)}
+
+
+@_tool()
+@_ve
+def manager_fixtures() -> dict:
+    """Run every recorded snapshot fixture through the planner (the manager's golden set)."""
+    results = []
+    for fx in manager_plan_mod.load_fixtures():
+        for mode, r in manager_plan_mod.run_fixture(fx).items():
+            results.append({"fixture": fx["name"], "mode": mode, "ok": bool(r["ok"]), **({} if r["ok"] else {"got": r["got"]})})
+    return {"ok": all(r["ok"] for r in results), "results": results}
+
+
+@_tool()
+@_ve
+def lessons_list(project_id: str, status: Optional[str] = None) -> dict:
+    """Lessons of a project (and the global tier it sees), compact, optionally one status."""
+    ents = [lifecycle_mod.normalize(e) for e in policy_mod.list_entries(BASE_DIR, project_id)]
+    return {"lessons": [lifecycle_mod._compact(e) for e in ents if e.get("entry_type") == "lesson" and (status is None or e["status"] == status)]}
+
+
+@_tool()
+@_ve
+def lessons_migrate_global() -> dict:
+    """One commit: move the global policy tier into the git-backed _policy repo (idempotent)."""
+    return lifecycle_mod.migrate_global_to_repo(BASE_DIR)
+
+
+@_tool()
+@_ve
+def lessons_seed_starters(project_id: str, human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Write the five starter web-ui lessons as global candidates. human_confirmed=true (with approved_by) also activates them."""
+    if human_confirmed:
+        _human("lessons_seed_starters", True, approved_by, project_id)
+    return lifecycle_mod.seed_starter_lessons(BASE_DIR, project_id=project_id, approve=bool(human_confirmed))
+
+
+@_tool()
+@_ve
+def lessons_add(
+    project_id: str, rule: str, when: str, dimensions: Optional[list[str]] = None, evidence: Optional[list[str]] = None,
+    activate: bool = False, locked: bool = False, human_confirmed: bool = False, approved_by: str = "",
+) -> dict:
+    """Add a lesson as the operator: a candidate unless activate (or locked), which are human decisions."""
+    if activate or locked:
+        _human("lessons_add", human_confirmed, approved_by, f"{project_id}: activate={activate} locked={locked}")
+    return lifecycle_mod.add_lesson(
+        BASE_DIR, project_id, rule=rule, when=when, dimensions=dimensions or [], evidence_runs=evidence or ["operator"], actor="human",
+        status="active" if (activate or locked) else "candidate", locked=locked,
+    )
+
+
+@_tool()
+@_ve
+def lessons_set_status(project_id: str, entry_id: str, status: str, reason: str = "", human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Operator transition of one lesson (active | retired | rejected). project_id '-' for a global entry. A human decision."""
+    _human("lessons_set_status", human_confirmed, approved_by, f"{entry_id} -> {status}")
+    return lifecycle_mod.transition(BASE_DIR, None if project_id in ("-", "") else project_id, entry_id, status, actor="human", reason=reason)
+
+
+@_tool()
+@_ve
+def lessons_gate_prepare(project_id: str, candidates: list[str], split: str = "select", trials: int = 3, after_gate: Optional[str] = None) -> dict:
+    """Benefit gate: create the without / with replays for candidate lessons that already exist as entries."""
+    return benefit_gate_mod.prepare(BASE_DIR, project_id, candidates, split=split, trials=trials, after_gate=after_gate)
+
+
+@_tool()
+@_ve
+def lessons_gate_decide(project_id: str, gate_id: str, apply: bool = False, human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Compare the two replays of a gate. apply=true activates (accepted) or rejects (rejected) the candidates: a human decision."""
+    if apply:
+        _human("lessons_gate_decide", human_confirmed, approved_by, f"{project_id}/{gate_id}")
+    d = benefit_gate_mod.decide(BASE_DIR, project_id, gate_id)
+    return {"decision": d, "applied": benefit_gate_mod.apply(BASE_DIR, project_id, gate_id) if apply else None}
+
+
+@_tool()
+@_ve
+def lessons_entropy_sweep(project_id: str, apply: bool = False, human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Monthly hygiene: report what would be retired; apply=true retires clearly dead lessons (a human decision)."""
+    if apply:
+        _human("lessons_entropy_sweep", human_confirmed, approved_by, project_id)
+    return entropy_mod.sweep(BASE_DIR, project_id, apply=apply)
+
+
+@_tool()
+@_ve
+def lessons_freeze(reason: str = "operator") -> dict:
+    """Stop the gate and the dream from activating lessons (the safe direction: no confirmation needed)."""
+    hc_mod.note(BASE_DIR, "lessons_freeze", reason)
+    return lifecycle_mod.freeze(BASE_DIR, reason)
+
+
+@_tool()
+@_ve
+def lessons_unfreeze(human_confirmed: bool = False, approved_by: str = "") -> dict:
+    """Allow lessons to be activated again. A human decision."""
+    _human("lessons_unfreeze", human_confirmed, approved_by)
+    return {"unfrozen": lifecycle_mod.unfreeze(BASE_DIR)}
+
+
+@_tool()
+@_ve
+def dream_approve(project_id: str, key: str, approved_by: str, human_confirmed: bool = False) -> dict:
+    """The human approval of a dream that passed its select and test gates: merges the branch and activates its
+    lessons. Pass human_confirmed=true and approved_by=<the person's own name> only after they said yes in this
+    conversation. (The separate `dream_finalize_auto` is the path Desktop takes on its own, with its guards.)"""
+    _human("dream_approve", human_confirmed, approved_by, f"{project_id}/{key}")
+    return dream_mod.finalize(BASE_DIR, project_id, key, approved_by=approved_by)
+
+
+@_tool()
+@_ve
+def sim_seed_calibration(worlds: int = 4, first_seed: int = 1, heldout: Optional[list[str]] = None) -> dict:
+    """Create or extend _calibration-company-ops with simulated-agency golden cases (idempotent). heldout: fault families kept for the test split."""
+    from .sim import calibration as sim_cal_mod
+
+    return sim_cal_mod.seed_calibration(BASE_DIR, worlds=worlds, first_seed=first_seed, heldout=heldout or [])
+
+
+@_tool()
+@_ve
+def domains_suggest(project_ids: Optional[list[str]] = None) -> dict:
+    """Propose an artifact domain per project from its id and north star. Read-only; review, then call domains_apply."""
+    from . import domain_suggest as domain_suggest_mod
+
+    return domain_suggest_mod.suggest(BASE_DIR, project_ids)
+
+
+@_tool()
+@_ve
+def domains_apply(mapping: dict) -> dict:
+    """Tag projects: {project_id: domain}. Validates every entry before writing any."""
+    from . import domain_suggest as domain_suggest_mod
+
+    return domain_suggest_mod.apply(BASE_DIR, mapping)
+
+
+@_tool()
+@_ve
+def calibration_projects_init(domains: Optional[list[str]] = None) -> dict:
+    """Create _calibration-<domain> for each domain (default: all known domains). Idempotent."""
+    from .sim import calibration as sim_cal_mod
+
+    out = {}
+    for d in domains or list(lifecycle_mod.KNOWN_DOMAINS):
+        lifecycle_mod.check_domain(d)
+        pid = f"{lifecycle_mod.CALIB_PREFIX}{d}"
+        out[pid] = "created" if sim_cal_mod.ensure_project(BASE_DIR, pid, d) else "already there"
+    return out
 
 
 @_tool()

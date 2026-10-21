@@ -37,6 +37,9 @@ OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE
                                enough for global promotion (otherwise two projects)
 OUTER_LOOP_L7_PAUSE_AUTO_ON_DEMOTION
                                a judge demotion pauses auto-approval until a human resumes
+OUTER_LOOP_MCP_HUMAN_CONTROLS  the human-only controls (dream approve, activate/retire a lesson,
+                               unfreeze, judge prompt, resume auto-approval) are callable over
+                               MCP with human_confirmed + a named approver, logged as via=mcp
 =============================  ==================================================
 """
 from __future__ import annotations
@@ -68,6 +71,7 @@ ALL_FLAGS = (
     "OUTER_LOOP_AUTO_PROMOTE_GLOBAL",
     "OUTER_LOOP_CALIB_SINGLE_PROJECT_PROMOTE",
     "OUTER_LOOP_L7_PAUSE_AUTO_ON_DEMOTION",
+    "OUTER_LOOP_MCP_HUMAN_CONTROLS",
 )
 
 

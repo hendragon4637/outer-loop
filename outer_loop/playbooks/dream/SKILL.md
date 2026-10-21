@@ -32,7 +32,7 @@ description: Weekly lesson consolidation (Level 7 dream). Use when the dream tas
   - `ready_for_approval` → the dream waits for an approver.
 
 ## Approval (a third session, never the one that proposed)
-- **Human**: `outer-loop lessons dream-approve <project> <key> --approved-by <your name>`. Always allowed; required when the dream has retire requests, a lesson that is not tighten-only, or auto-approval is off, paused or capped.
+- **Human**: MCP `dream_approve(project_id, key, approved_by=<the owner's name>, human_confirmed=true)` (or CLI `outer-loop lessons dream-approve`). `human_confirmed` is true only when the owner has said yes to this exact approval in the current conversation; never set it yourself. Machine-like names (claude, dream, owner, ...) are refused and every attempt is logged. Always allowed; required when the dream has retire requests, a lesson that is not tighten-only, or auto-approval is off, paused or capped.
 - **Desktop, as `desktop-auto`**: only if `lessons_auto_status` shows `enabled` and neither `frozen` nor `auto_paused`. Call `dream_finalize_auto(project_id, key, session_id)` with **your own session id**, not the proposer's. The server enforces every condition; a refusal starts with a code (`NOT_READY`, `NEEDS_INDEPENDENT_SESSION`, `NO_RETIRE`, `GATE_TOO_THIN`, `NOT_TIGHTEN_ONLY`, `LOOSENING`, `WEEKLY_CAP`, `AUTO_PAUSED`, `LESSONS_FROZEN`, `AUTO_OFF`). Print the code and stop; never retry with a different session id to get around it, and never ask the server to relax a condition.
 - Everything auto-approved is listed in `lessons_auto_digest` for the weekly review, where the owner can revert it (`lessons_revert`).
 
