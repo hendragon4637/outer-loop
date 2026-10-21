@@ -170,7 +170,7 @@ labels, and a way to seed the judge with *your* knowledge by interview.
   (`provenance: synthetic`). They feed the dream and the benefit gate **only**. The authority
   ladder and Gate 1 count blind human labels and nothing else (`blind_pairs`), and the owner's
   label queue skips them.
-* **Seed lessons** (`policy_seed_lessons`, or `outer-loop lessons seed-starters`) are global,
+* **Seed lessons** (`policy_seed_lessons`, or `lessons_seed_starters`) are global,
   domain-scoped, **probationary and tighten-only**, screened for instructions and for
   loosening wording ("ignore", "tolerate", "minor ... acceptable", ...). They are candidates
   until you confirm them in the interview readback; a candidate never reaches a judge.
@@ -185,9 +185,8 @@ labels, and a way to seed the judge with *your* knowledge by interview.
   scheduled prompts in `desktop_projects/` each do the first action of their own kind and stop.
 * **Domains** (`docs`, `research-brief`, `data-dashboard`, `web-ui`, `video`, `audio`,
   `company-ops`) decide which projects receive a global lesson. An untagged project receives
-  none. `outer-loop domains init-calibration` creates all `_calibration-<domain>` projects at once; `outer-loop domains suggest` proposes tags from names and files; `domains apply FILE`
-  writes them after you edit the file. Nothing is tagged without you.
-* **Simulator**: `outer-loop sim seed-calibration --worlds 4 --heldout bad_dependency` builds
+  none. `calibration_projects_init` (CLI `domains init-calibration`) creates all `_calibration-<domain>` projects at once; `domains_suggest` proposes tags from names and files; `domains_apply` writes them after you confirm the mapping. Nothing is tagged without you.
+* **Simulator**: `sim_seed_calibration(worlds=4 --heldout bad_dependency` builds
   `_calibration-company-ops` from a simulated agency business (ledger, report, approved parties,
   approvals, cash plan) with six planted fault families. An independent checker recomputes every
   verdict from the files, so the labels are exact. Planted faults are easier than natural ones:
@@ -197,7 +196,7 @@ labels, and a way to seed the judge with *your* knowledge by interview.
   tighten-only, nothing is retired, the test gate fixed ≥ `OUTER_LOOP_AUTO_APPROVE_MIN_FIXED`
   items with 0 regressions, the approver session differs from the proposer's, lessons are not
   frozen, auto-approval is not paused, and fewer than `OUTER_LOOP_AUTO_APPROVE_PER_WEEK` lessons
-  were approved in 7 days. A judge demotion pauses it until you run `lessons auto-resume`.
+  were approved in 7 days. A judge demotion pauses it until you run `lessons_auto_resume` (human_confirmed + your name).
   In a calibration project one passed **test-split** gate is enough to copy the lesson to the
   global tier (still probationary, still domain-scoped); every other project needs accepted
   gates in two projects. You can veto this single-project waiver with
@@ -222,3 +221,33 @@ that a live Claude judge reacts to lessons the way the scripted stand-in does; w
 `desktop-auto` lessons drift the judge (watch the digest and the authority ladder for
 demotions); video and audio judging (depends on what Desktop can open in a replay session);
 the loosening screen is a regex heuristic, not a guarantee.
+
+
+## 10. Everything the CLI does, over MCP (branch `feat/mcp-cli-parity`)
+
+Proven by scenario 31. Claude Desktop, as principal agent, can now call a tool for **every** CLI
+command (90 of 90; scenario 31 fails if a CLI command is added without a tool). The CLI stays
+as a fallback and for scripts; you no longer need it for routine work.
+
+**Human-only controls.** Some actions change what the judge believes or lets Desktop act alone:
+`dream_approve`, `lessons_set_status` (activate/retire), `lessons_add(activate=true | locked=true)`,
+`lessons_gate_decide(apply=true)`, `lessons_entropy_sweep(apply=true)`, `lessons_unfreeze`,
+`lessons_auto_resume`, `judge_prompt_register`, `lessons_seed_starters(activate=true)`.
+Over MCP each needs `human_confirmed=true` **and** `approved_by` set to a person's name
+(machine-like names such as claude, dream, owner, me, agent are refused). `lessons_freeze` is
+the safe direction and needs nothing. Every attempt, allowed or refused, is appended to
+`<base>/.rails/human_actions.jsonl` with `via=mcp` and shown in `lessons_auto_digest` under
+`human_actions_via_mcp`.
+
+**What this guard is not.** It is a speed bump and a record, not a lock: a Desktop session that
+sets `human_confirmed=true` without asking you cannot be stopped by the server. Your protection
+is reading `human_actions_via_mcp` in the weekly review and the prompts that tell sessions never
+to set the flag themselves. If you want the old behaviour (these actions only from the CLI on the
+AI device), set `OUTER_LOOP_MCP_HUMAN_CONTROLS=0`.
+
+**New tools** (no CLI-only gaps left): `rails_check_model`, `judge_replay_status`,
+`judge_prompt_register`, `northstar_audit_list`, `manager_fixtures`, `lessons_list`,
+`lessons_migrate_global`, `lessons_seed_starters`, `lessons_add`, `lessons_set_status`,
+`lessons_gate_prepare`, `lessons_gate_decide`, `lessons_entropy_sweep`, `lessons_freeze`,
+`lessons_unfreeze`, `dream_approve`, `sim_seed_calibration`, `domains_suggest`, `domains_apply`,
+`calibration_projects_init`.
