@@ -70,6 +70,7 @@ def recent(base_dir: Path, days: int = 14) -> list[dict[str, Any]]:
     return out
 
 
-def note(base_dir: Path, tool: str, detail: str = "") -> None:
-    """Log a safe-direction control (freeze) that needs no confirmation but should be visible."""
-    _append(base_dir, {"at": datetime.now(timezone.utc).isoformat(), "tool": tool, "via": "mcp", "approved_by": "", "ok": True, "detail": detail[:300]})
+def note(base_dir: Path, tool: str, detail: str = "", approved_by: str = "") -> None:
+    """Log a control that needs no extra confirmation but should be visible: a freeze (safe
+    direction) or an activation the person already confirmed in an interview read-back."""
+    _append(base_dir, {"at": datetime.now(timezone.utc).isoformat(), "tool": tool, "via": "mcp", "approved_by": (approved_by or "").strip(), "ok": True, "detail": detail[:300]})
