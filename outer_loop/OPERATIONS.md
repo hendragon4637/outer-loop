@@ -251,3 +251,25 @@ AI device), set `OUTER_LOOP_MCP_HUMAN_CONTROLS=0`.
 `lessons_gate_prepare`, `lessons_gate_decide`, `lessons_entropy_sweep`, `lessons_freeze`,
 `lessons_unfreeze`, `dream_approve`, `sim_seed_calibration`, `domains_suggest`, `domains_apply`,
 `calibration_projects_init`.
+
+## 11. Multi-domain projects and the extra domains (branch `feat/multi-domain-tags`)
+
+Proven by scenario 32. A project can carry several domain tags, for example a budget app is
+`web-ui` + `finance` + `code`. A global lesson (which has exactly one domain) reaches a project
+when **any** of the project's tags matches. The first tag is the primary one (used where a single
+domain is still needed: the dream packet's `domain`, and the domain a lesson learned inside a
+project gets when it is later promoted). Old single-tag files read as a one-item list.
+
+* **New domains** (alongside docs, research-brief, data-dashboard, web-ui, video, audio,
+  company-ops): `code` (the generated repo), `gaming`, `finance`, `health`, `security`,
+  `learning`, `dev-tools`, `planning-time`. `calibration_projects_init` now creates 15
+  `_calibration-<domain>` projects; the Seed Interview modules file has a section for each.
+* **Tagging**: `policy_set_domain(project_id, domains=[...])` replaces a project's tags (at most
+  8). `domains_apply` takes a string or a list per project, validates every entry before writing
+  any, and **skips projects that already have the tags**, so repeating a call that timed out is
+  cheap (one git commit per project makes a 60-project apply slower than the 60 s tool wait).
+* **Suggestions**: `domains_suggest` still gives `suggested` (one primary artifact domain) and now
+  also `suggested_all`: subject domains found by keyword plus `code` for every project. It is a
+  proposal; nothing is tagged until you confirm.
+* **Limit**: a lesson learned in a multi-domain project is stored under the primary domain only.
+  Interview lessons are not affected (you choose their domain).

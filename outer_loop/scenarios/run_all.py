@@ -1,5 +1,5 @@
 """
-Runs all thirty-one scenarios back to back and prints a one-line summary.
+Runs all thirty-two scenarios back to back and prints a one-line summary.
 
 Run:  python -m outer_loop.scenarios.run_all
 Expected total runtime: scenarios 1 & 2 are independently under 10
@@ -45,6 +45,7 @@ from . import (
     scenario_29_dream_auto,
     scenario_30_sim,
     scenario_31_mcp_parity,
+    scenario_32_multi_domain,
 )
 
 
@@ -81,6 +82,7 @@ def main() -> int:
         "29. Dream auto-approval (refusal codes, success path, global waiver, digest/revert, demotion pause)": scenario_29_dream_auto.main() == 0,
         "30. Simulated company (checker == truth, grouped/held-out calibration cases, harness separates oracle from rubber stamp)": scenario_30_sim.main() == 0,
         "31. CLI parity over MCP (every command has a tool; human-only controls confirmed, named, logged, switchable)": scenario_31_mcp_parity.main() == 0,
+        "32. Multi-domain projects (any matching tag receives a lesson, retry-safe apply, new domains, suggestions)": scenario_32_multi_domain.main() == 0,
     }
 
     print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")
