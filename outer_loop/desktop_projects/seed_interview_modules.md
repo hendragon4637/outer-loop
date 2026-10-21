@@ -129,3 +129,57 @@ Common to all: the owner supplies the verdicts; you never supply them. Prefer re
 - **Contrast prompt**: "A scheduler you would trust with a flight and one you would not: what did you test?"
 - **Criteria shapes**: "A meeting at 09:00 in the chosen zone shows the correct local time for every participant, including across a DST change." "A weekly item created on the 31st appears on the right dates."
 - **Handling the artifact**: inputs with dates/zones and the expected results as text.
+
+---
+
+## Company functions (registered with `domains_add`; they are ordinary domains)
+
+These six cover the parts of a running company that the artifact and subject domains above do not. Use the same interview flow. Real company material is sensitive: use invented names, prices and people, or redact before pasting.
+
+## product-mgmt  (roadmaps, specs, user stories, acceptance criteria, prioritisation, feedback triage)
+- **Typical dimensions**: scoping, acceptance-criteria, prioritisation, traceability, user-fit.
+- **Opening**: What decides whether a piece of work is worth building here, and what does a badly specified task cost you later?
+- **Probe for**: acceptance criteria that cannot be tested; a spec that skips the user problem; scope that grew silently between request and result; priorities that ignore a stated constraint (deadline, budget, dependency); two requirements that contradict each other; a feature with no way to tell if it worked; feedback copied in without saying who asked; "done" claimed with a criterion unmet.
+- **Contrast prompt**: "A spec you would hand to a builder as is, and one you would send back: what was the first line that made you stop?"
+- **Criteria shapes**: "Every acceptance criterion can be checked yes or no without the author present." "Every requirement traces to a stated user problem or constraint." "The delivered change does not add behaviour that no requirement asked for."
+- **Handling the artifact**: specs, tickets and roadmaps as text. Redact customer names.
+
+## marketing-content  (landing pages, newsletters, social posts, ad copy, press releases, brand voice)
+- **Typical dimensions**: claim-accuracy, brand-voice, audience-fit, clarity, call-to-action, compliance.
+- **Opening**: What must we never say publicly, and what does a wrong claim in public cost us?
+- **Probe for**: claims the product cannot back up ("best", "guaranteed", numbers without a source); prices, dates or features that differ from the real offer; tone off-brand (too hype, too stiff); a call to action that is missing or competes with another; invented testimonials or customer names; copy that promises what sales or legal has not approved; broken or missing links; wording that excludes or offends a part of the audience.
+- **Contrast prompt**: "A post you would publish today and one you would pull: what did you check first?"
+- **Criteria shapes**: "Every number or superlative in the copy appears in an approved source." "The page has exactly one primary call to action." "No testimonial or customer name appears that is not in the approved list."
+- **Handling the artifact**: the copy as text, plus the approved facts (price, features, claims list) it is checked against. Taste cannot be judged from text alone: keep taste as lessons, and write criteria about claims and facts.
+
+## sales  (proposals, quotes, outreach, follow-ups, discounts, pipeline notes)
+- **Typical dimensions**: accuracy, authority-limits, honesty, personalisation, follow-through.
+- **Opening**: What promises must a salesperson never make, and which numbers on a quote hurt most if wrong?
+- **Probe for**: a discount above the allowed limit without an approval record; a price or term that differs from the price list; a promise about features, dates or support that was not approved; a quote whose line items do not add up; outreach that names the wrong person or company; pressure or false urgency; a follow-up that ignores what the customer last said; pipeline stages updated without evidence.
+- **Contrast prompt**: "A proposal you would send as is and one you would pull back: which line decided it?"
+- **Criteria shapes**: "Each discount above the limit has a matching approval record." "The quote total equals the sum of its line items at the price list." "No commitment appears that is not in the approved terms."
+- **Handling the artifact**: the proposal or message as text, with the price list and limits it is checked against. Invented customers and prices only.
+
+## customer-support  (tickets, replies, refunds, escalations, FAQs, canned responses)
+- **Typical dimensions**: correctness, tone, policy-compliance, escalation, resolution.
+- **Opening**: What makes a support reply wrong in a way that costs us money or trust, and when must a human take over?
+- **Probe for**: a reply that answers a different question than the one asked; a refund or credit outside policy; a promise the policy does not allow; wrong or outdated product facts; a reply that blames the customer; missing escalation of a safety, legal, billing-dispute or angry-customer case; asking again for information already given; closing a ticket without confirming the fix; sensitive data pasted back into a reply.
+- **Contrast prompt**: "A reply you would send as is and one you would rewrite: what did you notice first?"
+- **Criteria shapes**: "The reply addresses every question in the customer's message." "A refund is only offered inside the refund policy limits." "Cases in the escalation list are handed to a person, not answered."
+- **Handling the artifact**: the ticket and the reply as text, plus the policy and FAQ excerpts it is checked against. Redact personal data.
+
+## legal-compliance  (contracts, terms, privacy policies, licences, disclaimers, regulated claims)
+- **Typical dimensions**: accuracy, completeness, risk-flagging, consistency, scope-of-advice.
+- **Opening**: Which mistakes here would a lawyer have to fix after the fact, and which things must always go to a human lawyer?
+- **Probe for**: a clause that says more or less than the terms agreed; defined terms used inconsistently; missing required clauses or notices; dates, parties or amounts that disagree with other documents; a privacy statement that does not match what the product actually collects; licence text that conflicts with a dependency's licence; confident legal conclusions where a human review is required; stale law or jurisdiction assumptions.
+- **Contrast prompt**: "A draft you would pass on to the lawyer as is and one you would stop: what did you check first?"
+- **Criteria shapes**: "Every party, date and amount agrees with the source term sheet." "Every data type the product collects appears in the privacy statement." "The output flags, instead of deciding, any question on the human-review list."
+- **Handling the artifact**: the text, with the source terms or facts it is checked against. This domain sets caution, not legal advice: lessons here may add checks and flags, never loosen them.
+
+## people-hr  (job descriptions, hiring criteria, onboarding, reviews, contractor and employee records)
+- **Typical dimensions**: fairness, accuracy, confidentiality, completeness, policy-compliance.
+- **Opening**: What must never appear in or leak from these documents, and what decisions must stay with a person?
+- **Probe for**: criteria that are irrelevant to the role or discriminatory; wording that could exclude people; personal or salary data in a place others can read; review text that is vague, personal, or not tied to evidence; a job description that disagrees with the real role or pay band; a decision (hire, fire, pay) made by the tool rather than a person; missing required onboarding steps; inconsistent treatment of similar cases.
+- **Contrast prompt**: "A job post or review you would sign off and one you would send back: what did you check first?"
+- **Criteria shapes**: "Every requirement in the job description relates to a stated duty." "No personal or salary data appears outside the restricted section." "The output recommends, and names a person for, any hiring, pay or termination decision."
+- **Handling the artifact**: invented people and figures only; redact real ones before pasting.
