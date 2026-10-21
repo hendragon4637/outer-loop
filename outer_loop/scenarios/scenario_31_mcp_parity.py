@@ -54,7 +54,7 @@ CLI_TO_TOOL = {
     "lessons auto-resume": "lessons_auto_resume", "lessons auto-digest": "lessons_auto_digest",
     "manager snapshot": "ol_snapshot", "manager plan": "manager_plan", "manager fixtures": "manager_fixtures",
     "sim seed-calibration": "sim_seed_calibration", "domains suggest": "domains_suggest", "domains apply": "domains_apply",
-    "domains init-calibration": "calibration_projects_init",
+    "domains init-calibration": "calibration_projects_init", "domains add": "domains_add", "domains list": "domains_list",
 }
 
 

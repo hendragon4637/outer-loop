@@ -367,6 +367,75 @@ KNOWN_DOMAINS = (
     "code", "gaming", "finance", "health", "security", "learning", "dev-tools", "planning-time",
 )
 MAX_DOMAINS = 8
+# domains added at runtime live in <base>/domains.json, so a new domain is a data change:
+#   {"domains": ["legal-compliance"], "keywords": {"legal-compliance": ["contract", "privacy policy"]}}
+DOMAINS_FILE = "domains.json"
+
+
+def _registry_doc(base_dir: Path) -> dict[str, Any]:
+    p = Path(base_dir) / DOMAINS_FILE
+    try:
+        doc = json.loads(p.read_text()) if p.is_file() else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def _clean_keywords(kws: Any) -> list[str]:
+    if not isinstance(kws, list):
+        return []
+    out: list[str] = []
+    for k in kws:
+        k = k.strip().lower() if isinstance(k, str) else ""
+        if k and k not in out:
+            out.append(k)
+    return out
+
+
+def registered_domains(base_dir: Path) -> tuple[str, ...]:
+    """The built-in domains plus any in <base>/domains.json. A corrupt file or a bad entry is
+    skipped, never allowed to remove a built-in."""
+    out = list(KNOWN_DOMAINS)
+    extra = _registry_doc(base_dir).get("domains")
+    for d in extra if isinstance(extra, list) else []:
+        if isinstance(d, str) and DOMAIN_RE.match(d) and d not in out:
+            out.append(d)
+    return tuple(out)
+
+
+def domain_keywords(base_dir: Path) -> dict[str, tuple[str, ...]]:
+    """Suggestion keywords registered per domain (valid domain slugs only)."""
+    kw = _registry_doc(base_dir).get("keywords")
+    out: dict[str, tuple[str, ...]] = {}
+    for d, ks in (kw.items() if isinstance(kw, dict) else []):
+        ks = _clean_keywords(ks)
+        if isinstance(d, str) and DOMAIN_RE.match(d) and ks:
+            out[d] = tuple(ks)
+    return out
+
+
+def register_domain(base_dir: Path, name: str, keywords: Optional[list[str]] = None) -> dict[str, Any]:
+    """Add a domain (and optional suggestion keywords) without touching code. Idempotent; keywords
+    merge. A built-in domain is not written to the file, only its extra keywords are."""
+    d = check_domain(name)
+    base_dir = Path(base_dir)
+    doc = _registry_doc(base_dir)
+    domains = [x for x in doc.get("domains", []) if isinstance(x, str) and DOMAIN_RE.match(x)] if isinstance(doc.get("domains"), list) else []
+    kws = {k: list(v) for k, v in domain_keywords(base_dir).items()}
+    added = d not in KNOWN_DOMAINS and d not in domains
+    if added:
+        domains.append(d)
+    merged = list(kws.get(d, []))
+    for k in _clean_keywords(keywords):
+        if k not in merged:
+            merged.append(k)
+    if merged:
+        kws[d] = merged
+    base_dir.mkdir(parents=True, exist_ok=True)
+    tmp = base_dir / (DOMAINS_FILE + ".tmp")
+    tmp.write_text(json.dumps({"domains": domains, "keywords": kws}, indent=2, sort_keys=True) + "\n")
+    os.replace(tmp, base_dir / DOMAINS_FILE)
+    return {"domain": d, "added": added, "keywords": merged}
 
 
 def is_calibration(project_id: Optional[str]) -> bool:
