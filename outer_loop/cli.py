@@ -1759,10 +1759,10 @@ def lessons_for_judge_cmd(project_id: str, dimension: Optional[str] = typer.Opti
 
 
 @lessons_app.command("set-domain")
-def lessons_set_domain_cmd(project_id: str, domain: str, base_dir: Optional[Path] = BaseDirOption):
-    """Tag a project with an artifact domain (e.g. web-ui) so global lessons of that domain fire for it."""
-    lifecycle_mod.set_project_domain(_base_dir(base_dir), project_id, domain)
-    typer.echo(f"{project_id}: domain={domain}")
+def lessons_set_domain_cmd(project_id: str, domain: str = typer.Argument(..., help="one domain, or several comma-separated (first is primary)"), base_dir: Optional[Path] = BaseDirOption):
+    """Tag a project with one or more domains (e.g. web-ui,finance,code) so global lessons of those domains fire for it."""
+    tags = lifecycle_mod.set_project_domains(_base_dir(base_dir), project_id, [d for d in domain.split(",") if d.strip()])
+    typer.echo(f"{project_id}: domains={','.join(tags)}")
 
 
 # ---------------------------------------------------------------------------
@@ -1840,20 +1840,20 @@ def sim_seed_calibration_cmd(
 
 
 @domains_app.command("suggest")
-def domains_suggest_cmd(output: Optional[Path] = typer.Option(None, help="write {project: suggested} for the unambiguous ones to this file"), base_dir: Optional[Path] = BaseDirOption):
+def domains_suggest_cmd(output: Optional[Path] = typer.Option(None, help="write {project: [suggested_all]} to this file"), base_dir: Optional[Path] = BaseDirOption):
     """Propose a domain per project from its id + north star; review, edit, then `domains apply`."""
     from . import domain_suggest
 
     res = domain_suggest.suggest(_base_dir(base_dir))
     _echo_json(res)
     if output:
-        output.write_text(json.dumps({p: v["suggested"] for p, v in res.items() if v["suggested"]}, indent=2) + "\n")
+        output.write_text(json.dumps({p: v["suggested_all"] for p, v in res.items() if v["suggested_all"]}, indent=2) + "\n")
         typer.echo(f"wrote {output}")
 
 
 @domains_app.command("apply")
 def domains_apply_cmd(mapping_file: Path, base_dir: Optional[Path] = BaseDirOption):
-    """Tag projects from a JSON file {project_id: domain}."""
+    """Tag projects from a JSON file {project_id: domain or [domains]}."""
     from . import domain_suggest
 
     _echo_json(domain_suggest.apply(_base_dir(base_dir), json.loads(mapping_file.read_text())))

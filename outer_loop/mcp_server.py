@@ -1372,16 +1372,19 @@ def policy_graduate_lesson(project_id: str, entry_id: str, evidence: str) -> dic
 # ---------------------------------------------------------------------------
 
 @_tool()
-def policy_set_domain(project_id: str, domain: str) -> dict:
-    """Tag a project with an artifact domain (e.g. docs, research-brief,
-    data-dashboard, web-ui, video, audio, company-ops). Global lessons carrying a
-    domain only reach projects with the same tag, so an untagged project gets none.
-    Calibration projects (named _calibration-<domain>) should carry their domain."""
+def policy_set_domain(project_id: str, domain: str = "", domains: Optional[list[str]] = None) -> dict:
+    """Tag a project with one artifact/subject domain, or several via `domains` (first is
+    primary): docs, research-brief, data-dashboard, web-ui, video, audio, company-ops, code,
+    gaming, finance, health, security, learning, dev-tools, planning-time. A global lesson
+    carrying a domain reaches a project when ANY of its tags matches; an untagged project
+    gets none. Replaces the project's existing tags. Calibration projects
+    (_calibration-<domain>) carry their own domain."""
+    tags = list(domains or ([domain] if domain else []))
     try:
-        lifecycle_mod.set_project_domain(BASE_DIR, project_id, domain)
+        lifecycle_mod.set_project_domains(BASE_DIR, project_id, tags)
     except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
-    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id)}
+    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "domains": lifecycle_mod.project_domains(BASE_DIR, project_id)}
 
 
 @_tool()
@@ -1414,7 +1417,7 @@ def calibration_project_ensure(domain: str) -> dict:
 @_tool()
 def policy_get_domain(project_id: str) -> dict:
     """The project's domain tag (null when untagged), plus the domains with guidance."""
-    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "known_domains": list(lifecycle_mod.KNOWN_DOMAINS)}
+    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "domains": lifecycle_mod.project_domains(BASE_DIR, project_id), "known_domains": list(lifecycle_mod.KNOWN_DOMAINS)}
 
 
 @_tool()
@@ -1736,7 +1739,7 @@ def domains_suggest(project_ids: Optional[list[str]] = None) -> dict:
 @_tool()
 @_ve
 def domains_apply(mapping: dict) -> dict:
-    """Tag projects: {project_id: domain}. Validates every entry before writing any."""
+    """Tag projects: {project_id: domain or [domains]} (first is primary). Validates every entry before writing any; projects that already have those tags are skipped, so a retry after a timeout is cheap."""
     from . import domain_suggest as domain_suggest_mod
 
     return domain_suggest_mod.apply(BASE_DIR, mapping)

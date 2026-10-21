@@ -361,7 +361,12 @@ def rule_hash(rule: str) -> str:
 CALIB_PREFIX = "_calibration-"
 DOMAIN_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 # the domains outer_loop ships guidance for; any slug matching DOMAIN_RE is accepted
-KNOWN_DOMAINS = ("docs", "research-brief", "data-dashboard", "web-ui", "video", "audio", "company-ops")
+KNOWN_DOMAINS = (
+    "docs", "research-brief", "data-dashboard", "web-ui", "video", "audio", "company-ops",
+    # added with multi-domain projects: the repo itself, and subject/risk areas
+    "code", "gaming", "finance", "health", "security", "learning", "dev-tools", "planning-time",
+)
+MAX_DOMAINS = 8
 
 
 def is_calibration(project_id: Optional[str]) -> bool:
@@ -376,21 +381,56 @@ def check_domain(domain: str) -> str:
     return d
 
 
-def project_domain(base_dir: Path, project_id: str) -> Optional[str]:
+def _domain_doc(base_dir: Path, project_id: str) -> dict[str, Any]:
     p = Path(base_dir) / "workspace" / project_id / git_ops.OUTER_LOOP_DIR / DOMAIN_FILE
     try:
-        return json.loads(p.read_text()).get("domain") if p.is_file() else None
+        return json.loads(p.read_text()) if p.is_file() else {}
     except json.JSONDecodeError:
-        return None
+        return {}
+
+
+def project_domains(base_dir: Path, project_id: str) -> list[str]:
+    """Every domain tag of a project (a project can be a web app, a finance tool and a game).
+    Old single-tag files (``{"domain": "web-ui"}``) read as a one-item list."""
+    doc = _domain_doc(base_dir, project_id)
+    tags = doc.get("domains")
+    if not isinstance(tags, list):
+        tags = [doc["domain"]] if doc.get("domain") else []
+    out: list[str] = []
+    for t in tags:
+        if isinstance(t, str) and DOMAIN_RE.match(t) and t not in out:
+            out.append(t)
+    return out
+
+
+def project_domain(base_dir: Path, project_id: str) -> Optional[str]:
+    """The primary (first) domain, kept for callers that want one."""
+    doms = project_domains(base_dir, project_id)
+    return doms[0] if doms else None
+
+
+def set_project_domains(base_dir: Path, project_id: str, domains: list[str]) -> list[str]:
+    """Replace a project's domain tags. Global lessons carrying a domain fire for a project
+    when ANY of its tags matches. The first tag is the primary one."""
+    tags: list[str] = []
+    for d in domains or []:
+        d = check_domain(d)
+        if d not in tags:
+            tags.append(d)
+    if not tags:
+        raise PolicyViolation("BAD_DOMAIN", "give at least one domain")
+    if len(tags) > MAX_DOMAINS:
+        raise PolicyViolation("TOO_MANY_DOMAINS", f"at most {MAX_DOMAINS} domains per project, got {len(tags)}")
+    git_ops.write_and_commit_outer_loop_files(
+        Path(base_dir) / "workspace" / project_id, {DOMAIN_FILE: git_ops.dump_json({"domain": tags[0], "domains": tags})}, message=f"outer-loop: policy domains {','.join(tags)}"
+    )
+    return tags
 
 
 def set_project_domain(base_dir: Path, project_id: str, domain: str) -> None:
-    """Tag a project with an artifact domain (e.g. ``web-ui``); global lessons
-    carrying a domain only fire for projects with the same one."""
-    domain = check_domain(domain)
-    git_ops.write_and_commit_outer_loop_files(
-        Path(base_dir) / "workspace" / project_id, {DOMAIN_FILE: git_ops.dump_json({"domain": domain})}, message=f"outer-loop: policy domain {domain}"
-    )
+    """Tag a project with ONE artifact domain (replaces any others). Use
+    ``set_project_domains`` for several."""
+    set_project_domains(base_dir, project_id, [domain])
 
 
 def _evidence_index(base_dir: Path, project_id: str) -> dict[str, Optional[str]]:
@@ -549,7 +589,7 @@ def _live_entries(base_dir: Path, project_id: str, root: Optional[Path] = None) 
 def _eligible(
     base_dir: Path, project_id: str, entries: list[dict[str, Any]], *, dimension: Optional[str], consumer: str, statuses: tuple[str, ...],
 ) -> list[dict[str, Any]]:
-    dom = project_domain(base_dir, project_id)
+    doms = project_domains(base_dir, project_id)
     hidden = {e["supersedes"] for e in entries if e.get("supersedes") and e.get("status") in statuses}
     for e in entries:
         if e.get("status") in statuses:
@@ -563,7 +603,7 @@ def _eligible(
         dims = _dims(e)
         if dimension and dims and dimension not in dims:
             continue
-        if e["scope"] == "global" and e.get("domain") and e.get("domain") != dom:
+        if e["scope"] == "global" and e.get("domain") and e.get("domain") not in doms:
             continue
         if e["scope"] == "project" and e.get("project_id") not in (None, project_id):
             continue
@@ -677,7 +717,7 @@ def snapshot(
     sid = _snap_id(cands)
     path = f"{SNAP_DIR}/{sid}.json"
     if policy_repo.read(base_dir, path) is None:
-        man = {"snapshot_id": sid, "project_id": project_id, "domain": project_domain(base_dir, project_id), "created_at": _now().isoformat(), "entries": cands}
+        man = {"snapshot_id": sid, "project_id": project_id, "domain": project_domain(base_dir, project_id), "domains": project_domains(base_dir, project_id), "created_at": _now().isoformat(), "entries": cands}
         policy_repo.write(base_dir, {path: git_ops.dump_json(man)}, f"policy: snapshot {sid} ({len(cands)} entries)")
         prune_snapshots(base_dir)
     return sid

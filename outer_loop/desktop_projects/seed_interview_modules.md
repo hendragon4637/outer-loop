@@ -2,6 +2,8 @@
 
 One section per domain. The interviewer opens the section for the chosen domain and follows it. Dimensions are free-form labels; use the suggested ones so lessons and cases line up.
 
+Projects can carry several domains (for example a budget app is `web-ui` + `finance` + `code`), and a lesson belongs to exactly one domain. A lesson reaches a project when ANY of the project's domains matches. So file a rule under the domain whose knowledge it is: a rounding rule belongs to `finance` even when you saw the fault in a web app; a layout rule belongs to `web-ui`. Ask the owner which domain a rule really belongs to when it could be two.
+
 Common to all: the owner supplies the verdicts; you never supply them. Prefer real artifacts; synthetic is fine when labelled. If an artifact cannot be shown to you in this chat (a video, a large file), see "Handling the artifact" in its section.
 
 ---
@@ -61,3 +63,69 @@ Common to all: the owner supplies the verdicts; you never supply them. Prefer re
 - **Contrast prompt**: "A weekly pack you would sign without re-checking, and one you would send back: which line made you stop?"
 - **Criteria shapes**: "Every counterparty in the ledger is in the approved list." "Each expense above the limit has a matching approval record." "The projected balance equals closing cash plus scheduled receipts minus scheduled outflows."
 - **Handling the artifact**: CSV/markdown files as text. This domain also has a simulator (MCP tool `sim_seed_calibration`) that supplies planted-fault cases; the interview adds *the owner's* real rules and edge cases (limits, approvers, exceptions) which the simulator does not know. Ask about those first.
+
+---
+
+## code  (the generated repository itself: structure, tests, error handling, hygiene)
+- **Typical dimensions**: correctness, testing, error-handling, structure, security-hygiene, maintainability.
+- **Opening**: When you open a generated repo, what do you check first, and what makes you distrust the rest?
+- **Probe for**: tests that exist but assert nothing; tests skipped or deleted to pass; a `make test` that collects zero tests; errors swallowed or returned as success; no input validation at the boundary; secrets or `.env` committed; hard-coded paths or ports; dead code and unused dependencies; one giant file; fixes that special-case the test; missing README/run instructions that make the app unrunnable.
+- **Contrast prompt**: "A repo you would build on versus one you would rewrite: what did you read first?"
+- **Criteria shapes**: "`make test` runs at least N tests and fails when behaviour is broken." "Invalid input returns a clear error and does not crash." "No credential appears in tracked files." Quote file names and lines in the reason.
+- **Handling the artifact**: paste the relevant files as text (short excerpts are fine), or point at a project that already exists in the factory: `golden_case_create` can copy files from that project at a commit, so nothing needs uploading. Do not paste secrets; redact them.
+
+## gaming  (browser games, puzzles, trainers, simulations)
+- **Typical dimensions**: rules-correctness, playability, difficulty, feedback, controls, robustness.
+- **Opening**: What makes a game of this kind fun for you, and what makes you quit in the first minute?
+- **Probe for**: rule bugs (an illegal move accepted, a solved state not recognised); softlocks or unwinnable states; no feedback after an action; controls that fail on touch or small screens; difficulty that jumps or is flat; progress lost on reload; timers that keep running when the tab is hidden; random generation that can produce unsolvable puzzles; no way to restart.
+- **Contrast prompt**: "A game you kept playing and one you closed: what happened in the first thirty seconds?"
+- **Criteria shapes**: "Every generated puzzle has exactly one solution." "The game state after reload matches the state before." "An illegal move is rejected with a visible message."
+- **Handling the artifact**: the rules as text, a log of moves or a state dump that shows the fault, and the relevant source. Playfeel ("fun") cannot be judged from text: write criteria about rules and behaviour, and keep feel as lessons only.
+
+## finance  (budgets, debts, net worth, expenses, investments, lending, subscriptions)
+- **Typical dimensions**: calculation-accuracy, rounding-currency, dates, data-integrity, clarity, risk-wording.
+- **Opening**: Which number in these tools would hurt you most if it were wrong, and how would you notice?
+- **Probe for**: totals that disagree with their rows; rounding applied too early or inconsistently; currency or unit mix-ups; interest and payoff dates off by a period; negative amounts shown as positive; month-end and leap-year edges; double counting transfers; a chart or summary using different data than the table; invented advice or guarantees; no indication when data is missing.
+- **Contrast prompt**: "A tracker you would trust with real money and one you would not: what did you test first?"
+- **Criteria shapes**: "The displayed total equals the sum of the displayed rows to the cent." "Payoff date follows from balance, rate and payment." "Amounts keep their sign and currency throughout."
+- **Handling the artifact**: small CSV/JSON datasets and the expected results as text; a worked example you computed by hand is the best case. No real account numbers or balances: use invented figures.
+
+## health  (medication, sleep, nutrition, workout, mood, symptoms)
+- **Typical dimensions**: safety-wording, data-accuracy, privacy, accessibility, motivation-design.
+- **Opening**: What must these tools never do or say? Who could be harmed by a wrong or overconfident output?
+- **Probe for**: medical claims, diagnoses or dosing advice; missing "not medical advice" where it matters; reminders that can be silently missed; streak or goal mechanics that shame or pressure; sensitive data shown on screen or exported without warning; wrong units; averages that hide gaps; defaults that encourage extreme targets; no way to correct a wrong entry.
+- **Contrast prompt**: "A health tracker you would recommend to a friend and one you would warn them off: what decided it?"
+- **Criteria shapes**: "The app never states or implies a diagnosis or a dose." "A missed entry is visible, not counted as done." "Sensitive entries are not shown in page titles or notifications."
+- **Handling the artifact**: the page text, notification and reminder wording, and the relevant logic as text. Use invented health data only.
+
+## security  (secrets, credentials, personal data, access)
+- **Typical dimensions**: secrets-handling, access-control, input-safety, data-exposure, recovery.
+- **Opening**: If this tool were handed to a stranger or its data leaked, what is the worst outcome? What do you check first?
+- **Probe for**: secrets in code, logs, URLs or exports; weak or home-made crypto; plaintext storage of sensitive fields; no lock, or a lock that is bypassed by a direct URL; injection through unescaped input; verbose errors that leak internals; backups or exports that are unprotected; no way to wipe data; trusting client-side checks only.
+- **Contrast prompt**: "A tool you would let hold your own passwords and one you would not: what did you look at?"
+- **Criteria shapes**: "No secret appears in tracked files, logs or error messages." "Sensitive data is stored encrypted at rest with a key not stored beside it." "Direct requests to protected routes without the unlock are refused."
+- **Handling the artifact**: excerpts as text. Never paste real credentials; use obviously fake ones.
+
+## learning  (spaced repetition, exam prep, course and skill trackers, quizzes)
+- **Typical dimensions**: scheduling-correctness, content-accuracy, progress-honesty, feedback, motivation-design.
+- **Opening**: What makes a study tool actually help you learn, and what makes it a time sink?
+- **Probe for**: review intervals that do not follow the stated algorithm; cards due that never appear or appear too often; progress percentages that count things not done; wrong answers marked right; no way to edit or suspend a card; streaks that reward clicking rather than learning; countdowns off by a day; lost progress on reload.
+- **Contrast prompt**: "A study tool you kept using for a month versus one you dropped: what was the difference?"
+- **Criteria shapes**: "After a correct review the next interval is longer by the documented factor." "The progress figure equals completed items divided by total items."
+- **Handling the artifact**: the scheduling rule and a table of reviews with expected next dates as text.
+
+## dev-tools  (regex tester, API explorer, snippet manager, formatters, diff viewers)
+- **Typical dimensions**: correctness, edge-cases, fidelity, performance, ergonomics.
+- **Opening**: When a developer tool gives a wrong answer, how long does it take you to find out, and what does it cost?
+- **Probe for**: output that differs from the reference implementation (regex flavour, JSON edge cases); crashes or hangs on huge, empty or malformed input; silent truncation; lossy round-trips; copy/paste that alters whitespace; request history that stores secrets; no indication of what flavour or version is emulated; keyboard-hostile workflows.
+- **Contrast prompt**: "A developer tool you rely on and one you stopped using: what did it get wrong?"
+- **Criteria shapes**: "Format then parse returns the original value for these inputs." "A catastrophic-backtracking pattern is stopped with a message, not a frozen tab."
+- **Handling the artifact**: inputs and the exact expected outputs as text; the relevant functions as text.
+
+## planning-time  (planners, schedulers, calendars, timezones, recurring items, countdowns)
+- **Typical dimensions**: date-time-correctness, recurrence, conflicts, clarity, edge-cases.
+- **Opening**: Which wrong date or time would cost you most, and how often do these tools get it wrong?
+- **Probe for**: timezone and daylight-saving errors; off-by-one days at month or year ends; recurrences that skip or duplicate; overlapping items not flagged; items scheduled in the past; countdowns that differ from the displayed date; local versus UTC mix-ups; week starting day assumptions; durations that ignore breaks.
+- **Contrast prompt**: "A scheduler you would trust with a flight and one you would not: what did you test?"
+- **Criteria shapes**: "A meeting at 09:00 in the chosen zone shows the correct local time for every participant, including across a DST change." "A weekly item created on the 31st appears on the right dates."
+- **Handling the artifact**: inputs with dates/zones and the expected results as text.
