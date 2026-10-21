@@ -66,7 +66,8 @@ def suggest(base_dir: Path, project_ids: Optional[list[str]] = None) -> dict[str
         score = {d: len(h) for d, h in hits.items()}
         best = max(score.values())
         winners = [d for d, n in score.items() if n == best and n > 0]
-        extra = {d: sorted(k for k in kws if re.search(r"\b" + re.escape(k), text)) for d, kws in EXTRA_KEYWORDS.items()}
+        extra_kw = {**EXTRA_KEYWORDS, **{d: tuple(dict.fromkeys(EXTRA_KEYWORDS.get(d, ()) + ks)) for d, ks in lc.domain_keywords(base_dir).items()}}
+        extra = {d: sorted(k for k in kws if re.search(r"\b" + re.escape(k), text)) for d, kws in extra_kw.items()}
         extra = {d: h for d, h in extra.items() if h}
         primary = winners[0] if len(winners) == 1 else None
         all_tags: list[str] = [primary] if primary else list(winners)

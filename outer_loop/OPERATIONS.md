@@ -273,3 +273,18 @@ project gets when it is later promoted). Old single-tag files read as a one-item
   proposal; nothing is tagged until you confirm.
 * **Limit**: a lesson learned in a multi-domain project is stored under the primary domain only.
   Interview lessons are not affected (you choose their domain).
+
+### 11b. Adding a domain needs no code (branch `feat/domain-registry`)
+
+Proven by scenario 33. Tagging and lessons already accept any slug (`^[a-z0-9][a-z0-9-]{1,39}$`);
+the list of domains only decides the default for `calibration_projects_init` and what
+`domains_suggest` can propose. That list is now `built-in domains` + `<base>/domains.json`.
+
+* **Add one**: `domains_add(domain, keywords=[...])` (CLI `domains add`), once, on the device.
+  It writes `<base>/domains.json`, creates `_calibration-<domain>`, and is idempotent (keywords
+  merge). `domains_list` shows what is registered. Then write its interview module and use it.
+* **Fail-safe**: a corrupt `domains.json` or a bad entry is skipped; the built-in domains are
+  never removed.
+* Not guarded as a human-only control: a name and some keywords loosen nothing.
+* Still code: only the built-in tuple `KNOWN_DOMAINS` and the built-in keyword tables in
+  `domain_suggest.py` (they remain the defaults).

@@ -1417,7 +1417,7 @@ def calibration_project_ensure(domain: str) -> dict:
 @_tool()
 def policy_get_domain(project_id: str) -> dict:
     """The project's domain tag (null when untagged), plus the domains with guidance."""
-    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "domains": lifecycle_mod.project_domains(BASE_DIR, project_id), "known_domains": list(lifecycle_mod.KNOWN_DOMAINS)}
+    return {"project_id": project_id, "domain": lifecycle_mod.project_domain(BASE_DIR, project_id), "domains": lifecycle_mod.project_domains(BASE_DIR, project_id), "known_domains": list(lifecycle_mod.registered_domains(BASE_DIR))}
 
 
 @_tool()
@@ -1747,12 +1747,31 @@ def domains_apply(mapping: dict) -> dict:
 
 @_tool()
 @_ve
+def domains_add(domain: str, keywords: Optional[list[str]] = None, create_calibration: bool = True) -> dict:
+    """Add a domain with no code change (stored in <base>/domains.json). Optional keywords help domains_suggest propose it. Also creates its _calibration-<domain> project unless create_calibration is false. Idempotent."""
+    from .sim import calibration as sim_cal_mod
+
+    out = lifecycle_mod.register_domain(BASE_DIR, domain, keywords)
+    if create_calibration:
+        pid = f"{lifecycle_mod.CALIB_PREFIX}{out['domain']}"
+        out["calibration_project"] = pid if sim_cal_mod.ensure_project(BASE_DIR, pid, out["domain"]) else f"{pid} (already there)"
+    return out
+
+
+@_tool()
+def domains_list() -> dict:
+    """Every registered domain (built-in plus added) and the suggestion keywords added for them."""
+    return {"domains": list(lifecycle_mod.registered_domains(BASE_DIR)), "builtin": list(lifecycle_mod.KNOWN_DOMAINS), "keywords": {d: list(k) for d, k in lifecycle_mod.domain_keywords(BASE_DIR).items()}}
+
+
+@_tool()
+@_ve
 def calibration_projects_init(domains: Optional[list[str]] = None) -> dict:
-    """Create _calibration-<domain> for each domain (default: all known domains). Idempotent."""
+    """Create _calibration-<domain> for each domain (default: every registered domain, built-in or added with domains_add). Idempotent."""
     from .sim import calibration as sim_cal_mod
 
     out = {}
-    for d in domains or list(lifecycle_mod.KNOWN_DOMAINS):
+    for d in domains or list(lifecycle_mod.registered_domains(BASE_DIR)):
         lifecycle_mod.check_domain(d)
         pid = f"{lifecycle_mod.CALIB_PREFIX}{d}"
         out[pid] = "created" if sim_cal_mod.ensure_project(BASE_DIR, pid, d) else "already there"

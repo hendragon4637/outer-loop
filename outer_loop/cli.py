@@ -1859,12 +1859,32 @@ def domains_apply_cmd(mapping_file: Path, base_dir: Optional[Path] = BaseDirOpti
     _echo_json(domain_suggest.apply(_base_dir(base_dir), json.loads(mapping_file.read_text())))
 
 
+@domains_app.command("add")
+def domains_add_cmd(domain: str, keywords: str = typer.Option("", help="comma-separated suggestion keywords"), no_calibration: bool = typer.Option(False, "--no-calibration", help="do not create the _calibration-<domain> project"), base_dir: Optional[Path] = BaseDirOption):
+    """Add a domain with no code change (stored in <base>/domains.json). Idempotent."""
+    from .sim import calibration as sim_cal
+
+    b = _base_dir(base_dir)
+    out = lifecycle_mod.register_domain(b, domain, [k.strip() for k in keywords.split(",") if k.strip()])
+    if not no_calibration:
+        pid = f"{lifecycle_mod.CALIB_PREFIX}{out['domain']}"
+        out["calibration_project"] = pid if sim_cal.ensure_project(b, pid, out["domain"]) else f"{pid} (already there)"
+    _echo_json(out)
+
+
+@domains_app.command("list")
+def domains_list_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """Every registered domain (built-in plus added) and added keywords."""
+    b = _base_dir(base_dir)
+    _echo_json({"domains": list(lifecycle_mod.registered_domains(b)), "builtin": list(lifecycle_mod.KNOWN_DOMAINS), "keywords": {d: list(k) for d, k in lifecycle_mod.domain_keywords(b).items()}})
+
+
 @domains_app.command("init-calibration")
-def domains_init_calibration_cmd(domains: str = typer.Option("", help="comma-separated; default: every known domain"), base_dir: Optional[Path] = BaseDirOption):
+def domains_init_calibration_cmd(domains: str = typer.Option("", help="comma-separated; default: every registered domain"), base_dir: Optional[Path] = BaseDirOption):
     """Create the `_calibration-<domain>` projects (no port, tagged with their domain). Idempotent."""
     from .sim import calibration as sim_cal
 
-    names = [d.strip() for d in domains.split(",") if d.strip()] or list(lifecycle_mod.KNOWN_DOMAINS)
+    names = [d.strip() for d in domains.split(",") if d.strip()] or list(lifecycle_mod.registered_domains(_base_dir(base_dir)))
     out = {}
     for d in names:
         lifecycle_mod.check_domain(d)

@@ -1,5 +1,5 @@
 """
-Runs all thirty-two scenarios back to back and prints a one-line summary.
+Runs all thirty-three scenarios back to back and prints a one-line summary.
 
 Run:  python -m outer_loop.scenarios.run_all
 Expected total runtime: scenarios 1 & 2 are independently under 10
@@ -46,6 +46,7 @@ from . import (
     scenario_30_sim,
     scenario_31_mcp_parity,
     scenario_32_multi_domain,
+    scenario_33_domain_registry,
 )
 
 
@@ -83,6 +84,7 @@ def main() -> int:
         "30. Simulated company (checker == truth, grouped/held-out calibration cases, harness separates oracle from rubber stamp)": scenario_30_sim.main() == 0,
         "31. CLI parity over MCP (every command has a tool; human-only controls confirmed, named, logged, switchable)": scenario_31_mcp_parity.main() == 0,
         "32. Multi-domain projects (any matching tag receives a lesson, retry-safe apply, new domains, suggestions)": scenario_32_multi_domain.main() == 0,
+        "33. Domain registry (a new domain is a data change: domains.json, domains_add, fail-safe, usable end to end)": scenario_33_domain_registry.main() == 0,
     }
 
     print(f"\n{'=' * 72}\nSUMMARY\n{'=' * 72}")
