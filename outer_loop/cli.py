@@ -1816,5 +1816,74 @@ def lessons_unfreeze_cmd(base_dir: Optional[Path] = BaseDirOption):
     typer.echo("unfrozen" if lifecycle_mod.unfreeze(_base_dir(base_dir)) else "was not frozen")
 
 
+# ---------------------------------------------------------------------------
+# simulated companies + domain tags (feat/judge-seeding-validation)
+# ---------------------------------------------------------------------------
+
+sim_app = typer.Typer(help="Simulated worlds with planted faults: ground truth for the judge", no_args_is_help=True)
+app.add_typer(sim_app, name="sim")
+domains_app = typer.Typer(help="Project artifact-domain tags (global lessons only reach tagged projects)", no_args_is_help=True)
+app.add_typer(domains_app, name="domains")
+
+
+@sim_app.command("seed-calibration")
+def sim_seed_calibration_cmd(
+    worlds: int = typer.Option(4, help="worlds to generate; each gives 7 cases (1 clean + 6 planted-fault variants)"),
+    first_seed: int = typer.Option(1), heldout: str = typer.Option("", help="comma list of fault families to hold out in the test split"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Create/extend _calibration-company-ops with synthetic golden cases (idempotent)."""
+    from .sim import calibration as sim_cal
+
+    held = [x.strip() for x in heldout.split(",") if x.strip()]
+    _echo_json(sim_cal.seed_calibration(_base_dir(base_dir), worlds=worlds, first_seed=first_seed, heldout=held))
+
+
+@domains_app.command("suggest")
+def domains_suggest_cmd(output: Optional[Path] = typer.Option(None, help="write {project: suggested} for the unambiguous ones to this file"), base_dir: Optional[Path] = BaseDirOption):
+    """Propose a domain per project from its id + north star; review, edit, then `domains apply`."""
+    from . import domain_suggest
+
+    res = domain_suggest.suggest(_base_dir(base_dir))
+    _echo_json(res)
+    if output:
+        output.write_text(json.dumps({p: v["suggested"] for p, v in res.items() if v["suggested"]}, indent=2) + "\n")
+        typer.echo(f"wrote {output}")
+
+
+@domains_app.command("apply")
+def domains_apply_cmd(mapping_file: Path, base_dir: Optional[Path] = BaseDirOption):
+    """Tag projects from a JSON file {project_id: domain}."""
+    from . import domain_suggest
+
+    _echo_json(domain_suggest.apply(_base_dir(base_dir), json.loads(mapping_file.read_text())))
+
+
+@domains_app.command("init-calibration")
+def domains_init_calibration_cmd(domains: str = typer.Option("", help="comma-separated; default: every known domain"), base_dir: Optional[Path] = BaseDirOption):
+    """Create the `_calibration-<domain>` projects (no port, tagged with their domain). Idempotent."""
+    from .sim import calibration as sim_cal
+
+    names = [d.strip() for d in domains.split(",") if d.strip()] or list(lifecycle_mod.KNOWN_DOMAINS)
+    out = {}
+    for d in names:
+        lifecycle_mod.check_domain(d)
+        pid = f"{lifecycle_mod.CALIB_PREFIX}{d}"
+        out[pid] = "created" if sim_cal.ensure_project(_base_dir(base_dir), pid, d) else "already there"
+    _echo_json(out)
+
+
+@lessons_app.command("auto-resume")
+def lessons_auto_resume_cmd(base_dir: Optional[Path] = BaseDirOption):
+    """Resume Desktop auto-approval after a judge demotion paused it."""
+    typer.echo("resumed" if dream_mod.auto_resume(_base_dir(base_dir)) else "was not paused")
+
+
+@lessons_app.command("auto-digest")
+def lessons_auto_digest_cmd(days: int = typer.Option(14), base_dir: Optional[Path] = BaseDirOption):
+    """What Desktop auto-approved lately, and whether auto-approval is paused or lessons are frozen."""
+    _echo_json(dream_mod.auto_digest(_base_dir(base_dir), days=days))
+
+
 if __name__ == "__main__":
     app()
