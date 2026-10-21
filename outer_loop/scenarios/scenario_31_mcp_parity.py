@@ -126,6 +126,8 @@ out["sweep_dry"] = call("lessons_entropy_sweep", {"project_id": P})
 out["prompt_unconfirmed"] = call("judge_prompt_register", {"text": "You are a stricter judge.", "rationale": "t"})
 out["prompt_ok"] = call("judge_prompt_register", {"text": "You are a stricter judge. Prefer unknown to a guess.", "rationale": "t", "human_confirmed": True, "approved_by": "Hendra"})
 out["starters"] = call("lessons_seed_starters", {"project_id": P})
+out["seed_cand"] = call("policy_seed_lessons", {"domain": "web-ui", "lessons": [{"rule": "A page whose headings skip levels is harder to scan than its layout suggests.", "when": "a criterion about page structure"}]})
+out["seed_conf"] = call("policy_seed_lessons", {"domain": "web-ui", "lessons": [{"rule": "Two buttons with the same label that do different things confuse the person using the page.", "when": "a criterion about labels"}], "human_confirmed": True, "approved_by": "Hendra"})
 out["digest"] = call("lessons_auto_digest", {"days": 1})
 os.environ["OUTER_LOOP_MCP_HUMAN_CONTROLS"] = "0"
 out["off"] = call("lessons_unfreeze", {"human_confirmed": True, "approved_by": "Hendra"})
@@ -174,6 +176,8 @@ def main() -> int:
         _check(("lessons_set_status", True) in tools_logged and ("lessons_set_status", False) in tools_logged and ("dream_approve", True) in tools_logged and ("lessons_freeze", True) in tools_logged,
                f"allowed and refused attempts are both in the digest: {sorted(tools_logged)}")
         _check(all(r["via"] == "mcp" for r in log) and any(r["approved_by"] == "Hendra" for r in log), "rows say via=mcp and name the approver")
+        seeded = [r for r in log if r["tool"] == "policy_seed_lessons"]
+        _check(len(seeded) == 1 and seeded[0]["approved_by"] == "Hendra" and seeded[0]["ok"], f"a confirmed interview activation is logged once, a candidate-only seed is not: {seeded}")
         print("    ok: unconfirmed / machine-named calls refused, a named person allowed, freeze unguarded, all attempts logged, switch works")
 
         # ------------------------------------------------------------------ [3]

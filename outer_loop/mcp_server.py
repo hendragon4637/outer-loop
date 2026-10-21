@@ -1361,6 +1361,7 @@ def policy_graduate_lesson(project_id: str, entry_id: str, evidence: str) -> dic
         e = lifecycle_mod.graduate(BASE_DIR, project_id, entry_id, evidence=evidence, actor="human")
     except (lifecycle_mod.PolicyViolation, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
+    hc_mod.note(BASE_DIR, "policy_graduate_lesson", f"{project_id}/{entry_id}: {evidence[:150]}")
     return {"entry_id": e["entry_id"], "probation": e.get("probation", False)}
 
 
@@ -1417,16 +1418,21 @@ def policy_get_domain(project_id: str) -> dict:
 
 
 @_tool()
-def policy_seed_lessons(domain: str, lessons: list[dict], origin: str = "interview", human_confirmed: bool = False, evidence: str = "interview") -> dict:
+def policy_seed_lessons(domain: str, lessons: list[dict], origin: str = "interview", human_confirmed: bool = False, evidence: str = "interview", approved_by: str = "") -> dict:
     """Write domain-scoped GLOBAL lessons ({rule, when, dimensions?}) as candidates,
     each marked probationary + tighten-only and screened for instructions and
     loosening wording. Set human_confirmed=true ONLY after the person has heard each
     lesson read back and said yes in this conversation: it then activates them (still
     on probation). Candidates never reach a judge. Idempotent by rule text."""
     try:
-        return lifecycle_mod.seed_lessons(BASE_DIR, lessons=lessons, domain=domain, origin=origin, approve=human_confirmed, actor="human", evidence=evidence)
+        res = lifecycle_mod.seed_lessons(BASE_DIR, lessons=lessons, domain=domain, origin=origin, approve=human_confirmed, actor="human", evidence=evidence)
     except lifecycle_mod.PolicyViolation as exc:
         raise ValueError(str(exc)) from exc
+    if human_confirmed and (res.get("activated") or res.get("created")):
+        # The interview read-back is the confirmation (no extra friction), but an activation
+        # that changes what the judge sees must leave a row in the human-action log.
+        hc_mod.note(BASE_DIR, "policy_seed_lessons", f"{domain}: activated={len(res.get('activated') or [])} created={len(res.get('created') or [])} origin={origin}", approved_by)
+    return res
 
 
 @_tool()
