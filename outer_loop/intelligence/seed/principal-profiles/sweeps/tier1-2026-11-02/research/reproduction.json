@@ -1,0 +1,79 @@
+{
+  "strata": {
+    "A": {
+      "male_n": 825,
+      "male_rate": 0.6206,
+      "female_n": 108,
+      "female_rate": 0.8241,
+      "female_share_of_applicants": 0.116
+    },
+    "B": {
+      "male_n": 560,
+      "male_rate": 0.6304,
+      "female_n": 25,
+      "female_rate": 0.68,
+      "female_share_of_applicants": 0.043
+    },
+    "C": {
+      "male_n": 325,
+      "male_rate": 0.3692,
+      "female_n": 593,
+      "female_rate": 0.3406,
+      "female_share_of_applicants": 0.646
+    },
+    "D": {
+      "male_n": 417,
+      "male_rate": 0.3309,
+      "female_n": 375,
+      "female_rate": 0.3493,
+      "female_share_of_applicants": 0.473
+    },
+    "E": {
+      "male_n": 191,
+      "male_rate": 0.2775,
+      "female_n": 393,
+      "female_rate": 0.2392,
+      "female_share_of_applicants": 0.673
+    },
+    "F": {
+      "male_n": 373,
+      "male_rate": 0.059,
+      "female_n": 341,
+      "female_rate": 0.0704,
+      "female_share_of_applicants": 0.478
+    }
+  },
+  "pooled": {
+    "male_applicants": 2691,
+    "male_admitted": 1198,
+    "male_rate": 0.4452,
+    "female_applicants": 1835,
+    "female_admitted": 557,
+    "female_rate": 0.3035,
+    "odds_ratio_female_vs_male": 0.5432
+  },
+  "departments_where_female_rate_is_higher": 4,
+  "mantel_haenszel": {
+    "odds_ratio_female_vs_male": 1.1053,
+    "ci95": [
+      0.9431,
+      1.2955
+    ],
+    "chi2_cc": 1.4269,
+    "p_cc": 0.23226346281704044,
+    "chi2_uncorrected": 1.5246,
+    "p_uncorrected": 0.2169236970555105
+  },
+  "breslow_day": {
+    "chi2": 18.826,
+    "df": 5,
+    "p": 0.0020713903499179802
+  },
+  "mantel_haenszel_without_dept_A": {
+    "odds_ratio_female_vs_male": 0.9699,
+    "ci95": [
+      0.8185,
+      1.1493
+    ]
+  }
+}

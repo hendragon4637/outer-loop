@@ -1,0 +1,86 @@
+[
+  {
+    "id": "C1",
+    "claim": "In the fall-1973 data pooled over departments, men were admitted at a clearly higher rate than women (about 44% vs 35% in the full 101-department study; 44.5% vs 30.4% in the six largest departments).",
+    "support": [
+      "R1",
+      "D1"
+    ],
+    "strength": "read in both"
+  },
+  {
+    "id": "C2",
+    "claim": "Analysed by department, the apparent bias against women disappears; the authors report a small but statistically significant bias in favour of women in the adjusted analysis (1,493 women admitted vs 1,432.9 expected).",
+    "support": [
+      "R1"
+    ],
+    "strength": "read"
+  },
+  {
+    "id": "C3",
+    "claim": "The pooled disparity arises mainly because women applied disproportionately to departments that are harder to enter.",
+    "support": [
+      "R1"
+    ],
+    "strength": "read"
+  },
+  {
+    "id": "C4",
+    "claim": "Pooling contingency tables can show no (or a different) association from every separate table; the pooled table preserves the association only if the collapsed attribute is independent of one of the others within each class.",
+    "support": [
+      "R2"
+    ],
+    "strength": "read; R7 is historically associated with the phenomenon but its content was not read"
+  },
+  {
+    "id": "C5",
+    "claim": "Which table to trust depends on the causal structure, not on the numbers alone; a causal diagram is needed.",
+    "support": [
+      "R3",
+      "R5"
+    ],
+    "strength": "R3 read, R5 abstract read"
+  },
+  {
+    "id": "C6",
+    "claim": "That causal view is contested: a third variable can carry information about the study design or unobserved variables whether or not it is causal; both aggregated and stratified results may be informative, or neither trustworthy.",
+    "support": [
+      "R4"
+    ],
+    "strength": "abstract only"
+  },
+  {
+    "id": "C7",
+    "claim": "Strata can be combined into one summary odds ratio and test with the Mantel-Haenszel estimator, which assumes a common odds ratio across strata.",
+    "support": [
+      "R6"
+    ],
+    "strength": "read"
+  },
+  {
+    "id": "C8",
+    "claim": "Whether adjusting for department answers the question 'was there discrimination' depends on whether department choice is itself downstream of unequal treatment (a mediator); the data cannot settle this.",
+    "support": [
+      "R3",
+      "R4",
+      "R5"
+    ],
+    "strength": "inference from C5-C6, not stated by any single source; flagged as the analyst's reasoning"
+  },
+  {
+    "id": "C9",
+    "claim": "The Berkeley data are frequently used to illustrate Simpson's paradox.",
+    "support": [
+      "D1"
+    ],
+    "strength": "read"
+  },
+  {
+    "id": "C10",
+    "claim": "Department-level admission rates (men / women): A 62% / 82%, B 63% / 68%, C 37% / 34%, D 33% / 35%, E 28% / 24%, F 6% / 7%; women applied mostly to C-F (the lower-rate departments).",
+    "support": [
+      "D2"
+    ],
+    "strength": "excerpt of a textbook table on a course page; rates are rounded"
+  }
+]

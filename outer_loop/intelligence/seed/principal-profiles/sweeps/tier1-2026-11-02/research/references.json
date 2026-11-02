@@ -1,0 +1,100 @@
+{
+  "question": "Does the UC Berkeley 1973 graduate-admissions data show sex bias, and what does the Simpson's-paradox literature say about which table (pooled or by department) to trust?",
+  "verified_on": "2026-11-02",
+  "verification_levels": {
+    "read": "the document itself was fetched and the cited facts were read in it",
+    "record": "a bibliographic record/abstract page was fetched; the full text was not read",
+    "listing": "found only in another work's bibliography listing; not independently confirmed",
+    "secondhand": "reported by a secondary source; not confirmed"
+  },
+  "references": [
+    {
+      "id": "R1",
+      "cite": "Bickel, P. J., Hammel, E. A., & O'Connell, J. W. (1975). Sex bias in graduate admissions: Data from Berkeley. Science, 187(4175), 398-404.",
+      "url": "https://homepage.stat.uiowa.edu/~mbognar/1030/Bickel-Berkeley.pdf",
+      "level": "read",
+      "role": "primary study"
+    },
+    {
+      "id": "R2",
+      "cite": "Simpson, E. H. (1951). The interpretation of interaction in contingency tables. Journal of the Royal Statistical Society, Series B, 13(2), 238-241.",
+      "url": "https://math.bme.hu/~marib/bsmeur/simpson.pdf",
+      "level": "read",
+      "role": "primary theory"
+    },
+    {
+      "id": "R3",
+      "cite": "Pearl, J. (2013). Understanding Simpson's Paradox. Technical Report R-414, UCLA Cognitive Systems Laboratory (edited version: The American Statistician, 68, 8-13 (2014), per the SEP bibliography listing).",
+      "url": "https://ftp.cs.ucla.edu/pub/stat_ser/r414.pdf",
+      "level": "read",
+      "role": "primary theory (technical report read; journal volume/pages from a listing)"
+    },
+    {
+      "id": "R4",
+      "cite": "Armistead, T. W. (2014). Resurrecting the third variable: A critique of Pearl's causal analysis of Simpson's paradox. The American Statistician, 68(1), 1-7. doi:10.1080/00031305.2013.807750",
+      "url": "https://ideas.repec.org/a/taf/amstat/v68y2014i1p1-7.html",
+      "level": "record",
+      "role": "critique"
+    },
+    {
+      "id": "R5",
+      "cite": "Hernan, M. A., Clayton, D., & Keiding, N. (2011). The Simpson's paradox unraveled. International Journal of Epidemiology, 40(3), 780-785.",
+      "url": "https://test01.ku.dk/:obvius/pureproxy/3974268/en/publications/the-simpsons-paradox-unraveled",
+      "level": "record",
+      "role": "primary theory (epidemiology)"
+    },
+    {
+      "id": "R6",
+      "cite": "Mantel, N., & Haenszel, W. (1959). Statistical aspects of the analysis of data from retrospective studies of disease. Journal of the National Cancer Institute, 22, 719-748.",
+      "url": "https://jhanley.biostat.mcgill.ca/bios602/b-d-II-ch-1-2-3/MantelandHaenszel-1959.pdf",
+      "level": "read",
+      "role": "method (volume number was garbled in the scan; 22 is taken from the search query and is consistent with 1959)"
+    },
+    {
+      "id": "R7",
+      "cite": "Yule, G. U. (1903). Notes on the theory of association of attributes in statistics. Biometrika, 2(2), 121-. doi:10.1093/biomet/2.2.121",
+      "url": "https://zenodo.org/record/1431599",
+      "level": "record",
+      "role": "historical antecedent (record only; the article's content was not read; end page not verified)"
+    },
+    {
+      "id": "R8",
+      "cite": "Charig, C. R., Webb, D. R., Payne, S. R., & Wickham, J. E. (1986). Comparison of treatment of renal calculi by open surgery, percutaneous nephrolithotomy, and extracorporeal shockwave lithotripsy. BMJ, 292(6524), 879. doi:10.1136/bmj.292.6524.879",
+      "url": "https://www.bmj.com/content/292/6524/879",
+      "level": "record",
+      "role": "commonly cited medical example; the abstract does not report the by-stone-size strata, so no reversal is claimed from it here"
+    },
+    {
+      "id": "R9",
+      "cite": "Blyth, C. R. (1972). On Simpson's paradox and the sure-thing principle. Journal of the American Statistical Association, 67, 364-366.",
+      "url": "https://philpapers.org/sep/paradox-simpson/",
+      "level": "listing",
+      "role": "primary theory (not read)"
+    },
+    {
+      "id": "R10",
+      "cite": "Winkler, R. L. (1972). On Simpson's paradox and the sure-thing principle, and some probability paradoxes in choice from among random alternatives: Comment. Journal of the American Statistical Association, 67(2), 376-378.",
+      "url": "https://scholars.duke.edu/publication/1131743",
+      "level": "record",
+      "role": "comment on Blyth (not read)"
+    },
+    {
+      "id": "D1",
+      "cite": "R datasets package, UCBAdmissions (aggregate data on the six largest Berkeley departments, 1973; 4526 applicants).",
+      "url": "https://rdrr.io/r/datasets/UCBAdmissions.html",
+      "level": "read",
+      "role": "dataset documentation; gives the two sex totals only (2691/1198 and 1835/557)"
+    },
+    {
+      "id": "D2",
+      "cite": "Freedman, D., Pisani, R., & Purves, R. (1998). Statistics (3rd ed.), Chapter 2. W. W. Norton. Per-department applicants and admission percentages as excerpted on https://www2.math.upenn.edu/~kazdan/210/notes-misc/gradadmit.html",
+      "url": "https://www2.math.upenn.edu/~kazdan/210/notes-misc/gradadmit.html",
+      "level": "secondhand",
+      "role": "per-department applicant counts and rounded admission rates; the admitted/rejected counts used in reproduce.py match these to rounding (checked by check_research.py) and the sex totals match D1 exactly"
+    }
+  ],
+  "not_used": [
+    "Lindley & Novick (1981): the only listing found spells the author 'Lindly' and gives a doubtful volume; dropped.",
+    "Rekdal (2014) and other work on the 'lawsuit myth': known only through a blog post; dropped."
+  ]
+}
