@@ -1,0 +1,25 @@
+{
+  "version": "0.3",
+  "files": {
+    "CLAUDE_DESKTOP_DEPLOYMENT.md": "df114311be99512853de287d6028f73ed49aac19f85222e0508ff00dd7862c55",
+    "METHOD_SELECTION_MATRIX.md": "6ae828621ec79abe3ee876011bb57e3b509d44ead35c2db3284e982557806149",
+    "PRINCIPAL_CORE_OPERATIONS.md": "6762fb3671487e220b31ad5a30937529b6daa227378db53839863bc819dc0914",
+    "README.md": "c19ef9ed7c2fdfe07e65d1332009e798b0dc06ecf033617d1accdd4e336586c3",
+    "SOURCES_AND_VERIFICATION.md": "76d030fd110d1bc6330406b484dd90c6be856ed018a49485b2cfb5181f7492f8",
+    "VALIDATION_PLAN.md": "6201dee01294144f770ee47c6ac804f89b99699d71364d08750ad3f33547ac62",
+    "domains/01-software-engineering.md": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "domains/02-ux-product-design.md": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+    "domains/03-data-science-ml.md": "0c12c799417571e7dd622c87924a928df71689cccc81e29b810d92fbfb1e18dd",
+    "domains/04-scientific-research.md": "57ae71cef9cb3daf2fb9e5f21029b7b3631ac563d180d1ca5f8f832fde3070e5",
+    "domains/05-business-strategy.md": "78c0924f320f6c3f7c456b808d1007fda3e637cce484d1dc4057f37d46a2aeb6",
+    "domains/06-marketing-content.md": "4e581139ebb6b8317be117906744db0875258084caae974352e5ae16e0e3b68b",
+    "domains/07-finance-modeling.md": "33f01bb5595c7b31ac60722c53f71f2cc75c04cb9c7ccf76801f26a1b43c544b",
+    "domains/08-education-training.md": "40cbec10ad913fc304d25c186a6703ac0c90a1d0369e45eca4a89fdc1866de08",
+    "domains/09-engineering-technical-design.md": "3dc2515c4777794d43c657ffd126d01d79af9e657b71b0a1485a52bb7c375d0d",
+    "domains/10-legal-policy-research.md": "f666408897ccf93d65a39dacc9bc69b54412b58894981a1a7f93e1f2c14d4b86",
+    "domains/11-operations-process-improvement.md": "2d7c034993644c17abe788953497a298d23581503859b36ff81ff8a17b59d6dc",
+    "domains/12-multimedia-production.md": "b90ff3a49d08763c8d8a0a5936314c1391bbac93183cf3afebfd14e528005745"
+  },
+  "domains": 12,
+  "scope": "research-backed operating playbooks; no new skill or MCP implementation"
+}
