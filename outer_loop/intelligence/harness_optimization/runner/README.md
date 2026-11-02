@@ -17,6 +17,25 @@ python run_probe.py --split heldout --agent "<command reading $TASK_FILE>" --har
 Per task: fresh temp dir, scrubbed env (PATH, LANG only; no tokens, HOME=temp), network cut with `unshare -rn`
 when available, timeout, then hidden tests are copied in AFTER the agent finishes and graded with stdlib `unittest`.
 
-Limits: same OS user (run as a separate user before trusting an untrusted agent); tasks are small, single-file
+## Isolated mode (owner-approved 2026-11-02)
+
+One-time, as root on the host: `sudo isolation/setup_isolation.sh` creates the no-login user `hopt-agent` and a
+firewall chain that lets only that uid reach loopback (persisted by `hopt-agent-firewall.service`; `--remove` undoes it).
+Then:
+
+```
+python run_probe.py --split heldout --isolated-user hopt-agent --allow-host opencode.ai \
+    --pass-env OPENCODE_API_KEY --agent "<command reading $TASK_FILE>"
+```
+
+The agent runs as `hopt-agent`; its only way out is the runner's allowlisting CONNECT proxy (port 443, listed hosts only,
+DNS done by the proxy). Before running, the runner refuses to start unless the user and firewall rule exist and the
+held-out tests and reference solutions are unreadable by that user. After a run, leftover processes of the user are killed
+and its files are chowned back. Per-run proxy counters (`allowed`, `denied`, `denied_hosts`) are in the result.
+Tested on the AI device with fake agents: held-out unreadable, direct egress refused, allowed host works, other host 403,
+timeout leaves no processes, an in-place fix is graded.
+
+Limits: an allowed host can still be used to exfiltrate whatever the agent can read (it can read its work dir and the
+passed env vars, not the repo or home of the main user); the proxy sees only hostnames, not content; tasks are small, single-file
 Python bugs, so they measure "can this harness fix a bug and not break spec", not large-repo engineering;
 6 tasks cannot support a statistical claim. `human_ratified` is false for this set.
