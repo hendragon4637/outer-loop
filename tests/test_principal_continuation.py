@@ -168,6 +168,12 @@ class GatesTest(unittest.TestCase):
         self.assertEqual(pc.confidence(r, confirmations=1, worker_saw_hidden=True)["band"], "low")
         self.assertEqual(pc.confidence(res(per=((0.5, 1.0),) * 2, independent=True), confirmations=1)["band"], "low")
 
+    def test_ceiling_tie_is_capped_at_medium(self):
+        # gen-003 regression: an isolated, confirmed, 3-pair tie at 100% was reported "high"
+        c = pc.confidence(res(per=((1.0, 1.0),) * 3, independent=True), confirmations=1)
+        self.assertEqual(c["band"], "medium")
+        self.assertTrue(any("ceiling" in r for r in c["reasons"]))
+
 
 class DeriveTest(unittest.TestCase):
     @classmethod

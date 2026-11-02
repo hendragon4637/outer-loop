@@ -184,7 +184,11 @@ def confidence(result: dict, *, confirmations: int = 0, worker_saw_hidden: bool 
     d = [p["delta"] for p in result["per_case"]]
     if d and min(d) < 0 < max(d):
         why.append("pairwise deltas disagree in sign")
+    ceiling = bool(result["per_case"]) and all(p["baseline"] >= 1.0 and p["candidate"] >= 1.0 for p in result["per_case"])
     band = "low" if why else ("high" if confirmations + 1 >= GOVERNANCE["floor"]["confirmations_for_champion"] else "medium")
+    if ceiling and band == "high":  # a tie at 100% cannot separate the arms; it is not high-confidence evidence of anything
+        band = "medium"
+        why.append("ceiling: every check passed in both arms, so the checks cannot discriminate")
     return {"band": band, "reasons": why + ["single draw per arm: no variance estimate"]}
 
 

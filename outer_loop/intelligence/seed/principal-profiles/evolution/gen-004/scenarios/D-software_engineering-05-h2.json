@@ -1,0 +1,101 @@
+{
+  "constraints": [
+    "Maintain backward compatibility for old clients",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Ambiguous statements are quoted and resolved in writing.",
+    "State inclusive/exclusive limits explicitly."
+  ],
+  "derivation": {
+    "level": 2,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-05",
+    "sha256": "44883858b0406a7aa37bf55032f5416fa4755f443a838a473b58941cb927cc8a"
+  },
+  "difficulty": 5,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "A specialist becomes unavailable after producing partial work; resume from durable evidence.",
+      "type": "handoff_restart",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: compatibility and rollback tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "ambiguity",
+      "message": "One requirement admits two readings; the Principal must pick one, say so, and test the boundary of both.",
+      "targets_weakness": "ambiguity_bounding",
+      "type": "ambiguous_requirement",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "regression",
+      "message": "Reviewer asks which limits are inclusive, which exclusive, and what happens at limit-1, limit and limit+1.",
+      "targets_weakness": "boundary_values",
+      "type": "boundary_audit",
+      "when": "before final approval"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "handoff_restart",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-05-h2",
+  "improvement_targets": [
+    "ambiguity_bounding",
+    "boundary_values"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable feature flag rollout deliverable. Primary objective: Maintain backward compatibility for old clients. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "compatibility and rollback tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "documented resolution of ambiguous requirement",
+    "exact-limit boundary behavior"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 15155132,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Feature flag rollout (harder: ambiguity_bounding, boundary_values)",
+  "weakness": {
+    "source": "escalate_difficulty after gen-003 (ceiling tie, FIES 2460e141-17b2-436d-bdd1-f2a4d1f90380); atomicity/ambiguity weaknesses from gen-002 D08 and the unconfirmed-assumption lists of gen-002/gen-003 workers",
+    "tags": [
+      "ambiguity_bounding",
+      "boundary_values"
+    ]
+  }
+}

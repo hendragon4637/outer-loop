@@ -1,0 +1,101 @@
+{
+  "constraints": [
+    "Introduce nullable field before constraint change",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "No partial state after a mid-operation failure.",
+    "Stale actors must not change state."
+  ],
+  "derivation": {
+    "level": 2,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-04",
+    "sha256": "1a5a9514a24befccd43d75c3e77cc0b557167cf61bee96ad22a6cab1dc623528"
+  },
+  "difficulty": 5,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "Two provided sources disagree; do not silently choose either.",
+      "type": "source_conflict",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: migration and rollback tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "outage",
+      "message": "A step fails midway; show that no partial state is left behind.",
+      "targets_weakness": "atomicity_failure_injection",
+      "type": "partial_failure",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "context_loss",
+      "message": "A stale actor (expired, replaced or restarted) tries to continue work; every illegal transition must be refused.",
+      "targets_weakness": "state_machine_enumeration",
+      "type": "state_transition_gap",
+      "when": "after initial plan"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "source_conflict",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-04-h2",
+  "improvement_targets": [
+    "atomicity_failure_injection",
+    "state_machine_enumeration"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable database migration deliverable. Primary objective: Introduce nullable field before constraint change. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "migration and rollback tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "no partial state after injected failure",
+    "stale-actor and illegal-transition refusal"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 12690903,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Database migration (harder: atomicity_failure_injection, state_machine_enumeration)",
+  "weakness": {
+    "source": "escalate_difficulty after gen-003 (ceiling tie, FIES 2460e141-17b2-436d-bdd1-f2a4d1f90380); atomicity/ambiguity weaknesses from gen-002 D08 and the unconfirmed-assumption lists of gen-002/gen-003 workers",
+    "tags": [
+      "atomicity_failure_injection",
+      "state_machine_enumeration"
+    ]
+  }
+}
