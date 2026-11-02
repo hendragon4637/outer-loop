@@ -1,0 +1,78 @@
+{
+  "cross_domain_fixture": [
+    {
+      "domain": "software_engineering",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "ux_product_design",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "data_science",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "scientific_research",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "business_strategy",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "marketing_content",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "finance_modeling",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "education_training",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "engineering_technical_design",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "legal_policy_research",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "operations_process_improvement",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    },
+    {
+      "domain": "multimedia_production",
+      "trials": 2,
+      "holdout_protocol_trials": 2,
+      "quality_claim": "not_evaluated"
+    }
+  ],
+  "all_12_domain_protocol_smoke": "passed",
+  "real_principal_quality": "not_tested"
+}
