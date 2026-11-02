@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick expense — B (amount first)</title>
+<style>
+:root{--bg:#f7f7f4;--fg:#1c1c1a;--accent:#0b5cad;--accent-fg:#fff;--line:#8b8b85;--ok:#14663a;--err:#a31515}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:430px;margin:0 auto;padding:16px}h1{font-size:1.25rem;margin:0 0 8px}
+output{display:block;font-size:2.4rem;font-weight:700;text-align:center;padding:12px;border:2px solid var(--line);border-radius:8px;background:#fff;min-height:72px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.pad button,.cats button,.save{min-height:56px;font-size:1.2rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);cursor:pointer}
+.cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0;padding:0;border:0}.cats legend{font-weight:600;margin-bottom:6px}
+.cats button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.save{width:100%;margin-top:14px;background:var(--accent);color:var(--accent-fg);font-weight:700;border-color:var(--accent)}
+button:focus-visible{outline:3px solid #000;outline-offset:2px}
+#msg{min-height:1.5em;margin-top:10px;font-weight:600}.e{color:var(--err)}.s{color:var(--ok)}
+ul{padding-left:20px}
+</style></head><body><main>
+<h1>Add expense</h1>
+<p id="hint" style="margin:0 0 6px">Amount in USD. Date is today.</p>
+<output id="disp" for="pad" aria-live="off">$0</output>
+<div class="pad" id="pad" role="group" aria-label="Amount keypad"></div>
+<fieldset class="cats"><legend>Category</legend></fieldset>
+<button class="save" id="save">Save expense</button>
+<p id="msg" role="status" aria-live="polite"></p>
+<h2 style="font-size:1rem;margin:12px 0 4px">Today: <span id="total">$0.00</span></h2>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);let digits='',cat=null,total=0;
+const show=()=>$('disp').textContent='$'+(digits||'0');
+for(const k of ['1','2','3','4','5','6','7','8','9','.','0','⌫']){const b=document.createElement('button');b.type='button';b.textContent=k;
+ b.setAttribute('aria-label',k==='⌫'?'Delete last digit':k==='.'?'Decimal point':k);
+ b.onclick=()=>{if(k==='⌫')digits=digits.slice(0,-1);else if(k==='.'){if(!digits.includes('.'))digits=(digits||'0')+'.'}else if(!/\.\d\d$/.test(digits)&&digits.length<9)digits+=k;show()};$('pad').appendChild(b)}
+const cats=document.querySelector('.cats');
+for(const c of ['Gear','Travel','Food','Software','Other']){const b=document.createElement('button');b.type='button';b.textContent=c;b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{cat=c;cats.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};cats.appendChild(b)}
+$('save').onclick=()=>{const amt=Number(digits);const m=$('msg');m.className='';
+ if(!digits||!(amt>0)){m.className='e';m.textContent='Enter an amount above 0 with the keypad.';return}
+ if(!cat){m.className='e';m.textContent='Choose a category.';return}
+ total+=amt;$('total').textContent='$'+total.toFixed(2);const li=document.createElement('li');li.textContent=cat+' — $'+amt.toFixed(2);$('list').prepend(li);
+ m.className='s';m.textContent='Saved $'+amt.toFixed(2)+' under '+cat+'.';digits='';cat=null;show();cats.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'))};
+</script></body></html>

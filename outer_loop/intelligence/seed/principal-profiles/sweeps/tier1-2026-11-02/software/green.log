@@ -1,0 +1,15 @@
+test_atomic_under_threads (test_ratelimit.TokenBucketTests.test_atomic_under_threads) ... ok
+test_cap1_burst_then_deny_and_denied_consumes_nothing (test_ratelimit.TokenBucketTests.test_cap1_burst_then_deny_and_denied_consumes_nothing) ... ok
+test_cap1_denied_call_does_not_consume (test_ratelimit.TokenBucketTests.test_cap1_denied_call_does_not_consume) ... ok
+test_cap2_refill_rate_and_cap (test_ratelimit.TokenBucketTests.test_cap2_refill_rate_and_cap) ... ok
+test_cap3_retry_after (test_ratelimit.TokenBucketTests.test_cap3_retry_after) ... ok
+test_cap3_retry_after_none_when_cost_exceeds_capacity (test_ratelimit.TokenBucketTests.test_cap3_retry_after_none_when_cost_exceeds_capacity) ... ok
+test_cap4_default_clock_is_monotonic (test_ratelimit.TokenBucketTests.test_cap4_default_clock_is_monotonic) ... ok
+test_cap5_keys_are_independent (test_ratelimit.TokenBucketTests.test_cap5_keys_are_independent) ... ok
+test_clock_going_backwards_mints_nothing_and_does_not_raise (test_ratelimit.TokenBucketTests.test_clock_going_backwards_mints_nothing_and_does_not_raise) ... ok
+test_invalid_parameters (test_ratelimit.TokenBucketTests.test_invalid_parameters) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.003s
+
+OK

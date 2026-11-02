@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick expense — A (single form)</title>
+<style>
+:root{--bg:#f7f7f4;--fg:#1c1c1a;--muted:#4d4d49;--accent:#0b5cad;--accent-fg:#fff;--line:#8b8b85;--ok:#14663a;--err:#a31515}
+*{box-sizing:border-box}body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:430px;margin:0 auto;padding:16px}h1{font-size:1.25rem;margin:0 0 12px}
+label,legend{display:block;font-weight:600;margin:14px 0 6px}
+input{width:100%;min-height:48px;padding:8px 12px;font-size:1.1rem;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;border:0;padding:0;margin:0}
+.chips label{margin:0;font-weight:500}.chips input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+.chips span{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid var(--line);border-radius:24px;background:#fff;cursor:pointer}
+.chips input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chips input:focus-visible+span,input:focus-visible,button:focus-visible{outline:3px solid #000;outline-offset:2px}
+button{width:100%;min-height:52px;margin-top:18px;font-size:1.1rem;font-weight:700;border:0;border-radius:8px;background:var(--accent);color:var(--accent-fg)}
+.err{color:var(--err);margin:4px 0 0;min-height:1.2em}[aria-invalid=true]{border-color:var(--err)}
+#status{margin-top:12px;color:var(--ok);font-weight:600;min-height:1.4em}
+table{width:100%;border-collapse:collapse;margin-top:16px}th,td{text-align:left;padding:8px 4px;border-bottom:1px solid #c9c9c3}
+caption{text-align:left;font-weight:700;padding-bottom:4px}.num{text-align:right}
+</style></head><body><main>
+<h1>Add expense</h1>
+<form id="f" novalidate>
+ <label for="amt">Amount (USD)</label>
+ <input id="amt" inputmode="decimal" autocomplete="off" aria-describedby="amt-err" required>
+ <p class="err" id="amt-err"></p>
+ <fieldset class="chips" aria-describedby="cat-err"><legend>Category</legend>
+  <label><input type="radio" name="cat" value="Gear"><span>Gear</span></label>
+  <label><input type="radio" name="cat" value="Travel"><span>Travel</span></label>
+  <label><input type="radio" name="cat" value="Food"><span>Food</span></label>
+  <label><input type="radio" name="cat" value="Software"><span>Software</span></label>
+  <label><input type="radio" name="cat" value="Other"><span>Other</span></label>
+ </fieldset>
+ <p class="err" id="cat-err"></p>
+ <label for="date">Date</label><input id="date" type="date">
+ <label for="note">Note (optional)</label><input id="note" autocomplete="off">
+ <button type="submit">Save expense</button>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+<table id="list" hidden><caption>Today</caption><thead><tr><th scope="col">Category</th><th scope="col">Note</th><th scope="col" class="num">Amount</th></tr></thead><tbody></tbody><tfoot><tr><th scope="row" colspan="2">Total</th><td class="num" id="total">$0.00</td></tr></tfoot></table>
+</main>
+<script>
+const $=id=>document.getElementById(id);let total=0;
+$('date').value=new Date().toISOString().slice(0,10);
+$('f').addEventListener('submit',e=>{e.preventDefault();
+ const raw=$('amt').value.trim().replace(',','.'),amt=Number(raw),cat=document.querySelector('[name=cat]:checked');
+ let bad=null;
+ $('amt-err').textContent='';$('cat-err').textContent='';$('amt').removeAttribute('aria-invalid');
+ if(!raw||!isFinite(amt)||amt<=0){$('amt-err').textContent='Enter an amount above 0, like 12.50.';$('amt').setAttribute('aria-invalid','true');bad=$('amt')}
+ else if(!cat){$('cat-err').textContent='Choose a category.';bad=document.querySelector('[name=cat]')}
+ if(bad){bad.focus();$('status').textContent='';return}
+ total+=amt;const tr=document.createElement('tr');
+ for(const [v,c] of [[cat.value],[$('note').value||'—'],['$'+amt.toFixed(2),'num']]){const td=document.createElement('td');td.textContent=v;if(c)td.className=c;tr.appendChild(td)}
+ $('list').hidden=false;$('list').tBodies[0].prepend(tr);$('total').textContent='$'+total.toFixed(2);
+ $('status').textContent='Saved $'+amt.toFixed(2)+' under '+cat.value+'.';
+ $('amt').value='';$('note').value='';cat.checked=false;$('amt').focus();
+});
+</script></body></html>
