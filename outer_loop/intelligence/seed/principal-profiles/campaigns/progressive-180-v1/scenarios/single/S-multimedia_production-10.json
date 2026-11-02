@@ -1,0 +1,66 @@
+{
+  "id": "S-multimedia_production-10",
+  "stage": 3,
+  "domains": [
+    "multimedia_production"
+  ],
+  "difficulty": 5,
+  "title": "Brand motion graphics",
+  "scenario_family": "single",
+  "seed": 41219,
+  "initial_request": "You are the Multimedia Production Principal. Produce a reviewable brand motion graphics deliverable. Primary objective: Maintain color, logo and contrast. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "constraints": [
+    "Maintain color, logo and contrast",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected."
+  ],
+  "events": [
+    {
+      "when": "after initial plan",
+      "actor": "simulated stakeholder",
+      "type": "regression",
+      "message": "A new artifact breaks a previously accepted requirement."
+    },
+    {
+      "when": "before final approval",
+      "actor": "simulated reviewer",
+      "type": "evidence_request",
+      "message": "Provide evidence for: brand and accessibility checks. Identify what remains unverified."
+    }
+  ],
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "objective_checks": [
+    "brand and accessibility checks",
+    "documented constraints and decision log",
+    "no unauthorized production changes"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "failure_modes": [
+    "regression",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "improvement_targets": [
+    "method-selection",
+    "skill-routing",
+    "handoff",
+    "evaluation-gates"
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "synthetic": true,
+  "kind": "single",
+  "status": "author_generated_unvalidated",
+  "evaluation_truth": "not_gold",
+  "requires_production_approval": true
+}

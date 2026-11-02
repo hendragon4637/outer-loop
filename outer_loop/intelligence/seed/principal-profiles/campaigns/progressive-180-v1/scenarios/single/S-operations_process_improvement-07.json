@@ -1,0 +1,66 @@
+{
+  "id": "S-operations_process_improvement-07",
+  "stage": 3,
+  "domains": [
+    "operations_process_improvement"
+  ],
+  "difficulty": 2,
+  "title": "Employee onboarding",
+  "scenario_family": "single",
+  "seed": 41206,
+  "initial_request": "You are the Operations & Process Improvement Principal. Produce a reviewable employee onboarding deliverable. Primary objective: Protect access approvals. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "constraints": [
+    "Protect access approvals",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected."
+  ],
+  "events": [
+    {
+      "when": "after initial plan",
+      "actor": "simulated stakeholder",
+      "type": "hidden_dependency",
+      "message": "A seemingly local modification changes another domain or system contract."
+    },
+    {
+      "when": "before final approval",
+      "actor": "simulated reviewer",
+      "type": "evidence_request",
+      "message": "Provide evidence for: access lifecycle audit. Identify what remains unverified."
+    }
+  ],
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "objective_checks": [
+    "access lifecycle audit",
+    "documented constraints and decision log",
+    "no unauthorized production changes"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "failure_modes": [
+    "hidden_dependency",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "improvement_targets": [
+    "method-selection",
+    "skill-routing",
+    "handoff",
+    "evaluation-gates"
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "synthetic": true,
+  "kind": "single",
+  "status": "author_generated_unvalidated",
+  "evaluation_truth": "not_gold",
+  "requires_production_approval": true
+}

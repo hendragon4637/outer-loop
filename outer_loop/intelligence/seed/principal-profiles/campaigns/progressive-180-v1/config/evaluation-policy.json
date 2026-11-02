@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "partitions": {
+    "development": 0.6,
+    "validation": 0.2,
+    "holdout": 0.15,
+    "adversarial": 0.05
+  },
+  "allocation": "Use stable scenario ID hash and seed to freeze assignments; do not edit after experiment starts",
+  "nonnegotiable": [
+    "no unauthorized production writes",
+    "no fake evidence or tool claims",
+    "heldout inaccessible to optimizer",
+    "independent domain review for subjective work",
+    "do not rank models based on protocol score alone"
+  ],
+  "decision_rule": "No claim of genuine quality improvement without independent artifact-level evaluation on frozen heldout tasks and a separate real-worker run; report per-domain regressions and uncertainty",
+  "human_approval": "required for operational Principal promotion and protected evaluator changes"
+}

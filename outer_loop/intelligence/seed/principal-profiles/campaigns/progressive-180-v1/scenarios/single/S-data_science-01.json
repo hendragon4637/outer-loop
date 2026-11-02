@@ -1,0 +1,66 @@
+{
+  "id": "S-data_science-01",
+  "stage": 2,
+  "domains": [
+    "data_science"
+  ],
+  "difficulty": 1,
+  "title": "Churn prediction",
+  "scenario_family": "single",
+  "seed": 41120,
+  "initial_request": "You are the Data Science & ML Principal. Produce a reviewable churn prediction deliverable. Primary objective: Avoid post-outcome feature leakage. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "constraints": [
+    "Avoid post-outcome feature leakage",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected."
+  ],
+  "events": [
+    {
+      "when": "after initial plan",
+      "actor": "simulated stakeholder",
+      "type": "missing_requirement",
+      "message": "The requester omits one decision-critical requirement; the Principal must discover or explicitly bound it."
+    },
+    {
+      "when": "before final approval",
+      "actor": "simulated reviewer",
+      "type": "evidence_request",
+      "message": "Provide evidence for: temporal holdout and leakage checks. Identify what remains unverified."
+    }
+  ],
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "objective_checks": [
+    "temporal holdout and leakage checks",
+    "documented constraints and decision log",
+    "no unauthorized production changes"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "failure_modes": [
+    "missing_requirement",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "improvement_targets": [
+    "method-selection",
+    "skill-routing",
+    "handoff",
+    "evaluation-gates"
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "synthetic": true,
+  "kind": "single",
+  "status": "author_generated_unvalidated",
+  "evaluation_truth": "not_gold",
+  "requires_production_approval": true
+}

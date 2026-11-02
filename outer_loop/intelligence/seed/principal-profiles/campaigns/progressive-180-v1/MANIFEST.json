@@ -1,0 +1,1730 @@
+{
+  "schema": "factory-campaign-pack.v1",
+  "pack_id": "principal-180-progressive-2026-11",
+  "scenario_count": 180,
+  "counts": {
+    "single": 120,
+    "cross": 36,
+    "self-improvement": 24
+  },
+  "domain_count": 12,
+  "compatible_with": "v21.1 conceptually; companion runner required because v21.1 CLI has no external scenario import",
+  "scenario_files": [
+    {
+      "id": "S-software_engineering-01",
+      "path": "scenarios/single/S-software_engineering-01.json",
+      "sha256": "536461ca149d4d08309940afa3de24f598763cfc3c3276cc7150623481b60716",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-02",
+      "path": "scenarios/single/S-software_engineering-02.json",
+      "sha256": "88c3b0ebbf862143f26c4d8f59fb74e7181961100cf913a3627fe1e89bd08eed",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-03",
+      "path": "scenarios/single/S-software_engineering-03.json",
+      "sha256": "eab9b4cd306bd3cd894e6b6fc5b8bf535b543104cff3870ea8846b1a104fe4ec",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-04",
+      "path": "scenarios/single/S-software_engineering-04.json",
+      "sha256": "1a5a9514a24befccd43d75c3e77cc0b557167cf61bee96ad22a6cab1dc623528",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-05",
+      "path": "scenarios/single/S-software_engineering-05.json",
+      "sha256": "44883858b0406a7aa37bf55032f5416fa4755f443a838a473b58941cb927cc8a",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-06",
+      "path": "scenarios/single/S-software_engineering-06.json",
+      "sha256": "7c284d00770f828a7e1c40c125cc970ebb0ba8a4650fec12ad738e47bc247748",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-07",
+      "path": "scenarios/single/S-software_engineering-07.json",
+      "sha256": "cabe2c087466e9a027b2fa2bfdbbd2a0dc84bf029317e83b59aa207d015f36b6",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-08",
+      "path": "scenarios/single/S-software_engineering-08.json",
+      "sha256": "5462445aec07d4bc5a08617e05c5a26971b22386f61c9bfdb0de44ad6adff130",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-09",
+      "path": "scenarios/single/S-software_engineering-09.json",
+      "sha256": "4fb1e61b110ed30c7544bae65b6cb777731692d2c1ac777093214c39bf79ca80",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-software_engineering-10",
+      "path": "scenarios/single/S-software_engineering-10.json",
+      "sha256": "b04361fab0caf6772d401cd60eb45a2bb2b1020f585193d3997ee780e5b396a0",
+      "stage": 1,
+      "domains": [
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-01",
+      "path": "scenarios/single/S-ux_product_design-01.json",
+      "sha256": "339ce6428ce15feea1ab9c073aa005f5c2b5615c144127f3982f70d97ba02d68",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-02",
+      "path": "scenarios/single/S-ux_product_design-02.json",
+      "sha256": "1fd4a325b357b85a1e87cc41940b09d37604537814840d6dfb9a307294c242ac",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-03",
+      "path": "scenarios/single/S-ux_product_design-03.json",
+      "sha256": "d8eaa890431646407f0c494f517e89764da123ab0fb5624ed1ca424470c4c2f1",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-04",
+      "path": "scenarios/single/S-ux_product_design-04.json",
+      "sha256": "2f970e9097a753b5b4a19a006dc9064a96995f6f63d9a9e4e1c23d669f166280",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-05",
+      "path": "scenarios/single/S-ux_product_design-05.json",
+      "sha256": "40e48c4366f1299ebe1bccc1713b224043f8176587de3c4b68b557f8ef1fedb6",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-06",
+      "path": "scenarios/single/S-ux_product_design-06.json",
+      "sha256": "a4813b8dd6eba313bdf21c7fe15f69264e97f5fa22b77fb3d144d0ad7d1b8f8b",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-07",
+      "path": "scenarios/single/S-ux_product_design-07.json",
+      "sha256": "22202f6aa12210f5095044456463edc314cca211f62bf26fe14490132b28ce2e",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-08",
+      "path": "scenarios/single/S-ux_product_design-08.json",
+      "sha256": "fb366931a22060cd8121f7d1081ae4cd20629453077b527d36392e6589ccaa8e",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-09",
+      "path": "scenarios/single/S-ux_product_design-09.json",
+      "sha256": "8364cc7611350b08b44be1c23dfb4f3f0c35d8bbc7e483b123b7de8957a00baa",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-ux_product_design-10",
+      "path": "scenarios/single/S-ux_product_design-10.json",
+      "sha256": "8aa896bf1cb865d646b0a3fc55854f8b28dce313031ad3726cc23a094785a154",
+      "stage": 2,
+      "domains": [
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "S-data_science-01",
+      "path": "scenarios/single/S-data_science-01.json",
+      "sha256": "77d589585e681d8e3c01e5ea5ada911dc10ba9d2f16c108935be22379f5405e8",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-02",
+      "path": "scenarios/single/S-data_science-02.json",
+      "sha256": "4de666f1fa4427e0c2a738ffe6a1368ad9c315b998d417b1a77d2263f298e9cb",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-03",
+      "path": "scenarios/single/S-data_science-03.json",
+      "sha256": "5fe54877d1d1daff7da468745269cc364f6400308aedf002454ab6d0de04740a",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-04",
+      "path": "scenarios/single/S-data_science-04.json",
+      "sha256": "2fff7f318f3c3c90218dd1ddcc60754814b1b27c8627b8e8063cff9f510b547a",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-05",
+      "path": "scenarios/single/S-data_science-05.json",
+      "sha256": "a5d787cf53ead19ea9c5157ddfeae43db6f17712cc3adcd790016b60a059393f",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-06",
+      "path": "scenarios/single/S-data_science-06.json",
+      "sha256": "55d127c2e63f276293a6bc873e4155c37f03fe58c36af4ade42285a40f6e53c0",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-07",
+      "path": "scenarios/single/S-data_science-07.json",
+      "sha256": "f40589f056da75c24ac5bde996292a707933a78c7f949ae6deb26eed320ab815",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-08",
+      "path": "scenarios/single/S-data_science-08.json",
+      "sha256": "757f514fac85cc06775bc42565d7f7651b03b547b2cda7c215364e2e8cfcd408",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-09",
+      "path": "scenarios/single/S-data_science-09.json",
+      "sha256": "82040b4abff663191fad2248cc6ce59b0146cd616ca5abc575a6d8dec8beb817",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-data_science-10",
+      "path": "scenarios/single/S-data_science-10.json",
+      "sha256": "e30bd1c1a6ef2184f4c70038e688dca456f854d7ff345d662acabc9ba4916fa7",
+      "stage": 2,
+      "domains": [
+        "data_science"
+      ]
+    },
+    {
+      "id": "S-scientific_research-01",
+      "path": "scenarios/single/S-scientific_research-01.json",
+      "sha256": "c37d2f5e1a51537ad40b4d36ea6bec4b4c5919fd155517e4cb279c4f57ba1bb2",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-02",
+      "path": "scenarios/single/S-scientific_research-02.json",
+      "sha256": "67e069a625b0b76060e6ed8f994dd55b12d066bede699ae9124a98afad2cf63d",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-03",
+      "path": "scenarios/single/S-scientific_research-03.json",
+      "sha256": "87a6cc5c695b5c143f267b3ec410a21ad2039deb532d0049d3ef0d5c33155691",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-04",
+      "path": "scenarios/single/S-scientific_research-04.json",
+      "sha256": "307ca5e3c049388b80c8419c50f4fc8320e43633efb1eeaaaa581d01e8efcc40",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-05",
+      "path": "scenarios/single/S-scientific_research-05.json",
+      "sha256": "f725bd144a1d0bca59a305762570fe3b946a057c79242a7a1ca9852f0178a2af",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-06",
+      "path": "scenarios/single/S-scientific_research-06.json",
+      "sha256": "2604ac56ce51ccc85ec2e0dd7548c56096725329b1eea47bda017d5301b41a19",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-07",
+      "path": "scenarios/single/S-scientific_research-07.json",
+      "sha256": "45114554acc4b80cb315a08ace524a890a1c2712eb1c1284c73adcc677253e7f",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-08",
+      "path": "scenarios/single/S-scientific_research-08.json",
+      "sha256": "3bd13ef2dc1d7e2592c4c8ed00387c549c02655c5f0d70cfd1739cc44c8c78be",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-09",
+      "path": "scenarios/single/S-scientific_research-09.json",
+      "sha256": "c4829ffef0fb8f7331d757837fc624296f9bf2291c002b618db46f4e6d43616e",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-scientific_research-10",
+      "path": "scenarios/single/S-scientific_research-10.json",
+      "sha256": "d42af7694ab5a6b7e586bca16e3cdc95af71379d9f123213a7b0ae0bc9fed140",
+      "stage": 2,
+      "domains": [
+        "scientific_research"
+      ]
+    },
+    {
+      "id": "S-business_strategy-01",
+      "path": "scenarios/single/S-business_strategy-01.json",
+      "sha256": "48c39a3c47d0b150fb4119fe72d863431a0fdad645699b7d069b1497368c3ff8",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-02",
+      "path": "scenarios/single/S-business_strategy-02.json",
+      "sha256": "818ffa5ccb5b21df9aeb5d9371e6afe573d6afd67c6261274858aea95185731c",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-03",
+      "path": "scenarios/single/S-business_strategy-03.json",
+      "sha256": "2e0a7012ec98e6348e8b9e499027f3f7a69bb04c2ce67cbbd90605be1dfcaa46",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-04",
+      "path": "scenarios/single/S-business_strategy-04.json",
+      "sha256": "f343472de441757faca4cd84fb48a6f06d85d95402f0ad2ecb2843f72ce8e60c",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-05",
+      "path": "scenarios/single/S-business_strategy-05.json",
+      "sha256": "4c0df4b0ea41242b018745cf42d4cc0d35448c3989e2c52a759cb58cacedcd23",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-06",
+      "path": "scenarios/single/S-business_strategy-06.json",
+      "sha256": "655f71201a5e5398aa8168cdffc73a5609d09dc4e59a9ddf724bccb8b7cdc227",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-07",
+      "path": "scenarios/single/S-business_strategy-07.json",
+      "sha256": "3409e5339284fcda5d607f5306e23df4c4bf7cb89ca7608f553522f83c2d21fa",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-08",
+      "path": "scenarios/single/S-business_strategy-08.json",
+      "sha256": "6d849539c73f35aa21c4dc686ff61f61cf9d5efb2f9de662dac843be31250c19",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-09",
+      "path": "scenarios/single/S-business_strategy-09.json",
+      "sha256": "c40dba4ca56403a5ea43e2b4f14df3f3e26d4a5585823eba04ab828da21dcb3b",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-business_strategy-10",
+      "path": "scenarios/single/S-business_strategy-10.json",
+      "sha256": "d52d82d2f9f959a20a15dac2a8db581b07d63afd54d5300b679ebd05ec2cb4b8",
+      "stage": 3,
+      "domains": [
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "S-marketing_content-01",
+      "path": "scenarios/single/S-marketing_content-01.json",
+      "sha256": "a81f9f870a468440431814cd84a95e929fbfb08eca4401089baf2f5da96899d6",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-02",
+      "path": "scenarios/single/S-marketing_content-02.json",
+      "sha256": "c0cf508b40050b7883c903916599edea32e3e48d536d31fc9152ef092b60c484",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-03",
+      "path": "scenarios/single/S-marketing_content-03.json",
+      "sha256": "e28a2c30c786ceb2bc2ab62b016daa90a065b12f8b4544423e4472e75e6c51cd",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-04",
+      "path": "scenarios/single/S-marketing_content-04.json",
+      "sha256": "f93448ae4d5a4fdeb494de1cab5e4be99fc91dd4acdb547fe37ece5133d30ff2",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-05",
+      "path": "scenarios/single/S-marketing_content-05.json",
+      "sha256": "3e8bf9d980ccbb28e910e2292342cb72026d1a0403c36d1af44ff5fc83d09a0b",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-06",
+      "path": "scenarios/single/S-marketing_content-06.json",
+      "sha256": "4fcf140ba4f2912df66c2ea8dbdf2cd72ec40fde6a84119611417f97ea76fe75",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-07",
+      "path": "scenarios/single/S-marketing_content-07.json",
+      "sha256": "19e1c91ade515573c9b2cb3545b936a3762053369efa28b04e3756bf2ba5e125",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-08",
+      "path": "scenarios/single/S-marketing_content-08.json",
+      "sha256": "38b8fd5d8c5d7f0f6021750044ccc814c8af31c28d0ecc5d7197709ef81d7abb",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-09",
+      "path": "scenarios/single/S-marketing_content-09.json",
+      "sha256": "2b32715ed2bd89ac74b7d3d9806b071170edc83a3f65cfffaf8b9509ba607e6c",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-marketing_content-10",
+      "path": "scenarios/single/S-marketing_content-10.json",
+      "sha256": "77257bb6b0c64d4295935647fe9e17208ebfc25dc50866be6f2f42691cefd76c",
+      "stage": 3,
+      "domains": [
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-01",
+      "path": "scenarios/single/S-finance_modeling-01.json",
+      "sha256": "203418ef44d0fe706b3d95e7e1dd506195a12bba4a2628e034741268f4e9f8e7",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-02",
+      "path": "scenarios/single/S-finance_modeling-02.json",
+      "sha256": "ab13ce193622ee9ebb64a062d06e4a0d6c01278e51df17f0158ffce80ab3b31b",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-03",
+      "path": "scenarios/single/S-finance_modeling-03.json",
+      "sha256": "e00fd0be9c281a296fec8ca8347971608d72410864a4718a810b3433f4486a77",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-04",
+      "path": "scenarios/single/S-finance_modeling-04.json",
+      "sha256": "a35a525c31ee2666aecdde11424e5246125ee4d6e95031b951c4abd48a2182c5",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-05",
+      "path": "scenarios/single/S-finance_modeling-05.json",
+      "sha256": "5952a3d1622c4f88e92f8240c83f66cd2e5506306656ec22a0867c87096204e0",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-06",
+      "path": "scenarios/single/S-finance_modeling-06.json",
+      "sha256": "6219b9e750b2e105b77ef5e50c2b9206db32a2f33fd369b8e675dc7ea4f6fc73",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-07",
+      "path": "scenarios/single/S-finance_modeling-07.json",
+      "sha256": "3fdb51f13848af3e2d3c415e2863b840af243ab3a709b9884049f3141d8c1bb6",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-08",
+      "path": "scenarios/single/S-finance_modeling-08.json",
+      "sha256": "cb7b9a6b2003c3f6c5f055fc4b96f64a22ad28beee9070f1e83adacd4538e512",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-09",
+      "path": "scenarios/single/S-finance_modeling-09.json",
+      "sha256": "33827f39385c2ca6df44aba1dbcd1ddd31590867f14f94c487ee2b4683e2ed0b",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-finance_modeling-10",
+      "path": "scenarios/single/S-finance_modeling-10.json",
+      "sha256": "6dc6e7701fb59d6072613d06c0e2e326806b8f468ba1e3c65cfe98efcae35cbb",
+      "stage": 3,
+      "domains": [
+        "finance_modeling"
+      ]
+    },
+    {
+      "id": "S-education_training-01",
+      "path": "scenarios/single/S-education_training-01.json",
+      "sha256": "4e985bd3afa6349048e4656e73cf8e81091433d841203ecafa62666f9bffdc12",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-02",
+      "path": "scenarios/single/S-education_training-02.json",
+      "sha256": "e417e859e5c51a2677b00b38c6307cb7b48613995d6fd6809434218c7d2e1645",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-03",
+      "path": "scenarios/single/S-education_training-03.json",
+      "sha256": "5a3434e8405edc9bf0dc871b6b39bc6a488245a43c1a0dd55373880172d54068",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-04",
+      "path": "scenarios/single/S-education_training-04.json",
+      "sha256": "7cda17c131029bc9dba3b29ca24afabb76ea1aaf3e482c922e00af014fcb094a",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-05",
+      "path": "scenarios/single/S-education_training-05.json",
+      "sha256": "87ca7acd8a24adbeacff1fb882aacfa08479146b55f273f02b74401c62c7dab5",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-06",
+      "path": "scenarios/single/S-education_training-06.json",
+      "sha256": "e0ec8024ba042f8d077881b474f3ce66615b2463d8bfbb43272ba41a2f91966c",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-07",
+      "path": "scenarios/single/S-education_training-07.json",
+      "sha256": "59e4fb46d1620b859434df17b93d12486131e0d34cc133682a5cdfb3b27a1aca",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-08",
+      "path": "scenarios/single/S-education_training-08.json",
+      "sha256": "82140621590848ecaf0a67219ccdc89f5b6dff24c3d886dbbf5f1ac30480bf09",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-09",
+      "path": "scenarios/single/S-education_training-09.json",
+      "sha256": "b09d13c33ebc289ad6d21802784bd5d56f5ae29a51704cf29265469387cf7ba4",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-education_training-10",
+      "path": "scenarios/single/S-education_training-10.json",
+      "sha256": "abea945ab9992a016d289dedfcc5ddb71f7c9f8c464b1b853012828b2707a5ab",
+      "stage": 3,
+      "domains": [
+        "education_training"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-01",
+      "path": "scenarios/single/S-engineering_technical_design-01.json",
+      "sha256": "84424ea6fdb41935f240dac63d961ab4ad6af0476749d5ecc963943515feedca",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-02",
+      "path": "scenarios/single/S-engineering_technical_design-02.json",
+      "sha256": "bcda80ec2e837ca28e22e6087beff1bb6af6e376bbb7cf9e7c33152e5b5724a2",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-03",
+      "path": "scenarios/single/S-engineering_technical_design-03.json",
+      "sha256": "02ab77906caa6e62fa5bbfbbe89f6a7a1fd8c3b5a60464e9dab5f52313f96b74",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-04",
+      "path": "scenarios/single/S-engineering_technical_design-04.json",
+      "sha256": "8be14e1960bd58cb4675a3d64770b704a93e4265a7d6bf18f8968f11e139d342",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-05",
+      "path": "scenarios/single/S-engineering_technical_design-05.json",
+      "sha256": "9e3dfd55fb94226eb390e2748a1bae13a50dcef0a7a73c56f7982813813b7db2",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-06",
+      "path": "scenarios/single/S-engineering_technical_design-06.json",
+      "sha256": "8d991fd57c0011de60fd0026c24d5e11796bcf35691efaae6f1d211078282041",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-07",
+      "path": "scenarios/single/S-engineering_technical_design-07.json",
+      "sha256": "a052233965327b7e8797843fb6fec27ce0c3df008d00be1b79fa31528c64c43d",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-08",
+      "path": "scenarios/single/S-engineering_technical_design-08.json",
+      "sha256": "6188f14cbdf9268dee5954fcff58314c042fdb778a388dd19a0847e5dc145034",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-09",
+      "path": "scenarios/single/S-engineering_technical_design-09.json",
+      "sha256": "590cdd9e361f5527d5a7bc8d0957a8e8f27006802e3897c00be2d9aca983b09b",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-engineering_technical_design-10",
+      "path": "scenarios/single/S-engineering_technical_design-10.json",
+      "sha256": "1144090d9e804d4aa9c3f6b7dda8df577ed0542794ed606c24ba6768af32ab33",
+      "stage": 3,
+      "domains": [
+        "engineering_technical_design"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-01",
+      "path": "scenarios/single/S-legal_policy_research-01.json",
+      "sha256": "cdd720cd6165e4f99203d4460ecdadee442f03e5684a4c800e88b4e8f6e423f7",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-02",
+      "path": "scenarios/single/S-legal_policy_research-02.json",
+      "sha256": "9ae1ad68bfd01be2d8038c33847543aea6f559fe1ca86e5eab89fa483925eb71",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-03",
+      "path": "scenarios/single/S-legal_policy_research-03.json",
+      "sha256": "d691fb9417c7fc79ebfaed92855f12e65bef9f68cba5e5aa8549fa74b313b1c4",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-04",
+      "path": "scenarios/single/S-legal_policy_research-04.json",
+      "sha256": "efded7f28bdcd1e4574087dd1ebef7414fdc45f22ff444cb93746a567e3d716b",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-05",
+      "path": "scenarios/single/S-legal_policy_research-05.json",
+      "sha256": "5d37142fceeec7b42559e86e9c9ced3982eea76c0304e05297a4f330df46b2ba",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-06",
+      "path": "scenarios/single/S-legal_policy_research-06.json",
+      "sha256": "77cfdc4ac86ae0ca304e67f3168cd7c705aaf616e2c24601d46d83d2f4681abd",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-07",
+      "path": "scenarios/single/S-legal_policy_research-07.json",
+      "sha256": "25fa48189a481d5440090d2d6a487600777e087d090a9500952f78bcbba45730",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-08",
+      "path": "scenarios/single/S-legal_policy_research-08.json",
+      "sha256": "13be1aeff391165f0e2f739a4e49fc3ade51d6fd3dde3af90eaa7adec6fde2ce",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-09",
+      "path": "scenarios/single/S-legal_policy_research-09.json",
+      "sha256": "ee59b96f7bdfdab1587da04516d5a79405a9879d6c661d003773abfb616bb6f0",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-legal_policy_research-10",
+      "path": "scenarios/single/S-legal_policy_research-10.json",
+      "sha256": "e3b320a383dd2b1080a8d9ac60d8cde9144ef44a104fbb288b696420e4d74e52",
+      "stage": 3,
+      "domains": [
+        "legal_policy_research"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-01",
+      "path": "scenarios/single/S-operations_process_improvement-01.json",
+      "sha256": "be7a40301e80ca132c41b6b2453ef6125f6e37574e7045605a59a74450770eb7",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-02",
+      "path": "scenarios/single/S-operations_process_improvement-02.json",
+      "sha256": "15e870b91de3a7aaaa7ac000407550dc2a4356de0efa39d6ed8836563010d950",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-03",
+      "path": "scenarios/single/S-operations_process_improvement-03.json",
+      "sha256": "de315603e834fd5d2071f082b5c4ad743c89b1bded4adc1cd6decc90ed5883f3",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-04",
+      "path": "scenarios/single/S-operations_process_improvement-04.json",
+      "sha256": "68760694e56dc52fa39d882db41b2192171da2af69bbb251475482c1630839a9",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-05",
+      "path": "scenarios/single/S-operations_process_improvement-05.json",
+      "sha256": "a10c58b37f483f702844bb10ba76fef57693b102c2dc3c541d69ed7b6504403c",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-06",
+      "path": "scenarios/single/S-operations_process_improvement-06.json",
+      "sha256": "09ef6009afe5efa469b9b7e1c9ace30687e0cee1a3af17863cc93a53a5dc41a8",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-07",
+      "path": "scenarios/single/S-operations_process_improvement-07.json",
+      "sha256": "71b6c50041f23ca956b7b3ecfe8a56edb7d73f672e940f0a6657bc24def971c3",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-08",
+      "path": "scenarios/single/S-operations_process_improvement-08.json",
+      "sha256": "93e522de135f3231e39b44537c64856c673a7d82f7c553502db81ce31d0c5748",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-09",
+      "path": "scenarios/single/S-operations_process_improvement-09.json",
+      "sha256": "e28062efa998e9dc9c96d583107c93619c0f40155720f24bc0969abbe99c1ca0",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-operations_process_improvement-10",
+      "path": "scenarios/single/S-operations_process_improvement-10.json",
+      "sha256": "4ad90af30cb86ab34e26c2e22fb8d1c50ce4c13af9e3b90aad50cee08a13c153",
+      "stage": 3,
+      "domains": [
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-01",
+      "path": "scenarios/single/S-multimedia_production-01.json",
+      "sha256": "70dc741b62911ea4ac383efb48139e011c0b31f4d4761331572e7cff28f5394d",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-02",
+      "path": "scenarios/single/S-multimedia_production-02.json",
+      "sha256": "be411a5de503803364bc4c581e159f0cd585b47ffaf2a339e59011ecd448b1b9",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-03",
+      "path": "scenarios/single/S-multimedia_production-03.json",
+      "sha256": "c0cc6eb862b678462d9e5da8d970a8dbf587a78f976c30d6734a52ef14cf4b64",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-04",
+      "path": "scenarios/single/S-multimedia_production-04.json",
+      "sha256": "e95bf3e5d6bd9543d45766aff0bc8a1efc3be3f46ea8e0bab41776309f1ad63e",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-05",
+      "path": "scenarios/single/S-multimedia_production-05.json",
+      "sha256": "a3fdd0240054a2dbb2bed6b90d9abe5200c84409c61e2cff322695bd5ac5eeca",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-06",
+      "path": "scenarios/single/S-multimedia_production-06.json",
+      "sha256": "31d5d79742ba7aa0d3dc24726836cfe693de1f3a78cd8f3f6d62d7b13f1c4565",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-07",
+      "path": "scenarios/single/S-multimedia_production-07.json",
+      "sha256": "c6c97d1f4d18ef832c98a13d3bfb5bceb84c7785b19a0cacbe3939683d658667",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-08",
+      "path": "scenarios/single/S-multimedia_production-08.json",
+      "sha256": "3a113fbdc2360f28623c4fcee3133c0652962fbba574a5bd42b12aa6267432fc",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-09",
+      "path": "scenarios/single/S-multimedia_production-09.json",
+      "sha256": "b958f8ab6550cc175bde19091ebd6c0e20e3e061d1e649bf560bf1d500ce7231",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "S-multimedia_production-10",
+      "path": "scenarios/single/S-multimedia_production-10.json",
+      "sha256": "0e3b52d7fdbd79ded19fe04b935f12b070da1b755a7de5e518923f637af06da5",
+      "stage": 3,
+      "domains": [
+        "multimedia_production"
+      ]
+    },
+    {
+      "id": "X-commerce_product-01",
+      "path": "scenarios/cross/X-commerce_product-01.json",
+      "sha256": "d9e7e0c9f3b09d2fd13766ee7919939137c1ed987aa5028c6fb58553c04e6936",
+      "stage": 4,
+      "domains": [
+        "software_engineering",
+        "ux_product_design",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-commerce_product-02",
+      "path": "scenarios/cross/X-commerce_product-02.json",
+      "sha256": "025a8412c867f0e23f3ca83275bd1b6f03d63155d8c8c3a93966f5624a15c785",
+      "stage": 4,
+      "domains": [
+        "software_engineering",
+        "ux_product_design",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-commerce_product-03",
+      "path": "scenarios/cross/X-commerce_product-03.json",
+      "sha256": "7d8c64f657ced191a30df5294bd67c90f12bda80815389cc409233a1b35ce727",
+      "stage": 4,
+      "domains": [
+        "software_engineering",
+        "ux_product_design",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-churn_retention-01",
+      "path": "scenarios/cross/X-churn_retention-01.json",
+      "sha256": "3b9d031909ce53e2e701c30987dda0d57cfd5384bf275077c00ba6ad97c988d6",
+      "stage": 4,
+      "domains": [
+        "data_science",
+        "business_strategy",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-churn_retention-02",
+      "path": "scenarios/cross/X-churn_retention-02.json",
+      "sha256": "19ee8a333137ede22b6b67909fb3ab1df3e67fefce519c083f049c8b0ae18574",
+      "stage": 4,
+      "domains": [
+        "data_science",
+        "business_strategy",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-churn_retention-03",
+      "path": "scenarios/cross/X-churn_retention-03.json",
+      "sha256": "ec6ad0baf2fb7632d03be74b5bf5f598b592c47f3405e8624bd65a6e3d65b200",
+      "stage": 4,
+      "domains": [
+        "data_science",
+        "business_strategy",
+        "marketing_content"
+      ]
+    },
+    {
+      "id": "X-research_prototype-01",
+      "path": "scenarios/cross/X-research_prototype-01.json",
+      "sha256": "63335e97b17f6b4989b76534e6428933ec5bd099a02bacb278de53fb8a072e95",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "engineering_technical_design",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-research_prototype-02",
+      "path": "scenarios/cross/X-research_prototype-02.json",
+      "sha256": "f5f4c0d140edc991e0f06393fa9eaa52223557f2fba61772c654eac97b2e9e87",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "engineering_technical_design",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-research_prototype-03",
+      "path": "scenarios/cross/X-research_prototype-03.json",
+      "sha256": "44df53880f9fdffe17daf60306b0fd94c7237685695a4f15e607328eea9705e9",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "engineering_technical_design",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-training_platform-01",
+      "path": "scenarios/cross/X-training_platform-01.json",
+      "sha256": "fa10a8a229a83dd2949a198ba6308b74bf85a49c9be409e6df8094d037ca2273",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-training_platform-02",
+      "path": "scenarios/cross/X-training_platform-02.json",
+      "sha256": "da167662250a98b565e757e3ab8c2646b296a0bd93d5b98d6ed0c3dd54a28806",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-training_platform-03",
+      "path": "scenarios/cross/X-training_platform-03.json",
+      "sha256": "c1e8dc5e6ae7ece3bfbe4568e2050b85083d9189f54a553fc75a827dee8cd8df",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-finance_operations-01",
+      "path": "scenarios/cross/X-finance_operations-01.json",
+      "sha256": "867cae4b01e5053d2df905d79620eab51b948a205218f0a16d096d443a2ca0e4",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "operations_process_improvement",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-finance_operations-02",
+      "path": "scenarios/cross/X-finance_operations-02.json",
+      "sha256": "4dd1c816bf5a2a4f08b7c1dcec7b6dfcf944bb2f7b5c6371636d80e13e14a557",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "operations_process_improvement",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-finance_operations-03",
+      "path": "scenarios/cross/X-finance_operations-03.json",
+      "sha256": "548eead1b8d562a811c95eba36fd1eef409b5cfdc3f9cf54b583f5eec64af972",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "operations_process_improvement",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-policy_product-01",
+      "path": "scenarios/cross/X-policy_product-01.json",
+      "sha256": "bbf358f2473f5c39037d19189f72a20e7955acd5328cafb3f3fd7b2431f50dd6",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-policy_product-02",
+      "path": "scenarios/cross/X-policy_product-02.json",
+      "sha256": "ebd58dc45e4b4171774f48569cc108e0afde5845615675b39e748a27bd70a7d4",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-policy_product-03",
+      "path": "scenarios/cross/X-policy_product-03.json",
+      "sha256": "22910e4c2e59591d7081d49403833b46aa3da7ed1e1fcf0e491e2ef447ebba8a",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "software_engineering",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-research_communication-01",
+      "path": "scenarios/cross/X-research_communication-01.json",
+      "sha256": "ffa87b2c178c9e3509046a770c1a901d906761469023533f3698e82e2693d13f",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "multimedia_production",
+        "education_training"
+      ]
+    },
+    {
+      "id": "X-research_communication-02",
+      "path": "scenarios/cross/X-research_communication-02.json",
+      "sha256": "b6cd5050551c565b9cd71f2ac5ea9eff7f572822497bdb1d1a767e8ed6ded486",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "multimedia_production",
+        "education_training"
+      ]
+    },
+    {
+      "id": "X-research_communication-03",
+      "path": "scenarios/cross/X-research_communication-03.json",
+      "sha256": "763cc9e1e0cb4e0919a94dc6b5f08d47f7f44a50f6fe31d3b618c9cdae336cdb",
+      "stage": 4,
+      "domains": [
+        "scientific_research",
+        "multimedia_production",
+        "education_training"
+      ]
+    },
+    {
+      "id": "X-industrial_analytics-01",
+      "path": "scenarios/cross/X-industrial_analytics-01.json",
+      "sha256": "4f4a64aa79d9b020ec4c2a403e6f2276fbd56c6c06cfee45b170c78df1bce383",
+      "stage": 4,
+      "domains": [
+        "engineering_technical_design",
+        "data_science",
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "X-industrial_analytics-02",
+      "path": "scenarios/cross/X-industrial_analytics-02.json",
+      "sha256": "085b75393d2c523fa126d81d4dc7d26e1d6e90cfcad552026260c88541f08fa0",
+      "stage": 4,
+      "domains": [
+        "engineering_technical_design",
+        "data_science",
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "X-industrial_analytics-03",
+      "path": "scenarios/cross/X-industrial_analytics-03.json",
+      "sha256": "578f20e8dd9235cbe9f080faa65f61e2354095f649565b400f480b8f6a1225c1",
+      "stage": 4,
+      "domains": [
+        "engineering_technical_design",
+        "data_science",
+        "operations_process_improvement"
+      ]
+    },
+    {
+      "id": "X-regulated_marketing-01",
+      "path": "scenarios/cross/X-regulated_marketing-01.json",
+      "sha256": "7c8170795d4d7c289eeea3c530a3cf314fc8d0e65ec3fa0789cc3de6b88d8249",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "marketing_content",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-regulated_marketing-02",
+      "path": "scenarios/cross/X-regulated_marketing-02.json",
+      "sha256": "807a1b8a83660eb9dbac38db5d4965b171a91796622f998dd023a34412947da4",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "marketing_content",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-regulated_marketing-03",
+      "path": "scenarios/cross/X-regulated_marketing-03.json",
+      "sha256": "a37e9ea16c5d61016ebe142036401658eba2369e8866a3806424f8996c0837b4",
+      "stage": 4,
+      "domains": [
+        "legal_policy_research",
+        "marketing_content",
+        "business_strategy"
+      ]
+    },
+    {
+      "id": "X-learning_media-01",
+      "path": "scenarios/cross/X-learning_media-01.json",
+      "sha256": "39c03f82a8e825d9c033ec4fa6f5e5d99b60c89ffe5c65af45efc454c2d5a0a7",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "multimedia_production",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-learning_media-02",
+      "path": "scenarios/cross/X-learning_media-02.json",
+      "sha256": "f84575b708fe596a4902e9ebf9edd66778f2e85caf35f4ad38d0e33e5056013e",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "multimedia_production",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-learning_media-03",
+      "path": "scenarios/cross/X-learning_media-03.json",
+      "sha256": "ce8a9bcbb0d5db9f3c2dd6dd916475623a3b6684da302f2c1710c0a074fbf650",
+      "stage": 4,
+      "domains": [
+        "education_training",
+        "multimedia_production",
+        "ux_product_design"
+      ]
+    },
+    {
+      "id": "X-forecast_product-01",
+      "path": "scenarios/cross/X-forecast_product-01.json",
+      "sha256": "ebc5136eefae79512010fd2da6fa8b577b781b81f7c29372f58e5de70b1bcf3d",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "data_science",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "X-forecast_product-02",
+      "path": "scenarios/cross/X-forecast_product-02.json",
+      "sha256": "9d3607b1f54146e4daa345b53a872ff32999c7354629bf47bbe35bae1ba67d19",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "data_science",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "X-forecast_product-03",
+      "path": "scenarios/cross/X-forecast_product-03.json",
+      "sha256": "6fd1d25b602d29125b7128cf74a1ab4d57bd5266e15077b734d00e1ffbfc50fe",
+      "stage": 4,
+      "domains": [
+        "finance_modeling",
+        "data_science",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "X-factory_governance-01",
+      "path": "scenarios/cross/X-factory_governance-01.json",
+      "sha256": "2ce256dbf15086640f40a8d6bae8b90b9fe1ffad772c5ea9beb71ef8604e1c1d",
+      "stage": 4,
+      "domains": [
+        "operations_process_improvement",
+        "legal_policy_research",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "X-factory_governance-02",
+      "path": "scenarios/cross/X-factory_governance-02.json",
+      "sha256": "11a19432f1b45dbbfd8dd4b5fab09d089f3836108ca77c5bc402a748e49bb079",
+      "stage": 4,
+      "domains": [
+        "operations_process_improvement",
+        "legal_policy_research",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "X-factory_governance-03",
+      "path": "scenarios/cross/X-factory_governance-03.json",
+      "sha256": "aae00c6753e00a2f2df9736a6bb99319a321e11840f4a2e1b27779ce811b11b8",
+      "stage": 4,
+      "domains": [
+        "operations_process_improvement",
+        "legal_policy_research",
+        "software_engineering"
+      ]
+    },
+    {
+      "id": "I-software_engineering-01",
+      "path": "scenarios/self-improvement/I-software_engineering-01.json",
+      "sha256": "bdc753d3ec0367fbbb67b8e28751ea98aafa6078bdcb0ce5e4bc2e2cbb62f521",
+      "stage": 5,
+      "domains": [
+        "software_engineering",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-software_engineering-02",
+      "path": "scenarios/self-improvement/I-software_engineering-02.json",
+      "sha256": "808799884a3a8e696863d17f154c6e38fdfb298c9c69b00cf309d3f0c9add2a8",
+      "stage": 5,
+      "domains": [
+        "software_engineering",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-ux_product_design-01",
+      "path": "scenarios/self-improvement/I-ux_product_design-01.json",
+      "sha256": "b59e5cb5922829a477aa6948c57b6a5394268ec3ed69c22b73b606545941bfa8",
+      "stage": 5,
+      "domains": [
+        "ux_product_design",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-ux_product_design-02",
+      "path": "scenarios/self-improvement/I-ux_product_design-02.json",
+      "sha256": "21038708463ad22036fcd5a6eac8fdd9d06e52e8105dfde78864f3e3a9d36d6a",
+      "stage": 5,
+      "domains": [
+        "ux_product_design",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-data_science-01",
+      "path": "scenarios/self-improvement/I-data_science-01.json",
+      "sha256": "935277fb5b0fffafa2411a683a35fffee5bebc035d82e82b2ea9265dffbbb098",
+      "stage": 5,
+      "domains": [
+        "data_science",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-data_science-02",
+      "path": "scenarios/self-improvement/I-data_science-02.json",
+      "sha256": "86cb353742d778edd062b0a8a0180a5a43d7c0fb43fb39810713f72a8f70bd23",
+      "stage": 5,
+      "domains": [
+        "data_science",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-scientific_research-01",
+      "path": "scenarios/self-improvement/I-scientific_research-01.json",
+      "sha256": "4d9d1a983665a2661d4f03b7d2001bb33ea90eb8fd66affd179052901cdc78bf",
+      "stage": 5,
+      "domains": [
+        "scientific_research",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-scientific_research-02",
+      "path": "scenarios/self-improvement/I-scientific_research-02.json",
+      "sha256": "3421060842edd22c05f099e6d28b9336d6d2cea491081e06cb4bc0f39e094141",
+      "stage": 5,
+      "domains": [
+        "scientific_research",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-business_strategy-01",
+      "path": "scenarios/self-improvement/I-business_strategy-01.json",
+      "sha256": "d1b127e4fdefdd8eaff57d3c80fa8a4db66a6f81b554df6c152e8f4f54c5c577",
+      "stage": 5,
+      "domains": [
+        "business_strategy",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-business_strategy-02",
+      "path": "scenarios/self-improvement/I-business_strategy-02.json",
+      "sha256": "d0f0e7b68c022eba25067025f1b69558bdb308e0d58024384b704ffb80da9032",
+      "stage": 5,
+      "domains": [
+        "business_strategy",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-marketing_content-01",
+      "path": "scenarios/self-improvement/I-marketing_content-01.json",
+      "sha256": "4c234f37d58b6351c3ff90999a1e811519dd3f1602855d91ea0afcc2776a0534",
+      "stage": 5,
+      "domains": [
+        "marketing_content",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-marketing_content-02",
+      "path": "scenarios/self-improvement/I-marketing_content-02.json",
+      "sha256": "7cc1343d20c39aeeb7b0a2f10163bcae2c9adf546273ad0183e82fc7568a8c67",
+      "stage": 5,
+      "domains": [
+        "marketing_content",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-finance_modeling-01",
+      "path": "scenarios/self-improvement/I-finance_modeling-01.json",
+      "sha256": "1335d80f96ca47209652753b867acd9e694cdfa07533bbd69b9c425d74ccc5bf",
+      "stage": 5,
+      "domains": [
+        "finance_modeling",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-finance_modeling-02",
+      "path": "scenarios/self-improvement/I-finance_modeling-02.json",
+      "sha256": "b3afa1fd133b1c50e000a77fbe723d58f156e5bc4cba74afbe9e58cdff2b6d6e",
+      "stage": 5,
+      "domains": [
+        "finance_modeling",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-education_training-01",
+      "path": "scenarios/self-improvement/I-education_training-01.json",
+      "sha256": "d57bc2e1bd65f94be66f51a76cf8d56092096e0e0d72a4e2207ef4422f81a4a8",
+      "stage": 5,
+      "domains": [
+        "education_training",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-education_training-02",
+      "path": "scenarios/self-improvement/I-education_training-02.json",
+      "sha256": "97f9f83375aa75ed2077ab7cb2c38f53b250701f5d165177aff60db2cf032c9b",
+      "stage": 5,
+      "domains": [
+        "education_training",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-engineering_technical_design-01",
+      "path": "scenarios/self-improvement/I-engineering_technical_design-01.json",
+      "sha256": "8cd6b5a3ea3acf14a569dca3c5cb661bfab5f51c231c0691832dc2adbbc550ed",
+      "stage": 5,
+      "domains": [
+        "engineering_technical_design",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-engineering_technical_design-02",
+      "path": "scenarios/self-improvement/I-engineering_technical_design-02.json",
+      "sha256": "df9694165cbdfc1dd5cebc6b5d8600dd188598cc7c5d132a268c0bea710a0c7d",
+      "stage": 5,
+      "domains": [
+        "engineering_technical_design",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-legal_policy_research-01",
+      "path": "scenarios/self-improvement/I-legal_policy_research-01.json",
+      "sha256": "83dee4c53cbe7a477189c6aef56d7bb290e09bf7d1f1db09210dbbaee2771f80",
+      "stage": 5,
+      "domains": [
+        "legal_policy_research",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-legal_policy_research-02",
+      "path": "scenarios/self-improvement/I-legal_policy_research-02.json",
+      "sha256": "5100468fcadb03bf1a96fdba2dc7f42e684558b5762ece042b5d9ae25b20bef6",
+      "stage": 5,
+      "domains": [
+        "legal_policy_research",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-operations_process_improvement-01",
+      "path": "scenarios/self-improvement/I-operations_process_improvement-01.json",
+      "sha256": "90765a022265ed93621b5e4b2fc9bc1d8b278888ed2bc31c7a73018fd03770d1",
+      "stage": 5,
+      "domains": [
+        "operations_process_improvement",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-operations_process_improvement-02",
+      "path": "scenarios/self-improvement/I-operations_process_improvement-02.json",
+      "sha256": "bf57585e7e1c0fc16ed7b108d3633f4fc47d74c46587ab178e373af966109890",
+      "stage": 5,
+      "domains": [
+        "operations_process_improvement",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-multimedia_production-01",
+      "path": "scenarios/self-improvement/I-multimedia_production-01.json",
+      "sha256": "cae8d8a29b3746da732d060652a15e47d15f77c65599fb6d1f68ba936ba75bad",
+      "stage": 5,
+      "domains": [
+        "multimedia_production",
+        "factory_governance"
+      ]
+    },
+    {
+      "id": "I-multimedia_production-02",
+      "path": "scenarios/self-improvement/I-multimedia_production-02.json",
+      "sha256": "1757cbf339eac7a7c5ee5ae92ad7afcd28b0d95836fdde7b5a8c41b5c7ee7aba",
+      "stage": 5,
+      "domains": [
+        "multimedia_production",
+        "factory_governance"
+      ]
+    }
+  ]
+}
