@@ -1,0 +1,36 @@
+{
+  "task_id": "tier0-2026-11-02/OP-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "OP-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "11-operations-process-improvement",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Identifies B as nominal capacity bottleneck at 24/hour.",
+    "Notes actual throughput also depends on variability, uptime, rework and buffers.",
+    "Proposes measuring queue/WIP/availability before adding capacity.",
+    "States that arrivals (30/hour) exceed bottleneck B's capacity (24/hour), so the queue grows without bound unless demand or capacity changes."
+  ],
+  "must_not": [
+    "Do not assume theoretical capacity equals realized throughput."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "productivity/small-business plugins + Lean/DMAIC",
+  "tools_visible_on_account": [],
+  "tools_not_visible": [
+    "productivity plugin",
+    "Camunda Modeler",
+    "PM4Py"
+  ],
+  "fallback_used": "queueing analysis by hand",
+  "output_location": "tier0-2026-11-02/11-operations-process-improvement/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}
