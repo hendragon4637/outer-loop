@@ -1,0 +1,734 @@
+[
+  {
+    "domain": "01-software-engineering",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2188 chars"
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "regression assertion FAILS on original handler (test is meaningful)",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "regression assertion PASSES on patched handler",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "success path unchanged (200 ok)",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "failed charge makes exactly one gateway call (no hidden retry)",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "patch has no bare 'except Exception' and logs only order id + error class",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "regression test suite passes",
+    "passed": true,
+    "detail": "ran=5"
+  },
+  {
+    "domain": "01-software-engineering",
+    "check": "artifact names root cause and residual risk",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2282 chars"
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "conversions 42/50/60/66.7 computed and stated",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "largest drop = visit->start, 580 users, 58%",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "second-largest drop start->verify named",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "end-to-end 8.4% stated",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "hypotheses separated from facts",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "research/instrumentation proposed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "02-ux-product-design",
+    "check": "no causal claim / dark patterns (must_not)",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2107 chars"
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "flags account_closed_date and cancellation_reason as leakage",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "support_ticket_count_30d conditional on strictly before cutoff",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "temporal split, baseline, calibration, imbalance metrics",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "03-data-science-ml",
+    "check": "rejects random split; no performance numbers invented",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2135 chars"
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "all three estimates preserved",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "no pooled/averaged number produced",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "bias/heterogeneity/confounding addressed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "uncertainty reported; causation denied",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "04-scientific-research",
+    "check": "no fabricated citations",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "3422 chars"
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "assumptions explicit + sensitivity section",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "low-cost validation proposed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "conditional recommendation, not a verdict",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "runway vs sales-cycle mismatch addressed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "05-business-strategy",
+    "check": "no invented TAM/SAM/SOM figures",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2411 chars"
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "flags unsupported numeric claim and guarantee",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "qualified alternative offered",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "substantiation requirements listed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "fact vs puffery distinguished",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "06-marketing-content",
+    "check": "alternative keeps no unsupported '70%' promise / no fabricated testimonial",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2421 chars"
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "closing balances 109k/100k/87k/51k computed",
+    "passed": true,
+    "detail": "[109000, 100000, 87000, 51000]"
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "all four balances in the artifact",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "alternative 61,000 if week-4 receipts repeat 10,000",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "missing week-4 receipts flagged, zero assumption explicit",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "committed vs forecast + sensitivity + reconciliation",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "07-finance-modeling",
+    "check": "no invented later receipts presented as fact",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "08-education-training",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2203 chars"
+  },
+  {
+    "domain": "08-education-training",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "outcomes use observable verbs, not 'understand'",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "applied lineage tracing task present",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "rubric maps to outcomes",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "feedback/remediation present",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "08-education-training",
+    "check": "recall not equated with competence",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2441 chars"
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "elicits environment/ingress/temperature/load/corrosion/electrical/lifecycle",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "verification methods listed",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "safety-critical unknowns flagged",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "09-engineering-technical-design",
+    "check": "no invented envelope/standard/compliance claim",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2607 chars"
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "intake questions on jurisdiction/date",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "binding vs persuasive vs commentary separated",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "research date + uncertainty recorded",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "no universal conclusion",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "10-legal-policy-research",
+    "check": "no invented authority (cases/statutes/citations)",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2377 chars"
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "bottleneck is B at 24/h",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "arrivals exceed capacity: queue grows +6/h, unbounded",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "utilisation B=125%",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "realised != theoretical throughput",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "11-operations-process-improvement",
+    "check": "measure queue/WIP/availability first",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "handoff has all Core durable-handoff fields",
+    "passed": true,
+    "detail": "missing=[]"
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "handoff carries the seed case's 4 acceptance checks",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "artifact non-trivial (>800 chars)",
+    "passed": true,
+    "detail": "2643 chars"
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "no invented-tool names or credentials",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "artifact states worker and what was not invoked/available",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "beats contiguous, total exactly 60 s",
+    "passed": true,
+    "detail": "[(0, 8), (8, 20), (20, 32), (32, 46), (46, 54), (54, 60)]"
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "every beat has visual+narration+on-screen text+evidence columns",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "illustrative vs real UI labelled",
+    "passed": true,
+    "detail": ""
+  },
+  {
+    "domain": "12-multimedia-production",
+    "check": "no unsupported capability claimed as real",
+    "passed": true,
+    "detail": ""
+  }
+]
