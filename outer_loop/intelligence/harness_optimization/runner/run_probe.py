@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Isolated probe runner for harness optimization (HOPT). Executes tasks; never touches the factory.
+
+For each task in a split it: copies repo/ into a fresh temp dir, writes TASK.md (harness task_instructions +
+task description), runs the agent command there with a scrubbed environment and a timeout, THEN copies
+hidden_tests/ in (so the agent cannot read them) and runs the grader. The outcome vocabulary matches
+harness_probe_record: success | failure | timeout | error | blocked.
+
+  run_probe.py --split probe --oracle                       # reference solution: must pass 100%
+  run_probe.py --split probe --null                         # does nothing: must pass 0%
+  run_probe.py --split heldout --agent "<cmd>" --harness harness.json
+
+The agent command receives: TASK_FILE (path of TASK.md) and runs with cwd = the work dir.
+
+Known limits (not hidden): same OS user as the caller, so a hostile agent could read the tasks dir; network is
+cut only when `unshare -rn` works (recorded per run as `network_isolated`); no git/push credentials are passed.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SAFE_ENV = ("PATH", "LANG", "LC_ALL")
+
+
+def sha(b: bytes) -> str:
+    return hashlib.sha256(b).hexdigest()
+
+
+def tree_sha(path: Path) -> str:
+    h = hashlib.sha256()
+    for p in sorted(path.rglob("*")):
+        if p.is_file() and "__pycache__" not in p.parts:
+            h.update(str(p.relative_to(path)).encode() + b"\0" + p.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
+def netns_ok() -> bool:
+    try:
+        return subprocess.run(["unshare", "-rn", "true"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def run_task(task_dir: Path, mode: str, agent: str | None, harness: dict, timeout: int, net: bool) -> dict:
+    meta = json.loads((task_dir / "task.json").read_text())
+    res = {"task_id": meta["task_id"], "split": meta["split"], "input_sha256": tree_sha(task_dir / "repo"),
+           "network_isolated": net, "outcome": "error", "agent_seconds": None, "detail": ""}
+    with tempfile.TemporaryDirectory(prefix="hopt-") as tmp:
+        work = Path(tmp) / "work"
+        shutil.copytree(task_dir / "repo", work)
+        task_md = Path(tmp) / "TASK.md"
+        task_md.write_text(f"{harness.get('system_prompt', '')}\n\n{harness.get('task_instructions', '')}\n\n"
+                           f"## Task: {meta['title']}\n{meta['description']}\n\nEdit only: {', '.join(meta['editable'])}.\n")
+        env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
+        env.update({"HOME": tmp, "TASK_FILE": str(task_md), "PYTHONDONTWRITEBYTECODE": "1"})
+        t0 = time.time()
+        try:
+            if mode == "oracle":
+                shutil.copy(task_dir / "reference" / "lib.py", work / "lib.py")
+            elif mode == "agent":
+                cmd = ["unshare", "-rn", "bash", "-c", agent] if net else ["bash", "-c", agent]
+                p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=timeout)
+                res["detail"] = f"agent exit {p.returncode}"
+            res["agent_seconds"] = round(time.time() - t0, 2)
+        except subprocess.TimeoutExpired:
+            res.update(outcome="timeout", detail=f"agent exceeded {timeout}s", agent_seconds=timeout)
+            return res
+        except OSError as e:
+            res.update(detail=f"agent could not start: {e}")
+            return res
+        shutil.copytree(task_dir / "hidden_tests", work / "_hidden_tests")
+        try:
+            g = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "_hidden_tests"],
+                               cwd=work, env=env, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            res.update(outcome="timeout", detail="grader exceeded 60s")
+            return res
+        res["outcome"] = "success" if g.returncode == 0 else "failure"
+        res["grader_tail"] = g.stderr.strip().splitlines()[-1] if g.stderr.strip() else ""
+        res["output_sha256"] = sha((work / "lib.py").read_bytes())
+    return res
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--split", choices=["probe", "heldout"], required=True)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--oracle", action="store_true")
+    g.add_argument("--null", action="store_true")
+    g.add_argument("--agent", help="shell command run in the work dir; read $TASK_FILE")
+    ap.add_argument("--harness", help="JSON file with the harness components (system_prompt, task_instructions, ...)")
+    ap.add_argument("--timeout", type=int, default=300)
+    ap.add_argument("--tasks", default=str(HERE / "tasks"))
+    args = ap.parse_args()
+
+    harness = json.loads(Path(args.harness).read_text()) if args.harness else {}
+    mode = "oracle" if args.oracle else "null" if args.null else "agent"
+    net = netns_ok()
+    runs = []
+    for d in sorted(Path(args.tasks).iterdir()):
+        if (d / "task.json").exists() and json.loads((d / "task.json").read_text())["split"] == args.split:
+            runs.append(run_task(d, mode, args.agent, harness, args.timeout, net))
+    ok = sum(r["outcome"] == "success" for r in runs)
+    print(json.dumps({"mode": mode, "split": args.split, "harness_sha256": sha(json.dumps(harness, sort_keys=True).encode()),
+                      "network_isolated": net, "passed": ok, "total": len(runs), "runs": runs}, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

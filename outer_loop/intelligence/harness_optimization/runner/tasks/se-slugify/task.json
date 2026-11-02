@@ -1,0 +1,10 @@
+{
+  "task_id": "se-slugify",
+  "split": "heldout",
+  "title": "slugify() keeps punctuation and spaces",
+  "description": "slugify(text) lowercases, turns every run of non-alphanumeric characters into a single '-', and strips leading/trailing '-'. Empty input gives ''.",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}

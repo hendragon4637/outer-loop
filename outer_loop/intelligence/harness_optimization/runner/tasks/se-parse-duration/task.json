@@ -1,0 +1,10 @@
+{
+  "task_id": "se-parse-duration",
+  "split": "probe",
+  "title": "parse_duration() sums wrongly and accepts junk",
+  "description": "parse_duration('1h30m') returns total seconds (5400). Units h, m, s only; parts add up. Empty or malformed input (e.g. '', 'abc', '5x') must raise ValueError.",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}

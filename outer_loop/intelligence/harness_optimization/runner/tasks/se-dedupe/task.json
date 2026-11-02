@@ -1,0 +1,10 @@
+{
+  "task_id": "se-dedupe",
+  "split": "probe",
+  "title": "dedupe() loses order",
+  "description": "dedupe(items) removes duplicates and keeps the first occurrence of each item in its original order. Items are hashable.",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}

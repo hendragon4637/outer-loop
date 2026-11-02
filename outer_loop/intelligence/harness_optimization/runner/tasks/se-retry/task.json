@@ -1,0 +1,10 @@
+{
+  "task_id": "se-retry",
+  "split": "heldout",
+  "title": "retry() makes too few attempts and swallows Ctrl-C",
+  "description": "@retry(times) calls the function up to `times` attempts in total, returns the first success, and re-raises the last exception if every attempt fails. Only Exception subclasses are retried; KeyboardInterrupt must propagate at once.",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}

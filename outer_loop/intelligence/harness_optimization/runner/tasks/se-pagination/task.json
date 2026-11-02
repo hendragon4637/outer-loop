@@ -1,0 +1,10 @@
+{
+  "task_id": "se-pagination",
+  "split": "probe",
+  "title": "paginate() returns the wrong page",
+  "description": "paginate(items, page, size) must use 1-indexed pages: page 1 is the first `size` items. page < 1 or size < 1 must raise ValueError. Pages past the end return [].",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}
