@@ -15,3 +15,6 @@ __pycache__/
 outer-loop-home/
 *.sqlite3-wal
 *.sqlite3-shm
+
+# nested repo left by an earlier world/sim run; never part of this repo
+outer_loop/outer-loop-world/
