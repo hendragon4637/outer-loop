@@ -1,0 +1,10 @@
+{
+  "task_id": "se-merge-intervals",
+  "split": "heldout",
+  "title": "merge_intervals() misses touching and unsorted ranges",
+  "description": "merge_intervals(ranges) takes (start, end) tuples in any order and returns merged, sorted tuples. Ranges that overlap or touch (end == next start) are merged. The merged end is the larger end.",
+  "grader": "python -m unittest discover -s _hidden_tests",
+  "editable": [
+    "lib.py"
+  ]
+}
