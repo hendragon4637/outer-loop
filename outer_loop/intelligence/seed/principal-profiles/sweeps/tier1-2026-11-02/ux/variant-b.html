@@ -29,7 +29,7 @@ ul{padding-left:20px}
 const $=id=>document.getElementById(id);let digits='',cat=null,total=0;
 const show=()=>$('disp').textContent='$'+(digits||'0');
 for(const k of ['1','2','3','4','5','6','7','8','9','.','0','⌫']){const b=document.createElement('button');b.type='button';b.textContent=k;
- if(k==='⌫'){b.textContent='⌫ Del';b.setAttribute('aria-label','⌫ Delete last digit')}else if(k==='.')b.setAttribute('aria-label','. decimal point');
+ if(k==='⌫')b.textContent='Delete'; // visible text = accessible name (WCAG 2.5.3); '.' keeps its own text, no aria-label
  b.onclick=()=>{if(k==='⌫')digits=digits.slice(0,-1);else if(k==='.'){if(!digits.includes('.'))digits=(digits||'0')+'.'}else if(!/\.\d\d$/.test(digits)&&digits.length<9)digits+=k;show()};$('pad').appendChild(b)}
 const cats=document.querySelector('.cats');
 for(const c of ['Gear','Travel','Food','Software','Other']){const b=document.createElement('button');b.type='button';b.textContent=c;b.setAttribute('aria-pressed','false');
