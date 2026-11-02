@@ -1,0 +1,150 @@
+{
+  "registry_id": "factory_tool_ecosystem",
+  "version": "0.1",
+  "tools": [
+    {
+      "id": "graphify",
+      "category": "Repository/code knowledge graph",
+      "capability": "Builds local deterministic AST graph for code and optional semantic graph for docs/media; graph.json/report.",
+      "best_data_role": "Code and documentation structure; extracted vs inferred edges.",
+      "limitation": "Not a data catalogue, provenance authority or evaluation dataset.",
+      "source_url": "https://github.com/Graphify-Labs/graphify",
+      "recommendation": "adopt_for_repo_intelligence"
+    },
+    {
+      "id": "openmetadata",
+      "category": "Metadata catalogue and governance",
+      "capability": "Catalogs datasets/assets, owners, glossary, tags, quality, lineage and ingestion workflows.",
+      "best_data_role": "Canonical metadata descriptions and lineage view over data assets.",
+      "limitation": "Not a binary dataset store or execution trace database.",
+      "source_url": "https://github.com/open-metadata/OpenMetadata",
+      "recommendation": "adopt_as_metadata_plane_candidate"
+    },
+    {
+      "id": "datahub",
+      "category": "Metadata graph/catalogue alternative",
+      "capability": "Metadata graph with push/pull ingestion and metadata change proposals.",
+      "best_data_role": "Alternative to compare with OpenMetadata for extensibility and operational fit.",
+      "limitation": "Do not run both catalogs initially unless a clear federation need exists.",
+      "source_url": "https://docs.datahub.com/docs/architecture/metadata-ingestion",
+      "recommendation": "evaluate_alternative"
+    },
+    {
+      "id": "openlineage",
+      "category": "Runtime lineage event standard",
+      "capability": "Captures job/run/dataset lineage with extensible facets.",
+      "best_data_role": "Execution lineage from jobs/pipelines.",
+      "limitation": "Not a full catalogue or evaluation store.",
+      "source_url": "https://openlineage.io/",
+      "recommendation": "adopt_standard"
+    },
+    {
+      "id": "dvc",
+      "category": "Dataset/model versioning",
+      "capability": "Versions large data and pipeline artifacts alongside Git metadata.",
+      "best_data_role": "Content/version references for large datasets and reproducible experiments.",
+      "limitation": "Does not replace Git or a metadata catalogue.",
+      "source_url": "https://dvc.org/doc/user-guide",
+      "recommendation": "adopt_when_data_exceeds_git"
+    },
+    {
+      "id": "lakefs",
+      "category": "Data lake version control",
+      "capability": "Git-like branching/commits over object-store datasets.",
+      "best_data_role": "Large shared datasets requiring transactional versioning.",
+      "limitation": "Probably unnecessary for initial 32GB/1TB local factory.",
+      "source_url": "https://lakefs.io/",
+      "recommendation": "later_if_scale_requires"
+    },
+    {
+      "id": "mlflow",
+      "category": "Experiment tracking and model lifecycle",
+      "capability": "Tracks experiment parameters, metrics, artifacts and model versions.",
+      "best_data_role": "Model/data science experiments.",
+      "limitation": "Not general FIES event or knowledge graph authority.",
+      "source_url": "https://mlflow.org/docs/latest/",
+      "recommendation": "optional_for_model_workflows"
+    },
+    {
+      "id": "great-expectations",
+      "category": "Data validation",
+      "capability": "Declarative data expectations and validation results.",
+      "best_data_role": "Schema, integrity, distribution and quality checks.",
+      "limitation": "Does not establish semantic correctness or licensing.",
+      "source_url": "https://docs.greatexpectations.io/",
+      "recommendation": "adopt_selectively"
+    },
+    {
+      "id": "label-studio",
+      "category": "Human annotation",
+      "capability": "Human labeling and review workflows across text, image, audio and structured data.",
+      "best_data_role": "Expert annotation of eval and reference datasets.",
+      "limitation": "Requires adjudication, reviewer expertise and export lineage.",
+      "source_url": "https://labelstud.io/",
+      "recommendation": "adopt_for_annotation"
+    },
+    {
+      "id": "argilla",
+      "category": "Human/LLM data curation",
+      "capability": "Data curation and feedback workflows for NLP/LLM datasets.",
+      "best_data_role": "Reviewing prompts, responses, preference pairs and annotations.",
+      "limitation": "Not a substitute for expert consensus protocol.",
+      "source_url": "https://argilla.io/",
+      "recommendation": "evaluate_for_annotation"
+    },
+    {
+      "id": "huggingface-datasets",
+      "category": "Dataset distribution/loading",
+      "capability": "Dataset repository, dataset cards, versioned files and loading utilities.",
+      "best_data_role": "Import and inspect external benchmark datasets.",
+      "limitation": "Dataset card does not guarantee legal permission or label quality.",
+      "source_url": "https://huggingface.co/docs/datasets",
+      "recommendation": "adopt_for_public_dataset_ingest"
+    },
+    {
+      "id": "zenodo",
+      "category": "Research artifact repository",
+      "capability": "Persistent research outputs and versioned deposits with DOI.",
+      "best_data_role": "Publish/share reproducibility packages where permitted.",
+      "limitation": "Not internal live metadata/lineage.",
+      "source_url": "https://zenodo.org/",
+      "recommendation": "optional_external_publication"
+    },
+    {
+      "id": "dataverse",
+      "category": "Research data repository",
+      "capability": "Repository for research datasets with metadata and access controls.",
+      "best_data_role": "Curated research dataset deposit/access.",
+      "limitation": "Not an internal agent run graph.",
+      "source_url": "https://dataverse.org/",
+      "recommendation": "optional_research_repository"
+    },
+    {
+      "id": "zotero",
+      "category": "Reference management",
+      "capability": "Organizes scholarly references and attached bibliographic material.",
+      "best_data_role": "Literature references and citation workflows.",
+      "limitation": "Not a general dataset catalog or full-text rights bypass.",
+      "source_url": "https://www.zotero.org/",
+      "recommendation": "optional_research_references"
+    },
+    {
+      "id": "open-science-desktop",
+      "category": "Research/data science workbench",
+      "capability": "Local-first model-agnostic research/data science workspace.",
+      "best_data_role": "Human-facing analysis and scientific workflows.",
+      "limitation": "Not FIES registry, metadata catalogue or OSF.",
+      "source_url": "https://github.com/ai4s-research/open-science",
+      "recommendation": "optional_specialist_workbench"
+    },
+    {
+      "id": "fies",
+      "category": "Factory intelligence/evaluation",
+      "capability": "Captures factory events, datasets, assessments, experiments and approvals.",
+      "best_data_role": "Factory-specific operational evidence and evaluation records.",
+      "limitation": "Needs metadata/graph/annotation integrations; not a lakehouse.",
+      "source_url": "internal:outer_loop/intelligence",
+      "recommendation": "canonical_factory_evaluation_store"
+    }
+  ]
+}

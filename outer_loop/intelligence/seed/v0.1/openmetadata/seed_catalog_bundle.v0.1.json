@@ -1,0 +1,213 @@
+{
+  "bundle_id": "factory-seed-openmetadata-bootstrap",
+  "version": "0.1",
+  "note": "Neutral mapping bundle. Not claimed to be directly POSTable OpenMetadata API payloads; map via a version-pinned ingestion connector/API after validating target OpenMetadata release.",
+  "services": [
+    {
+      "name": "factory-seed",
+      "serviceType": "CustomDatabase",
+      "description": "Factory seed datasets and metadata"
+    }
+  ],
+  "databases": [
+    {
+      "name": "factory_intelligence",
+      "service": "factory-seed",
+      "description": "FIES seed evaluation and knowledge datasets"
+    }
+  ],
+  "schemas": [
+    {
+      "name": "seed",
+      "database": "factory_intelligence",
+      "description": "Versioned seed corpus tables"
+    }
+  ],
+  "assets": [
+    {
+      "name": "seed_eval_cases_v0_1",
+      "asset_type": "Table",
+      "schema": "seed",
+      "description": "Original authored evaluation candidate cases; not yet expert-approved gold labels.",
+      "owner": "factory-maintainers",
+      "tags": [
+        "factory",
+        "evaluation",
+        "seed",
+        "candidate"
+      ],
+      "version": "0.1",
+      "record_count": 51,
+      "content_path": "datasets/seed_eval_cases.v0.1.jsonl"
+    },
+    {
+      "name": "seed_knowledge_v0_1",
+      "asset_type": "Table",
+      "schema": "seed",
+      "description": "Curated seed concepts, tools and benchmark source records.",
+      "owner": "factory-maintainers",
+      "tags": [
+        "factory",
+        "knowledge-graph",
+        "seed"
+      ],
+      "version": "0.1",
+      "record_count": 71,
+      "content_path": "datasets/seed_knowledge.v0.1.jsonl"
+    },
+    {
+      "name": "benchmark_sources_v0_1",
+      "asset_type": "Table",
+      "schema": "seed",
+      "description": "Catalogue of candidate external benchmark sources; no raw external benchmark data included.",
+      "owner": "factory-maintainers",
+      "tags": [
+        "benchmark",
+        "provenance",
+        "rights-review"
+      ],
+      "version": "0.1",
+      "record_count": 24,
+      "content_path": "registries/benchmark_sources.v0.1.json"
+    }
+  ],
+  "glossary_terms": [
+    {
+      "name": "Goal convergence",
+      "description": "Resolve user intent and uncertainty before execution; retain North Star separately from versioned specification.",
+      "status": "Draft"
+    },
+    {
+      "name": "Inner Loop",
+      "description": "Iterative plan/build/verify/repair and artifact promotion.",
+      "status": "Draft"
+    },
+    {
+      "name": "Outer Loop",
+      "description": "Independent audit of exact promoted artifact/version and systemic alignment.",
+      "status": "Draft"
+    },
+    {
+      "name": "Dataset lineage",
+      "description": "Trace source→transform→dataset version→evaluation→decision.",
+      "status": "Draft"
+    },
+    {
+      "name": "Provenance",
+      "description": "Record who/what/when/how produced an entity and its derivations.",
+      "status": "Draft"
+    },
+    {
+      "name": "Independent evaluation",
+      "description": "Builder, verifier, domain reviewer, intent reviewer and release authority must not collapse into one self-grading role.",
+      "status": "Draft"
+    },
+    {
+      "name": "Human adjudication",
+      "description": "Resolve material disagreement with evidence; retain conditional or unresolved states.",
+      "status": "Draft"
+    },
+    {
+      "name": "Held-out evaluation",
+      "description": "Restricted cases not exposed to candidate optimizers; access logged.",
+      "status": "Draft"
+    },
+    {
+      "name": "Synthetic data",
+      "description": "Generated examples with explicit synthetic provenance and independent validation.",
+      "status": "Draft"
+    },
+    {
+      "name": "Rights review",
+      "description": "Public availability is not equivalent to permission to reuse, redistribute or train.",
+      "status": "Draft"
+    },
+    {
+      "name": "Metadata vs data",
+      "description": "Catalogue describes and governs data; content remains in versioned storage.",
+      "status": "Draft"
+    },
+    {
+      "name": "Extracted vs inferred graph edges",
+      "description": "Extracted edges are grounded in source; inferred edges require confidence and review.",
+      "status": "Draft"
+    },
+    {
+      "name": "Agreement vs correctness",
+      "description": "Inter-rater agreement measures consistency, not truth or external validity.",
+      "status": "Draft"
+    },
+    {
+      "name": "Benchmark contamination",
+      "description": "Exposure to labels/tasks during optimization can invalidate held-out performance claims.",
+      "status": "Draft"
+    },
+    {
+      "name": "Controlled self-improvement",
+      "description": "Observe→hypothesize→candidate→test→independent audit→human release approval.",
+      "status": "Draft"
+    },
+    {
+      "name": "Immutable dataset versioning",
+      "description": "Published versions are immutable; corrections create new versions with lineage.",
+      "status": "Draft"
+    },
+    {
+      "name": "Multi-dimensional quality",
+      "description": "Correctness, completeness, evidence, goal alignment, safety, robustness, cost and latency.",
+      "status": "Draft"
+    },
+    {
+      "name": "Source freshness",
+      "description": "Pin immutable source versions and timestamps; moving branches are not stable provenance.",
+      "status": "Draft"
+    },
+    {
+      "name": "Privacy minimization",
+      "description": "Capture minimum data necessary; redact secrets and personal data before curation.",
+      "status": "Draft"
+    }
+  ],
+  "lineage": [
+    {
+      "from": "datasets/seed_eval_cases.v0.1.jsonl",
+      "to": "FIES.dataset_versions",
+      "relationship": "published_as",
+      "provenance": "seed_build.py"
+    },
+    {
+      "from": "datasets/seed_knowledge.v0.1.jsonl",
+      "to": "graph/factory_seed_graph.v0.1.json",
+      "relationship": "graph_materialized_from",
+      "provenance": "seed_build.py"
+    },
+    {
+      "from": "registries/benchmark_sources.v0.1.json",
+      "to": "openmetadata.seed_assets",
+      "relationship": "catalogued_as_metadata",
+      "provenance": "seed_build.py"
+    }
+  ],
+  "quality_checks": [
+    {
+      "asset": "seed_eval_cases_v0_1",
+      "check": "case_id unique",
+      "severity": "error"
+    },
+    {
+      "asset": "seed_eval_cases_v0_1",
+      "check": "source.type and inputs present",
+      "severity": "error"
+    },
+    {
+      "asset": "seed_eval_cases_v0_1",
+      "check": "review_status is candidate_needs_human_review",
+      "severity": "warning"
+    },
+    {
+      "asset": "benchmark_sources_v0_1",
+      "check": "canonical_url present and rights review non-empty",
+      "severity": "error"
+    }
+  ]
+}

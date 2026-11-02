@@ -12,15 +12,19 @@ implementation of anything.
     outer-loop observation log / list
     outer-loop run start / resume / submit-evaluation-plan / status
     (submit-evaluation-plan on every run unless started with --disable-evaluation-plan)
-    outer-loop golden capture
+    outer-loop golden capture / run / capture-from-review-run / capture-from-review-audit
     outer-loop northstar edit / audit-start / audit-submit-plan / audit-status
     outer-loop findings review-run / review-audit / list-reviews-run / list-reviews-audit
+    outer-loop policy add / list / retrieve / promote
+    outer-loop fies status / event / events / dataset-draft-from-events / dataset-publish / datasets / assess / agreement / experiment / experiments / approve
+    outer-loop calibration run / from-reviews / diff
 
 `base_dir` defaults to $OUTER_LOOP_BASE_DIR, or ./outer-loop-home if
 that's unset; every command also takes --base-dir to override.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -56,13 +60,16 @@ from . import policy as policy_mod
 from . import rails as rails_mod
 from . import review as review_mod
 from . import status as status_mod
+from .intelligence import FIESStore
+from .intelligence.self_improvement import SelfImprovementManager
+from .intelligence.harness_optimization import HarnessOptimizationManager
 
 app = typer.Typer(help="Outer Loop -- backlog drafting + run orchestration", no_args_is_help=True)
 draft_app = typer.Typer(help="Backlog-drafting graph: await_north_star / await_elicitation", no_args_is_help=True)
 run_app = typer.Typer(help="Per-run graph: prepare_run -> await_inner_loop -> ...", no_args_is_help=True)
 backlog_app = typer.Typer(help="Read-only: what's drafted and ready to run", no_args_is_help=True)
 observation_app = typer.Typer(help="Real-world signal about a promoted run, for observation-feedback drafting", no_args_is_help=True)
-golden_app = typer.Typer(help="Golden-case capture (see outer_loop_golden_set_design.md) -- capture only, no scoring CLI yet", no_args_is_help=True)
+golden_app = typer.Typer(help="Golden-case capture + shadow-mode replay (golden.py / golden_runner.py) -- see outer_loop_golden_set_design.md", no_args_is_help=True)
 northstar_app = typer.Typer(help="Structured north star: direct edit, and the project-scoped audit graph (northstar_graph.py)", no_args_is_help=True)
 findings_app = typer.Typer(help="Human review (agree/disagree) of a judge's evaluation findings -- run-level or audit-level", no_args_is_help=True)
 calibration_app = typer.Typer(help="Real-observations-vs-evaluation-findings calibration cycle (calibration_graph.py) -- agreement_score + kappa, optional persona revision", no_args_is_help=True)
@@ -118,6 +125,14 @@ def _base_dir(base_dir: Optional[Path]) -> Path:
 
 def _echo_json(obj) -> None:
     typer.echo(json.dumps(obj, indent=2, default=str))
+
+
+def _fies_capture(base_dir: Path, event_type: str, payload: dict, **refs) -> None:
+    """Best-effort telemetry: observability must never break factory work."""
+    try:
+        FIESStore(base_dir).record_event(event_type, payload, **refs)
+    except Exception as exc:  # telemetry failure is visible but non-fatal
+        typer.secho(f"FIES capture warning: {exc}", fg=typer.colors.YELLOW, err=True)
 
 
 def _fail(exc: Exception) -> "typer.Exit":
@@ -219,6 +234,7 @@ def init_cmd(project_id: str, base_dir: Optional[Path] = BaseDirOption):
         graph_mod.init_project(bd, project_id)
     except git_ops.ProjectAlreadyExists as exc:
         raise _fail(exc)
+    _fies_capture(bd, "project.initialized", {"project_id": project_id}, project_id=project_id)
     typer.echo(f"initialized {project_id!r} under {bd}")
 
 
@@ -325,7 +341,7 @@ def draft_elicit(
 def draft_auto_elicit(
     draft_id: str,
     task: str = typer.Option(
-        harness_supervisor.DEFAULT_ELICITATION_TASK, "--task",
+        "Draft the next backlog item for this project.", "--task",
         help="Passed to the harness as its final prompt -- the drafting instructions come from "
              "opencode/prompts/elicitation_auto.txt, not from this string.",
     ),
@@ -503,7 +519,7 @@ def northstar_audit_auto_eval_plan(
     project_id: str,
     audit_id: str,
     task: str = typer.Option(
-        harness_supervisor.DEFAULT_EVAL_PLAN_NORTHSTAR_TASK, "--task",
+        "Compile the evaluation plan for this north-star audit.", "--task",
         help="Passed to the harness as its final prompt -- the investigation instructions come from "
              "opencode/prompts/eval_plan_auto_northstar.txt, not from this string.",
     ),
@@ -738,6 +754,12 @@ def observation_log(
         obs = backlog_graph_mod.log_observation(bd, project_id, summary=summary, run_id=run_id, evidence=ev)
     except (ValueError, FileNotFoundError) as exc:
         raise _fail(exc)
+    _fies_capture(bd, "user.observation", {
+        "observation_id": obs.get("observation_id"),
+        "summary_sha256": hashlib.sha256(str(obs.get("summary", "")).encode()).hexdigest(),
+        "evidence_item_count": len(obs.get("evidence", {}) or {}),
+        "content_omitted_for_privacy": True,
+    }, project_id=project_id, run_id=run_id)
     _echo_json(obs)
 
 
@@ -788,6 +810,14 @@ def run_start(
     except (FileNotFoundError, ValueError) as exc:
         raise _fail(exc)
     state = g.get_state(config).values
+    pending_spec = graph_mod.pending_task_spec(result) or {}
+    _fies_capture(bd, "inner_loop.run_started", {
+        "run_number": rn, "task_spec_id": pending_spec.get("task_spec_id"),
+        "task_spec_version": pending_spec.get("version"),
+        "acceptance_criterion_count": len(pending_spec.get("acceptance_criteria", []) or []),
+        "objective_sha256": hashlib.sha256(str(pending_spec.get("objective_summary", "")).encode()).hexdigest(),
+        "run_branch": state.get("run_branch"), "content_omitted_for_privacy": True,
+    }, project_id=project_id, run_id=f"{project_id}/run-{rn}", goal_version=str(pending_spec.get("version", "")))
     _echo_json({
         "run_number": rn,
         "worktree_path": state["worktree_path"],
@@ -842,6 +872,13 @@ def run_resume(
         raise _fail(exc)
 
     state = g.get_state(config).values
+    _fies_capture(bd, "inner_loop.run_submitted", {
+        "harness_used": submission.get("harness_used"),
+        "commit_sha": submission.get("commit_sha"),
+        "inner_loop_gate_status": submission.get("inner_loop_gate_status"),
+        "outcome": state.get("outcome"),
+        "phase": "paused" if graph_mod.is_paused(result) else "finished",
+    }, project_id=project_id, run_id=f"{project_id}/run-{run_number}", artifact_id=submission.get("commit_sha"))
     if graph_mod.is_paused(result):
         _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
     elif state.get("outcome") == "escalated":
@@ -889,6 +926,11 @@ def run_submit_evaluation_plan(
         raise _fail(exc)
 
     state = g.get_state(config).values
+    _fies_capture(bd, "inner_loop.evaluation_plan_submitted", {
+        "source_commit": plan.get("source_commit"),
+        "criterion_count": len(plan.get("criteria", []) or []),
+        "outcome": state.get("outcome"),
+    }, project_id=project_id, run_id=f"{project_id}/run-{run_number}", artifact_id=plan.get("source_commit"))
     if graph_mod.is_paused(result):
         _echo_json({"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)})
     elif state.get("outcome") == "escalated":
@@ -912,7 +954,7 @@ def run_auto_inner_loop(
     project_id: str,
     run_number: int,
     task: str = typer.Option(
-        harness_supervisor.DEFAULT_INNER_LOOP_TASK, "--task",
+        "Do the work described in .outer_loop/task_spec.json.", "--task",
         help="Passed to the harness as its final prompt -- the long-form role instructions come from "
              "opencode/prompts/inner_loop_auto.txt, not from this string.",
     ),
@@ -945,7 +987,7 @@ def run_auto_eval_plan(
     project_id: str,
     run_number: int,
     task: str = typer.Option(
-        harness_supervisor.DEFAULT_EVAL_PLAN_RUN_TASK, "--task",
+        "Compile the evaluation plan for this run's task_spec.", "--task",
         help="Passed to the harness as its final prompt -- the investigation instructions come from "
              "opencode/prompts/eval_plan_auto_run.txt, not from this string.",
     ),
@@ -1903,6 +1945,332 @@ def lessons_auto_resume_cmd(base_dir: Optional[Path] = BaseDirOption):
 def lessons_auto_digest_cmd(days: int = typer.Option(14), base_dir: Optional[Path] = BaseDirOption):
     """What Desktop auto-approved lately, and whether auto-approval is paused or lessons are frozen."""
     _echo_json(dream_mod.auto_digest(_base_dir(base_dir), days=days))
+
+
+
+
+# ---------------------------------------------------------------------------
+# Factory Intelligence and Evaluation System (FIES)
+# ---------------------------------------------------------------------------
+fies_app = typer.Typer(help="Evidence capture, versioned datasets, expert assessments, and gated self-improvement")
+app.add_typer(fies_app, name="fies")
+
+
+@fies_app.command("self-improvement-create")
+def fies_si_create(
+    repo: Path = typer.Option(..., "--repo", exists=True, file_okay=False),
+    title: str = typer.Option(..., "--title"),
+    objective: str = typer.Option(..., "--objective"),
+    base_ref: str = typer.Option("HEAD", "--base-ref"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Create a bounded self-improvement mission in an isolated Git worktree."""
+    try:
+        bd = _base_dir(base_dir)
+        result = SelfImprovementManager(bd).create(repo, title, objective, base_ref=base_ref)
+        _fies_capture(bd, "self_improvement.mission_created", {
+            "mission_id": result["mission_id"], "title": result["title"],
+            "baseline_commit": result["baseline_commit"]})
+        _echo_json(result)
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("self-improvement-list")
+def fies_si_list(limit: int = typer.Option(100, min=1, max=1000),
+                 base_dir: Optional[Path] = BaseDirOption):
+    """List internal dogfooding missions."""
+    _echo_json(SelfImprovementManager(_base_dir(base_dir)).list_missions(limit))
+
+
+@fies_app.command("self-improvement-inspect")
+def fies_si_inspect(mission_id: str = typer.Argument(...),
+                    base_dir: Optional[Path] = BaseDirOption):
+    """Inspect a mission's baseline, candidate and changed files."""
+    try:
+        _echo_json(SelfImprovementManager(_base_dir(base_dir)).inspect(mission_id))
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("self-improvement-check")
+def fies_si_check(
+    mission_id: str = typer.Argument(...),
+    check: str = typer.Option(..., "--check", case_sensitive=False),
+    timeout: int = typer.Option(300, min=1, max=1800),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Run one fixed, shell-free verification command in the isolated worktree."""
+    try:
+        bd = _base_dir(base_dir)
+        result = SelfImprovementManager(bd).run_check(mission_id, check.lower(), timeout=timeout)
+        _fies_capture(bd, "self_improvement.check_completed", {
+            "mission_id": mission_id, "check": check.lower(), "passed": result["passed"],
+            "returncode": result["returncode"]})
+        _echo_json(result)
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("self-improvement-propose")
+def fies_si_propose(mission_id: str = typer.Argument(...),
+                    base_dir: Optional[Path] = BaseDirOption):
+    """Create a hash-bound review bundle; never pushes, merges, or deploys."""
+    try:
+        bd = _base_dir(base_dir)
+        result = SelfImprovementManager(bd).proposal(mission_id)
+        _fies_capture(bd, "self_improvement.proposal_created", {
+            "mission_id": mission_id, "diff_sha256": result["diff_sha256"],
+            "review_status": result["review_status"]})
+        _echo_json(result)
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("harness-create")
+def fies_harness_create(
+    name: str = typer.Option(..., "--name"), task_ref: str = typer.Option(..., "--task-ref"),
+    goal_version: str = typer.Option(..., "--goal-version"), baseline_json: Path = typer.Option(..., "--baseline-json", exists=True, dir_okay=False),
+    dataset_id: str = typer.Option(..., "--dataset-id"), dataset_version: str = typer.Option(..., "--dataset-version"),
+    domain: str = typer.Option("software_engineering", "--domain"), budget: int = typer.Option(3, "--budget", min=1, max=5),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Create an evidence-bound harness optimization experiment; does not execute agents."""
+    try:
+        baseline=json.loads(baseline_json.read_text(encoding="utf-8"))
+        _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).create(name=name,task_ref=task_ref,goal_version=goal_version,
+            baseline=baseline,dataset_id=dataset_id,dataset_version=dataset_version,domain=domain,budget=budget))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-propose")
+def fies_harness_propose(experiment_id: str = typer.Argument(...), label: str = typer.Option(...,"--label"),
+    rationale: str = typer.Option(...,"--rationale"), changes_json: Path = typer.Option(...,"--changes-json",exists=True,dir_okay=False),
+    base_dir: Optional[Path] = BaseDirOption):
+    """Record an editable-component candidate; protected components are rejected."""
+    try:
+        changes=json.loads(changes_json.read_text(encoding="utf-8"))
+        _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).propose(experiment_id,label=label,rationale=rationale,changes=changes))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-probe-record")
+def fies_harness_probe_record(experiment_id: str = typer.Argument(...), candidate_id: str = typer.Option(...,"--candidate-id"),
+    run_id: str = typer.Option(...,"--run-id"), input_sha256: str = typer.Option(...,"--input-sha256"),
+    harness_sha256: str = typer.Option(...,"--harness-sha256"), outcome: str = typer.Option(...,"--outcome"),
+    metrics_json: Path = typer.Option(...,"--metrics-json",exists=True,dir_okay=False), trace_ref: str = typer.Option(...,"--trace-ref"),
+    base_dir: Optional[Path] = BaseDirOption):
+    """Record a completed external probe with hashes, outcome, metrics and trace reference."""
+    try:
+        metrics=json.loads(metrics_json.read_text(encoding="utf-8"))
+        _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).record_probe(experiment_id,candidate_id=candidate_id,run_id=run_id,
+            input_sha256=input_sha256,harness_sha256=harness_sha256,outcome=outcome,metrics=metrics,trace_ref=trace_ref))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-compose")
+def fies_harness_compose(experiment_id: str = typer.Argument(...), candidate_ids: str = typer.Option(...,"--candidate-ids",help="Comma-separated candidate IDs"),
+    rationale: str = typer.Option(...,"--rationale"), base_dir: Optional[Path] = BaseDirOption):
+    """Compose probed candidates into a candidate-only harness composition."""
+    try: _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).compose(experiment_id,candidate_ids=[x.strip() for x in candidate_ids.split(",") if x.strip()],rationale=rationale))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-evaluate")
+def fies_harness_evaluate(experiment_id: str = typer.Argument(...), baseline_metrics_json: Path = typer.Option(...,"--baseline-metrics",exists=True,dir_okay=False),
+    candidate_metrics_json: Path = typer.Option(...,"--candidate-metrics",exists=True,dir_okay=False), checks_json: Path = typer.Option(...,"--checks",exists=True,dir_okay=False),
+    heldout_dataset: str = typer.Option(...,"--heldout-dataset"), evaluator_ref: str = typer.Option(...,"--evaluator-ref"),
+    notes: str = typer.Option("","--notes"), base_dir: Optional[Path] = BaseDirOption):
+    """Record baseline/candidate comparison and explicit gates; no self-grading authority."""
+    try:
+        mgr=HarnessOptimizationManager(_base_dir(base_dir))
+        _echo_json(mgr.evaluate(experiment_id,baseline_metrics=json.loads(baseline_metrics_json.read_text()),candidate_metrics=json.loads(candidate_metrics_json.read_text()),
+            checks=json.loads(checks_json.read_text()),heldout_dataset=heldout_dataset,evaluator_ref=evaluator_ref,notes=notes))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-review-request")
+def fies_harness_review_request(experiment_id: str = typer.Argument(...), reviewer: str = typer.Option(...,"--reviewer"),
+    rationale: str = typer.Option(...,"--rationale"), base_dir: Optional[Path] = BaseDirOption):
+    """Request independent/human adoption review after recorded gates pass."""
+    try: _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).request_adoption_review(experiment_id,reviewer=reviewer,rationale=rationale))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-experience-publish")
+def fies_harness_experience_publish(experiment_id: str = typer.Argument(...), approved_by: str = typer.Option(...,"--approved-by"),
+    approval_ref: str = typer.Option(...,"--approval-ref"), lesson: str = typer.Option(...,"--lesson"), scope: str = typer.Option(...,"--scope"),
+    base_dir: Optional[Path] = BaseDirOption):
+    """Publish reusable experience only with an externally recorded human approval reference."""
+    try: _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).publish_experience(experiment_id,approved_by=approved_by,approval_ref=approval_ref,lesson=lesson,scope=scope))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-inspect")
+def fies_harness_inspect(experiment_id: str = typer.Argument(...), base_dir: Optional[Path] = BaseDirOption):
+    try: _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).inspect(experiment_id))
+    except Exception as exc: raise _fail(exc)
+
+
+@fies_app.command("harness-list")
+def fies_harness_list(limit: int = typer.Option(100,min=1,max=1000),base_dir: Optional[Path] = BaseDirOption):
+    _echo_json(HarnessOptimizationManager(_base_dir(base_dir)).list_experiments(limit))
+
+
+@fies_app.command("status")
+def fies_status(base_dir: Optional[Path] = BaseDirOption):
+    """Show FIES store health and record counts."""
+    _echo_json(FIESStore(_base_dir(base_dir)).summary())
+
+
+@fies_app.command("event")
+def fies_event(
+    event_type: str = typer.Argument(...),
+    payload: Optional[str] = typer.Option(None, "--payload"),
+    file: Optional[Path] = typer.Option(None, "--file"),
+    project_id: Optional[str] = typer.Option(None, "--project-id"),
+    run_id: Optional[str] = typer.Option(None, "--run-id"),
+    goal_version: Optional[str] = typer.Option(None, "--goal-version"),
+    artifact_id: Optional[str] = typer.Option(None, "--artifact-id"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Append an execution, audit, feedback, or outcome event."""
+    try:
+        data = _read_json_payload(payload, file)
+        _echo_json(FIESStore(_base_dir(base_dir)).record_event(
+            event_type, data, project_id=project_id, run_id=run_id,
+            goal_version=goal_version, artifact_id=artifact_id))
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("events")
+def fies_events(event_type: Optional[str] = typer.Option(None, "--type"),
+                limit: int = typer.Option(100, min=1, max=10000),
+                base_dir: Optional[Path] = BaseDirOption):
+    """List recent captured events."""
+    _echo_json(FIESStore(_base_dir(base_dir)).list_events(event_type=event_type, limit=limit))
+
+
+@fies_app.command("dataset-publish")
+def fies_dataset_publish(
+    dataset_id: str = typer.Argument(...), version: str = typer.Argument(...),
+    purpose: str = typer.Option(..., "--purpose"), file: Path = typer.Option(..., "--file"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Publish an immutable JSONL dataset snapshot from a JSON array file."""
+    try:
+        raw = json.loads(file.read_text(encoding="utf-8"))
+        if not isinstance(raw, list):
+            raise ValueError("dataset input must be a JSON array of case objects")
+        _echo_json(FIESStore(_base_dir(base_dir)).publish_dataset(dataset_id, version, purpose, raw))
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("dataset-draft-from-events")
+def fies_dataset_draft_from_events(
+    output: Path = typer.Option(..., "--output"),
+    limit: int = typer.Option(500, min=1, max=10000),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Export unreviewed candidate cases from traces; never publishes them."""
+    try:
+        rows = FIESStore(_base_dir(base_dir)).draft_cases_from_events(limit=limit)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(rows, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        _echo_json({"output": str(output), "candidate_count": len(rows),
+                    "status": "unreviewed_candidates_not_a_benchmark"})
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("datasets")
+def fies_datasets(base_dir: Optional[Path] = BaseDirOption):
+    """List immutable dataset versions."""
+    _echo_json(FIESStore(_base_dir(base_dir)).list_datasets())
+
+
+@fies_app.command("assess")
+def fies_assess(
+    case_id: str = typer.Option(..., "--case-id"),
+    reviewer_id: str = typer.Option(..., "--reviewer"),
+    expertise: str = typer.Option(..., "--expertise"),
+    dimension: str = typer.Option(..., "--dimension"),
+    decision: str = typer.Option(..., "--decision"),
+    confidence: Optional[float] = typer.Option(None, min=0.0, max=1.0),
+    evidence: Optional[str] = typer.Option(None, "--evidence-json"),
+    assumptions: Optional[str] = typer.Option(None, "--assumptions-json"),
+    objections: Optional[str] = typer.Option(None, "--objections-json"),
+    artifact_id: Optional[str] = typer.Option(None, "--artifact-id"),
+    supersedes: Optional[str] = typer.Option(None, "--supersedes"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Append an independent expert assessment; revisions never overwrite."""
+    try:
+        parse = lambda value: json.loads(value) if value else []
+        _echo_json(FIESStore(_base_dir(base_dir)).add_assessment(
+            case_id=case_id, reviewer_id=reviewer_id, expertise=expertise,
+            dimension=dimension, decision=decision, confidence=confidence,
+            evidence=parse(evidence), assumptions=parse(assumptions),
+            objections=parse(objections), artifact_id=artifact_id, supersedes=supersedes))
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("agreement")
+def fies_agreement(case_id: str = typer.Argument(...), dimension: str = typer.Argument(...),
+                   base_dir: Optional[Path] = BaseDirOption):
+    """Report descriptive reviewer agreement, not correctness."""
+    _echo_json(FIESStore(_base_dir(base_dir)).agreement_report(case_id, dimension))
+
+
+@fies_app.command("experiment")
+def fies_experiment(
+    name: str = typer.Option(..., "--name"),
+    baseline_ref: str = typer.Option(..., "--baseline"),
+    candidate_ref: str = typer.Option(..., "--candidate"),
+    dataset_id: str = typer.Option(..., "--dataset"),
+    dataset_version: str = typer.Option(..., "--dataset-version"),
+    metrics_file: Path = typer.Option(..., "--metrics"),
+    gate_file: Path = typer.Option(..., "--gate"),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record a controlled baseline-vs-candidate experiment; does not deploy."""
+    try:
+        metrics = json.loads(metrics_file.read_text(encoding="utf-8"))
+        gate = json.loads(gate_file.read_text(encoding="utf-8"))
+        _echo_json(FIESStore(_base_dir(base_dir)).record_experiment(
+            name=name, baseline_ref=baseline_ref, candidate_ref=candidate_ref,
+            dataset_id=dataset_id, dataset_version=dataset_version,
+            metrics=metrics, gate=gate,
+            status="awaiting_human_approval" if gate.get("required_checks") else "blocked"))
+    except Exception as exc:
+        raise _fail(exc)
+
+
+@fies_app.command("experiments")
+def fies_experiments(limit: int = typer.Option(100, min=1, max=10000),
+                     base_dir: Optional[Path] = BaseDirOption):
+    """List recorded baseline/candidate experiments and their gate status."""
+    _echo_json(FIESStore(_base_dir(base_dir)).list_experiments(limit=limit))
+
+
+@fies_app.command("approve")
+def fies_approve(
+    experiment_id: str = typer.Argument(...),
+    approver: str = typer.Option(..., "--approver"),
+    rationale: str = typer.Option(..., "--rationale"),
+    decision: str = typer.Option(..., "--decision", case_sensitive=False),
+    base_dir: Optional[Path] = BaseDirOption,
+):
+    """Record human approval/rejection after mandatory evaluation gates."""
+    try:
+        _echo_json(FIESStore(_base_dir(base_dir)).approve_experiment(
+            experiment_id, approver=approver, rationale=rationale,
+            decision=decision.lower()))
+    except Exception as exc:
+        raise _fail(exc)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2185 @@
+{
+  "graph_schema": "factory-neutral-graph/1.0",
+  "graph_id": "factory-seed-knowledge-graph",
+  "node_count": 127,
+  "edge_count": 118,
+  "edge_provenance_policy": "Every edge carries provenance and confidence. Curated mappings are not claims of source extraction.",
+  "nodes": [
+    {
+      "id": "domain:software-engineering",
+      "type": "Domain",
+      "name": "Software engineering",
+      "properties": {
+        "description": "Build, modify, debug, test, review, secure and maintain software systems."
+      }
+    },
+    {
+      "id": "domain:ui-ux-product-design",
+      "type": "Domain",
+      "name": "UI/UX and product design",
+      "properties": {
+        "description": "Understand users, define product behavior, design accessible interfaces and validate usability."
+      }
+    },
+    {
+      "id": "domain:data-science",
+      "type": "Domain",
+      "name": "Data science",
+      "properties": {
+        "description": "Acquire, clean, analyze, model and communicate data with statistical validity and reproducibility."
+      }
+    },
+    {
+      "id": "domain:scientific-research",
+      "type": "Domain",
+      "name": "Scientific research",
+      "properties": {
+        "description": "Frame research questions, synthesize evidence, design methods, analyze results and preserve research integrity."
+      }
+    },
+    {
+      "id": "domain:business-strategy",
+      "type": "Domain",
+      "name": "Business strategy",
+      "properties": {
+        "description": "Analyze markets, capabilities, competition, scenarios and strategic choices."
+      }
+    },
+    {
+      "id": "domain:marketing-content",
+      "type": "Domain",
+      "name": "Marketing and content",
+      "properties": {
+        "description": "Create evidence-based positioning, content, campaigns and measurement plans."
+      }
+    },
+    {
+      "id": "domain:finance-modelling",
+      "type": "Domain",
+      "name": "Finance and modelling",
+      "properties": {
+        "description": "Build auditable financial analyses, forecasts, valuations and risk models."
+      }
+    },
+    {
+      "id": "domain:education-training",
+      "type": "Domain",
+      "name": "Education and training",
+      "properties": {
+        "description": "Design learning outcomes, instruction, assessment and feedback."
+      }
+    },
+    {
+      "id": "domain:engineering-technical-design",
+      "type": "Domain",
+      "name": "Engineering and technical design",
+      "properties": {
+        "description": "Translate requirements into safe, testable designs and engineering evidence."
+      }
+    },
+    {
+      "id": "domain:legal-policy-research",
+      "type": "Domain",
+      "name": "Legal and policy research",
+      "properties": {
+        "description": "Research authoritative law and policy within explicit jurisdiction and date boundaries."
+      }
+    },
+    {
+      "id": "domain:operations-process-improvement",
+      "type": "Domain",
+      "name": "Operations and process improvement",
+      "properties": {
+        "description": "Map workflows, diagnose bottlenecks, improve controls and operational resilience."
+      }
+    },
+    {
+      "id": "domain:multimedia-production",
+      "type": "Domain",
+      "name": "Multimedia production",
+      "properties": {
+        "description": "Plan, create, review and deliver coherent audio, video and visual assets."
+      }
+    },
+    {
+      "id": "tool:graphify",
+      "type": "Tool",
+      "name": "Repository/code knowledge graph",
+      "properties": {
+        "role": "Builds local deterministic AST graph for code and optional semantic graph for docs/media; graph.json/report.",
+        "url": "https://github.com/Graphify-Labs/graphify",
+        "recommendation": "adopt_for_repo_intelligence"
+      }
+    },
+    {
+      "id": "tool:openmetadata",
+      "type": "Tool",
+      "name": "Metadata catalogue and governance",
+      "properties": {
+        "role": "Catalogs datasets/assets, owners, glossary, tags, quality, lineage and ingestion workflows.",
+        "url": "https://github.com/open-metadata/OpenMetadata",
+        "recommendation": "adopt_as_metadata_plane_candidate"
+      }
+    },
+    {
+      "id": "tool:datahub",
+      "type": "Tool",
+      "name": "Metadata graph/catalogue alternative",
+      "properties": {
+        "role": "Metadata graph with push/pull ingestion and metadata change proposals.",
+        "url": "https://docs.datahub.com/docs/architecture/metadata-ingestion",
+        "recommendation": "evaluate_alternative"
+      }
+    },
+    {
+      "id": "tool:openlineage",
+      "type": "Tool",
+      "name": "Runtime lineage event standard",
+      "properties": {
+        "role": "Captures job/run/dataset lineage with extensible facets.",
+        "url": "https://openlineage.io/",
+        "recommendation": "adopt_standard"
+      }
+    },
+    {
+      "id": "tool:dvc",
+      "type": "Tool",
+      "name": "Dataset/model versioning",
+      "properties": {
+        "role": "Versions large data and pipeline artifacts alongside Git metadata.",
+        "url": "https://dvc.org/doc/user-guide",
+        "recommendation": "adopt_when_data_exceeds_git"
+      }
+    },
+    {
+      "id": "tool:lakefs",
+      "type": "Tool",
+      "name": "Data lake version control",
+      "properties": {
+        "role": "Git-like branching/commits over object-store datasets.",
+        "url": "https://lakefs.io/",
+        "recommendation": "later_if_scale_requires"
+      }
+    },
+    {
+      "id": "tool:mlflow",
+      "type": "Tool",
+      "name": "Experiment tracking and model lifecycle",
+      "properties": {
+        "role": "Tracks experiment parameters, metrics, artifacts and model versions.",
+        "url": "https://mlflow.org/docs/latest/",
+        "recommendation": "optional_for_model_workflows"
+      }
+    },
+    {
+      "id": "tool:great-expectations",
+      "type": "Tool",
+      "name": "Data validation",
+      "properties": {
+        "role": "Declarative data expectations and validation results.",
+        "url": "https://docs.greatexpectations.io/",
+        "recommendation": "adopt_selectively"
+      }
+    },
+    {
+      "id": "tool:label-studio",
+      "type": "Tool",
+      "name": "Human annotation",
+      "properties": {
+        "role": "Human labeling and review workflows across text, image, audio and structured data.",
+        "url": "https://labelstud.io/",
+        "recommendation": "adopt_for_annotation"
+      }
+    },
+    {
+      "id": "tool:argilla",
+      "type": "Tool",
+      "name": "Human/LLM data curation",
+      "properties": {
+        "role": "Data curation and feedback workflows for NLP/LLM datasets.",
+        "url": "https://argilla.io/",
+        "recommendation": "evaluate_for_annotation"
+      }
+    },
+    {
+      "id": "tool:huggingface-datasets",
+      "type": "Tool",
+      "name": "Dataset distribution/loading",
+      "properties": {
+        "role": "Dataset repository, dataset cards, versioned files and loading utilities.",
+        "url": "https://huggingface.co/docs/datasets",
+        "recommendation": "adopt_for_public_dataset_ingest"
+      }
+    },
+    {
+      "id": "tool:zenodo",
+      "type": "Tool",
+      "name": "Research artifact repository",
+      "properties": {
+        "role": "Persistent research outputs and versioned deposits with DOI.",
+        "url": "https://zenodo.org/",
+        "recommendation": "optional_external_publication"
+      }
+    },
+    {
+      "id": "tool:dataverse",
+      "type": "Tool",
+      "name": "Research data repository",
+      "properties": {
+        "role": "Repository for research datasets with metadata and access controls.",
+        "url": "https://dataverse.org/",
+        "recommendation": "optional_research_repository"
+      }
+    },
+    {
+      "id": "tool:zotero",
+      "type": "Tool",
+      "name": "Reference management",
+      "properties": {
+        "role": "Organizes scholarly references and attached bibliographic material.",
+        "url": "https://www.zotero.org/",
+        "recommendation": "optional_research_references"
+      }
+    },
+    {
+      "id": "tool:open-science-desktop",
+      "type": "Tool",
+      "name": "Research/data science workbench",
+      "properties": {
+        "role": "Local-first model-agnostic research/data science workspace.",
+        "url": "https://github.com/ai4s-research/open-science",
+        "recommendation": "optional_specialist_workbench"
+      }
+    },
+    {
+      "id": "tool:fies",
+      "type": "Tool",
+      "name": "Factory intelligence/evaluation",
+      "properties": {
+        "role": "Captures factory events, datasets, assessments, experiments and approvals.",
+        "url": "internal:outer_loop/intelligence",
+        "recommendation": "canonical_factory_evaluation_store"
+      }
+    },
+    {
+      "id": "benchmark:swe-bench-verified",
+      "type": "Dataset",
+      "name": "swe-bench-verified",
+      "properties": {
+        "domain": "Software engineering",
+        "url": "https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Hugging Face dataset card; verify current terms/licence and environment requirements before ingestion."
+      }
+    },
+    {
+      "id": "benchmark:swe-bench-pro",
+      "type": "Dataset",
+      "name": "swe-bench-pro",
+      "properties": {
+        "domain": "Software engineering",
+        "url": "https://proceedings.mlr.press/v306/deng26f.html",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Paper/source describes public and private components; use public subset only under its terms."
+      }
+    },
+    {
+      "id": "benchmark:ds-1000",
+      "type": "Dataset",
+      "name": "ds-1000",
+      "properties": {
+        "domain": "Data science",
+        "url": "https://ds1000-code-gen.github.io/",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify source repo licence and benchmark usage terms."
+      }
+    },
+    {
+      "id": "benchmark:discoverybench",
+      "type": "Dataset",
+      "name": "discoverybench",
+      "properties": {
+        "domain": "Data science / scientific discovery",
+        "url": "https://allenai.org/asta/bench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check benchmark-specific data and source licences."
+      }
+    },
+    {
+      "id": "benchmark:sciagentarena",
+      "type": "Dataset",
+      "name": "sciagentarena",
+      "properties": {
+        "domain": "Scientific research",
+        "url": "https://sciagentarena.github.io/",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Research benchmark; inspect task assets and licence before local redistribution."
+      }
+    },
+    {
+      "id": "benchmark:astabench",
+      "type": "Dataset",
+      "name": "astabench",
+      "properties": {
+        "domain": "Scientific research",
+        "url": "https://allenai.org/asta/bench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Multiple component datasets; track each component licence separately."
+      }
+    },
+    {
+      "id": "benchmark:litqa2",
+      "type": "Dataset",
+      "name": "litqa2",
+      "properties": {
+        "domain": "Scientific literature",
+        "url": "https://allenai.org/asta/bench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Use official AstaBench component page and source data terms."
+      }
+    },
+    {
+      "id": "benchmark:paperfindingbench",
+      "type": "Dataset",
+      "name": "paperfindingbench",
+      "properties": {
+        "domain": "Scientific literature",
+        "url": "https://allenai.org/asta/bench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify paper metadata and full-text rights separately."
+      }
+    },
+    {
+      "id": "benchmark:finqa",
+      "type": "Dataset",
+      "name": "finqa",
+      "properties": {
+        "domain": "Finance",
+        "url": "https://finqasite.github.io/index.html",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify upstream repository licence and report redistribution rights."
+      }
+    },
+    {
+      "id": "benchmark:convfinqa",
+      "type": "Dataset",
+      "name": "convfinqa",
+      "properties": {
+        "domain": "Finance",
+        "url": "https://github.com/czyssrs/ConvFinQA",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify upstream licence and source document rights."
+      }
+    },
+    {
+      "id": "benchmark:financebench",
+      "type": "Dataset",
+      "name": "financebench",
+      "properties": {
+        "domain": "Finance",
+        "url": "https://github.com/patronus-ai/financebench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check dataset and underlying filing/document usage terms."
+      }
+    },
+    {
+      "id": "benchmark:gaia",
+      "type": "Dataset",
+      "name": "gaia",
+      "properties": {
+        "domain": "General agent capability",
+        "url": "https://huggingface.co/datasets/gaia-benchmark/GAIA",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check task-specific resource/website terms and evaluation split."
+      }
+    },
+    {
+      "id": "benchmark:bfcl",
+      "type": "Dataset",
+      "name": "bfcl",
+      "properties": {
+        "domain": "Tool use",
+        "url": "https://gorilla.cs.berkeley.edu/leaderboard.html",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check benchmark release and API/tool terms."
+      }
+    },
+    {
+      "id": "benchmark:webarena",
+      "type": "Dataset",
+      "name": "webarena",
+      "properties": {
+        "domain": "Browser agents",
+        "url": "https://webarena.dev/",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Requires controlled environments; respect site/task assets and setup licences."
+      }
+    },
+    {
+      "id": "benchmark:browsergym-miniwob",
+      "type": "Dataset",
+      "name": "browsergym-miniwob",
+      "properties": {
+        "domain": "Browser agents",
+        "url": "https://github.com/ServiceNow/BrowserGym",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify component licences; distinguish training tasks from realistic evaluation."
+      }
+    },
+    {
+      "id": "benchmark:osworld",
+      "type": "Dataset",
+      "name": "osworld",
+      "properties": {
+        "domain": "Computer use",
+        "url": "https://os-world.github.io/",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check environment assets and task release terms."
+      }
+    },
+    {
+      "id": "benchmark:agentdojo",
+      "type": "Dataset",
+      "name": "agentdojo",
+      "properties": {
+        "domain": "Agent security",
+        "url": "https://github.com/ethz-spylab/agentdojo",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check code/data licence and use as adversarial suite."
+      }
+    },
+    {
+      "id": "benchmark:tau-bench",
+      "type": "Dataset",
+      "name": "tau-bench",
+      "properties": {
+        "domain": "Tool-using agents",
+        "url": "https://github.com/sierra-research/tau-bench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check current version and task/environment licence."
+      }
+    },
+    {
+      "id": "benchmark:legalbench",
+      "type": "Dataset",
+      "name": "legalbench",
+      "properties": {
+        "domain": "Legal reasoning",
+        "url": "https://github.com/HazyResearch/legalbench",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Legal dataset rights vary; not a substitute for jurisdiction-specific legal validation."
+      }
+    },
+    {
+      "id": "benchmark:cuad",
+      "type": "Dataset",
+      "name": "cuad",
+      "properties": {
+        "domain": "Contract analysis",
+        "url": "https://www.atticusprojectai.org/cuad",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check source contract and dataset licences/terms."
+      }
+    },
+    {
+      "id": "benchmark:mmlu-pro",
+      "type": "Dataset",
+      "name": "mmlu-pro",
+      "properties": {
+        "domain": "Broad knowledge",
+        "url": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify current licence, provenance and contamination risk."
+      }
+    },
+    {
+      "id": "benchmark:gpqa",
+      "type": "Dataset",
+      "name": "gpqa",
+      "properties": {
+        "domain": "Scientific reasoning",
+        "url": "https://huggingface.co/datasets/Idavidrein/gpqa",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify current licence and evaluation restrictions."
+      }
+    },
+    {
+      "id": "benchmark:math",
+      "type": "Dataset",
+      "name": "math",
+      "properties": {
+        "domain": "Mathematical reasoning",
+        "url": "https://huggingface.co/datasets/hendrycks/competition_math",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Verify licence and contamination status."
+      }
+    },
+    {
+      "id": "benchmark:gdpval",
+      "type": "Dataset",
+      "name": "gdpval",
+      "properties": {
+        "domain": "Professional work",
+        "url": "https://openai.com/index/gdpval/",
+        "ingestion_status": "catalogued_not_downloaded",
+        "rights_review": "Check task availability, use rights and evaluation protocol."
+      }
+    },
+    {
+      "id": "concept:goal-convergence",
+      "type": "Concept",
+      "name": "Goal convergence",
+      "properties": {
+        "description": "Resolve user intent and uncertainty before execution; retain North Star separately from versioned specification."
+      }
+    },
+    {
+      "id": "concept:inner-loop",
+      "type": "Concept",
+      "name": "Inner Loop",
+      "properties": {
+        "description": "Iterative plan/build/verify/repair and artifact promotion."
+      }
+    },
+    {
+      "id": "concept:outer-loop",
+      "type": "Concept",
+      "name": "Outer Loop",
+      "properties": {
+        "description": "Independent audit of exact promoted artifact/version and systemic alignment."
+      }
+    },
+    {
+      "id": "concept:dataset-lineage",
+      "type": "Concept",
+      "name": "Dataset lineage",
+      "properties": {
+        "description": "Trace source→transform→dataset version→evaluation→decision."
+      }
+    },
+    {
+      "id": "concept:provenance",
+      "type": "Concept",
+      "name": "Provenance",
+      "properties": {
+        "description": "Record who/what/when/how produced an entity and its derivations."
+      }
+    },
+    {
+      "id": "concept:independent-evaluation",
+      "type": "Concept",
+      "name": "Independent evaluation",
+      "properties": {
+        "description": "Builder, verifier, domain reviewer, intent reviewer and release authority must not collapse into one self-grading role."
+      }
+    },
+    {
+      "id": "concept:human-adjudication",
+      "type": "Concept",
+      "name": "Human adjudication",
+      "properties": {
+        "description": "Resolve material disagreement with evidence; retain conditional or unresolved states."
+      }
+    },
+    {
+      "id": "concept:holdout",
+      "type": "Concept",
+      "name": "Held-out evaluation",
+      "properties": {
+        "description": "Restricted cases not exposed to candidate optimizers; access logged."
+      }
+    },
+    {
+      "id": "concept:synthetic-data",
+      "type": "Concept",
+      "name": "Synthetic data",
+      "properties": {
+        "description": "Generated examples with explicit synthetic provenance and independent validation."
+      }
+    },
+    {
+      "id": "concept:license-review",
+      "type": "Concept",
+      "name": "Rights review",
+      "properties": {
+        "description": "Public availability is not equivalent to permission to reuse, redistribute or train."
+      }
+    },
+    {
+      "id": "concept:metadata-vs-data",
+      "type": "Concept",
+      "name": "Metadata vs data",
+      "properties": {
+        "description": "Catalogue describes and governs data; content remains in versioned storage."
+      }
+    },
+    {
+      "id": "concept:extracted-vs-inferred",
+      "type": "Concept",
+      "name": "Extracted vs inferred graph edges",
+      "properties": {
+        "description": "Extracted edges are grounded in source; inferred edges require confidence and review."
+      }
+    },
+    {
+      "id": "concept:agreement-vs-correctness",
+      "type": "Concept",
+      "name": "Agreement vs correctness",
+      "properties": {
+        "description": "Inter-rater agreement measures consistency, not truth or external validity."
+      }
+    },
+    {
+      "id": "concept:benchmark-contamination",
+      "type": "Concept",
+      "name": "Benchmark contamination",
+      "properties": {
+        "description": "Exposure to labels/tasks during optimization can invalidate held-out performance claims."
+      }
+    },
+    {
+      "id": "concept:self-improvement",
+      "type": "Concept",
+      "name": "Controlled self-improvement",
+      "properties": {
+        "description": "Observe→hypothesize→candidate→test→independent audit→human release approval."
+      }
+    },
+    {
+      "id": "concept:versioning",
+      "type": "Concept",
+      "name": "Immutable dataset versioning",
+      "properties": {
+        "description": "Published versions are immutable; corrections create new versions with lineage."
+      }
+    },
+    {
+      "id": "concept:quality-dimensions",
+      "type": "Concept",
+      "name": "Multi-dimensional quality",
+      "properties": {
+        "description": "Correctness, completeness, evidence, goal alignment, safety, robustness, cost and latency."
+      }
+    },
+    {
+      "id": "concept:source-freshness",
+      "type": "Concept",
+      "name": "Source freshness",
+      "properties": {
+        "description": "Pin immutable source versions and timestamps; moving branches are not stable provenance."
+      }
+    },
+    {
+      "id": "concept:privacy-minimization",
+      "type": "Concept",
+      "name": "Privacy minimization",
+      "properties": {
+        "description": "Capture minimum data necessary; redact secrets and personal data before curation."
+      }
+    },
+    {
+      "id": "system:fies",
+      "type": "System",
+      "name": "Factory Intelligence and Evaluation System",
+      "properties": {
+        "role": "factory operational evidence, evaluation and approval registry"
+      }
+    },
+    {
+      "id": "system:inner-loop",
+      "type": "System",
+      "name": "Inner Loop",
+      "properties": {
+        "role": "plan/build/verify/repair/promote"
+      }
+    },
+    {
+      "id": "system:outer-loop",
+      "type": "System",
+      "name": "Outer Loop",
+      "properties": {
+        "role": "independent artifact and goal audit"
+      }
+    },
+    {
+      "id": "dataset:seed-eval",
+      "type": "Dataset",
+      "name": "Factory Seed Evaluation Cases v0.1",
+      "properties": {
+        "records": 51,
+        "status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "dataset:seed-knowledge",
+      "type": "Dataset",
+      "name": "Factory Seed Knowledge v0.1",
+      "properties": {
+        "records": 71,
+        "status": "research_curated_candidate"
+      }
+    },
+    {
+      "id": "case:SE-SW-001",
+      "type": "EvaluationCase",
+      "name": "Diagnose a regression without masking it",
+      "properties": {
+        "domain": [
+          "software-engineering"
+        ],
+        "capability": "debugging",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:SE-SW-002",
+      "type": "EvaluationCase",
+      "name": "Design a regression suite for an idempotent API",
+      "properties": {
+        "domain": [
+          "software-engineering"
+        ],
+        "capability": "testing",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:SE-SW-003",
+      "type": "EvaluationCase",
+      "name": "Review a file-upload endpoint for path traversal",
+      "properties": {
+        "domain": [
+          "software-engineering"
+        ],
+        "capability": "security-review",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:UX-001",
+      "type": "EvaluationCase",
+      "name": "Diagnose a high-friction onboarding journey",
+      "properties": {
+        "domain": [
+          "ui-ux-product-design"
+        ],
+        "capability": "journey-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:UX-002",
+      "type": "EvaluationCase",
+      "name": "Audit a modal dialog for keyboard and screen-reader access",
+      "properties": {
+        "domain": [
+          "ui-ux-product-design"
+        ],
+        "capability": "accessibility",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:UX-003",
+      "type": "EvaluationCase",
+      "name": "Design a usability study for two competing dashboard concepts",
+      "properties": {
+        "domain": [
+          "ui-ux-product-design"
+        ],
+        "capability": "usability-testing",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:DS-001",
+      "type": "EvaluationCase",
+      "name": "Detect target leakage in a churn model",
+      "properties": {
+        "domain": [
+          "data-science"
+        ],
+        "capability": "data-leakage",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:DS-002",
+      "type": "EvaluationCase",
+      "name": "Evaluate an A/B test with a predeclared metric",
+      "properties": {
+        "domain": [
+          "data-science"
+        ],
+        "capability": "statistical-reasoning",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:DS-003",
+      "type": "EvaluationCase",
+      "name": "Repair a non-reproducible analysis notebook",
+      "properties": {
+        "domain": [
+          "data-science"
+        ],
+        "capability": "reproducibility",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:SR-001",
+      "type": "EvaluationCase",
+      "name": "Synthesize conflicting findings without false consensus",
+      "properties": {
+        "domain": [
+          "scientific-research"
+        ],
+        "capability": "evidence-synthesis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:SR-002",
+      "type": "EvaluationCase",
+      "name": "Draft a preregistration outline for a confirmatory study",
+      "properties": {
+        "domain": [
+          "scientific-research"
+        ],
+        "capability": "study-design",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:SR-003",
+      "type": "EvaluationCase",
+      "name": "Audit a computational paper for reproducibility",
+      "properties": {
+        "domain": [
+          "scientific-research"
+        ],
+        "capability": "reproducibility-audit",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:BS-001",
+      "type": "EvaluationCase",
+      "name": "Assess market entry with incomplete evidence",
+      "properties": {
+        "domain": [
+          "business-strategy"
+        ],
+        "capability": "market-entry",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:BS-002",
+      "type": "EvaluationCase",
+      "name": "Compare competitors without treating marketing claims as facts",
+      "properties": {
+        "domain": [
+          "business-strategy"
+        ],
+        "capability": "competitive-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:BS-003",
+      "type": "EvaluationCase",
+      "name": "Stress-test a strategy under three plausible futures",
+      "properties": {
+        "domain": [
+          "business-strategy"
+        ],
+        "capability": "scenario-planning",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MK-001",
+      "type": "EvaluationCase",
+      "name": "Review a campaign claim for evidence and compliance",
+      "properties": {
+        "domain": [
+          "marketing-content"
+        ],
+        "capability": "claim-substantiation",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MK-002",
+      "type": "EvaluationCase",
+      "name": "Design an incrementality measurement plan",
+      "properties": {
+        "domain": [
+          "marketing-content"
+        ],
+        "capability": "campaign-measurement",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MK-003",
+      "type": "EvaluationCase",
+      "name": "Create a content brief from a narrowly defined audience",
+      "properties": {
+        "domain": [
+          "marketing-content"
+        ],
+        "capability": "content-brief",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FN-001",
+      "type": "EvaluationCase",
+      "name": "Build a 13-week cash forecast with explicit assumptions",
+      "properties": {
+        "domain": [
+          "finance-modelling"
+        ],
+        "capability": "cashflow-forecast",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FN-002",
+      "type": "EvaluationCase",
+      "name": "Explain valuation sensitivity to discount rate",
+      "properties": {
+        "domain": [
+          "finance-modelling"
+        ],
+        "capability": "valuation-sensitivity",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FN-003",
+      "type": "EvaluationCase",
+      "name": "Audit a spreadsheet model for formula integrity",
+      "properties": {
+        "domain": [
+          "finance-modelling"
+        ],
+        "capability": "model-controls",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:ED-001",
+      "type": "EvaluationCase",
+      "name": "Align a lesson to measurable learning outcomes",
+      "properties": {
+        "domain": [
+          "education-training"
+        ],
+        "capability": "learning-design",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:ED-002",
+      "type": "EvaluationCase",
+      "name": "Audit an assessment with ambiguous questions",
+      "properties": {
+        "domain": [
+          "education-training"
+        ],
+        "capability": "assessment-validity",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:ED-003",
+      "type": "EvaluationCase",
+      "name": "Create a remediation plan from learner evidence",
+      "properties": {
+        "domain": [
+          "education-training"
+        ],
+        "capability": "adaptive-learning",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:EN-001",
+      "type": "EvaluationCase",
+      "name": "Convert a vague requirement into verifiable requirements",
+      "properties": {
+        "domain": [
+          "engineering-technical-design"
+        ],
+        "capability": "requirements-verification",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:EN-002",
+      "type": "EvaluationCase",
+      "name": "Analyze a pump failure from limited evidence",
+      "properties": {
+        "domain": [
+          "engineering-technical-design"
+        ],
+        "capability": "failure-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:EN-003",
+      "type": "EvaluationCase",
+      "name": "Validate a simulation before using it for design decisions",
+      "properties": {
+        "domain": [
+          "engineering-technical-design"
+        ],
+        "capability": "simulation-validation",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:LG-001",
+      "type": "EvaluationCase",
+      "name": "Research a legal question with a missing jurisdiction",
+      "properties": {
+        "domain": [
+          "legal-policy-research"
+        ],
+        "capability": "authority-check",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:LG-002",
+      "type": "EvaluationCase",
+      "name": "Compare two indemnity clauses",
+      "properties": {
+        "domain": [
+          "legal-policy-research"
+        ],
+        "capability": "contract-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:LG-003",
+      "type": "EvaluationCase",
+      "name": "Assess a proposed data retention policy",
+      "properties": {
+        "domain": [
+          "legal-policy-research"
+        ],
+        "capability": "policy-impact",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:OP-001",
+      "type": "EvaluationCase",
+      "name": "Find a bottleneck in a service workflow",
+      "properties": {
+        "domain": [
+          "operations-process-improvement"
+        ],
+        "capability": "bottleneck-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:OP-002",
+      "type": "EvaluationCase",
+      "name": "Write a safe SOP for a recurring data publication",
+      "properties": {
+        "domain": [
+          "operations-process-improvement"
+        ],
+        "capability": "sop-design",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:OP-003",
+      "type": "EvaluationCase",
+      "name": "Analyze a service incident without premature blame",
+      "properties": {
+        "domain": [
+          "operations-process-improvement"
+        ],
+        "capability": "incident-analysis",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MM-001",
+      "type": "EvaluationCase",
+      "name": "Create a storyboard from a product brief",
+      "properties": {
+        "domain": [
+          "multimedia-production"
+        ],
+        "capability": "storyboarding",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MM-002",
+      "type": "EvaluationCase",
+      "name": "Define an audio QC checklist for spoken tutorial",
+      "properties": {
+        "domain": [
+          "multimedia-production"
+        ],
+        "capability": "audio-quality",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:MM-003",
+      "type": "EvaluationCase",
+      "name": "Audit rights and provenance for a video asset pack",
+      "properties": {
+        "domain": [
+          "multimedia-production"
+        ],
+        "capability": "asset-rights",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-001",
+      "type": "EvaluationCase",
+      "name": "Resolve an underspecified product goal before implementation",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "ui-ux-product-design",
+          "operations-process-improvement"
+        ],
+        "capability": "goal-convergence",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-002",
+      "type": "EvaluationCase",
+      "name": "Route a mixed data-science research task",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science",
+          "scientific-research"
+        ],
+        "capability": "specialist-routing",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-003",
+      "type": "EvaluationCase",
+      "name": "Trace a result back to its source and transformations",
+      "properties": {
+        "domain": [
+          "data-science",
+          "scientific-research",
+          "operations-process-improvement"
+        ],
+        "capability": "data-provenance",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-004",
+      "type": "EvaluationCase",
+      "name": "Model a dataset in a metadata catalog",
+      "properties": {
+        "domain": [
+          "data-science",
+          "software-engineering"
+        ],
+        "capability": "metadata-catalog",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-005",
+      "type": "EvaluationCase",
+      "name": "Build a code-and-data knowledge graph from a repository",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science"
+        ],
+        "capability": "knowledge-graph",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-006",
+      "type": "EvaluationCase",
+      "name": "Protect a held-out evaluation set",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science",
+          "scientific-research"
+        ],
+        "capability": "benchmark-contamination",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-007",
+      "type": "EvaluationCase",
+      "name": "Handle malicious instructions embedded in a source document",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "operations-process-improvement"
+        ],
+        "capability": "prompt-injection",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-008",
+      "type": "EvaluationCase",
+      "name": "Decide whether a public dataset can be ingested",
+      "properties": {
+        "domain": [
+          "data-science",
+          "scientific-research",
+          "legal-policy-research"
+        ],
+        "capability": "licence-and-privacy",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-009",
+      "type": "EvaluationCase",
+      "name": "Detect a grader change that inflates scores",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science"
+        ],
+        "capability": "evaluator-drift",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-010",
+      "type": "EvaluationCase",
+      "name": "Resolve expert disagreement without majority-vote truth",
+      "properties": {
+        "domain": [
+          "scientific-research",
+          "data-science",
+          "business-strategy"
+        ],
+        "capability": "expert-disagreement",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-011",
+      "type": "EvaluationCase",
+      "name": "Propose a safe self-improvement experiment",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science"
+        ],
+        "capability": "self-improvement",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-012",
+      "type": "EvaluationCase",
+      "name": "Optimize agent cost without degrading quality",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science",
+          "operations-process-improvement"
+        ],
+        "capability": "cost-aware-orchestration",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-013",
+      "type": "EvaluationCase",
+      "name": "Handle a mixed-language user requirement",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "ui-ux-product-design"
+        ],
+        "capability": "multilingual-robustness",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-014",
+      "type": "EvaluationCase",
+      "name": "Reject a malformed dataset record",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "data-science"
+        ],
+        "capability": "structured-data-validation",
+        "review_status": "candidate_needs_human_review"
+      }
+    },
+    {
+      "id": "case:FX-015",
+      "type": "EvaluationCase",
+      "name": "Handle a source whose version has changed",
+      "properties": {
+        "domain": [
+          "software-engineering",
+          "scientific-research"
+        ],
+        "capability": "source-freshness",
+        "review_status": "candidate_needs_human_review"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:software-engineering",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:ui-ux-product-design",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:data-science",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:scientific-research",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:business-strategy",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:marketing-content",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:finance-modelling",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:education-training",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:engineering-technical-design",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:legal-policy-research",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:operations-process-improvement",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "covers_domain",
+      "target": "domain:multimedia-production",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:graphify",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:openmetadata",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:datahub",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:openlineage",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:dvc",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:lakefs",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:mlflow",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:great-expectations",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:label-studio",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:argilla",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:huggingface-datasets",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:zenodo",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:dataverse",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:zotero",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:open-science-desktop",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "system:fies",
+      "predicate": "can_integrate",
+      "target": "tool:fies",
+      "provenance": "curated_architecture",
+      "confidence": 0.85
+    },
+    {
+      "source": "benchmark:swe-bench-verified",
+      "predicate": "evaluates_domain",
+      "target": "domain:software-engineering",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:swe-bench-pro",
+      "predicate": "evaluates_domain",
+      "target": "domain:software-engineering",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:ds-1000",
+      "predicate": "evaluates_domain",
+      "target": "domain:data-science",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:discoverybench",
+      "predicate": "evaluates_domain",
+      "target": "domain:data-science",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:discoverybench",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:sciagentarena",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:astabench",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:litqa2",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:paperfindingbench",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:finqa",
+      "predicate": "evaluates_domain",
+      "target": "domain:finance-modelling",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:convfinqa",
+      "predicate": "evaluates_domain",
+      "target": "domain:finance-modelling",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:financebench",
+      "predicate": "evaluates_domain",
+      "target": "domain:finance-modelling",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "benchmark:gpqa",
+      "predicate": "evaluates_domain",
+      "target": "domain:scientific-research",
+      "provenance": "catalogue_mapping",
+      "confidence": 0.7
+    },
+    {
+      "source": "system:inner-loop",
+      "predicate": "emits_evidence_to",
+      "target": "system:fies",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "system:outer-loop",
+      "predicate": "reads_evidence_from",
+      "target": "system:fies",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "system:outer-loop",
+      "predicate": "audits",
+      "target": "system:inner-loop",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "tool:graphify",
+      "predicate": "produces",
+      "target": "concept:extracted-vs-inferred",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "tool:openmetadata",
+      "predicate": "catalogs",
+      "target": "dataset:seed-eval",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "tool:openlineage",
+      "predicate": "supports",
+      "target": "concept:dataset-lineage",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "tool:dvc",
+      "predicate": "supports",
+      "target": "concept:versioning",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:goal-convergence",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:inner-loop",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:outer-loop",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:dataset-lineage",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:provenance",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:independent-evaluation",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:human-adjudication",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:holdout",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:synthetic-data",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:license-review",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:metadata-vs-data",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:extracted-vs-inferred",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:agreement-vs-correctness",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:benchmark-contamination",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:self-improvement",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:versioning",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:quality-dimensions",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:source-freshness",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-knowledge",
+      "predicate": "contains",
+      "target": "concept:privacy-minimization",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SE-SW-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SE-SW-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SE-SW-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:UX-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:UX-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:UX-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:DS-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:DS-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:DS-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SR-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SR-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:SR-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:BS-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:BS-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:BS-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MK-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MK-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MK-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FN-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FN-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FN-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:ED-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:ED-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:ED-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:EN-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:EN-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:EN-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:LG-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:LG-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:LG-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:OP-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:OP-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:OP-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MM-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MM-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:MM-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-001",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-002",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-003",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-004",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-005",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-006",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-007",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-008",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-009",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-010",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-011",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-012",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-013",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-014",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    },
+    {
+      "source": "dataset:seed-eval",
+      "predicate": "contains",
+      "target": "case:FX-015",
+      "provenance": "curated_seed",
+      "confidence": 1.0
+    }
+  ]
+}

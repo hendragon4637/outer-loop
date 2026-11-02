@@ -11,20 +11,13 @@ SCOPE (deliberately narrow -- see the design discussion this implements):
     (`run_resume`, i.e. resume_run/ArtifactSubmission -- once the actual
     inner-loop coding happened somewhere else, this is how its result
     gets handed back), reviews, observations, and golden-case capture.
-  - What this server does NOT do: it never launches or drives an
-    inner-loop coding session itself -- there is no tool here that
-    starts a coding harness, and there never was one in outer_loop's own
-    CLI either (see cli.py's own module docstring: "no logic lives here
-    that doesn't already live in graph.py/backlog_graph.py/status.py").
-    `run_start` only ever cuts a worktree and lands it at
-    await_inner_loop; whatever happens between that and `run_resume` --
-    a human running Claude Code, Codex, whatever, against that worktree
-    -- is categorically outside outer_loop's automation, whether reached
-    from this server or the plain CLI. That boundary is what makes every
-    tool below safe to expose remotely: none of them can make code
-    changes to a project on their own initiative, only humans (or
-    whatever they choose to run) can, and every tool here just reads or
-    advances state that already exists.
+  - This server exposes lifecycle and evaluation controls, and selected
+    tools can launch the configured local automation/harness paths (for
+    example the OpenCode supervisor and bootstrap flows). Treat those
+    tools as privileged execution capabilities: they are not merely
+    read/write state operations. The Inner Loop may automatically promote
+    a verified run; the Outer Loop independently audits the promoted
+    commit and records findings. See DEPLOYMENT_STACK_GUIDE.md.
   - Also NOT in scope: updating outer_loop's own code, or the
     control-plane UI. That stays a separate git+SSH deploy channel on
     purpose -- an MCP file-write tool over this same server would widen
@@ -111,6 +104,7 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 
+from .artifact_upload import resolve_upload_file
 from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
 from . import calibration_diff as calibration_diff_mod
@@ -1818,13 +1812,8 @@ def add_reference(
 
     file_path, when given, is a real file (image, doc, whatever) to
     attach alongside body -- NOT a path under OUTER_LOOP_MCP_BASE_DIR,
-    an arbitrary path on whatever device this MCP server process itself
-    runs on (e.g. a device-side "references" drop folder a caller has
-    put files into), since that's the only filesystem this process can
-    actually see a path into. Same trust boundary as every other tool
-    on this server -- the bearer token (or local-subprocess launch, for
-    stdio) is what authorizes reading it, not any extra sandboxing of
-    the path itself. Refuses (ValueError) a file over
+    an file inside OUTER_LOOP_ARTIFACT_UPLOAD_DIR (default: <BASE_DIR>/uploads).
+    Paths and symlinks resolving outside that directory are rejected. Refuses (ValueError) a file over
     OUTER_LOOP_ARTIFACT_MAX_BYTES."""
     ws = _project_workspace(project_id)
     try:
@@ -1832,7 +1821,7 @@ def add_reference(
             ws, title=title, body=body, scope=scope, kind=kind,
             linked_scope=linked_scope, linked_scope_id=linked_scope_id,
             linked_acceptance_criterion_id=linked_acceptance_criterion_id,
-            file_path=Path(file_path) if file_path else None,
+            file_path=resolve_upload_file(file_path, base_dir=BASE_DIR),
         )
     except (ValueError, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
@@ -2530,7 +2519,7 @@ def policy_add(
         )
         path = policy_mod.write_entry(
             BASE_DIR, entry,
-            artifact_file=Path(artifact_file_path) if artifact_file_path else None,
+            artifact_file=resolve_upload_file(artifact_file_path, base_dir=BASE_DIR),
         )
     except (policy_mod.InvalidPolicyEntry, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
@@ -2746,66 +2735,240 @@ def bootstrap_run_from_backlog(
 
 
 # ---------------------------------------------------------------------------
-# Orchestrator trigger -- hands a batch straight to outer_loop_orchestrator
-# (a separate Go binary, see outer_loop_orchestrator/README.md) over its
-# stdin and detaches it, so a caller can kick off a whole forward/audit
-# sequence without a shell on this machine. Not a background job like
-# bootstrap_* above: the orchestrator drives run_start/run_drive/job_status
-# itself, through its own independent MCP connection, so there's no job_id
-# here -- check progress with job_list/backlog_kanban instead, or tail
-# _ORCHESTRATOR_LOG directly. Plain Popen + start_new_session=True, not
-# sandbox.sandboxed_popen: wrapping the orchestrator itself in a
-# systemd-run --scope would make its own later sandboxed calls (against a
-# project worktree elsewhere under BASE_DIR) inherit THIS restricted
-# scope's ReadWritePaths instead -- see sandbox.py's nesting note.
+# FIES: evidence store, datasets, assessments, experiments, self-improvement and
+# harness optimization (v20.4-v20.7). One tool per `outer-loop fies` command so CLI
+# parity holds (scenario 31). Files become inline JSON; self-improvement works only on a
+# project workspace under base_dir. Human decisions need human_confirmed + approved_by.
 # ---------------------------------------------------------------------------
 
-_ORCHESTRATOR_DIR = Path(
-    os.environ.get("OUTER_LOOP_ORCHESTRATOR_DIR", "/opt/aipc/meta-outer-loop-system/orchestrator")
-)
-_ORCHESTRATOR_BIN = _ORCHESTRATOR_DIR / "orchestrator"
-_ORCHESTRATOR_CONFIG = _ORCHESTRATOR_DIR / "orchestrator_config.json"
-_ORCHESTRATOR_LOG = _ORCHESTRATOR_DIR / "orchestrator.log"
+def _fies():
+    from .intelligence import FIESStore
+    return FIESStore(BASE_DIR)
 
 
-def _launch_orchestrator(subcommand: str, payload: dict) -> dict:
-    if not _ORCHESTRATOR_BIN.is_file() or not os.access(_ORCHESTRATOR_BIN, os.X_OK):
-        raise RuntimeError(f"orchestrator binary not found or not executable at {_ORCHESTRATOR_BIN}")
-    flag = "-specs" if subcommand == "forward" else "-job"
-    log_fh = open(_ORCHESTRATOR_LOG, "a")
-    proc = subprocess.Popen(
-        [str(_ORCHESTRATOR_BIN), subcommand, "-config", str(_ORCHESTRATOR_CONFIG), flag, "-"],
-        cwd=_ORCHESTRATOR_DIR, stdin=subprocess.PIPE, stdout=log_fh, stderr=log_fh, start_new_session=True,
-    )
-    proc.stdin.write(json.dumps(payload).encode())
-    proc.stdin.close()
-    log_fh.close()  # child keeps its own fd to the file; safe to close ours
-    return {"status": "launched", "pid": proc.pid, "log_path": str(_ORCHESTRATOR_LOG)}
+def _si():
+    from .intelligence.self_improvement import SelfImprovementManager
+    return SelfImprovementManager(BASE_DIR)
 
 
-@_tool()
-def orchestrator_forward(specs: list[dict]) -> dict:
-    """Hands an ordered batch of backlog task specs to `orchestrator
-    forward` (ForwardBatch's shape -- see outer_loop_orchestrator's
-    README): each entry is {"project_id", "task_spec_id",
-    "inner_loop_harness"?, "eval_plan_harness"?}, harness fields
-    defaulting to "opencode". Runs strictly in array order; stops at the
-    first spec that doesn't end "promoted" (one fresh-run retry first if
-    a spec's job died only because an MCP server process it was talking
-    to restarted mid-run -- see forward.go's crash-retry logic).
+def _hopt():
+    from .intelligence.harness_optimization import HarnessOptimizationManager
+    return HarnessOptimizationManager(BASE_DIR)
 
-    Fire-and-forget: returns {"status": "launched", "pid", "log_path"}
-    immediately, no job_id/job_status. Check real progress with
-    backlog_kanban(project_id) or by tailing log_path."""
-    return _launch_orchestrator("forward", {"specs": specs})
+
+def _fies_note(event_type: str, payload: dict) -> None:
+    """Best-effort telemetry, as in the CLI: it must never break the call."""
+    try:
+        _fies().record_event(event_type, payload)
+    except Exception:
+        pass
 
 
 @_tool()
-def orchestrator_audit(project_id: str, eval_plan_harness: str = "opencode") -> dict:
-    """Hands one project to `orchestrator audit` (AuditJob's shape).
-    Same fire-and-forget launch as orchestrator_forward -- check
-    project_score(project_id)/findings_list_reviews_audit once it's done."""
-    return _launch_orchestrator("audit", {"project_id": project_id, "eval_plan_harness": eval_plan_harness})
+@_ve
+def fies_status() -> dict:
+    """FIES store health and record counts. Read-only."""
+    return _fies().summary()
+
+
+@_tool()
+@_ve
+def fies_event(event_type: str, payload: Optional[dict] = None, project_id: Optional[str] = None, run_id: Optional[str] = None,
+               goal_version: Optional[str] = None, artifact_id: Optional[str] = None) -> dict:
+    """Append an execution, audit, feedback or outcome event to the append-only evidence store."""
+    return _fies().record_event(event_type, payload or {}, project_id=project_id, run_id=run_id,
+                                goal_version=goal_version, artifact_id=artifact_id)
+
+
+@_tool()
+@_ve
+def fies_events(event_type: Optional[str] = None, limit: int = 100) -> dict:
+    """List recent captured events (newest first). Read-only."""
+    return {"events": _fies().list_events(event_type=event_type, limit=max(1, min(limit, 10000)))}
+
+
+@_tool()
+@_ve
+def fies_dataset_publish(dataset_id: str, version: str, purpose: str, cases: list[dict], approved_by: str,
+                         human_confirmed: bool = False) -> dict:
+    """Publish an immutable dataset version from a list of case objects. A human decision: a published version
+    can never be edited, only superseded."""
+    _human("fies_dataset_publish", human_confirmed, approved_by, f"{dataset_id}@{version}")
+    return _fies().publish_dataset(dataset_id, version, purpose, cases)
+
+
+@_tool()
+@_ve
+def fies_dataset_draft_from_events(limit: int = 500) -> dict:
+    """Return unreviewed candidate cases drafted from captured events, inline. Never publishes them."""
+    rows = _fies().draft_cases_from_events(limit=max(1, min(limit, 10000)))
+    return {"candidate_count": len(rows), "status": "unreviewed_candidates_not_a_benchmark", "cases": rows[:200],
+            "truncated": len(rows) > 200}
+
+
+@_tool()
+@_ve
+def fies_datasets() -> dict:
+    """List immutable dataset versions. Read-only."""
+    return {"datasets": _fies().list_datasets()}
+
+
+@_tool()
+@_ve
+def fies_assess(case_id: str, reviewer_id: str, expertise: str, dimension: str, decision: str, confidence: Optional[float] = None,
+                evidence: Optional[list] = None, assumptions: Optional[list] = None, objections: Optional[list] = None,
+                artifact_id: Optional[str] = None, supersedes: Optional[str] = None) -> dict:
+    """Append an independent expert assessment; revisions never overwrite. reviewer_id must be the reviewer's own identity."""
+    return _fies().add_assessment(case_id=case_id, reviewer_id=reviewer_id, expertise=expertise, dimension=dimension,
+                                  decision=decision, confidence=confidence, evidence=evidence or [],
+                                  assumptions=assumptions or [], objections=objections or [],
+                                  artifact_id=artifact_id, supersedes=supersedes)
+
+
+@_tool()
+@_ve
+def fies_agreement(case_id: str, dimension: str) -> dict:
+    """Descriptive reviewer agreement for one case and dimension. Agreement is not correctness. Read-only."""
+    return _fies().agreement_report(case_id, dimension)
+
+
+@_tool()
+@_ve
+def fies_experiment(name: str, baseline_ref: str, candidate_ref: str, dataset_id: str, dataset_version: str, metrics: dict, gate: dict) -> dict:
+    """Record a baseline-vs-candidate experiment with its gate. Records only; deploys nothing."""
+    return _fies().record_experiment(name=name, baseline_ref=baseline_ref, candidate_ref=candidate_ref, dataset_id=dataset_id,
+                                     dataset_version=dataset_version, metrics=metrics, gate=gate,
+                                     status="awaiting_human_approval" if gate.get("required_checks") else "blocked")
+
+
+@_tool()
+@_ve
+def fies_experiments(limit: int = 100) -> dict:
+    """List recorded experiments and their gate status. Read-only."""
+    return {"experiments": _fies().list_experiments(limit=max(1, min(limit, 10000)))}
+
+
+@_tool()
+@_ve
+def fies_approve(experiment_id: str, approver: str, rationale: str, decision: str, human_confirmed: bool = False) -> dict:
+    """Record the human approval or rejection of an experiment after its gates. A human decision."""
+    _human("fies_approve", human_confirmed, approver, f"{experiment_id}:{decision}")
+    return _fies().approve_experiment(experiment_id, approver=approver, rationale=rationale, decision=decision.lower())
+
+
+@_tool()
+@_ve
+def self_improvement_create(project_id: str, title: str, objective: str, base_ref: str = "HEAD") -> dict:
+    """Open a bounded self-improvement mission in an isolated git worktree. The repo is the project's workspace under base_dir."""
+    result = _si().create(_project_workspace(project_id), title, objective, base_ref=base_ref)
+    _fies_note("self_improvement.mission_created", {"mission_id": result["mission_id"], "title": result["title"],
+                                                    "baseline_commit": result["baseline_commit"]})
+    return result
+
+
+@_tool()
+@_ve
+def self_improvement_list(limit: int = 100) -> dict:
+    """List dogfooding missions. Read-only."""
+    return {"missions": _si().list_missions(max(1, min(limit, 1000)))}
+
+
+@_tool()
+@_ve
+def self_improvement_inspect(mission_id: str) -> dict:
+    """A mission's baseline, candidate and changed files. Read-only."""
+    return _si().inspect(mission_id)
+
+
+@_tool()
+@_ve
+def self_improvement_check(mission_id: str, check: str, timeout: int = 300) -> dict:
+    """Run one fixed, shell-free verification command (from the mission's allowed list) in its worktree."""
+    result = _si().run_check(mission_id, check.lower(), timeout=max(1, min(timeout, 1800)))
+    _fies_note("self_improvement.check_completed", {"mission_id": mission_id, "check": check.lower(),
+                                                    "passed": result["passed"], "returncode": result["returncode"]})
+    return result
+
+
+@_tool()
+@_ve
+def self_improvement_propose(mission_id: str) -> dict:
+    """Create a hash-bound review bundle. Never pushes, merges or deploys."""
+    result = _si().proposal(mission_id)
+    _fies_note("self_improvement.proposal_created", {"mission_id": mission_id, "diff_sha256": result["diff_sha256"],
+                                                     "review_status": result["review_status"]})
+    return result
+
+
+@_tool()
+@_ve
+def harness_create(name: str, task_ref: str, goal_version: str, baseline: dict, dataset_id: str, dataset_version: str,
+                   domain: str = "software_engineering", budget: int = 3) -> dict:
+    """Create a harness-optimization experiment (a ledger; executes no agents). budget 1-5 candidates."""
+    return _hopt().create(name=name, task_ref=task_ref, goal_version=goal_version, baseline=baseline, dataset_id=dataset_id,
+                          dataset_version=dataset_version, domain=domain, budget=max(1, min(budget, 5)))
+
+
+@_tool()
+@_ve
+def harness_propose(experiment_id: str, label: str, rationale: str, changes: dict) -> dict:
+    """Record a candidate that edits only editable harness components; protected components are rejected."""
+    return _hopt().propose(experiment_id, label=label, rationale=rationale, changes=changes)
+
+
+@_tool()
+@_ve
+def harness_probe_record(experiment_id: str, candidate_id: str, run_id: str, input_sha256: str, harness_sha256: str,
+                         outcome: str, metrics: dict, trace_ref: str) -> dict:
+    """Record a probe that was executed elsewhere, with hashes, outcome, metrics and trace reference."""
+    return _hopt().record_probe(experiment_id, candidate_id=candidate_id, run_id=run_id, input_sha256=input_sha256,
+                                harness_sha256=harness_sha256, outcome=outcome, metrics=metrics, trace_ref=trace_ref)
+
+
+@_tool()
+@_ve
+def harness_compose(experiment_id: str, candidate_ids: list[str], rationale: str) -> dict:
+    """Compose probed candidates into a candidate-only harness."""
+    return _hopt().compose(experiment_id, candidate_ids=[c.strip() for c in candidate_ids if c.strip()], rationale=rationale)
+
+
+@_tool()
+@_ve
+def harness_evaluate(experiment_id: str, baseline_metrics: dict, candidate_metrics: dict, checks: dict, heldout_dataset: str,
+                     evaluator_ref: str, notes: str = "") -> dict:
+    """Record the baseline/candidate comparison on a held-out set and the explicit gates. No self-grading authority."""
+    return _hopt().evaluate(experiment_id, baseline_metrics=baseline_metrics, candidate_metrics=candidate_metrics, checks=checks,
+                            heldout_dataset=heldout_dataset, evaluator_ref=evaluator_ref, notes=notes)
+
+
+@_tool()
+@_ve
+def harness_review_request(experiment_id: str, reviewer: str, rationale: str) -> dict:
+    """Ask for an independent or human adoption review once the recorded gates pass."""
+    return _hopt().request_adoption_review(experiment_id, reviewer=reviewer, rationale=rationale)
+
+
+@_tool()
+@_ve
+def harness_experience_publish(experiment_id: str, approved_by: str, approval_ref: str, lesson: str, scope: str,
+                               human_confirmed: bool = False) -> dict:
+    """Publish a reusable, scoped experience. A human decision: needs the person's approval reference."""
+    _human("harness_experience_publish", human_confirmed, approved_by, experiment_id)
+    return _hopt().publish_experience(experiment_id, approved_by=approved_by, approval_ref=approval_ref, lesson=lesson, scope=scope)
+
+
+@_tool()
+@_ve
+def harness_inspect(experiment_id: str) -> dict:
+    """Full detail of one harness experiment. Read-only."""
+    return _hopt().inspect(experiment_id)
+
+
+@_tool()
+@_ve
+def harness_list(limit: int = 100) -> dict:
+    """List harness experiments. Read-only."""
+    return {"experiments": _hopt().list_experiments(max(1, min(limit, 1000)))}
 
 
 # ---------------------------------------------------------------------------

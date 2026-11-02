@@ -3,6 +3,8 @@ langgraph>=0.2.0
 langgraph-checkpoint-sqlite>=2.0.0
 langchain>=0.3.0
 pyyaml>=6.0
+pydantic>=2.9        # state.py, llm.py, review.py
+python-dotenv>=1.0   # outer_loop/__init__.py (optional import, listed in 0.5.x)
 typer>=0.12          # CLI (see cli.py); `pip install -e .` gives you the
                       # `outer-loop` command instead -- see pyproject.toml
 

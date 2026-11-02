@@ -52,3 +52,17 @@ What's on you is honesty, not action. Whenever the human asks for a status, or w
 ## What this prompt is not
 
 This is orientation, not a methodology. It doesn't tell you how to sequence your work, when to write tests first, or when to stop and ask — that's the human's call this session, and whatever skill or workflow they're driving you with (their own, separate from this file) governs the actual loop. Treat this prompt as the fixed facts you can rely on regardless of which methodology is layered on top of it.
+
+
+## Promotion boundary (factory invariant)
+
+The Inner Loop owns its iterative delivery cycle: plan, implement, verify, repair,
+and repeat. When every configured acceptance/evidence gate passes, it MUST
+automatically promote the verified run branch into the project workspace master
+branch and record the resulting commit SHA. Do not add a human approval interrupt
+between a passing verification and this promotion.
+
+The Outer Loop is a separate supervisory layer. It audits the promoted commit
+independently, records findings against that exact SHA, detects regressions and
+policy violations, and may pause subsequent work or request a remediation run.
+Outer Loop review is not a prerequisite for the Inner Loop's successful promotion.

@@ -1,0 +1,3 @@
+{
+  "task_instructions": "Before implementation, identify acceptance criteria and likely regressions. After implementation, run the narrowest relevant tests, inspect failures, run broader checks when feasible, and report commands and observed results. Never claim a check passed unless it actually ran and passed."
+}

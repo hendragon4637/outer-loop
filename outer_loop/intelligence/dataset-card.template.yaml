@@ -1,0 +1,35 @@
+dataset_id: REPLACE_ME
+version: 1.0.0
+purpose: REPLACE_ME
+owner: REPLACE_ME
+created_at: REPLACE_ME
+intended_use: []
+out_of_scope_use: []
+domains: []
+capabilities: []
+source_composition:
+  real: 0
+  synthetic: 0
+  transformed: 0
+record_count: 0
+labeling:
+  rubric_version: REPLACE_ME
+  reviewer_roles: []
+  adjudication_method: REPLACE_ME
+splits:
+  strategy: group-or-time-based; document leakage controls
+  development: 0
+  validation: 0
+  locked_test: 0
+quality_checks:
+  schema_validated: false
+  duplicate_checked: false
+  provenance_checked: false
+  privacy_reviewed: false
+  license_reviewed: false
+  leakage_reviewed: false
+limitations: []
+known_biases: []
+retention_policy: REPLACE_ME
+access_policy: REPLACE_ME
+content_sha256: REPLACE_ME

@@ -95,27 +95,6 @@ _OPENCODE_CONFIG = _OPENCODE_DIR / "opencode.json"
 _DEFAULT_TIMEOUT = 1800.0  # 30 minutes -- generous; a genuinely stuck unattended session
                            # should be caught by this rather than hanging the supervisor forever
 
-# Every default `task` string below is deliberately short and generic --
-# the actual, complete work order lives in the system prompt (this
-# stage's opencode.json `prompt` file) and the files it tells the agent
-# to read, never in this one line. _FOLLOW_SYSTEM_PROMPT is appended to
-# each default so that's explicit rather than assumed: a short task
-# string competing against 40-70 lines of system prompt has no guarantee
-# of being read as "go re-derive all of that yourself" without saying so
-# outright. Centralized here, once, so cli.py's own --task defaults
-# import these instead of duplicating (and risking drifting from) the
-# same literal strings.
-_FOLLOW_SYSTEM_PROMPT = (
-    " Follow your system prompt's instructions exactly -- it is the complete, "
-    "authoritative work order for this session; this one line is not a summary of it "
-    "or a replacement for reading it in full."
-)
-
-DEFAULT_INNER_LOOP_TASK = "Do the work described in .outer_loop/task_spec.json." + _FOLLOW_SYSTEM_PROMPT
-DEFAULT_EVAL_PLAN_RUN_TASK = "Compile the evaluation plan for this run's task_spec." + _FOLLOW_SYSTEM_PROMPT
-DEFAULT_EVAL_PLAN_NORTHSTAR_TASK = "Compile the evaluation plan for this north-star audit." + _FOLLOW_SYSTEM_PROMPT
-DEFAULT_ELICITATION_TASK = "Draft the next backlog item for this project." + _FOLLOW_SYSTEM_PROMPT
-
 
 class SupervisorError(Exception):
     """Raised when a run/audit isn't actually paused where expected, or
@@ -278,7 +257,7 @@ def run_inner_loop_auto(
     project_id: str,
     run_number: int,
     *,
-    task: str = DEFAULT_INNER_LOOP_TASK,
+    task: str = "Do the work described in .outer_loop/task_spec.json.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Drives one await_inner_loop pause end to end: spawns
@@ -316,7 +295,7 @@ def run_eval_plan_auto(
     project_id: str,
     run_number: int,
     *,
-    task: str = DEFAULT_EVAL_PLAN_RUN_TASK,
+    task: str = "Compile the evaluation plan for this run's task_spec.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Drives one await_evaluation_plan pause end to end: spawns
@@ -343,7 +322,7 @@ def run_northstar_eval_plan_auto(
     project_id: str,
     audit_id: str,
     *,
-    task: str = DEFAULT_EVAL_PLAN_NORTHSTAR_TASK,
+    task: str = "Compile the evaluation plan for this north-star audit.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Audit-side equivalent of run_eval_plan_auto -- same shape, just
@@ -374,7 +353,7 @@ def run_elicitation_auto(
     draft_id: str,
     *,
     project_id: Optional[str] = None,
-    task: str = DEFAULT_ELICITATION_TASK,
+    task: str = "Draft the next backlog item for this project.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Drives one await_elicitation pause end to end: spawns
@@ -436,8 +415,8 @@ def drive_run_to_outcome(
     run_number: int,
     *,
     max_retries: int = 3,
-    inner_loop_task: str = DEFAULT_INNER_LOOP_TASK,
-    eval_plan_task: str = DEFAULT_EVAL_PLAN_RUN_TASK,
+    inner_loop_task: str = "Do the work described in .outer_loop/task_spec.json.",
+    eval_plan_task: str = "Compile the evaluation plan for this run's task_spec.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Drives an already-started run from wherever it's currently paused
@@ -581,7 +560,7 @@ def run_audit_only(
     base_dir: Path,
     project_id: str,
     *,
-    northstar_eval_plan_task: str = DEFAULT_EVAL_PLAN_NORTHSTAR_TASK,
+    northstar_eval_plan_task: str = "Compile the evaluation plan for this north-star audit.",
     timeout: float = _DEFAULT_TIMEOUT,
 ) -> dict:
     """Triggers one fresh north-star audit for project_id and drives it to
@@ -637,9 +616,9 @@ def run_from_backlog_entry(
     project_id: str,
     task_spec_id: str,
     *,
-    inner_loop_task: str = DEFAULT_INNER_LOOP_TASK,
-    eval_plan_task: str = DEFAULT_EVAL_PLAN_RUN_TASK,
-    northstar_eval_plan_task: str = DEFAULT_EVAL_PLAN_NORTHSTAR_TASK,
+    inner_loop_task: str = "Do the work described in .outer_loop/task_spec.json.",
+    eval_plan_task: str = "Compile the evaluation plan for this run's task_spec.",
+    northstar_eval_plan_task: str = "Compile the evaluation plan for this north-star audit.",
     max_retries: int = 3,
     timeout: float = _DEFAULT_TIMEOUT,
     run_audit: Optional[bool] = None,
@@ -724,10 +703,10 @@ def run_bootstrap_cycle(
     project_id: str,
     *,
     north_star: Optional[dict] = None,
-    elicitation_task: str = DEFAULT_ELICITATION_TASK,
-    inner_loop_task: str = DEFAULT_INNER_LOOP_TASK,
-    eval_plan_task: str = DEFAULT_EVAL_PLAN_RUN_TASK,
-    northstar_eval_plan_task: str = DEFAULT_EVAL_PLAN_NORTHSTAR_TASK,
+    elicitation_task: str = "Draft the next backlog item for this project.",
+    inner_loop_task: str = "Do the work described in .outer_loop/task_spec.json.",
+    eval_plan_task: str = "Compile the evaluation plan for this run's task_spec.",
+    northstar_eval_plan_task: str = "Compile the evaluation plan for this north-star audit.",
     max_retries: int = 3,
     timeout: float = _DEFAULT_TIMEOUT,
     run_audit: Optional[bool] = None,

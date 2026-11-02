@@ -143,8 +143,7 @@ def ensure_repo(project_id: str) -> Optional[str]:
     already exist (a 422 from GitHub's own create-repo endpoint -- its
     "name already exists" signal, see _api -- is treated as success, not
     retried or escalated, same role Gitea's 409 plays in gitea.
-    ensure_repo). Read-first order: GETs the repo before POSTing so an
-    existing repo returns without a create call. Returns the repo's clone URL with the token embedded
+    ensure_repo). Returns the repo's clone URL with the token embedded
     for push auth, or None if GitHub isn't configured or isn't reachable
     right now -- callers treat None as "skip, try again on the next
     write", not an error, identical contract to gitea.ensure_repo."""
@@ -152,12 +151,6 @@ def ensure_repo(project_id: str) -> Optional[str]:
         return None
     try:
         owner = _owner()
-        try:
-            _api(f"/repos/{owner}/{project_id}")
-            token = os.environ[_TOKEN_ENV]
-            return f"https://{token}@{_CLONE_HOST}/{owner}/{project_id}.git"
-        except Exception:
-            pass
         _api(
             f"/orgs/{owner}/repos" if _is_org(owner) else "/user/repos",
             method="POST",

@@ -8,3 +8,10 @@ outer-loop-home
 notes
 .venv
 .sisyphus
+__pycache__/
+.pytest_cache/
+
+# Local operational state and FIES evidence database
+outer-loop-home/
+*.sqlite3-wal
+*.sqlite3-shm

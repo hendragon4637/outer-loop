@@ -33,28 +33,6 @@ from .git_ops import OUTER_LOOP_DIR, _writable_outer_loop_dir
 # own opencode sessions (which never carry it) -- see _sweep_eval_servers.
 _EVAL_ID_ENV_VAR = "OUTER_LOOP_EVAL_ID"
 
-# Same opencode.json harness_supervisor._opencode_env() points OPENCODE_CONFIG
-# at for the CLI spawns (inner-loop-auto / eval-plan-auto-run / eval-plan-
-# auto-northstar / elicitation-auto) -- defines eval-run/eval-northstar too.
-# Computed independently here rather than imported from harness_supervisor
-# (same decoupling convention plan_executor.py's own module docstring
-# states for its duplicated _llm_kwargs helper: small enough to keep this
-# module decoupled rather than reaching across for a one-liner, even
-# though nothing here would actually create a circular import).
-#
-# `opencode run --dir <worktree>` (the CLI path) resolves this env var
-# against the given --dir; whether promptfoo's opencode:sdk provider
-# (the path this module spawns) resolves OPENCODE_CONFIG the same way,
-# and whether it composes cleanly with the per-eval OPENCODE_WORKTREE_CONFIG
-# this function also writes into the worktree root below (a *different*
-# opencode.json, discovered by cwd rather than pointed at by this env
-# var, used only to pin the grading model) rather than one silently
-# overriding the other, is not verifiable from this environment -- no
-# live opencode+promptfoo install to check the actual merge/precedence
-# against. If it isn't honored, this is a silent no-op: grading still
-# runs, just without the eval-run/eval-northstar agent identity applied.
-_OUTER_LOOP_OPENCODE_CONFIG = Path(__file__).parent / "opencode" / "opencode.json"
-
 
 def _sweep_eval_servers(eval_id: str, *, grace_seconds: float = 5.0) -> None:
     """SIGTERM (then SIGKILL) any `opencode serve` process carrying this
@@ -163,16 +141,6 @@ def run_promptfoo_eval(worktree_path: Path, env: Optional[dict[str, str]] = None
         "LOG_LEVEL": "debug",
         _EVAL_ID_ENV_VAR: eval_id,
     }
-    if _OUTER_LOOP_OPENCODE_CONFIG.exists():
-        # Lets the opencode:sdk provider resolve eval-run/eval-northstar
-        # (see rubric_renderer.render_promptfoo_config's `agent` param and
-        # this module's own comment above _OUTER_LOOP_OPENCODE_CONFIG for
-        # the caveat on whether the SDK path actually honors this the same
-        # way the CLI --dir path does). After **os.environ/**(env or {})
-        # so a project's own env can't accidentally shadow it, and set
-        # unconditionally rather than only when `agent` was requested --
-        # cheap, and no downside if the config just isn't consulted.
-        eval_env["OPENCODE_CONFIG"] = str(_OUTER_LOOP_OPENCODE_CONFIG.resolve())
     try:
         if managed:
             opencode_json.write_text(json.dumps(OPENCODE_WORKTREE_CONFIG, indent=2) + "\n")
