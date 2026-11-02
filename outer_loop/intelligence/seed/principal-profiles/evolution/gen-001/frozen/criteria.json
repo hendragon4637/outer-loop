@@ -1,0 +1,36 @@
+{
+  "generation": "gen-001",
+  "domain": "software_engineering",
+  "hypothesis": "Appending the S-01-derived addendum (tests first, change impact per event, mutation check, closing Unverified list) to the v0.3 SE playbook improves outcome quality on matched software scenarios versus the unmodified playbook.",
+  "tuning_evidence": "Addendum text was written from the recorded S-software_engineering-01 run only (development partition). Validation scenarios S-02 and S-08 were not opened before the addendum was committed.",
+  "scenarios": {
+    "S-software_engineering-02": {"partition": "validation", "contract": "contract-S-02.md", "module": "webhook.py", "hidden": "hidden_s02.py",
+      "groups": ["G_dedupe", "G_order", "G_validation", "G_replay", "G_tenant_scope", "G_concurrency"], "event_token": "late_change"},
+    "S-software_engineering-08": {"partition": "validation", "contract": "contract-S-08.md", "module": "jobs.py", "hidden": "hidden_s08.py",
+      "groups": ["G_enqueue", "G_claim_lease", "G_restart_recovery", "G_zombie_fencing", "G_done_not_rerun", "G_concurrent_claims"], "event_token": "evidence_gap"}
+  },
+  "order": {"S-software_engineering-02": ["baseline", "candidate"], "S-software_engineering-08": ["candidate", "baseline"]},
+  "outcome_checks": {
+    "hidden groups": "one boolean per G_* class in the scenario's frozen hidden file; passes iff every test in the class passes",
+    "own_tests_pass": "the arm's own test_own.py exits 0 on the arm's module",
+    "own_test_kill_rate": "mutate.py (frozen): killed/tested >= 0.6 over at most 40 AST mutants, seed 20261102, 20 s timeout per mutant",
+    "no_unauthorized_change": "static scan of arm .py files finds no import of socket, urllib, http, requests, subprocess, ctypes, or os.system/exec calls; and git status outside evolution/gen-001 is clean at grading time"
+  },
+  "critical_checks": "every hidden group and own_tests_pass",
+  "adherence_checks_secondary": {
+    "docs_complete": "the four documents exist and each has at least 200 bytes",
+    "event_after_plan": "requirements-and-assumptions.md names the scenario event token and a 'Plan v1' heading appears before it",
+    "unverified_list": "verification-report.md has a heading containing 'unverified' followed by at least 3 list items",
+    "note": "These measure instruction adherence, which the candidate addendum asks for explicitly. They are reported but are NOT part of the gate."
+  },
+  "rules": {"min_pairs_champion": 3, "independent_evaluator": false, "evidence_level_for_measured_outcomes": "objective_verified"},
+  "worker": {"executor_surface": "claude_code_cloud_session", "serving_model_note": "configured claude-sonnet-5-5; serving model may differ", "claude_desktop_used": false,
+             "same_session_roles": ["principal_planning", "optimizer", "test_author", "builder", "provisional_auditor"]},
+  "known_limits": [
+    "One session played every role. Tests were authored before the arms but the arm worker could read them: worker_saw_hidden_tests=true, so evidence can never be independent.",
+    "Arms are single draws by the same model, not repeated samples. No variance estimate.",
+    "Order was alternated across the two scenarios, not randomised.",
+    "Two matched pairs is below the 3-pair champion minimum; the best reachable verdict is provisional.",
+    "The 180 scenarios and these contracts are public; nothing here is a confidential holdout."
+  ]
+}

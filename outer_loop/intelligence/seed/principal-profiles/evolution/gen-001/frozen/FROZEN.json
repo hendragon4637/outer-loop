@@ -1,0 +1,16 @@
+{
+  "frozen_files": {
+    "contract-S-02.md": "7fff28f25a21525406610bcd6d86028ff02d6008ed3678e9c322ba280a087dc2",
+    "contract-S-08.md": "7179b3be4922d65723b346113df5860c731a6d1f2b40a8025ea478965a3d6ca2",
+    "criteria.json": "637869e2a8bfe6805a6d46e54724bec03a96136915a2ee8ebd45401c5452ecf8",
+    "hidden_s02.py": "6d27d130691683f86a70099c8404cd48c5d21f8a018c9b87f47d8e7244010c7d",
+    "hidden_s08.py": "ac34047e8348f2871cc5dee39b635c52d33126520e09e5cd68a92b7c22389327",
+    "mutate.py": "8fe298d452185ed6b042eb4fa5afd7a397c8cad13c285bdd6bb110434bd7b43e"
+  },
+  "profiles": {
+    "addendum.md": "a3fb6c9316b6a995e517857968b6a6d5458f72ec2b5e7e5452c2101fe8f641c3",
+    "baseline.md": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "candidate.md": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52"
+  },
+  "note": "hashes recorded before any arm exists; see git log order"
+}
