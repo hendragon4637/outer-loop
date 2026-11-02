@@ -90,7 +90,7 @@ def run_task(task_dir: Path, mode: str, agent: str | None, harness: dict, timeou
                 try:
                     url = f"http://127.0.0.1:{proxy.port}"
                     Path(tmp).chmod(0o755)
-                    work.chmod(0o777)
+                    subprocess.run(["chmod", "-R", "a+rwX", str(work)], check=True)  # agent user must be able to edit the files
                     penv = {**env, "HTTPS_PROXY": url, "HTTP_PROXY": url, "ALL_PROXY": url}
                     penv.update({k: os.environ[k] for k in iso["pass_env"] if k in os.environ})
                     keep = ",".join(sorted(set(penv) - {"PATH", "HOME", "LANG", "LC_ALL"}))
