@@ -1,0 +1,73 @@
+{
+  "title": "Principal Evolution (synthetic, same-session, provisional)",
+  "generated_at": "2026-11-02T14:00:16.121411+00:00",
+  "generations": [
+    {
+      "id": "gen-001",
+      "domain": "software_engineering",
+      "baseline_profile": "154c9ad6e5a0",
+      "candidate_profile": "b6d4e6a85eee",
+      "status": "inconclusive",
+      "evidence_level": "objective_verified",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "pairs": 2,
+      "regressions": 0,
+      "artifact_url": "gen-001/arm-sources",
+      "summary": "inconclusive: outcome delta 0.0 over 2 pairs; secondary adherence checks passed baseline 6/6, candidate 6/6 (not in gate)",
+      "created_at": "2026-11-02T14:00:16.108164+00:00",
+      "experiment_id": "4ee9f1be-2e7d-4a73-a2f5-0bfdb9e5de16"
+    }
+  ],
+  "coverage": [
+    {"domain": "software_engineering", "scenarios_single_domain": 10, "runs": 3, "best_evidence": "objective_verified", "generations": 1, "champion": "154c9ad6e5a0"},
+    {"domain": "ux_product_design", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "data_science", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "scientific_research", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "business_strategy", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "marketing_content", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "finance_modeling", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "education_training", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "engineering_technical_design", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "legal_policy_research", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "operations_process_improvement", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null},
+    {"domain": "multimedia_production", "scenarios_single_domain": 10, "runs": 0, "best_evidence": "not_evaluated", "generations": 0, "champion": null}
+  ],
+  "lineage": [
+    {
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "baseline",
+      "note": "production v0.3 SE playbook, byte copy",
+      "reason": null,
+      "created_at": "2026-11-02T14:00:16.083653+00:00"
+    },
+    {
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "domain": "software_engineering",
+      "parent": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "state": "proposed",
+      "note": "Appending the S-01-derived addendum (tests first, change impact per event, mutation check, closing Unverified list) to the v0.3 SE playbook improves outcome quality on matched software scenarios versus the unmodified playbook.",
+      "reason": null,
+      "created_at": "2026-11-02T14:00:16.089711+00:00"
+    },
+    {
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "evaluating",
+      "note": null,
+      "reason": "inconclusive: inconclusive: outcome delta 0.0 over 2 pairs; secondary adherence checks passed baseline 6/6, candidate 6/6 (not in gate)",
+      "created_at": "2026-11-02T14:00:16.110706+00:00"
+    }
+  ],
+  "limitations": [
+    "One session played every role. Tests were authored before the arms but the arm worker could read them: worker_saw_hidden_tests=true, so evidence can never be independent.",
+    "Arms are single draws by the same model, not repeated samples. No variance estimate.",
+    "Order was alternated across the two scenarios, not randomised.",
+    "Two matched pairs is below the 3-pair champion minimum; the best reachable verdict is provisional.",
+    "The 180 scenarios and these contracts are public; nothing here is a confidential holdout.",
+    "S-01 (development) was run earlier by a proxy worker and stays needs_review."
+  ]
+}
