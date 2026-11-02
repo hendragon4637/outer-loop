@@ -1,0 +1,17 @@
+[Unit]
+Description=Factory research lab checkpointed tick (experimental)
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=factory
+Group=factory
+WorkingDirectory=/opt/factory/outer_loop_v20
+ExecStart=/usr/bin/python3 /opt/factory/outer_loop_v20/research_lab_cli.py --base /var/lib/factory run REPLACE_WITH_CAMPAIGN_ID --steps 1
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/factory
+PrivateTmp=true
+UMask=0077
+TimeoutStartSec=900

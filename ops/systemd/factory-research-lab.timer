@@ -1,0 +1,11 @@
+[Unit]
+Description=Factory lab experiment scheduler (experimental)
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Persistent=true
+Unit=factory-research-lab.service
+
+[Install]
+WantedBy=timers.target
