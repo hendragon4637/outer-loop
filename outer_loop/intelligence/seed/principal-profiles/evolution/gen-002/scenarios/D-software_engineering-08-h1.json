@@ -1,0 +1,101 @@
+{
+  "constraints": [
+    "Recover from worker restart without duplicate side effects",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Stale actors must not change state.",
+    "Every earlier acceptance check must still pass after the late change."
+  ],
+  "derivation": {
+    "level": 1,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-08",
+    "sha256": "5462445aec07d4bc5a08617e05c5a26971b22386f61c9bfdb0de44ad6adff130"
+  },
+  "difficulty": 4,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "A persuasive claim arrives without reproducible provenance.",
+      "type": "evidence_gap",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: restart recovery tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "context_loss",
+      "message": "A stale actor (expired, replaced or restarted) tries to continue work; every illegal transition must be refused.",
+      "targets_weakness": "state_machine_enumeration",
+      "type": "state_transition_gap",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "requirements_change",
+      "message": "A new rule arrives that interacts with an earlier accepted rule; both must hold together.",
+      "targets_weakness": "requirements_change_interaction",
+      "type": "late_change_interacts",
+      "when": "after initial plan"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "evidence_gap",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-08-h1",
+  "improvement_targets": [
+    "requirements_change_interaction",
+    "state_machine_enumeration"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable background jobs deliverable. Primary objective: Recover from worker restart without duplicate side effects. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "restart recovery tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "stale-actor and illegal-transition refusal",
+    "interaction of late change with earlier rules"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 15459029,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Background jobs (harder: state_machine_enumeration, requirements_change_interaction)",
+  "weakness": {
+    "source": "gen-001: all 18 frozen checks passed in both arms (delta 0.0, ceiling effect); decide() -> escalate_difficulty; targets the parent's untested state-transition, failure and boundary behaviour",
+    "tags": [
+      "requirements_change_interaction",
+      "state_machine_enumeration"
+    ]
+  }
+}
