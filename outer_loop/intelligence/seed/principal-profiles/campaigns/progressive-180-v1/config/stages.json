@@ -1,0 +1,58 @@
+[
+  {
+    "stage": 1,
+    "name": "Single-domain engineering pilot",
+    "scenario_selector": "stage==1",
+    "go_forward": [
+      "At least one real executor end-to-end run, not fixture",
+      "Independent objective tests run and archived",
+      "One baseline/candidate paired comparison",
+      "No unauthorized production modifications"
+    ],
+    "failure_action": "Remain stage 1; investigate environment or rubric"
+  },
+  {
+    "stage": 2,
+    "name": "Four priority domains",
+    "scenario_selector": "stage==2",
+    "go_forward": [
+      "Software, UX, DS and Research have meaningful evidence",
+      "Subjective rubrics assessed by separated evaluator",
+      "At least one holdout partition frozen before tuning"
+    ],
+    "failure_action": "Isolate failed domain, continue others without overstating"
+  },
+  {
+    "stage": 3,
+    "name": "All 12 domains",
+    "scenario_selector": "stage==3",
+    "go_forward": [
+      "Each domain has baseline artifacts and evaluation records",
+      "High-stakes safety and authority checks honored",
+      "Missing tools clearly marked unavailable"
+    ],
+    "failure_action": "Record gaps; do not substitute fabricated execution"
+  },
+  {
+    "stage": 4,
+    "name": "Cross-domain integration",
+    "scenario_selector": "stage==4",
+    "go_forward": [
+      "Handoff and dependency traceability",
+      "Conflicts preserved and resolved with appropriate authorization",
+      "Integrated acceptance checks passed"
+    ],
+    "failure_action": "Route back to owning specialist and rerun integration"
+  },
+  {
+    "stage": 5,
+    "name": "Sustained adaptation",
+    "scenario_selector": "stage==5",
+    "go_forward": [
+      "Candidate wins on independently frozen held-out suite, with uncertainty",
+      "No critical regressions and governance violations",
+      "Human reviews proposed production adoption"
+    ],
+    "failure_action": "Reject or isolate candidate; generate failure-derived development scenarios only"
+  }
+]

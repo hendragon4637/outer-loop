@@ -1,0 +1,21 @@
+{
+  "type": "external_command",
+  "status": "requires_setup",
+  "input": "A scenario JSON and full approved profile snapshot, read-only workspace, run_id; never include holdout scoring keys",
+  "output_required": [
+    "run_id",
+    "scenario_id",
+    "executor_id",
+    "executor_version",
+    "model_id_or_unknown",
+    "playbook_hash",
+    "artifact_paths",
+    "decisions",
+    "limitations",
+    "evidence",
+    "tool_trace_path",
+    "production_changed"
+  ],
+  "security": "Use absolute allowlisted executable and sandbox, no arbitrary shell from scenario, no secrets in run artifacts",
+  "claude_desktop_note": "Claude Desktop chat is not an unattended API. Manual chat execution can generate a signed run report; truly unattended requires a separately authorized callable runtime."
+}

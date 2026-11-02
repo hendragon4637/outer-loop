@@ -1,0 +1,16 @@
+[
+  {
+    "seq": 1,
+    "run_id": "S-software_engineering-01-r1-20261102",
+    "kind": "begun",
+    "created": "2026-11-02T12:44:03.594908+00:00",
+    "details": "{\"scenario_sha256\": \"536461ca149d4d08309940afa3de24f598763cfc3c3276cc7150623481b60716\"}"
+  },
+  {
+    "seq": 2,
+    "run_id": "S-software_engineering-01-r1-20261102",
+    "kind": "status_needs_review",
+    "created": "2026-11-02T12:51:12.104365+00:00",
+    "details": "{\"notes\": \"proxy worker (Claude Code cloud), 15/15 tests x6 sandbox + x3 AI device, 9/9 mutants killed; author-independence, real-Principal run and paired baseline/candidate comparison missing; Stage 1 gate NOT met\"}"
+  }
+]
