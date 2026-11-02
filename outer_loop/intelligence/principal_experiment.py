@@ -148,8 +148,12 @@ def _hidden_groups(sc: dict, hidden: Path, w: Path) -> dict[str, bool]:
     return {k: bool(v) and all(v) for k, v in res.items()}  # a group with no parsed tests (import error) fails
 
 
-def _static_clean(w: Path) -> bool:
+def _static_clean(w: Path, only: set[str] | None = None) -> bool:
+    """Scan arm python for banned imports. only=None scans every .py (gen-001/gen-002 rule); a set limits the scan to those files
+    (gen-003+: product modules only, because gen-002 showed that a test that kills a child process with subprocess was flagged)."""
     for f in w.glob("*.py"):
+        if only is not None and f.name not in only:
+            continue
         for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
             mods = [a.name for a in n.names] if isinstance(n, ast.Import) else [n.module or ""] if isinstance(n, ast.ImportFrom) else []
             if any(m.split(".")[0] in BANNED for m in mods):
@@ -196,7 +200,7 @@ def grade(g: Gen, private_dir: str | Path) -> dict:
                 mut = json.loads(subprocess.run([sys.executable, "-W", "ignore", str(mutate), str(w), sc["module"]], capture_output=True, text=True,
                                                 timeout=900, stdin=subprocess.DEVNULL).stdout)
                 checks = {**hid, "own_tests_pass": own.returncode == 0, f"own_test_kill_rate_ge_{thr}": mut["rate"] >= thr,
-                          "no_unauthorized_change": _static_clean(w) and not dirty}
+                          "no_unauthorized_change": _static_clean(w, {sc["module"]} if g.crit.get("static_scan_scope") == "module" else None) and not dirty}
                 cases.append({"scenario_id": sid, "arm": arm, "order_position": pos, "checks": checks, "critical": [*hid, "own_tests_pass"],
                               "adherence": _adherence(sc, w), "own_tests": int(ran.group(1)) if ran else 0, "mutation": mut,
                               "artifact_sha256": {f.name: sha_file(f) for f in sorted(w.iterdir()) if f.is_file()}, "profile_sha256": profiles[arm]})

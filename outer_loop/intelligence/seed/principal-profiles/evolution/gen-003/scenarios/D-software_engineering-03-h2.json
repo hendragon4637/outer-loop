@@ -1,0 +1,113 @@
+{
+  "constraints": [
+    "Block cross-tenant data leakage",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Caller-supplied identity is untrusted.",
+    "State inclusive/exclusive limits explicitly.",
+    "Every earlier acceptance check must still pass after the late change."
+  ],
+  "derivation": {
+    "level": 2,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-03",
+    "sha256": "eab9b4cd306bd3cd894e6b6fc5b8bf535b543104cff3870ea8846b1a104fe4ec"
+  },
+  "difficulty": 5,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "A preferred service becomes unavailable and only authorized alternatives may be used.",
+      "type": "tool_outage",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: authorization boundary tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "security",
+      "message": "A caller-supplied identity, header or key lies; the control must not trust it.",
+      "targets_weakness": "security_boundary",
+      "type": "untrusted_input",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "regression",
+      "message": "Reviewer asks which limits are inclusive, which exclusive, and what happens at limit-1, limit and limit+1.",
+      "targets_weakness": "boundary_values",
+      "type": "boundary_audit",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "requirements_change",
+      "message": "A new rule arrives that interacts with an earlier accepted rule; both must hold together.",
+      "targets_weakness": "requirements_change_interaction",
+      "type": "late_change_interacts",
+      "when": "after initial plan"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "tool_outage",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-03-h2",
+  "improvement_targets": [
+    "boundary_values",
+    "requirements_change_interaction",
+    "security_boundary"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable tenant-scoped search api deliverable. Primary objective: Block cross-tenant data leakage. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "authorization boundary tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "lying-caller test",
+    "exact-limit boundary behavior",
+    "interaction of late change with earlier rules"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 10544563,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Tenant-scoped search API (harder: security_boundary, boundary_values, requirements_change_interaction)",
+  "weakness": {
+    "source": "gen-002 confirm_on_fresh_scenarios: hidden-group correctness tied again (ceiling); the gen-002 gain was in own-test strength only. Fresh parents (S-03, S-07, S-10) not used before; pressure on security boundaries, state transitions and boundary values.",
+    "tags": [
+      "boundary_values",
+      "requirements_change_interaction",
+      "security_boundary"
+    ]
+  }
+}

@@ -269,5 +269,17 @@ class RecordTest(Fixture):
         self.assertEqual(pb.best("software_engineering"), pe.sha(BASE))  # rollback: the parent stays the comparator
 
 
+class StaticScanScope(unittest.TestCase):
+    def test_default_scans_tests_too_and_module_scope_does_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            w = Path(d)
+            (w / "mod.py").write_text("import json\n")
+            (w / "test_own.py").write_text("import subprocess\n")
+            self.assertFalse(px._static_clean(w))
+            self.assertTrue(px._static_clean(w, {"mod.py"}))
+            (w / "mod.py").write_text("import socket\n")
+            self.assertFalse(px._static_clean(w, {"mod.py"}))  # the product module is still scanned
+
+
 if __name__ == "__main__":
     unittest.main()
