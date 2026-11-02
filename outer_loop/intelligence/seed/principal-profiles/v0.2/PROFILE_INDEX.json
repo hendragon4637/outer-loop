@@ -1,0 +1,62 @@
+[
+  {
+    "file": "profiles/01-software-engineering.md",
+    "name": "Software Engineering",
+    "maturity": "pilot"
+  },
+  {
+    "file": "profiles/02-ux-product-design.md",
+    "name": "UX and Product Design",
+    "maturity": "pilot"
+  },
+  {
+    "file": "profiles/03-data-science.md",
+    "name": "Data Science and Machine Learning",
+    "maturity": "pilot"
+  },
+  {
+    "file": "profiles/04-scientific-research.md",
+    "name": "Scientific Research",
+    "maturity": "pilot"
+  },
+  {
+    "file": "profiles/05-business-strategy.md",
+    "name": "Business Strategy",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/06-marketing-content.md",
+    "name": "Marketing and Content",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/07-finance-modeling.md",
+    "name": "Finance and Financial Modeling",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/08-education-training.md",
+    "name": "Education and Training",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/09-engineering-technical-design.md",
+    "name": "Engineering and Technical Design",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/10-legal-policy-research.md",
+    "name": "Legal and Policy Research",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/11-operations-process-improvement.md",
+    "name": "Operations and Process Improvement",
+    "maturity": "starter"
+  },
+  {
+    "file": "profiles/12-multimedia-production.md",
+    "name": "Multimedia Production",
+    "maturity": "starter"
+  }
+]

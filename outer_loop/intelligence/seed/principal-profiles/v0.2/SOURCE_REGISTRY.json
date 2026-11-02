@@ -1,0 +1,428 @@
+{
+  "date": "2026-11-02",
+  "sources": {
+    "OpenCode": {
+      "url": "https://opencode.ai/",
+      "status": "Existing runtime / no native MCP claim",
+      "appears_in": [
+        "01-software-engineering"
+      ]
+    },
+    "Git": {
+      "url": "https://git-scm.com/docs",
+      "status": "Official CLI",
+      "appears_in": [
+        "01-software-engineering"
+      ]
+    },
+    "Go": {
+      "url": "https://go.dev/doc/",
+      "status": "Official language toolchain",
+      "appears_in": [
+        "01-software-engineering"
+      ]
+    },
+    "Python pytest": {
+      "url": "https://docs.pytest.org/",
+      "status": "Official project",
+      "appears_in": [
+        "01-software-engineering"
+      ]
+    },
+    "OSV-Scanner": {
+      "url": "https://google.github.io/osv-scanner/",
+      "status": "Existing CLI",
+      "appears_in": [
+        "01-software-engineering"
+      ]
+    },
+    "Figma MCP server": {
+      "url": "https://developers.figma.com/docs/figma-mcp-server/",
+      "status": "Verified first-party MCP",
+      "appears_in": [
+        "02-ux-product-design"
+      ]
+    },
+    "WCAG 2.2": {
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "status": "Official standard",
+      "appears_in": [
+        "02-ux-product-design"
+      ]
+    },
+    "axe-core": {
+      "url": "https://github.com/dequelabs/axe-core",
+      "status": "Existing test library",
+      "appears_in": [
+        "02-ux-product-design"
+      ]
+    },
+    "Penpot": {
+      "url": "https://penpot.app/",
+      "status": "Existing app, not claimed as MCP",
+      "appears_in": [
+        "02-ux-product-design"
+      ]
+    },
+    "dbt MCP Server": {
+      "url": "https://github.com/dbt-labs/dbt-mcp",
+      "status": "Verified first-party MCP",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "MLflow MCP Server": {
+      "url": "https://mlflow.org/docs/latest/genai/mcp/",
+      "status": "Verified first-party experimental MCP",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "OpenMetadata MCP": {
+      "url": "https://open-metadata.org/mcp",
+      "status": "Verified first-party MCP",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "DVC": {
+      "url": "https://dvc.org/doc",
+      "status": "Existing CLI, not native MCP",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "scikit-learn": {
+      "url": "https://scikit-learn.org/stable/",
+      "status": "Existing Python library",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "JupyterLab": {
+      "url": "https://jupyterlab.readthedocs.io/",
+      "status": "Existing application",
+      "appears_in": [
+        "03-data-science"
+      ]
+    },
+    "Open Science Desktop": {
+      "url": "https://github.com/ai4s-research/open-science",
+      "status": "Existing application and CLI, not assumed MCP for Claude Desktop",
+      "appears_in": [
+        "04-scientific-research"
+      ]
+    },
+    "Zotero": {
+      "url": "https://www.zotero.org/",
+      "status": "Existing app",
+      "appears_in": [
+        "04-scientific-research",
+        "10-legal-policy-research"
+      ]
+    },
+    "zotero-mcp": {
+      "url": "https://github.com/richardjlyon/zotero-mcp",
+      "status": "Community MCP, not Zotero official",
+      "appears_in": [
+        "04-scientific-research"
+      ]
+    },
+    "OpenAlex API": {
+      "url": "https://help.openalex.org/api/",
+      "status": "Official API, NOT an MCP",
+      "appears_in": [
+        "04-scientific-research"
+      ]
+    },
+    "Crossref REST API": {
+      "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api",
+      "status": "Official API, NOT an MCP",
+      "appears_in": [
+        "04-scientific-research"
+      ]
+    },
+    "NCBI E-utilities": {
+      "url": "https://www.ncbi.nlm.nih.gov/home/develop/api/",
+      "status": "Official API, NOT an MCP",
+      "appears_in": [
+        "04-scientific-research"
+      ]
+    },
+    "World Bank Indicators API": {
+      "url": "https://datahelpdesk.worldbank.org/knowledgebase/articles/889392",
+      "status": "Official API, NOT an MCP",
+      "appears_in": [
+        "05-business-strategy"
+      ]
+    },
+    "FRED API": {
+      "url": "https://fred.stlouisfed.org/docs/api/fred/",
+      "status": "Official API, NOT MCP",
+      "appears_in": [
+        "05-business-strategy",
+        "07-finance-modeling"
+      ]
+    },
+    "OpenCorporates API": {
+      "url": "https://knowledge.opencorporates.com/knowledge-base/api-documentation/",
+      "status": "Official API, NOT an MCP",
+      "appears_in": [
+        "05-business-strategy"
+      ]
+    },
+    "LibreOffice": {
+      "url": "https://www.libreoffice.org/",
+      "status": "Existing app, not MCP",
+      "appears_in": [
+        "05-business-strategy"
+      ]
+    },
+    "Google Search Console API": {
+      "url": "https://developers.google.com/webmaster-tools/v1/api_reference_index",
+      "status": "Official API, not automatically Claude Desktop MCP",
+      "appears_in": [
+        "06-marketing-content"
+      ]
+    },
+    "Google Analytics Data API": {
+      "url": "https://developers.google.com/analytics/devguides/reporting/data/v1",
+      "status": "Official API, not automatically MCP",
+      "appears_in": [
+        "06-marketing-content"
+      ]
+    },
+    "Google Trends": {
+      "url": "https://trends.google.com/",
+      "status": "Existing website",
+      "appears_in": [
+        "06-marketing-content"
+      ]
+    },
+    "Screaming Frog SEO Spider": {
+      "url": "https://www.screamingfrog.co.uk/seo-spider/",
+      "status": "Existing desktop app",
+      "appears_in": [
+        "06-marketing-content"
+      ]
+    },
+    "Canva": {
+      "url": "https://www.canva.com/",
+      "status": "Existing service; integration depends on client",
+      "appears_in": [
+        "06-marketing-content"
+      ]
+    },
+    "SEC EDGAR APIs": {
+      "url": "https://www.sec.gov/search-filings/edgar-application-programming-interfaces",
+      "status": "Official API, NOT MCP",
+      "appears_in": [
+        "07-finance-modeling"
+      ]
+    },
+    "Python pandas": {
+      "url": "https://pandas.pydata.org/docs/",
+      "status": "Existing library",
+      "appears_in": [
+        "07-finance-modeling"
+      ]
+    },
+    "LibreOffice Calc": {
+      "url": "https://www.libreoffice.org/discover/calc/",
+      "status": "Existing app",
+      "appears_in": [
+        "07-finance-modeling"
+      ]
+    },
+    "Anthropic document skills": {
+      "url": "https://github.com/anthropics/skills",
+      "status": "Existing skills",
+      "appears_in": [
+        "07-finance-modeling",
+        "08-education-training"
+      ]
+    },
+    "Moodle": {
+      "url": "https://docs.moodle.org/",
+      "status": "Existing LMS, not native MCP claim",
+      "appears_in": [
+        "08-education-training"
+      ]
+    },
+    "H5P": {
+      "url": "https://h5p.org/documentation",
+      "status": "Existing learning-content toolkit",
+      "appears_in": [
+        "08-education-training"
+      ]
+    },
+    "Anki": {
+      "url": "https://apps.ankiweb.net/",
+      "status": "Existing application",
+      "appears_in": [
+        "08-education-training"
+      ]
+    },
+    "LibreOffice Impress": {
+      "url": "https://www.libreoffice.org/discover/impress/",
+      "status": "Existing app",
+      "appears_in": [
+        "08-education-training"
+      ]
+    },
+    "FreeCAD": {
+      "url": "https://www.freecad.org/",
+      "status": "Existing CAD app, NOT established MCP",
+      "appears_in": [
+        "09-engineering-technical-design"
+      ]
+    },
+    "FreeCAD Python scripting": {
+      "url": "https://github.com/FreeCAD/FreeCAD-documentation/blob/main/wiki/Python_scripting_tutorial.md",
+      "status": "Official scripting, NOT MCP",
+      "appears_in": [
+        "09-engineering-technical-design"
+      ]
+    },
+    "OpenFOAM": {
+      "url": "https://www.openfoam.com/documentation/",
+      "status": "Existing solver, NOT MCP",
+      "appears_in": [
+        "09-engineering-technical-design"
+      ]
+    },
+    "KiCad": {
+      "url": "https://www.kicad.org/",
+      "status": "Existing app, NOT MCP",
+      "appears_in": [
+        "09-engineering-technical-design"
+      ]
+    },
+    "CalculiX": {
+      "url": "https://www.calculix.de/",
+      "status": "Existing simulation tool",
+      "appears_in": [
+        "09-engineering-technical-design"
+      ]
+    },
+    "CourtListener": {
+      "url": "https://wiki.free.law/c/courtlistener/help/api",
+      "status": "Official source API, NOT MCP",
+      "appears_in": [
+        "10-legal-policy-research"
+      ]
+    },
+    "EUR-Lex": {
+      "url": "https://eur-lex.europa.eu/",
+      "status": "Official portal, NOT MCP",
+      "appears_in": [
+        "10-legal-policy-research"
+      ]
+    },
+    "LegalBench": {
+      "url": "https://github.com/HazyResearch/legalbench",
+      "status": "Existing benchmark, NOT MCP",
+      "appears_in": [
+        "10-legal-policy-research"
+      ]
+    },
+    "Camunda Modeler": {
+      "url": "https://docs.camunda.io/docs/components/modeler/desktop-modeler/",
+      "status": "Existing app, not native MCP",
+      "appears_in": [
+        "11-operations-process-improvement"
+      ]
+    },
+    "PM4Py": {
+      "url": "https://pm4py.fit.fraunhofer.de/",
+      "status": "Existing Python library",
+      "appears_in": [
+        "11-operations-process-improvement"
+      ]
+    },
+    "Grafana": {
+      "url": "https://grafana.com/docs/grafana/latest/",
+      "status": "Existing observability app",
+      "appears_in": [
+        "11-operations-process-improvement"
+      ]
+    },
+    "OpenTelemetry": {
+      "url": "https://opentelemetry.io/docs/",
+      "status": "Existing observability standard",
+      "appears_in": [
+        "11-operations-process-improvement"
+      ]
+    },
+    "Blender": {
+      "url": "https://docs.blender.org/api/main/index.html",
+      "status": "Existing app/API, NOT Claude MCP",
+      "appears_in": [
+        "12-multimedia-production"
+      ]
+    },
+    "FFmpeg": {
+      "url": "https://www.ffmpeg.org/documentation.html",
+      "status": "Existing CLI, NOT MCP",
+      "appears_in": [
+        "12-multimedia-production"
+      ]
+    },
+    "Audacity": {
+      "url": "https://www.audacityteam.org/",
+      "status": "Existing app, NOT MCP",
+      "appears_in": [
+        "12-multimedia-production"
+      ]
+    },
+    "Kdenlive": {
+      "url": "https://kdenlive.org/",
+      "status": "Existing app, NOT MCP",
+      "appears_in": [
+        "12-multimedia-production"
+      ]
+    },
+    "Whisper": {
+      "url": "https://github.com/openai/whisper",
+      "status": "Existing ASR tool, NOT MCP",
+      "appears_in": [
+        "12-multimedia-production"
+      ]
+    },
+    "Claude Desktop local MCP extensions": {
+      "url": "https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop",
+      "status": "Verified official documentation",
+      "appears_in": [
+        "shared"
+      ]
+    },
+    "GitHub MCP Server": {
+      "url": "https://github.com/github/github-mcp-server",
+      "status": "Verified publisher-owned MCP",
+      "appears_in": [
+        "shared"
+      ]
+    },
+    "Playwright MCP": {
+      "url": "https://github.com/microsoft/playwright-mcp",
+      "status": "Verified publisher-owned MCP",
+      "appears_in": [
+        "shared"
+      ]
+    },
+    "MCP reference filesystem / Git / Fetch": {
+      "url": "https://github.com/modelcontextprotocol/servers",
+      "status": "Verified reference implementations",
+      "appears_in": [
+        "shared"
+      ]
+    },
+    "Anthropic skills repository": {
+      "url": "https://github.com/anthropics/skills",
+      "status": "Verified publisher-owned skills",
+      "appears_in": [
+        "shared"
+      ]
+    }
+  }
+}

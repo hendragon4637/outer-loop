@@ -1,0 +1,23 @@
+{
+  "version": "0.2",
+  "files": {
+    "INSTALLATION_AND_SECURITY.md": "c849f8eadeb926e2af6f5c38b4e2561d2688fb29f70cbbb52907e2aea3ddec19",
+    "PRINCIPAL_CORE.md": "74d55e913a5dd33037a4d28c5f72d624c2117bba8d46fe48adf0a7ea18c64ed7",
+    "PROFILE_INDEX.json": "75c6d89c3e1fde30357d68edf6841245039ef98e4a8122d7110cde36b6ac6119",
+    "README.md": "a89a34473028f50aecaa3a7b98bfa61531b7a2bc12bd36975a89bc8be6c2d072",
+    "RESEARCH_METHOD_AND_GAPS.md": "dee75e9233c31c4fe58215484ac979f90578674f5fdd6b0254d774cbb6423d55",
+    "SOURCE_REGISTRY.json": "719890136dd45857e7c010dc792c621091385bb7b4e7b362c43755f4f3465c67",
+    "profiles/01-software-engineering.md": "2081996deec245a092b2c6ca9fd8168a76e98c6209d91bd4c2370d2c06ffe957",
+    "profiles/02-ux-product-design.md": "97130558f622a126f204e0ca8e40c34021be215919c77cb75c4e589ff3f76986",
+    "profiles/03-data-science.md": "269f73f7c4b96fbf892584fac63ba8eabcec09a43e15419382c09b0b50116a6a",
+    "profiles/04-scientific-research.md": "315d391afc78d8b8eee8c4a29b49c946c09d0e6efab675ffac344520fe9817c3",
+    "profiles/05-business-strategy.md": "2319ca6d2b411b94073163057146005d0bd02fc7054181e0d67f367f57981f16",
+    "profiles/06-marketing-content.md": "18e3a161180e32b30f80a11f6827d065b8e6d7c52e20f3ff45639ebf14182827",
+    "profiles/07-finance-modeling.md": "fa5896d6c2383c41a72dbef377f869b53beb77347bb8a34fe4b8941b3a3ab392",
+    "profiles/08-education-training.md": "0528ec0ef59ddebb69a1c3bdf86b396e32efeeb40fb1915e5376c0b6397c3dba",
+    "profiles/09-engineering-technical-design.md": "8c002c5bc8c4b8c36d77162d7dd8ef52cc90e04a2d643cb1f925a8b13cc4163b",
+    "profiles/10-legal-policy-research.md": "a93134762f65529c042e8153ff03899c8f1d7d8d8351069171cd93e8a727fa29",
+    "profiles/11-operations-process-improvement.md": "27c97a490e90b5d81e2bb4d69d0a304ff3eee2e428bbf65be9526f69dab12aba",
+    "profiles/12-multimedia-production.md": "7039b4301a25b77851fdb8811c56da1057c2371316e99ad4dbc3d6b9802af8b3"
+  }
+}
