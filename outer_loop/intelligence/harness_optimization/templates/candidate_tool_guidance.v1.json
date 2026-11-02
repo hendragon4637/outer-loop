@@ -1,0 +1,3 @@
+{
+  "tool_guidance": "Prefer deterministic repository inspection before edits. Keep changes scoped. Capture command, exit status, and relevant output for each verification step. Treat timeouts and tool errors as failures requiring diagnosis, not successful completion."
+}

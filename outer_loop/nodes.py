@@ -134,7 +134,6 @@ def prepare_run(state: dict, config: RunnableConfig) -> dict:
             worktree_path,
             task_spec_id=task_spec["task_spec_id"],
             objective_summary=task_spec["objective_summary"],
-            agent="eval-run",
         )
     commit_sha = git_ops.write_and_commit_outer_loop_files(
         worktree_path,
@@ -357,7 +356,6 @@ def evaluate(state: dict, config: RunnableConfig) -> dict:
             task_spec_id=state["task_spec"]["task_spec_id"],
             objective_summary=state["task_spec"]["objective_summary"],
             lessons=lessons_for_criteria(config, worktree_path, remaining_batched),
-            agent="eval-run",
         )
         git_ops.write_and_commit_outer_loop_files(
             worktree_path,
@@ -432,7 +430,6 @@ def _evaluate_live_artifact_criteria(
                 objective_summary=f"live-artifact check: {criterion['id']}",
                 instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
                 lessons=lessons_for_criteria(config, worktree_path, [criterion]),
-                agent="eval-run",
             )
             git_ops.write_and_commit_outer_loop_files(
                 worktree_path,
@@ -551,7 +548,6 @@ def translate_spec_delta(state: dict, config: RunnableConfig) -> dict:
             worktree_path,
             task_spec_id=new_spec["task_spec_id"],
             objective_summary=new_spec["objective_summary"],
-            agent="eval-run",
         )
     commit_sha = git_ops.write_and_commit_outer_loop_files(
         worktree_path,

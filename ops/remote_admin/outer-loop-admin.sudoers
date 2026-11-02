@@ -1,0 +1,5 @@
+# Install as /etc/sudoers.d/outer-loop-admin (visudo -cf required).
+# The executable itself must be root-owned and not writable by the SSH user.
+Cmnd_Alias OUTER_LOOP_ADMIN = /usr/local/sbin/outer-loop-admin preflight, /usr/local/sbin/outer-loop-admin install-base, /usr/local/sbin/outer-loop-admin install-research-stack, /usr/local/sbin/outer-loop-admin install-outer-loop-runtime, /usr/local/sbin/outer-loop-admin install-data-science-stack, /usr/local/sbin/outer-loop-admin verify
+outer-loop-admin ALL=(root) NOPASSWD: OUTER_LOOP_ADMIN
+Defaults!OUTER_LOOP_ADMIN !requiretty

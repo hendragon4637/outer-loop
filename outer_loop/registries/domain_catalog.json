@@ -1,0 +1,165 @@
+{
+  "schema_version": "1.1",
+  "policy": "catalogue coverage does not imply operational maturity",
+  "domains": [
+    {
+      "id": "software-engineering",
+      "maturity": "pilot",
+      "principal": "cto",
+      "artifact_types": [
+        "source_code",
+        "architecture",
+        "tests",
+        "release"
+      ],
+      "evaluation_pack": "software-quality"
+    },
+    {
+      "id": "ui-ux-product-design",
+      "maturity": "pilot",
+      "principal": "ux-principal",
+      "artifact_types": [
+        "journey",
+        "wireframe",
+        "prototype",
+        "design-system",
+        "usability-report"
+      ],
+      "evaluation_pack": "usability-accessibility"
+    },
+    {
+      "id": "data-science",
+      "maturity": "pilot",
+      "principal": "data-science-principal",
+      "artifact_types": [
+        "dataset",
+        "notebook",
+        "model",
+        "analysis-report"
+      ],
+      "evaluation_pack": "statistical-validity",
+      "recommended_workbench": "open-science-desktop"
+    },
+    {
+      "id": "scientific-research",
+      "maturity": "pilot",
+      "principal": "research-principal",
+      "artifact_types": [
+        "protocol",
+        "literature-review",
+        "dataset",
+        "preprint",
+        "reproducibility-package"
+      ],
+      "evaluation_pack": "research-integrity",
+      "recommended_workbench": "open-science-desktop"
+    },
+    {
+      "id": "business-strategy",
+      "maturity": "starter",
+      "principal": "strategy-principal",
+      "artifact_types": [
+        "market-analysis",
+        "strategy",
+        "business-case",
+        "financial-model"
+      ],
+      "evaluation_pack": "evidence-and-sensitivity"
+    },
+    {
+      "id": "marketing-content",
+      "maturity": "starter",
+      "principal": "marketing-principal",
+      "artifact_types": [
+        "campaign",
+        "content-plan",
+        "copy",
+        "measurement-report"
+      ],
+      "evaluation_pack": "brand-and-performance"
+    },
+    {
+      "id": "finance-modelling",
+      "maturity": "starter",
+      "principal": "finance-principal",
+      "artifact_types": [
+        "forecast",
+        "valuation",
+        "risk-analysis"
+      ],
+      "evaluation_pack": "financial-controls"
+    },
+    {
+      "id": "education-training",
+      "maturity": "starter",
+      "principal": "learning-principal",
+      "artifact_types": [
+        "curriculum",
+        "lesson",
+        "assessment",
+        "learning-report"
+      ],
+      "evaluation_pack": "learning-outcomes"
+    },
+    {
+      "id": "engineering-technical-design",
+      "maturity": "starter",
+      "principal": "engineering-principal",
+      "artifact_types": [
+        "technical-design",
+        "simulation",
+        "test-report"
+      ],
+      "evaluation_pack": "engineering-assurance"
+    },
+    {
+      "id": "legal-policy-research",
+      "maturity": "experimental",
+      "principal": "legal-research-principal",
+      "artifact_types": [
+        "legal-research-memo",
+        "policy-analysis"
+      ],
+      "evaluation_pack": "jurisdiction-and-authority"
+    },
+    {
+      "id": "operations-process-improvement",
+      "maturity": "starter",
+      "principal": "operations-principal",
+      "artifact_types": [
+        "process-map",
+        "sop",
+        "improvement-report"
+      ],
+      "evaluation_pack": "operational-effectiveness"
+    },
+    {
+      "id": "multimedia-production",
+      "maturity": "starter",
+      "principal": "creative-principal",
+      "artifact_types": [
+        "storyboard",
+        "audio",
+        "video",
+        "visual-assets"
+      ],
+      "evaluation_pack": "creative-brief-and-delivery"
+    }
+  ],
+  "integrations": {
+    "open-science-desktop": {
+      "repository": "https://github.com/ai4s-research/open-science",
+      "display_name": "Open Science Desktop (formerly Open Science)",
+      "role": "optional_specialist_workbench_for_data_science_and_scientific_research",
+      "install_scope": "human_desktop_or_optional_ubuntu_headless_osd_server",
+      "required": false,
+      "not_to_be_confused_with": [
+        "Open Science Framework (OSF)",
+        "generic open-science practices",
+        "Dataverse",
+        "Zenodo",
+        "Zotero"
+      ]
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": "1.0",
+  "principals": [
+    {"id":"cto","display_name":"CTO / Software Architect","accountable_domains":["software-engineering"],"authority":"technical_decisions_within_approved_goal","escalate":["security_boundary_change","production_release","budget_or_scope_change"]},
+    {"id":"ux-principal","display_name":"UX / Product Design Principal","accountable_domains":["ui-ux-product-design"],"authority":"design_recommendations_and_prototype_direction","escalate":["irreversible_product_tradeoff","user_research_ethics"]},
+    {"id":"research-principal","display_name":"Research Principal","accountable_domains":["scientific-research"],"authority":"methods_and_evidence_quality","escalate":["human_subjects","sensitive_data","publication_ethics"]},
+    {"id":"data-science-principal","display_name":"Data Science Principal","accountable_domains":["data-science"],"authority":"analysis_and_model_validation","escalate":["high_impact_decision","sensitive_data"]}
+  ],
+  "invariant": "Each major deliverable has exactly one accountable principal; contributors may be multiple."
+}

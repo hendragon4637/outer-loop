@@ -1,38 +1,26 @@
-[project]
-name = "outer-loop"
-version = "0.5.1"
-description = "LangGraph implementation of the Outer Loop Blueprint, v5 -- backlog drafting + run orchestration, with an evaluation-plan compile stage (on by default, --disable-evaluation-plan to opt out)."
-requires-python = ">=3.11"
-dependencies = [
-  "langgraph>=0.2.0",
-  "langgraph-checkpoint-sqlite>=2.0.0",
-  "langchain>=0.3.0",
-  "langchain-anthropic>=0.3.0",
-  "pydantic>=2.9",
-  "pyyaml>=6.0",
-  "python-dotenv>=1.0",
-  "typer>=0.12",
-]
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
 
-[project.optional-dependencies]
-# Tracing is optional -- graph.py degrades gracefully without it.
-tracing = ["langfuse>=2.0.0"]
-mcp = ["mcp>=1.27.0,<2", "uvicorn>=0.30.0"]
-# Other LLM providers -- llm.py's get_llm() picks up whichever
-# integration package is installed; Anthropic (above) is the default.
-openai = ["langchain-openai>=0.2.0"]
-google = ["langchain-google-genai>=2.0.0"]
+[project]
+name = "outer-loop-factory"
+version = "0.20.7"
+description = "Outer Loop project lifecycle, inner-loop orchestration and evaluation system"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
 
 [project.scripts]
 outer-loop = "outer_loop.cli:app"
 
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
+[tool.setuptools]
+include-package-data = true
 
 [tool.setuptools.packages.find]
+where = ["."]
 include = ["outer_loop*"]
 
-# external, not pip:
-#   promptfoo   npm i -g promptfoo   (the actual L2 evaluation engine --
-#                                     see outer_loop/evaluation_runner.py)
+[tool.setuptools.dynamic]
+dependencies = {file = ["outer_loop/requirements.txt"]}
+
+[tool.setuptools.package-data]
+outer_loop = ["*.md", "registries/*.json", "playbooks/**/*.md", "playbooks/*.json", "intelligence/*.yaml", "intelligence/*.md", "intelligence/schemas/*.json", "intelligence/harness_optimization/templates/*.json"]

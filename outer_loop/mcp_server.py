@@ -11,20 +11,13 @@ SCOPE (deliberately narrow -- see the design discussion this implements):
     (`run_resume`, i.e. resume_run/ArtifactSubmission -- once the actual
     inner-loop coding happened somewhere else, this is how its result
     gets handed back), reviews, observations, and golden-case capture.
-  - What this server does NOT do: it never launches or drives an
-    inner-loop coding session itself -- there is no tool here that
-    starts a coding harness, and there never was one in outer_loop's own
-    CLI either (see cli.py's own module docstring: "no logic lives here
-    that doesn't already live in graph.py/backlog_graph.py/status.py").
-    `run_start` only ever cuts a worktree and lands it at
-    await_inner_loop; whatever happens between that and `run_resume` --
-    a human running Claude Code, Codex, whatever, against that worktree
-    -- is categorically outside outer_loop's automation, whether reached
-    from this server or the plain CLI. That boundary is what makes every
-    tool below safe to expose remotely: none of them can make code
-    changes to a project on their own initiative, only humans (or
-    whatever they choose to run) can, and every tool here just reads or
-    advances state that already exists.
+  - This server exposes lifecycle and evaluation controls, and selected
+    tools can launch the configured local automation/harness paths (for
+    example the OpenCode supervisor and bootstrap flows). Treat those
+    tools as privileged execution capabilities: they are not merely
+    read/write state operations. The Inner Loop may automatically promote
+    a verified run; the Outer Loop independently audits the promoted
+    commit and records findings. See DEPLOYMENT_STACK_GUIDE.md.
   - Also NOT in scope: updating outer_loop's own code, or the
     control-plane UI. That stays a separate git+SSH deploy channel on
     purpose -- an MCP file-write tool over this same server would widen
@@ -111,6 +104,7 @@ from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 
+from .artifact_upload import resolve_upload_file
 from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
 from . import calibration_diff as calibration_diff_mod
@@ -1233,13 +1227,8 @@ def add_reference(
 
     file_path, when given, is a real file (image, doc, whatever) to
     attach alongside body -- NOT a path under OUTER_LOOP_MCP_BASE_DIR,
-    an arbitrary path on whatever device this MCP server process itself
-    runs on (e.g. a device-side "references" drop folder a caller has
-    put files into), since that's the only filesystem this process can
-    actually see a path into. Same trust boundary as every other tool
-    on this server -- the bearer token (or local-subprocess launch, for
-    stdio) is what authorizes reading it, not any extra sandboxing of
-    the path itself. Refuses (ValueError) a file over
+    an file inside OUTER_LOOP_ARTIFACT_UPLOAD_DIR (default: <BASE_DIR>/uploads).
+    Paths and symlinks resolving outside that directory are rejected. Refuses (ValueError) a file over
     OUTER_LOOP_ARTIFACT_MAX_BYTES."""
     ws = _project_workspace(project_id)
     try:
@@ -1247,7 +1236,7 @@ def add_reference(
             ws, title=title, body=body, scope=scope, kind=kind,
             linked_scope=linked_scope, linked_scope_id=linked_scope_id,
             linked_acceptance_criterion_id=linked_acceptance_criterion_id,
-            file_path=Path(file_path) if file_path else None,
+            file_path=resolve_upload_file(file_path, base_dir=BASE_DIR),
         )
     except (ValueError, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
@@ -1888,7 +1877,7 @@ def policy_add(
         )
         path = policy_mod.write_entry(
             BASE_DIR, entry,
-            artifact_file=Path(artifact_file_path) if artifact_file_path else None,
+            artifact_file=resolve_upload_file(artifact_file_path, base_dir=BASE_DIR),
         )
     except (policy_mod.InvalidPolicyEntry, FileNotFoundError) as exc:
         raise ValueError(str(exc)) from exc
@@ -2101,69 +2090,6 @@ def bootstrap_run_from_backlog(
         timeout=timeout, run_audit=run_audit, run_audit_probability=run_audit_probability,
         enable_evaluation_plan=not disable_evaluation_plan,
     )
-
-
-# ---------------------------------------------------------------------------
-# Orchestrator trigger -- hands a batch straight to outer_loop_orchestrator
-# (a separate Go binary, see outer_loop_orchestrator/README.md) over its
-# stdin and detaches it, so a caller can kick off a whole forward/audit
-# sequence without a shell on this machine. Not a background job like
-# bootstrap_* above: the orchestrator drives run_start/run_drive/job_status
-# itself, through its own independent MCP connection, so there's no job_id
-# here -- check progress with job_list/backlog_kanban instead, or tail
-# _ORCHESTRATOR_LOG directly. Plain Popen + start_new_session=True, not
-# sandbox.sandboxed_popen: wrapping the orchestrator itself in a
-# systemd-run --scope would make its own later sandboxed calls (against a
-# project worktree elsewhere under BASE_DIR) inherit THIS restricted
-# scope's ReadWritePaths instead -- see sandbox.py's nesting note.
-# ---------------------------------------------------------------------------
-
-_ORCHESTRATOR_DIR = Path(
-    os.environ.get("OUTER_LOOP_ORCHESTRATOR_DIR", "/opt/aipc/meta-outer-loop-system/orchestrator")
-)
-_ORCHESTRATOR_BIN = _ORCHESTRATOR_DIR / "orchestrator"
-_ORCHESTRATOR_CONFIG = _ORCHESTRATOR_DIR / "orchestrator_config.json"
-_ORCHESTRATOR_LOG = _ORCHESTRATOR_DIR / "orchestrator.log"
-
-
-def _launch_orchestrator(subcommand: str, payload: dict) -> dict:
-    if not _ORCHESTRATOR_BIN.is_file() or not os.access(_ORCHESTRATOR_BIN, os.X_OK):
-        raise RuntimeError(f"orchestrator binary not found or not executable at {_ORCHESTRATOR_BIN}")
-    flag = "-specs" if subcommand == "forward" else "-job"
-    log_fh = open(_ORCHESTRATOR_LOG, "a")
-    proc = subprocess.Popen(
-        [str(_ORCHESTRATOR_BIN), subcommand, "-config", str(_ORCHESTRATOR_CONFIG), flag, "-"],
-        cwd=_ORCHESTRATOR_DIR, stdin=subprocess.PIPE, stdout=log_fh, stderr=log_fh, start_new_session=True,
-    )
-    proc.stdin.write(json.dumps(payload).encode())
-    proc.stdin.close()
-    log_fh.close()  # child keeps its own fd to the file; safe to close ours
-    return {"status": "launched", "pid": proc.pid, "log_path": str(_ORCHESTRATOR_LOG)}
-
-
-@_tool()
-def orchestrator_forward(specs: list[dict]) -> dict:
-    """Hands an ordered batch of backlog task specs to `orchestrator
-    forward` (ForwardBatch's shape -- see outer_loop_orchestrator's
-    README): each entry is {"project_id", "task_spec_id",
-    "inner_loop_harness"?, "eval_plan_harness"?}, harness fields
-    defaulting to "opencode". Runs strictly in array order; stops at the
-    first spec that doesn't end "promoted" (one fresh-run retry first if
-    a spec's job died only because an MCP server process it was talking
-    to restarted mid-run -- see forward.go's crash-retry logic).
-
-    Fire-and-forget: returns {"status": "launched", "pid", "log_path"}
-    immediately, no job_id/job_status. Check real progress with
-    backlog_kanban(project_id) or by tailing log_path."""
-    return _launch_orchestrator("forward", {"specs": specs})
-
-
-@_tool()
-def orchestrator_audit(project_id: str, eval_plan_harness: str = "opencode") -> dict:
-    """Hands one project to `orchestrator audit` (AuditJob's shape).
-    Same fire-and-forget launch as orchestrator_forward -- check
-    project_score(project_id)/findings_list_reviews_audit once it's done."""
-    return _launch_orchestrator("audit", {"project_id": project_id, "eval_plan_harness": eval_plan_harness})
 
 
 # ---------------------------------------------------------------------------

@@ -1,10 +1,7 @@
-.pytest_cache/*
-.env
-*.zip
-outer_loop.egg-info
-outer-loop-home
+__pycache__/
 *.pyc
-*Zone.Identifier
-notes
-.venv
-.sisyphus
+
+# Local operational state and FIES evidence database
+outer-loop-home/
+*.sqlite3-wal
+*.sqlite3-shm

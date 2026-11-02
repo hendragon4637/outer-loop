@@ -1,0 +1,4 @@
+name,asset_type,schema,description,owner,tags,version,record_count,content_path
+seed_eval_cases_v0_1,Table,seed,Original authored evaluation candidate cases; not yet expert-approved gold labels.,factory-maintainers,factory;evaluation;seed;candidate,0.1,51,datasets/seed_eval_cases.v0.1.jsonl
+seed_knowledge_v0_1,Table,seed,"Curated seed concepts, tools and benchmark source records.",factory-maintainers,factory;knowledge-graph;seed,0.1,71,datasets/seed_knowledge.v0.1.jsonl
+benchmark_sources_v0_1,Table,seed,Catalogue of candidate external benchmark sources; no raw external benchmark data included.,factory-maintainers,benchmark;provenance;rights-review,0.1,24,registries/benchmark_sources.v0.1.json

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://outer-loop.local/schemas/dataset-case.schema.json",
+  "title": "Factory Evaluation Dataset Case",
+  "type": "object",
+  "required": ["case_id", "source", "inputs"],
+  "properties": {
+    "case_id": {"type": "string", "minLength": 1},
+    "dataset_id": {"type": "string"},
+    "dataset_version": {"type": "string"},
+    "domain": {"type": "array", "items": {"type": "string"}},
+    "capability": {"type": ["string", "null"]},
+    "source": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"enum": ["verified_historical_failure", "verified_historical_success", "human_authored", "expert_authored", "synthetic", "transformed", "factory_execution_event", "external_reference"]},
+        "ref": {"type": ["string", "null"]},
+        "event_id": {"type": ["string", "null"]},
+        "license": {"type": ["string", "null"]},
+        "consent_or_authority": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "inputs": {"type": "object"},
+    "expectations": {"type": ["object", "array", "string", "null"]},
+    "review": {
+      "type": "object",
+      "properties": {
+        "status": {"enum": ["unreviewed_candidate", "under_review", "expert_verified", "adjudicated", "exploratory"]},
+        "reviewers": {"type": "array"},
+        "adjudication": {"type": ["object", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "sensitive_data_classification": {"type": "string"},
+    "split": {"enum": ["development", "validation", "locked_test", "not_applicable"]}
+  },
+  "additionalProperties": true
+}
