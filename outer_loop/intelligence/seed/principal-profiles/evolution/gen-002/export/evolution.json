@@ -1,0 +1,374 @@
+{
+  "title": "Principal Evolution (synthetic; experimental only)",
+  "generated_at": "2026-11-02T14:57:41.150143+00:00",
+  "generations": [
+    {
+      "id": "gen-001",
+      "domain": "software_engineering",
+      "baseline_profile": "154c9ad6e5a0",
+      "candidate_profile": "b6d4e6a85eee",
+      "status": "inconclusive",
+      "evidence_level": "objective_verified",
+      "baseline_score": 1.0,
+      "candidate_score": 1.0,
+      "pairs": 2,
+      "regressions": 0,
+      "artifact_url": "gen-001/arm-sources",
+      "summary": "inconclusive: outcome delta 0.0 over 2 pairs; secondary adherence checks passed baseline 6/6, candidate 6/6 (not in gate)",
+      "created_at": "2026-11-02T14:00:16.108164+00:00",
+      "experiment_id": "4ee9f1be-2e7d-4a73-a2f5-0bfdb9e5de16",
+      "decision": null,
+      "confidence": null,
+      "isolation": null,
+      "hypothesis": null,
+      "derived_scenarios": null,
+      "regression_list": []
+    },
+    {
+      "id": "gen-002",
+      "domain": "software_engineering",
+      "baseline_profile": "154c9ad6e5a0",
+      "candidate_profile": "b6d4e6a85eee",
+      "status": "provisional",
+      "evidence_level": "objective_verified",
+      "baseline_score": 0.925,
+      "candidate_score": 1.0,
+      "pairs": 3,
+      "regressions": 0,
+      "artifact_url": "gen-002/arm-sources",
+      "summary": "provisional: delta 0.075 over 3 pairs; next: confirm_on_fresh_scenarios; adherence (not gated) baseline 7/9, candidate 6/9; own-test kill rate baseline [0.9259, 0.963, 0.875] candidate [0.9667, 1.0, 0.95]",
+      "created_at": "2026-11-02T14:57:41.137123+00:00",
+      "experiment_id": "896b0af0-a8af-4b91-a823-2162f17c31bd",
+      "decision": {
+        "action": "confirm_on_fresh_scenarios",
+        "auto": true,
+        "labels": [
+          "isolated_evaluator"
+        ],
+        "mode": "isolated_evaluator",
+        "params": {
+          "fresh": true,
+          "same_pair": true
+        },
+        "reason": "positive on one generation; needs confirmation on fresh scenarios before champion"
+      },
+      "confidence": {
+        "band": "medium",
+        "reasons": [
+          "single draw per arm: no variance estimate"
+        ]
+      },
+      "isolation": {
+        "evaluator_surface": "ai_device_grader",
+        "executor_surface": "claude_code_subagent_worker",
+        "problems": [],
+        "test_author_surface": "claude_code_parent_session",
+        "verified": true,
+        "worker_saw_hidden_tests": false
+      },
+      "hypothesis": {
+        "hypothesis": "The gen-001 candidate addendum (tests first, change impact per event, mutation check, closing Unverified list) separates from the unmodified v0.3 playbook on HARDER derived scenarios (state-transition gaps, injected failures, untrusted identity, interacting late changes) where gen-001 hit a ceiling (all 18 checks passed in both arms)."
+      },
+      "derived_scenarios": [
+        {
+          "id": "D-software_engineering-08-h1",
+          "parent": "S-software_engineering-08",
+          "tags": [
+            "state_machine_enumeration",
+            "requirements_change_interaction"
+          ]
+        },
+        {
+          "id": "D-software_engineering-02-h1",
+          "parent": "S-software_engineering-02",
+          "tags": [
+            "requirements_change_interaction",
+            "atomicity_failure_injection",
+            "boundary_values"
+          ]
+        },
+        {
+          "id": "D-software_engineering-06-h2",
+          "parent": "S-software_engineering-06",
+          "tags": [
+            "boundary_values",
+            "security_boundary",
+            "requirements_change_interaction"
+          ]
+        }
+      ],
+      "regression_list": []
+    }
+  ],
+  "coverage": [
+    {
+      "domain": "software_engineering",
+      "scenarios_single_domain": 10,
+      "runs": 6,
+      "best_evidence": "objective_verified",
+      "generations": 2,
+      "champion": "154c9ad6e5a0",
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "executable",
+      "promotion_blockers": [
+        "needs 2 confirming generations on fresh scenarios"
+      ]
+    },
+    {
+      "domain": "ux_product_design",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "data_science",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "scientific_research",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "business_strategy",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "marketing_content",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "finance_modeling",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "education_training",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "engineering_technical_design",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "legal_policy_research",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "operations_process_improvement",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    },
+    {
+      "domain": "multimedia_production",
+      "scenarios_single_domain": 10,
+      "runs": 0,
+      "best_evidence": "not_evaluated",
+      "generations": 0,
+      "champion": null,
+      "explore": {
+        "allowed": true,
+        "blockers": [],
+        "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
+      },
+      "oracle": "protocol_only",
+      "promotion_blockers": [
+        "no experiment yet",
+        "no executable objective oracle (protocol-only evidence can never promote)"
+      ]
+    }
+  ],
+  "lineage": [
+    {
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "baseline",
+      "note": "production v0.3 SE playbook, byte copy",
+      "reason": null,
+      "created_at": "2026-11-02T14:00:16.083653+00:00",
+      "meta": null,
+      "rebased_from": null
+    },
+    {
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "domain": "software_engineering",
+      "parent": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "state": "proposed",
+      "note": "Appending the S-01-derived addendum (tests first, change impact per event, mutation check, closing Unverified list) to the v0.3 SE playbook improves outcome quality on matched software scenarios versus the unmodified playbook.",
+      "reason": null,
+      "created_at": "2026-11-02T14:00:16.089711+00:00",
+      "meta": null,
+      "rebased_from": null
+    },
+    {
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "evaluating",
+      "note": null,
+      "reason": "inconclusive: inconclusive: outcome delta 0.0 over 2 pairs; secondary adherence checks passed baseline 6/6, candidate 6/6 (not in gate)",
+      "created_at": "2026-11-02T14:00:16.110706+00:00",
+      "meta": null,
+      "rebased_from": null
+    },
+    {
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "provisional",
+      "note": null,
+      "reason": "provisional: provisional: delta 0.075 over 3 pairs; next: confirm_on_fresh_scenarios; adherence (not gated) baseline 7/9, candidate 6/9; own-test kill rate baseline [0.9259, 0.963, 0.875] candidate [0.9667, 1.0, 0.95]",
+      "created_at": "2026-11-02T14:57:41.138617+00:00",
+      "meta": null,
+      "rebased_from": null
+    }
+  ],
+  "limitations": [
+    "Hidden tests were committed as hashes before arms and held only on the evaluator runtime, but author, workers and evaluator share one human principal and one model family.",
+    "Attestation is not third-party signed; it proves hash bindings and a different runtime.",
+    "Workers were told not to read the repository; that is not mechanically enforced. Gen-001 hidden tests are public in the repo.",
+    "Single draw per arm; no variance estimate. Derived scenarios are author-generated and unvalidated against any external gold.",
+    "The 180 scenarios and derived ones are public, so nothing here is a confidential holdout.",
+    "Non-software domains have no executable oracle yet: their evidence is protocol-only and can never promote a champion."
+  ]
+}

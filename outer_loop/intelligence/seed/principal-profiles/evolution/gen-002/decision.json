@@ -1,0 +1,47 @@
+{
+  "confidence": {
+    "band": "medium",
+    "reasons": [
+      "single draw per arm: no variance estimate"
+    ]
+  },
+  "decision": {
+    "action": "confirm_on_fresh_scenarios",
+    "auto": true,
+    "labels": [
+      "isolated_evaluator"
+    ],
+    "mode": "isolated_evaluator",
+    "params": {
+      "fresh": true,
+      "same_pair": true
+    },
+    "reason": "positive on one generation; needs confirmation on fresh scenarios before champion"
+  },
+  "experiment_id": "896b0af0-a8af-4b91-a823-2162f17c31bd",
+  "generation": "gen-002",
+  "signals": {
+    "baseline_only_failures": [
+      [
+        "D-software_engineering-06-h2",
+        "own_test_kill_rate_ge_0.9"
+      ],
+      [
+        "D-software_engineering-08-h1",
+        "no_unauthorized_change"
+      ]
+    ],
+    "candidate_only_failures": [],
+    "ceiling": false,
+    "critical_regression": false,
+    "delta": 0.075,
+    "evidence_level": "objective_verified",
+    "independent": true,
+    "mixed_signs": false,
+    "pairs": 3,
+    "regressions": [],
+    "shared_failures": [],
+    "tie": false,
+    "verdict": "provisional"
+  }
+}
