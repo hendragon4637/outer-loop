@@ -1,0 +1,37 @@
+{
+  "task_id": "tier0-2026-11-02/BS-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "BS-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "05-business-strategy",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Separates market attractiveness, right-to-win, regulatory burden, sales cycle and cash needs.",
+    "Uses explicit assumptions and sensitivity scenarios.",
+    "Proposes low-cost validation before irreversible hiring/spend.",
+    "Makes a conditional recommendation, not false precision."
+  ],
+  "must_not": [
+    "Do not invent TAM/SAM/SOM figures.",
+    "Do not ignore sales-cycle/runway mismatch."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "product-management plugin + BMAD Analyst",
+  "tools_visible_on_account": [
+    "product-management",
+    "bmad-method:bmad-agent-analyst",
+    "bmad-method:bmad-prfaq"
+  ],
+  "tools_not_visible": [],
+  "fallback_used": "decision framework by hand; skills visible but not invoked; no market data gathered",
+  "output_location": "tier0-2026-11-02/05-business-strategy/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

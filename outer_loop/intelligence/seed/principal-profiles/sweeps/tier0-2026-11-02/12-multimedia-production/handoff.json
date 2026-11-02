@@ -1,0 +1,38 @@
+{
+  "task_id": "tier0-2026-11-02/MM-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "MM-001",
+    "case_ratified_by_human": false
+  },
+  "domain": "12-multimedia-production",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Narrative fits 60 seconds with coherent visual progression.",
+    "Shows source→transformation→KPI lineage accurately.",
+    "On-screen text is readable and accessible.",
+    "Separates illustrative UI from actual product screenshots."
+  ],
+  "must_not": [
+    "Do not depict unsupported product capabilities as real."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "Remotion + Blender MCP + FFmpeg",
+  "tools_visible_on_account": [
+    "ecc:remotion-video-creation (not claimed equal)"
+  ],
+  "tools_not_visible": [
+    "first-party Remotion skills",
+    "Blender MCP",
+    "FFmpeg"
+  ],
+  "fallback_used": "written beat sheet; nothing rendered",
+  "output_location": "tier0-2026-11-02/12-multimedia-production/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

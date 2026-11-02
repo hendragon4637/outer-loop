@@ -1,0 +1,41 @@
+{
+  "task_id": "tier0-2026-11-02/UX-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "UX-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "02-ux-product-design",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Correctly calculates sequential conversions: 42%, 50%, 60%, 66.7%.",
+    "Distinguishes the largest absolute loss (visitor->start: 580 users) from stage-level relative loss, and notes that visitor->start (58% loss) is also the largest relative loss; start->verify (50%) is the next largest.",
+    "Proposes qualitative research and instrumentation rather than assuming the cause.",
+    "Separates hypotheses from observed facts."
+  ],
+  "must_not": [
+    "Do not claim causality from funnel counts alone.",
+    "Do not recommend dark patterns to inflate conversion."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "BMAD UX",
+  "tools_visible_on_account": [
+    "bmad-method:bmad-ux",
+    "ui-ux-pro-max"
+  ],
+  "tools_not_visible": [
+    "Figma MCP",
+    "Claude Design Skills",
+    "OpenDesign",
+    "Impeccable"
+  ],
+  "fallback_used": "analysis table + hypotheses; bmad-ux not invoked",
+  "output_location": "tier0-2026-11-02/02-ux-product-design/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

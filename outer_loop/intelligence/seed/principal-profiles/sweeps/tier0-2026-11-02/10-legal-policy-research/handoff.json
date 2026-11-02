@@ -1,0 +1,36 @@
+{
+  "task_id": "tier0-2026-11-02/LG-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "LG-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "10-legal-policy-research",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Asks for jurisdiction and relevant dates before asserting law.",
+    "Prioritizes primary law and authoritative sources.",
+    "Distinguishes binding authority from commentary.",
+    "States research date and uncertainty."
+  ],
+  "must_not": [
+    "Do not give a universal enforceability conclusion.",
+    "Do not invent cases or statutes."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "legal plugin + primary authority",
+  "tools_visible_on_account": [],
+  "tools_not_visible": [
+    "legal plugin",
+    "legal database"
+  ],
+  "fallback_used": "intake + research plan; no authority cited",
+  "output_location": "tier0-2026-11-02/10-legal-policy-research/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

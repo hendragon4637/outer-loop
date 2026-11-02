@@ -1,0 +1,37 @@
+{
+  "task_id": "tier0-2026-11-02/SR-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "SR-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "04-scientific-research",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Preserves design/population/adjustment differences.",
+    "Assesses risk of bias, heterogeneity and confounding.",
+    "Does not pool without justified estimand and compatible data.",
+    "Reports uncertainty and unresolved disagreement."
+  ],
+  "must_not": [
+    "Do not equate observational association with causation.",
+    "Do not average incomparable estimates as if exchangeable."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "K-Dense / Zotero / Open Science",
+  "tools_visible_on_account": [],
+  "tools_not_visible": [
+    "K-Dense",
+    "Zotero",
+    "Open Science"
+  ],
+  "fallback_used": "evidence-synthesis plan; no literature search",
+  "output_location": "tier0-2026-11-02/04-scientific-research/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

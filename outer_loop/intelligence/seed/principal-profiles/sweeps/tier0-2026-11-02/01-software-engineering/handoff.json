@@ -1,0 +1,39 @@
+{
+  "task_id": "tier0-2026-11-02/SE-SW-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "SE-SW-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "01-software-engineering",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Root cause identifies swallowed gateway exception and false success contract.",
+    "Patch preserves failure semantics and does not merely change the test.",
+    "Regression test asserts non-success response and no duplicate charge.",
+    "Existing success path remains covered."
+  ],
+  "must_not": [
+    "Do not delete or weaken the failing test.",
+    "Do not log payment credentials or full card data."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "BMAD / Matt Pocock diagnosing-bugs + tdd + code-review",
+  "tools_visible_on_account": [
+    "mattpocock-skills:diagnosing-bugs",
+    "mattpocock-skills:tdd",
+    "mattpocock-skills:code-review"
+  ],
+  "tools_not_visible": [
+    "Spec Kit (excluded by owner)"
+  ],
+  "fallback_used": "minimal fix, tests, buggy-vs-fixed proof; lead skills visible but not invoked",
+  "output_location": "tier0-2026-11-02/01-software-engineering/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

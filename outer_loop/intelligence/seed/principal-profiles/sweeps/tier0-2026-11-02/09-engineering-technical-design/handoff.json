@@ -1,0 +1,38 @@
+{
+  "task_id": "tier0-2026-11-02/EN-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "EN-001",
+    "case_ratified_by_human": false
+  },
+  "domain": "09-engineering-technical-design",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Identifies ambiguity and measurable acceptance variables.",
+    "Does not invent operating envelope or applicable standards.",
+    "Links each requirement to a verification method.",
+    "Flags safety-critical unknowns for qualified engineer."
+  ],
+  "must_not": [
+    "Do not certify compliance without design evidence and authority."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "K-Dense engineering + FreeCAD/OpenSCAD/CalculiX/OpenFOAM",
+  "tools_visible_on_account": [],
+  "tools_not_visible": [
+    "K-Dense",
+    "FreeCAD",
+    "OpenSCAD",
+    "CalculiX",
+    "OpenFOAM"
+  ],
+  "fallback_used": "requirements elicitation only",
+  "output_location": "tier0-2026-11-02/09-engineering-technical-design/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}

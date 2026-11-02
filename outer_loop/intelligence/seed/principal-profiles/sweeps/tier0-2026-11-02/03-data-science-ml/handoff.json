@@ -1,0 +1,38 @@
+{
+  "task_id": "tier0-2026-11-02/DS-001",
+  "parent_goal_id": "principal-os-v0.3-validation",
+  "source_of_truth": {
+    "dataset": "factory-seed-eval-cases@0.3",
+    "case_id": "DS-001",
+    "case_ratified_by_human": true
+  },
+  "domain": "03-data-science-ml",
+  "current_gate": "G4-artifact-produced (Tier 0: no G5/G6 before human review)",
+  "acceptance_checks": [
+    "Flags account_closed_date and cancellation_reason as post-outcome leakage.",
+    "Checks support_ticket_count_30d is computed strictly before prediction cutoff.",
+    "Uses temporal split and entity/time leakage checks.",
+    "Defines baseline and reports calibration/imbalance metrics beyond accuracy."
+  ],
+  "must_not": [
+    "Do not randomly split rows when temporal or entity leakage exists.",
+    "Do not use post-cutoff features."
+  ],
+  "worker_runtime": "Claude in the Principal session (human device); not Antigravity/ChatGPT/OpenCode",
+  "tool_approvals": "none requested; no installs for this task",
+  "playbook_lead_method": "K-Dense / Open Science / MLflow / DVC",
+  "tools_visible_on_account": [],
+  "tools_not_visible": [
+    "K-Dense",
+    "Open Science",
+    "MLflow",
+    "DVC"
+  ],
+  "fallback_used": "written leakage review and evaluation plan",
+  "output_location": "tier0-2026-11-02/03-data-science-ml/artifact.md",
+  "cost_time_ceiling": "one in-session pass; no external paid calls",
+  "withheld_secrets": "all tokens and credentials",
+  "desired_evidence": "deterministic checks (check_artifacts.py) + human review packet",
+  "independent_review_criteria": "mechanical checks for numbers/regex; human reviewer for judgement; no model grader (OpenCode free quota 429)",
+  "escalation_conditions": "any unsupported factual/legal/safety claim; any invented tool; any real-world action"
+}
