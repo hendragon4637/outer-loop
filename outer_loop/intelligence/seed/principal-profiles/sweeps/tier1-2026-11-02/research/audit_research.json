@@ -1,0 +1,15 @@
+{
+  "10-20 primary references listed (R-series)": true,
+  "every reference has cite, url (https), level in the defined set, role": true,
+  "every claim cites at least one listed reference": true,
+  "no claim rests only on 'listing'/'secondhand' sources unless flagged in its strength": true,
+  "main findings (C1,C2,C3,C7) rest on read sources": true,
+  "critique cites only existing ref/claim ids": true,
+  "critique names unread sources honestly (R9 listing, R7 record)": true,
+  "pooled totals equal R documentation (2691/1198, 1835/557)": true,
+  "per-department n and rates equal the textbook table (rounded to whole %)": true,
+  "pooled direction vs stratified direction (reversal in 4 of 6)": true,
+  "MH OR = 1.1053 (reciprocal 0.9047) and CI spans 1": true,
+  "Breslow-Day rejects a common OR (p<0.01) and the critique says so": true,
+  "critique states 6 depts != the 101-department study": true
+}
