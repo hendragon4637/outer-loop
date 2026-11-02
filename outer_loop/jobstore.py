@@ -35,6 +35,7 @@ import contextlib
 import hashlib
 import json
 import os
+import threading
 import sqlite3
 import time
 import uuid
@@ -288,7 +289,7 @@ def _worker_path(base_dir: Path) -> Path:
 def write_worker_heartbeat(base_dir: Path, worker_id: str, **info: Any) -> None:
     p = _worker_path(base_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(f".tmp{os.getpid()}")
+    tmp = p.with_suffix(f".tmp{os.getpid()}.{threading.get_ident()}")  # threads of one worker share the pid
     tmp.write_text(json.dumps({"worker_id": worker_id, "pid": os.getpid(), "at": _now(), "at_iso": _iso(_now()), **info}))
     os.replace(tmp, p)
 
