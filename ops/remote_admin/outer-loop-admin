@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Root-owned, deliberately tiny command router. Do not add an arbitrary shell,
+# package-name, URL, or filesystem-path argument to this interface.
+ACTION="${1:-}"
+if [[ "$#" -ne 1 ]]; then echo "one fixed action required" >&2; exit 64; fi
+
+preflight() {
+  echo '== OS =='; . /etc/os-release; printf '%s %s\n' "$PRETTY_NAME" "${VERSION_ID:-}"
+  echo '== CPU =='; lscpu | grep -E '^(Model name|CPU\(s\)|Thread\(s\) per core|Core\(s\) per socket):' || true
+  echo '== MEMORY =='; free -h
+  echo '== DISK =='; df -h / /opt 2>/dev/null || df -h /
+  echo '== NETWORK =='; hostname -I || true
+  echo '== CURRENT PACKAGES =='; for x in git python3 sshd docker R pandoc; do command -v "$x" || true; done
+}
+
+install_base() {
+  . /etc/os-release
+  [[ "${ID:-}" == ubuntu ]] || { echo 'Only Ubuntu is supported by this action' >&2; exit 65; }
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y --no-install-recommends \
+    ca-certificates curl git openssh-server python3 python3-venv python3-dev \
+    build-essential pkg-config jq tmux rsync ufw fail2ban sqlite3
+  systemctl enable --now ssh
+  systemctl enable --now fail2ban
+  echo 'Base packages installed. Firewall policy was NOT changed; review LAN access before enabling UFW.'
+}
+
+install_research() {
+  . /etc/os-release
+  [[ "${ID:-}" == ubuntu ]] || { echo 'Only Ubuntu is supported by this action' >&2; exit 65; }
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get update
+  apt-get install -y --no-install-recommends r-base pandoc libopenblas-dev liblapack-dev gfortran
+  echo 'Research OS dependencies installed. Python packages and project-specific tools remain opt-in.'
+}
+
+install_outer_loop_runtime() {
+  local repo='/opt/outer-loop/repo' app='/opt/outer-loop' data='/var/lib/outer-loop'
+  [[ -f "$repo/pyproject.toml" && -f "$repo/outer_loop/requirements.txt" ]] || {
+    echo "Expected staged source tree at $repo (pyproject.toml and outer_loop/requirements.txt required)." >&2; exit 66;
+  }
+  . /etc/os-release
+  [[ "${ID:-}" == ubuntu ]] || { echo 'Only Ubuntu is supported by this action' >&2; exit 65; }
+  apt-get update
+  apt-get install -y --no-install-recommends python3 python3-venv python3-dev build-essential pkg-config
+  id outer-loop >/dev/null 2>&1 || useradd --system --home-dir "$data" --create-home --shell /usr/sbin/nologin outer-loop
+  install -d -o root -g root -m 0755 "$app"
+  python3 -m venv "$app/.venv"
+  "$app/.venv/bin/pip" install --disable-pip-version-check --upgrade pip
+  "$app/.venv/bin/pip" install --disable-pip-version-check -e "$repo"
+  install -d -o outer-loop -g outer-loop -m 0750 "$data" "$data/uploads" "$data/workspace" "$data/worktrees" "$data/backups"
+  "$app/.venv/bin/python" -c 'import outer_loop; print("outer_loop import OK")'
+  "$app/.venv/bin/outer-loop" --help >/dev/null
+  echo 'Outer Loop runtime installed. No .env, provider credentials, MCP listener or systemd service was created or enabled.'
+}
+
+install_data_science_stack() {
+  local py='/opt/outer-loop/.venv/bin/python' pip='/opt/outer-loop/.venv/bin/pip'
+  [[ -x "$py" && -x "$pip" ]] || { echo 'Install the Outer Loop runtime before the data-science profile.' >&2; exit 67; }
+  "$pip" install --disable-pip-version-check jupyterlab numpy pandas polars scipy duckdb dvc mlflow
+  "$py" - <<'PY'
+import duckdb, jupyterlab, mlflow, numpy, pandas, polars, scipy
+print('Data-science stack import checks passed')
+PY
+}
+
+verify() {
+  echo '== Required commands =='
+  local missing=0
+  for x in git python3 sshd tmux sqlite3; do
+    if command -v "$x" >/dev/null 2>&1; then printf 'OK  %s: %s\n' "$x" "$(command -v "$x")";
+    else printf 'MISSING %s\n' "$x"; missing=1; fi
+  done
+  echo '== Services =='; systemctl is-active ssh || true; systemctl is-active fail2ban || true
+  echo '== Resources =='; free -h; df -h /
+  return "$missing"
+}
+
+case "$ACTION" in
+  preflight) preflight ;;
+  install-base) install_base ;;
+  install-research-stack) install_research ;;
+  install-outer-loop-runtime) install_outer_loop_runtime ;;
+  install-data-science-stack) install_data_science_stack ;;
+  verify) verify ;;
+  *) echo 'unsupported action' >&2; exit 64 ;;
+esac

@@ -1,0 +1,70 @@
+{
+  "dataset_id": "factory-seed-corpus",
+  "version": "0.1",
+  "created_at": "2026-10-30",
+  "case_count": 51,
+  "knowledge_record_count": 71,
+  "benchmark_source_count": 24,
+  "files": [
+    {
+      "path": "DATASET_CARD.md",
+      "size_bytes": 1556,
+      "sha256": "1b59aa8d4e783c9046e7c19debcb5ec04bb209c1c8d3ee2ea419c4d2d742a9c9"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 1698,
+      "sha256": "adbecb5fc421ab097d3f1d4dc18035ff65925f5f36f6e9b6474bf8452d536290"
+    },
+    {
+      "path": "RESEARCH_AND_ARCHITECTURE.md",
+      "size_bytes": 13045,
+      "sha256": "5047bcc498017b1921f1410970da1539f5d9bcb5c1076672c223179aabefdb4d"
+    },
+    {
+      "path": "datasets/seed_eval_cases.v0.1.jsonl",
+      "size_bytes": 75169,
+      "sha256": "eb24143cafe9985eef5aca2ebee54fb15741975491575dc11b7272a00a3005fd"
+    },
+    {
+      "path": "datasets/seed_knowledge.v0.1.jsonl",
+      "size_bytes": 26414,
+      "sha256": "d76b62b24463c13686c8e4f9985447e9f0dbecdcc94019d8e2fd9296d4f0121e"
+    },
+    {
+      "path": "graph/factory_seed_graph.v0.1.json",
+      "size_bytes": 62654,
+      "sha256": "0f829d7607113496aa47150bafaa79484cc46a6bbb44304d1ec90366c6c10159"
+    },
+    {
+      "path": "openmetadata/assets.csv",
+      "size_bytes": 706,
+      "sha256": "a710bbeedde951716536ca133a4521f99bf266eb0918fef47ebf558f3b3ac1c0"
+    },
+    {
+      "path": "openmetadata/seed_catalog_bundle.v0.1.json",
+      "size_bytes": 6726,
+      "sha256": "42fa8d7b8ad3f12c93876ad5dd19115a123679ece158e0330b05b0d5ccfb9307"
+    },
+    {
+      "path": "registries/benchmark_sources.v0.1.json",
+      "size_bytes": 9522,
+      "sha256": "d9dde991e5c8a1e357ca705d0a903636240286058f5d29858dbe331b7842c0d0"
+    },
+    {
+      "path": "registries/tool_ecosystem.v0.1.json",
+      "size_bytes": 7248,
+      "sha256": "089f9bf2b97d8e6e6384cde562bbcfe65ab6f507bc437b52d7bc45cecf98c61d"
+    },
+    {
+      "path": "schemas/seed-eval-case.schema.json",
+      "size_bytes": 1388,
+      "sha256": "86340cdf28fe3c34d9ba16d24aa370bfe06742fc2a741318e395a03fd42698b9"
+    },
+    {
+      "path": "scripts/validate_seed.py",
+      "size_bytes": 1429,
+      "sha256": "51003b9b5d17f696d3e601fe6a03abf5f02032192c43165641afc685b91aa80e"
+    }
+  ]
+}

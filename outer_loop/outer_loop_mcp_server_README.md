@@ -57,6 +57,9 @@ used by Option B.)
 
 ---
 
+
+> **Separate provisioning channel:** If you want Claude Desktop to install baseline OS dependencies on Ubuntu over LAN SSH, use `CLAUDE_DESKTOP_LAN_SETUP_GUIDE.md` and the restricted `remote_admin_mcp` server. Do not use this lifecycle server as a general-purpose host installer. The provisioning account is forced to a fixed action set; this server remains the Outer Loop lifecycle/evaluation interface.
+
 ## Option A: stdio over SSH (recommended)
 
 No server process to keep running, no token, no tunnel. Claude Desktop

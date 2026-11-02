@@ -170,7 +170,6 @@ def render_promptfoo_config(
     provider_id: str = "opencode:sdk",
     instruction_template: str = INSTRUCTION_TEMPLATE,
     lessons: Optional[dict[str, str]] = None,
-    agent: Optional[str] = None,
 ) -> str:
     """`lessons` (Level 7, Gate 2) maps criterion id -> a rendered lessons
     block (policy_lifecycle.render_lessons) appended to that criterion's
@@ -180,51 +179,7 @@ def render_promptfoo_config(
     the live-artifact loop in evaluate()/evaluate_northstar() passes
     LIVE_ARTIFACT_INSTRUCTION_TEMPLATE instead, always with a single-
     criterion `acceptance_criteria` list -- see that template's own
-    docstring for why it's never batched with anything else.
-
-    `agent`, if given, is passed straight through to the provider config
-    as `"agent": agent` -- naming one of the custom opencode agents
-    defined in opencode/opencode.json (see eval-run / eval-northstar)
-    instead of leaving the SDK provider to fall back to opencode's own
-    default agent. Left unset (None), no `agent` key is added at all,
-    which is the prior behavior -- callers that don't pass one (tests,
-    scenarios/_harness.py's fake) are unaffected. Whether promptfoo's
-    opencode:sdk provider actually honors this key the way the CLI's own
-    `--agent` flag does, and whether it resolves the named agent via the
-    same OPENCODE_CONFIG env var the CLI path uses (see
-    evaluation_runner.run_promptfoo_eval), is not verifiable from this
-    environment -- there's no live opencode+promptfoo install here to
-    check against. If it turns out not to be honored, this is a silent
-    no-op rather than an error: grading still runs, just against
-    whatever default agent the SDK provider picks on its own."""
-    provider_config = {
-        "working_dir": str(worktree_path),
-        # "danger-full-access" + "never" mean this
-        # grading agent is told, at the SDK level, that
-        # it has no restriction and nothing to ask
-        # permission for -- it has always been fully
-        # unattended, same as everything else in this
-        # call. That makes the OS-level sandbox this
-        # subprocess call now runs under
-        # (sandbox.GRADER_READONLY -- see
-        # evaluation_runner.run_promptfoo_eval) the
-        # *only* real enforcement of "grading doesn't
-        # get to mutate the worktree it's grading": it
-        # denies writes at the kernel boundary
-        # regardless of what this SDK config tells the
-        # agent it's allowed to do, so this setting
-        # doesn't need to change for that guarantee to
-        # hold.
-        "sandbox_mode": "danger-full-access",
-        "approval_policy": "never",
-    }
-    if agent:
-        # Named opencode agent (eval-run / eval-northstar, see
-        # opencode/opencode.json) instead of whatever the SDK provider
-        # falls back to on its own. See this function's own docstring for
-        # the caveat on whether this is actually honored end to end.
-        provider_config["agent"] = agent
-
+    docstring for why it's never batched with anything else."""
     tests = [
         {
             "description": f"{c['persona_id']} / {c['id']}",
@@ -244,7 +199,27 @@ def render_promptfoo_config(
                     "value": instruction_template + _lessons_suffix((lessons or {}).get(c["id"], "")),
                     "provider": {
                         "id": provider_id,
-                        "config": provider_config,
+                        "config": {
+                            "working_dir": str(worktree_path),
+                            # "danger-full-access" + "never" mean this
+                            # grading agent is told, at the SDK level, that
+                            # it has no restriction and nothing to ask
+                            # permission for -- it has always been fully
+                            # unattended, same as everything else in this
+                            # call. That makes the OS-level sandbox this
+                            # subprocess call now runs under
+                            # (sandbox.GRADER_READONLY -- see
+                            # evaluation_runner.run_promptfoo_eval) the
+                            # *only* real enforcement of "grading doesn't
+                            # get to mutate the worktree it's grading": it
+                            # denies writes at the kernel boundary
+                            # regardless of what this SDK config tells the
+                            # agent it's allowed to do, so this setting
+                            # doesn't need to change for that guarantee to
+                            # hold.
+                            "sandbox_mode": "danger-full-access",
+                            "approval_policy": "never",
+                        },
                     },
                 }
             ],

@@ -279,7 +279,7 @@ path.
 ## Install
 
 ```bash
-pip install -e .          # from the directory containing pyproject.toml --
+pip install -e .          # from repository root (contains pyproject.toml)
                            # installs the package AND the `outer-loop` CLI
 # real evaluation (optional -- scenarios/ work without this):
 npm install -g promptfoo
@@ -683,3 +683,24 @@ the cheapest-real-path trick for an escalation (a rogue commit under
 ever needed) (`scenario_8_backlog_kanban.py`). None of these five need a
 real LLM/opencode/Gitea/systemd credential or install. `python -m
 outer_loop.scenarios.run_all` runs all thirteen. See `scenarios/README.md`.
+
+
+## Claude Desktop on a human device → Ubuntu AI host
+
+For LAN SSH-based host provisioning from Claude Desktop, follow [`CLAUDE_DESKTOP_LAN_SETUP_GUIDE.md`](CLAUDE_DESKTOP_LAN_SETUP_GUIDE.md). It uses a local stdio MCP process on the human device and a restricted forced-command SSH account on Ubuntu. It does not expose arbitrary shell access.
+
+For goal/specification convergence and the initial heterogeneous domain catalogue, see [`GOAL_CONVERGENCE_DESIGN.md`](GOAL_CONVERGENCE_DESIGN.md).
+
+
+## Open Science Desktop (data science / analysis)
+
+For the specific [ai4s-research/open-science](https://github.com/ai4s-research/open-science) workbench, see [OPEN_SCIENCE_DESKTOP_INTEGRATION.md](OPEN_SCIENCE_DESKTOP_INTEGRATION.md). This is not OSF / Open Science Framework.
+
+## Factory Intelligence and self-improvement (v20.4)
+
+FIES adds durable event capture, immutable dataset snapshots, independent expert assessments, descriptive agreement reports, and controlled experiment records. See:
+
+- `FACTORY_INTELLIGENCE_AND_EVALUATION.md` — dataset lifecycle, evaluation and agreement architecture.
+- `DOGFOODING_SELF_IMPROVEMENT.md` — safe self-use, candidate improvement, release governance and first internal dogfooding mission.
+
+Start with `outer-loop fies status`. The subsystem captures selected CLI lifecycle events on a best-effort basis. It does not autonomously modify, merge, or deploy production code.

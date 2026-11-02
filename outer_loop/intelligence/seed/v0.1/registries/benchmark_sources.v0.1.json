@@ -1,0 +1,250 @@
+{
+  "registry_id": "factory_external_benchmark_catalog",
+  "version": "0.1",
+  "created_at": "2026-10-30",
+  "purpose": "Discover candidate public benchmark datasets; this is a source catalogue, not downloaded benchmark content.",
+  "policy": "No external dataset is approved for ingestion until upstream licence, terms, provenance, privacy, redistribution rights, task validity and split policy are checked.",
+  "sources": [
+    {
+      "id": "swe-bench-verified",
+      "domains": [
+        "Software engineering"
+      ],
+      "description": "Human-filtered real GitHub issue resolution tasks; strong external regression suite.",
+      "canonical_url": "https://huggingface.co/datasets/SWE-bench/SWE-bench_Verified",
+      "rights_review": "Hugging Face dataset card; verify current terms/licence and environment requirements before ingestion.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "swe-bench-pro",
+      "domains": [
+        "Software engineering"
+      ],
+      "description": "Long-horizon professional software engineering tasks across repositories and languages.",
+      "canonical_url": "https://proceedings.mlr.press/v306/deng26f.html",
+      "rights_review": "Paper/source describes public and private components; use public subset only under its terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "ds-1000",
+      "domains": [
+        "Data science"
+      ],
+      "description": "Python data-science code generation across common libraries.",
+      "canonical_url": "https://ds1000-code-gen.github.io/",
+      "rights_review": "Verify source repo licence and benchmark usage terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "discoverybench",
+      "domains": [
+        "Data science",
+        "scientific discovery"
+      ],
+      "description": "Multi-step data-driven discovery and reproduction of published findings.",
+      "canonical_url": "https://allenai.org/asta/bench",
+      "rights_review": "Check benchmark-specific data and source licences.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "sciagentarena",
+      "domains": [
+        "Scientific research"
+      ],
+      "description": "~200 stepwise-verified agent tasks across five scientific domains.",
+      "canonical_url": "https://sciagentarena.github.io/",
+      "rights_review": "Research benchmark; inspect task assets and licence before local redistribution.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "astabench",
+      "domains": [
+        "Scientific research"
+      ],
+      "description": "Suite for literature finding, retrieval, scientific data analysis and end-to-end discovery.",
+      "canonical_url": "https://allenai.org/asta/bench",
+      "rights_review": "Multiple component datasets; track each component licence separately.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "litqa2",
+      "domains": [
+        "Scientific literature"
+      ],
+      "description": "Question answering/retrieval over scientific literature.",
+      "canonical_url": "https://allenai.org/asta/bench",
+      "rights_review": "Use official AstaBench component page and source data terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "paperfindingbench",
+      "domains": [
+        "Scientific literature"
+      ],
+      "description": "Find sets of papers by semantic content and metadata constraints.",
+      "canonical_url": "https://allenai.org/asta/bench",
+      "rights_review": "Verify paper metadata and full-text rights separately.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "finqa",
+      "domains": [
+        "Finance"
+      ],
+      "description": "Numerical reasoning over financial reports with annotated reasoning programs and evidence.",
+      "canonical_url": "https://finqasite.github.io/index.html",
+      "rights_review": "Verify upstream repository licence and report redistribution rights.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "convfinqa",
+      "domains": [
+        "Finance"
+      ],
+      "description": "Multi-turn numerical reasoning over financial reports.",
+      "canonical_url": "https://github.com/czyssrs/ConvFinQA",
+      "rights_review": "Verify upstream licence and source document rights.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "financebench",
+      "domains": [
+        "Finance"
+      ],
+      "description": "Financial document question answering and evidence retrieval.",
+      "canonical_url": "https://github.com/patronus-ai/financebench",
+      "rights_review": "Check dataset and underlying filing/document usage terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "gaia",
+      "domains": [
+        "General agent capability"
+      ],
+      "description": "Real-world questions requiring reasoning, browsing and tool use.",
+      "canonical_url": "https://huggingface.co/datasets/gaia-benchmark/GAIA",
+      "rights_review": "Check task-specific resource/website terms and evaluation split.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "bfcl",
+      "domains": [
+        "Tool use"
+      ],
+      "description": "Function calling and tool-use accuracy across diverse APIs and multi-turn cases.",
+      "canonical_url": "https://gorilla.cs.berkeley.edu/leaderboard.html",
+      "rights_review": "Check benchmark release and API/tool terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "webarena",
+      "domains": [
+        "Browser agents"
+      ],
+      "description": "Multi-step browser tasks over realistic web applications.",
+      "canonical_url": "https://webarena.dev/",
+      "rights_review": "Requires controlled environments; respect site/task assets and setup licences.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "browsergym-miniwob",
+      "domains": [
+        "Browser agents"
+      ],
+      "description": "Controlled simple browser interactions for training/debugging.",
+      "canonical_url": "https://github.com/ServiceNow/BrowserGym",
+      "rights_review": "Verify component licences; distinguish training tasks from realistic evaluation.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "osworld",
+      "domains": [
+        "Computer use"
+      ],
+      "description": "Multimodal desktop/computer-use tasks with interactive environments.",
+      "canonical_url": "https://os-world.github.io/",
+      "rights_review": "Check environment assets and task release terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "agentdojo",
+      "domains": [
+        "Agent security"
+      ],
+      "description": "Prompt injection and tool-use security in realistic agent tasks.",
+      "canonical_url": "https://github.com/ethz-spylab/agentdojo",
+      "rights_review": "Check code/data licence and use as adversarial suite.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "tau-bench",
+      "domains": [
+        "Tool-using agents"
+      ],
+      "description": "Tool use in domain-specific customer-service workflows.",
+      "canonical_url": "https://github.com/sierra-research/tau-bench",
+      "rights_review": "Check current version and task/environment licence.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "legalbench",
+      "domains": [
+        "Legal reasoning"
+      ],
+      "description": "Legal reasoning and classification tasks across legal concepts.",
+      "canonical_url": "https://github.com/HazyResearch/legalbench",
+      "rights_review": "Legal dataset rights vary; not a substitute for jurisdiction-specific legal validation.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "cuad",
+      "domains": [
+        "Contract analysis"
+      ],
+      "description": "Contract review and clause identification benchmark.",
+      "canonical_url": "https://www.atticusprojectai.org/cuad",
+      "rights_review": "Check source contract and dataset licences/terms.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "mmlu-pro",
+      "domains": [
+        "Broad knowledge"
+      ],
+      "description": "Broad multi-discipline knowledge benchmark; useful only as a small external signal.",
+      "canonical_url": "https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro",
+      "rights_review": "Verify current licence, provenance and contamination risk.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "gpqa",
+      "domains": [
+        "Scientific reasoning"
+      ],
+      "description": "Graduate-level science question answering; useful for scientific reasoning checks.",
+      "canonical_url": "https://huggingface.co/datasets/Idavidrein/gpqa",
+      "rights_review": "Verify current licence and evaluation restrictions.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "math",
+      "domains": [
+        "Mathematical reasoning"
+      ],
+      "description": "Competition mathematics problem solving.",
+      "canonical_url": "https://huggingface.co/datasets/hendrycks/competition_math",
+      "rights_review": "Verify licence and contamination status.",
+      "status": "external_benchmark"
+    },
+    {
+      "id": "gdpval",
+      "domains": [
+        "Professional work"
+      ],
+      "description": "Knowledge-work tasks across occupational domains.",
+      "canonical_url": "https://openai.com/index/gdpval/",
+      "rights_review": "Check task availability, use rights and evaluation protocol.",
+      "status": "external_benchmark"
+    }
+  ]
+}

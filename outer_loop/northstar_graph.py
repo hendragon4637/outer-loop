@@ -38,8 +38,21 @@ checkout, since the grading agent gets sandbox_mode=
                                      "just run a full pass on everything"
                                      -- same fallback semantics the
                                      per-run router already has).
-                                     Resumes straight through
-                                     evaluate_northstar to done.
+                                     Resumes through await_cloud_findings
+                                     (a second pause, only if the plan
+                                     has method="use-cloud-browser"
+                                     entries) to evaluate_northstar.
+    submit_northstar_findings(...) -- an external grader's (a cloud
+                                     Claude Code/Cowork session driving a
+                                     real browser against the project's
+                                     live artifact over the LAN --
+                                     reachable only within this device's
+                                     port-range firewall opening and only
+                                     while `make run` has it up, see
+                                     git_ops.start_live_artifact) verdicts
+                                     for every criterion the active plan
+                                     marked method="use-cloud-browser".
+                                     See await_cloud_findings.
 
 Before any of that, prepare_audit_environment runs once, deterministically
 -- the audit worktree (git_ops.create_audit_worktree) is a bare, detached
@@ -313,7 +326,6 @@ def _evaluate_live_artifact_criteria(
                 objective_summary=f"live-artifact check: {criterion['id']}",
                 instruction_template=LIVE_ARTIFACT_INSTRUCTION_TEMPLATE,
                 lessons=lessons_for_criteria(config, audit_worktree_path, [criterion]),
-                agent="eval-northstar",
             )
             git_ops.write_and_commit_outer_loop_files(
                 audit_worktree_path,
@@ -505,7 +517,6 @@ def evaluate_northstar(state: dict, config: RunnableConfig) -> dict:
             task_spec_id=audit_id,
             objective_summary=f"north-star audit @ {source_commit[:7]}",
             lessons=lessons_for_criteria(config, audit_worktree_path, remaining_batched),
-            agent="eval-northstar",
         )
         git_ops.write_and_commit_outer_loop_files(
             workspace_path,
