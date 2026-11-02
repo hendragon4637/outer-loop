@@ -29,6 +29,8 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from proxy import AllowlistProxy  # noqa: E402
 SAFE_ENV = ("PATH", "LANG", "LC_ALL")
 
 
@@ -51,10 +53,26 @@ def netns_ok() -> bool:
         return False
 
 
-def run_task(task_dir: Path, mode: str, agent: str | None, harness: dict, timeout: int, net: bool) -> dict:
+def check_isolation(user: str, tasks: Path) -> None:
+    """Refuse to run unless the isolation really holds: user exists, firewall rule present, held-out unreadable."""
+    def sh(*a):
+        return subprocess.run(list(a), capture_output=True).returncode
+    if sh("id", user):
+        raise SystemExit(f"isolation user {user!r} missing; run isolation/setup_isolation.sh")
+    if sh("sudo", "-n", "iptables", "-C", "OUTPUT", "-m", "owner", "--uid-owner", user, "-j", "HOPT_AGENT"):
+        raise SystemExit("firewall rule for the agent user missing; run isolation/setup_isolation.sh")
+    for f in tasks.glob("*/hidden_tests/*"):
+        if sh("sudo", "-n", "-u", user, "test", "-r", str(f)) == 0:
+            raise SystemExit(f"agent user can read held-out file {f}; fix directory permissions")
+    for f in tasks.glob("*/reference/*"):
+        if sh("sudo", "-n", "-u", user, "test", "-r", str(f)) == 0:
+            raise SystemExit(f"agent user can read reference solution {f}; fix directory permissions")
+
+
+def run_task(task_dir: Path, mode: str, agent: str | None, harness: dict, timeout: int, net: bool, iso: dict | None = None) -> dict:
     meta = json.loads((task_dir / "task.json").read_text())
     res = {"task_id": meta["task_id"], "split": meta["split"], "input_sha256": tree_sha(task_dir / "repo"),
-           "network_isolated": net, "outcome": "error", "agent_seconds": None, "detail": ""}
+           "network_isolated": "uid-firewall+allowlist-proxy" if iso else net, "outcome": "error", "agent_seconds": None, "detail": ""}
     with tempfile.TemporaryDirectory(prefix="hopt-") as tmp:
         work = Path(tmp) / "work"
         shutil.copytree(task_dir / "repo", work)
@@ -67,6 +85,25 @@ def run_task(task_dir: Path, mode: str, agent: str | None, harness: dict, timeou
         try:
             if mode == "oracle":
                 shutil.copy(task_dir / "reference" / "lib.py", work / "lib.py")
+            elif mode == "agent" and iso:
+                proxy = AllowlistProxy(iso["hosts"]).start()
+                try:
+                    url = f"http://127.0.0.1:{proxy.port}"
+                    Path(tmp).chmod(0o755)
+                    work.chmod(0o777)
+                    penv = {**env, "HTTPS_PROXY": url, "HTTP_PROXY": url, "ALL_PROXY": url}
+                    penv.update({k: os.environ[k] for k in iso["pass_env"] if k in os.environ})
+                    keep = ",".join(sorted(set(penv) - {"PATH", "HOME", "LANG", "LC_ALL"}))
+                    # HOME is set inside the shell: sudo would otherwise point it at the agent user's missing home
+                    cmd = ["sudo", "-n", "-u", iso["user"], f"--preserve-env={keep}", "bash", "-c", f'export HOME="$PWD"; {agent}']
+                    p = subprocess.run(cmd, cwd=work, env=penv, capture_output=True, text=True, timeout=timeout)
+                    res["detail"] = f"agent exit {p.returncode}"
+                finally:
+                    res["proxy"] = proxy.stop()
+                    # a timed-out sudo cannot relay SIGKILL, so make sure nothing of the agent user survives
+                    subprocess.run(["sudo", "-n", "pkill", "-KILL", "-u", iso["user"]], capture_output=True)
+                    # files created by the agent user must be ours again before grading and cleanup
+                    subprocess.run(["sudo", "-n", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(work)], capture_output=True)
             elif mode == "agent":
                 cmd = ["unshare", "-rn", "bash", "-c", agent] if net else ["bash", "-c", agent]
                 p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=timeout)
@@ -101,15 +138,25 @@ def main() -> int:
     ap.add_argument("--harness", help="JSON file with the harness components (system_prompt, task_instructions, ...)")
     ap.add_argument("--timeout", type=int, default=300)
     ap.add_argument("--tasks", default=str(HERE / "tasks"))
+    ap.add_argument("--isolated-user", help="run the agent as this OS user (see isolation/setup_isolation.sh); "
+                    "its only egress is the allowlisting proxy")
+    ap.add_argument("--allow-host", action="append", default=[], help="host the agent may reach on 443 (repeatable)")
+    ap.add_argument("--pass-env", action="append", default=[], help="env var NAME to pass to the agent, e.g. an API key (repeatable)")
     args = ap.parse_args()
+    if args.isolated_user and not args.agent:
+        ap.error("--isolated-user needs --agent")
 
     harness = json.loads(Path(args.harness).read_text()) if args.harness else {}
     mode = "oracle" if args.oracle else "null" if args.null else "agent"
     net = netns_ok()
+    iso = None
+    if args.isolated_user:
+        check_isolation(args.isolated_user, Path(args.tasks))
+        iso = {"user": args.isolated_user, "hosts": args.allow_host, "pass_env": args.pass_env}
     runs = []
     for d in sorted(Path(args.tasks).iterdir()):
         if (d / "task.json").exists() and json.loads((d / "task.json").read_text())["split"] == args.split:
-            runs.append(run_task(d, mode, args.agent, harness, args.timeout, net))
+            runs.append(run_task(d, mode, args.agent, harness, args.timeout, net, iso))
     ok = sum(r["outcome"] == "success" for r in runs)
     print(json.dumps({"mode": mode, "split": args.split, "harness_sha256": sha(json.dumps(harness, sort_keys=True).encode()),
                       "network_isolated": net, "passed": ok, "total": len(runs), "runs": runs}, indent=2))
