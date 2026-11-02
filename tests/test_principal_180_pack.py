@@ -72,5 +72,20 @@ class Pack180Test(unittest.TestCase):
         self.assertTrue((self.tmp / "state" / "runs" / "run-ok_1" / "scenario.json").exists())
 
 
+class Stage1RunTest(unittest.TestCase):
+    RUN = CAMP / "stage1-runs" / "runs" / "S-software_engineering-01-r1-20261102"
+
+    def test_recorded_scenario_matches_manifest_and_ledger_is_not_completed(self):
+        m = {x["id"]: x for x in json.loads((PACK / "MANIFEST.json").read_text())["scenario_files"]}
+        self.assertEqual(rp.sha((self.RUN / "scenario.json").read_bytes()), m["S-software_engineering-01"]["sha256"])
+        events = json.loads((CAMP / "stage1-runs" / "ledger-events.json").read_text())
+        self.assertEqual([e["kind"] for e in events], ["begun", "status_needs_review"])  # never claimed 'completed'
+
+    def test_acceptance_suite_still_passes(self):
+        p = subprocess.run([sys.executable, str(self.RUN / "tests" / "acceptance_reservations.py")], capture_output=True, text=True, timeout=300)
+        self.assertEqual(p.returncode, 0, p.stderr[-2000:])
+        self.assertIn("Ran 15 tests", p.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

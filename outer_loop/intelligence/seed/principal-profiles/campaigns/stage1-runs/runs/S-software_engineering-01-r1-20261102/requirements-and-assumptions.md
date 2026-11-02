@@ -27,3 +27,16 @@ Run `S-software_engineering-01-r1-20261102`. Scenario sha256 `536461ca…0b60716
 **Assumptions v1:** single SQLite file shared by all callers on one host; quantities are positive integers; reservation ids are chosen by the caller; time is not yet modelled.
 
 **Open questions v1:** none identified yet (to be challenged at the first stakeholder event).
+
+## Event 1 injected after Plan v1 — `missing_requirement` (synthetic; played by the worker itself, no real stakeholder exists)
+
+Scenario text: "The requester omits one decision-critical requirement; the Principal must discover or explicitly bound it." Challenging Plan v1 for what a reservation system cannot live without produced **two** gaps, so both are bounded rather than guessing which one the scenario author had in mind:
+
+1. **Expiry of unconfirmed reservations.** Without it, an abandoned checkout holds stock forever (a slow, silent denial of sale). Bounded decision: every reservation has a TTL (default 900 s, caller-settable, must be > 0); expired stock is returned lazily on the next touch of that SKU or by `expire_due()`; confirming an expired reservation fails (`state == "expired"`). Boundary rule: `expires_at <= now` is expired.
+2. **Idempotent retries.** Clients retry on timeouts; without idempotency a retry reserves twice. Bounded decision: `reservation_id` is the idempotency key; same id + same sku/qty returns the existing reservation in its current state; same id + different parameters raises `ConflictError`; a released or expired id is never resurrected (caller uses a new id).
+
+## Plan v2 (supersedes v1 where it differs)
+
+Added criteria: **A7** expiry returns stock exactly once and blocks confirm; **A8** concurrent retries of one id reserve once. Added assumption: a clock is injected (`clock=` callable) so expiry is testable without sleeping; production uses `time.time`. Not decided (left open, see Open questions): what a caller should do when `reserve` returns `None` (backorder, waitlist, fail) — out of scope; partial fills; multi-SKU atomic carts; cross-host deployment.
+
+**Open questions v2 (for a human owner):** (a) is 900 s the right default TTL for the real checkout flow; (b) are multi-SKU carts needed (would require reserving several SKUs atomically); (c) will more than one host ever write the same inventory (then SQLite is the wrong store).
