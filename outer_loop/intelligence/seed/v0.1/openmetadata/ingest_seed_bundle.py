@@ -70,7 +70,9 @@ def main() -> int:
             raise SystemExit("refusing --delete on a non-sandbox service name")
         svc = call("GET", f"/api/v1/services/databaseServices/name/{args.service}", token)
         call("DELETE", f"/api/v1/services/databaseServices/{svc['id']}?recursive=true&hardDelete=true", token)
-        print(f"deleted {args.service}")
+        gl = call("GET", f"/api/v1/glossaries/name/{args.service}-glossary", token)
+        call("DELETE", f"/api/v1/glossaries/{gl['id']}?recursive=true&hardDelete=true", token)
+        print(f"deleted {args.service} and its glossary")
         return 0
 
     b = json.loads(BUNDLE.read_text(encoding="utf-8"))
@@ -85,6 +87,13 @@ def main() -> int:
         call("PUT", "/api/v1/tables", token, {
             "name": a["name"], "databaseSchema": f"{args.service}.{d['name']}.{a['schema']}", "columns": columns_for(a),
             "description": f"{a['description']} (version {a['version']}, {a['record_count']} records)"})
+    gname = f"{args.service}-glossary"
+    call("PUT", "/api/v1/glossaries", token, {"name": gname, "displayName": "Factory seed glossary",
+         "description": "Draft concepts from the factory seed corpus; not reviewed vocabulary."})
+    for g in b["glossary_terms"]:
+        call("PUT", "/api/v1/glossaryTerms", token, {"glossary": gname, "name": g["name"], "displayName": g["name"],
+             "description": f"{g['description']} (status: {g['status']})"})
+    print(f"glossary={gname} terms={len(b['glossary_terms'])}")
     print(f"service={args.service} tables={len(tables)} of {len(b['assets'])} assets, OpenMetadata {ver}")
     return 0
 
