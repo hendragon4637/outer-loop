@@ -58,6 +58,14 @@ User goal, task completion, accessibility (WCAG), responsive behavior, component
 - Plugin incompatible with Claude Desktop chat: delegate to installed Claude Code/Cowork worker or use instructions only as non-executable references.
 - Missing remote access: retain local desktop/LAN route; do not publish the factory to the internet merely to make an MCP connection work.
 - Quality gate failed: return defects to Inner Loop; preserve separate Outer Loop review after promotion.
-## Experimental addendum — explicit recoverable interaction evidence
 
-For experimental UX artifacts only: before implementation, enumerate required error, empty, permission, consent and recovery states; implement keyboard-operable recovery for each; and close with viewport-specific browser evidence plus an explicit Unverified list. This does not waive human review or authorize production writes.
+## Experimental addendum — state inventory and recoverability (experimental artifacts only)
+
+Before building, write a **state inventory**: for every user action list the normal, invalid, empty, unavailable and hard-to-reverse outcomes, and how the user recovers from each (edit, retry, undo, cancel) without losing what they entered. Build to that inventory:
+- every error names the field and the fix, is tied to its field programmatically, and moves keyboard focus to where the user must act;
+- every status change is announced in a live region;
+- hard-to-reverse actions offer undo or an explicit confirmation that can be cancelled without side effects;
+- nothing clears or resets state silently: a clearing action is user-initiated and reports exactly what it cleared;
+- an empty or no-result state explains why and offers the next action.
+
+Verify by completing the primary task with the keyboard only at 390, 768 and 1440 px widths, and list what remains unverified. This addendum does not waive human review or authorize production writes.
