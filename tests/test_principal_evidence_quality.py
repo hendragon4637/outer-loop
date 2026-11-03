@@ -66,6 +66,13 @@ class QualityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             eq.assessment_directory(EVO, "gen-005/../../")
 
+    def test_ids_that_cannot_name_a_directory_have_no_overlay_but_append_stays_strict(self):
+        for gid in ("gen-x", "", "gen-5", "../gen-005"):
+            r = eq.effective(EVO, gid)
+            self.assertEqual((r["status"], r["eligible_for_confirmation"], r["blockers"]), ("unassessed", True, []), gid)
+        with self.assertRaises(ValueError):
+            eq.assessment_directory(EVO, "gen-x")
+
 
 if __name__ == "__main__":
     unittest.main()

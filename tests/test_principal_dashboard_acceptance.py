@@ -109,13 +109,28 @@ class Bundle(unittest.TestCase):
     def test_06_ties_and_provisional_are_not_validated_gains(self):
         d = json.loads((self.cur / "data" / "evolution.json").read_text())
         k = {a: v for a, v, _ in dash.kpis(d)}
-        self.assertEqual((k["Independently validated gains"], k["Provisional gains"], k["Experimental champions"], k["Rejected for regression"], k["Ties or inconclusive"]), (0, 2, 0, 1, 2))
+        self.assertEqual((k["Independently validated gains"], k["Provisional gains"], k["Experimental champions"], k["Rejected for regression"], k["Ties or inconclusive"]), (0, 1, 0, 1, 2))  # gen-005 +0.0333 is excluded by its evidence-quality finding
         self.assertEqual(dash.replication(next(g for g in d["generations"] if g["id"] == "gen-002"), d["generations"]), "did not replicate")
         prov = synth(status="provisional", baseline_score=0.5, candidate_score=0.7)
         self.assertEqual({a: v for a, v, _ in dash.kpis(prov)}["Independently validated gains"], 0)
         champ = synth(status="accepted_experimental", baseline_score=0.5, candidate_score=0.7, evidence_level="independent_reviewed")
         self.assertEqual({a: v for a, v, _ in dash.kpis(champ)}["Independently validated gains"], 1)
         self.assertIn("does not demonstrate improvement", dash.headline(d))
+
+    def test_gen005_is_disqualified_everywhere_but_its_record_is_kept(self):
+        d = json.loads((self.cur / "data" / "evolution.json").read_text())
+        g5 = next(g for g in d["generations"] if g["id"] == "gen-005")
+        self.assertEqual(g5["status"], "provisional")  # stored result untouched
+        self.assertEqual(g5["evidence_quality"]["status"], "disputed")
+        self.assertFalse(g5["evidence_quality"]["eligible_for_confirmation"])
+        self.assertEqual(dash.evidence_class(g5)[1], "disputed")
+        self.assertIsNone(dash.replication(g5, d["generations"]))
+        self.assertIn("1 provisional gain(s)", dash.headline(d))
+        ref = {x["generation_id"]: x["verdict"] for x in json.loads((self.cur / "data" / "reference-v1.json").read_text())["generations"]}
+        self.assertEqual((ref["gen-005"], ref["gen-002"]), ("inconclusive", "better"))
+        self.assertIn("material evidence defect: clock-rewind-oracle-defect", self.index)
+        for gid in ("gen-001", "gen-002", "gen-003", "gen-004"):
+            self.assertEqual(next(g for g in d["generations"] if g["id"] == gid)["evidence_quality"]["status"], "unassessed")
 
     # 7
     def test_07_safe_links(self):

@@ -103,6 +103,10 @@ def effective(evolution_dir: str | Path, generation: str) -> dict:
     'unassessed' means no later quality review, NOT that the original tests are valid.
     A positive result still requires the original frozen gates and independent scrutiny.
     """
+    if not isinstance(generation, str) or not GEN.fullmatch(generation):
+        # No assessment directory can exist for this id, so there is no overlay (legacy and test ids). append() stays strict.
+        return {"status": "unassessed", "eligible_for_confirmation": True, "blockers": [],
+                "assessments": [], "note": "No quality overlay; original gates still apply"}
     root = Path(evolution_dir).resolve()
     directory = assessment_directory(root, generation)
     if not directory.exists():

@@ -285,6 +285,11 @@ def _read(p: Path) -> str:
     return p.read_text(encoding="utf-8")
 
 
+def _quality_note(m: dict, gid: str) -> str:
+    q = (m.get("evidence_quality") or {}).get(gid)
+    return f" <i>(evidence {dash._e(q['status'])}; not promotion eligible)</i>" if q and not q["eligible"] else ""
+
+
 def build_model(evo_dir: str | Path, evolution: dict | None = None, registry: str | Path | None = None, *, source_prefix: str = "") -> dict:
     evo = Path(evo_dir)
     prod = evo.parent / "v0.3"
@@ -302,6 +307,8 @@ def build_model(evo_dir: str | Path, evolution: dict | None = None, registry: st
         versions.append({"domain": d, "version_id": "v0.3", "lifecycle": "production", "sha256": sha(t), "source": rel, "manifest_ok": want == sha(t)})
     evolution = evolution or {}
     gens = {g["id"]: g for g in evolution.get("generations", [])}
+    from . import principal_evidence_quality as eq  # overlay status per generation, read from the committed findings; never from scores
+    quality = {gid: eq.effective(evo, gid) for gid in gens}
     lineage = {r["profile_sha256"]: r for r in evolution.get("lineage", [])}
     exp: dict[str, dict] = {}
     for gd in sorted(evo.glob("gen-*")):
@@ -338,12 +345,14 @@ def build_model(evo_dir: str | Path, evolution: dict | None = None, registry: st
                              "generations": [x["id"] for x in vv],
                              "outcomes": [{"generation": x["id"], "status": x["status"], "evidence_level": x["evidence_level"], "pairs": x.get("pairs"),
                                            "baseline_score": x.get("baseline_score"), "candidate_score": x.get("candidate_score"),
-                                           "regressions": x.get("regressions"), "hypothesis": (x.get("hypothesis") or {}).get("hypothesis")} for x in vv]})
+                                           "regressions": x.get("regressions"), "hypothesis": (x.get("hypothesis") or {}).get("hypothesis"),
+                                           "evidence_quality": quality[x["id"]]["status"]} for x in vv]})
     for v in exp.values():
         v.pop("text", None)
         versions.append(v)
     reg = load_registry(Path(registry) if registry else evo / "studio" / "dependencies.json")
-    return {"graphs": graphs, "versions": versions, "compares": compares, "deps": build_dependencies(graphs, reg), "problems": probs,
+    return {"evidence_quality": {k: {"status": v["status"], "eligible": v["eligible_for_confirmation"]} for k, v in quality.items()},
+            "graphs": graphs, "versions": versions, "compares": compares, "deps": build_dependencies(graphs, reg), "problems": probs,
             "edit": {"ui_editing": "not_delivered", "supported_surface": "one appended addendum per generation (Playbooks.register), authored in Git/CLI",
                      "round_trip_lossless": all(c["round_trip_lossless"] for c in compares) if compares else None,
                      "reason": "static page: no authenticated write API, no draft/PR controls; everything outside the addendum is protected and read-only"},
@@ -474,7 +483,7 @@ def _domain_section(m: dict, d: str) -> str:
         vrows.append([_td(v["version_id"]), _td(v["lifecycle"]), f"<td><code>{e(v['sha256'][:12])}</code></td>", _td(v.get("registry_state") or "-"),
                       _td(v.get("created_at") or "-"), _td(extra), f"<td><code>{e(v['source'])}</code></td>"])
     ev_html = ("<p><b>FIES evidence:</b> " + (f"{len(gens)} generation(s), best evidence {e(cov.get('best_evidence'))}. " if cov else "Unavailable. ") +
-               (" ".join(f'<a href="index.html#gen-{e(x["id"])}">{e(x["id"])} {e(x["status"])}</a>' for x in gens) if gens else
+               (" ".join(f'<a href="index.html#gen-{e(x["id"])}">{e(x["id"])} {e(x["status"])}</a>' + _quality_note(m, x["id"]) for x in gens) if gens else
                 "No FIES record exists for this domain: <b>not evaluated</b>. Nothing here implies this playbook is better or worse than any alternative.") + "</p>")
     gates = [n for n in g["nodes"] if n["kind"] == "gate"]
     rules = [n for n in g["nodes"] if n["kind"] == "rule"]
@@ -525,8 +534,9 @@ def _compare_section(m: dict) -> str:
                        f"{'<p>(text truncated at the display cap)</p>' if add['text_truncated'] else ''}</details>")
         rows = [[f'<td><a href="index.html#gen-{e(o["generation"])}">{e(o["generation"])}</a></td>', _td(o["status"]), _td(o["evidence_level"]), _td(o["pairs"]),
                  _td(o["baseline_score"] if o["baseline_score"] is not None else "Unavailable"), _td(o["candidate_score"] if o["candidate_score"] is not None else "Unavailable"),
-                 _td(o["regressions"] if o["regressions"] is not None else "Unavailable"), _td(o.get("hypothesis") or "Unavailable")] for o in c["outcomes"]]
-        out.append(_table(["Generation", "Outcome", "Evidence label", "Pairs", "Baseline", "Candidate", "Regressions", "Hypothesis"], rows, "Observed outcomes from FIES (per generation, not comparable across rows)"))
+                 _td(o["regressions"] if o["regressions"] is not None else "Unavailable"), _td(o.get("hypothesis") or "Unavailable"),
+                 _td(o.get("evidence_quality", "unassessed"))] for o in c["outcomes"]]
+        out.append(_table(["Generation", "Outcome", "Evidence label", "Pairs", "Baseline", "Candidate", "Regressions", "Hypothesis", "Evidence quality"], rows, "Observed outcomes from FIES (per generation, not comparable across rows)"))
     return "".join(out) + "</section>"
 
 

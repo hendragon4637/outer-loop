@@ -282,6 +282,18 @@ class Evidence(unittest.TestCase):
         self.assertEqual(MODEL["compares"][1]["generations"], ["gen-004"])
         self.assertEqual(by["gen-004"]["regressions"], 1)
 
+    def test_gen005_is_flagged_not_promotion_eligible_in_the_studio_and_the_record_is_unchanged(self):
+        page = ps.render(MODEL, generated_at="t")
+        se = page.split('id="domain-software_engineering"')[1].split("</section>")[0]
+        links = se.split('href="index.html#gen-gen-001">')[1].split("</p>")[0]
+        self.assertEqual(links.count("not promotion eligible"), 1)  # only gen-005 is flagged
+        self.assertTrue(links.index("gen-005 provisional</a>") < links.index("evidence disputed; not promotion eligible"))  # stored status still shown
+        by = {o["generation"]: o for c in MODEL["compares"] for o in c["outcomes"]}
+        self.assertEqual((by["gen-005"]["evidence_quality"], by["gen-002"]["evidence_quality"]), ("disputed", "unassessed"))
+        cmp_ = page.split("id=compare")[1]
+        self.assertIn("Evidence quality", cmp_)
+        self.assertEqual(MODEL["evidence_quality"]["gen-005"], {"status": "disputed", "eligible": False})
+
 
 class Bundle(unittest.TestCase):
     def test_definitions_are_written_for_agents_and_humans_to_share(self):
