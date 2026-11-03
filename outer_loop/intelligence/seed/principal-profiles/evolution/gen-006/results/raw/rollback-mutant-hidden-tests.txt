@@ -1,0 +1,64 @@
+.....................F.F.FFFF.......
+======================================================================
+FAIL: test_cancel_failure_keeps_the_hold_active (__main__.G_failure_injection.test_cancel_failure_keeps_the_hold_active)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 283, in test_cancel_failure_keeps_the_hold_active
+    self.assertEqual(d.free("x"), 3)
+AssertionError: 5 != 3
+
+======================================================================
+FAIL: test_confirm_failure_then_expiry_uses_monotonic_time (__main__.G_failure_injection.test_confirm_failure_then_expiry_uses_monotonic_time)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 250, in test_confirm_failure_then_expiry_uses_monotonic_time
+    self.assertEqual(d.free("x"), 5)
+AssertionError: 3 != 5
+
+======================================================================
+FAIL: test_failure_on_new_hold_keeps_an_expired_predecessor_irrelevant (__main__.G_failure_injection.test_failure_on_new_hold_keeps_an_expired_predecessor_irrelevant)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 301, in test_failure_on_new_hold_keeps_an_expired_predecessor_irrelevant
+    self.assertEqual(d.free("x"), 5)
+AssertionError: 4 != 5
+
+======================================================================
+FAIL: test_failure_then_others_see_full_seats (__main__.G_failure_injection.test_failure_then_others_see_full_seats)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 317, in test_failure_then_others_see_full_seats
+    self.assertIs(d.hold("g", "x", 4, 10), True)
+AssertionError: False is not True
+
+======================================================================
+FAIL: test_hold_failure_leaves_no_trace (__main__.G_failure_injection.test_hold_failure_leaves_no_trace)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 221, in test_hold_failure_leaves_no_trace
+    self.assertEqual(d.free("x"), 5)
+AssertionError: 2 != 5
+
+======================================================================
+FAIL: test_random_failure_injection_keeps_free_consistent (__main__.G_failure_injection.test_random_failure_injection_keeps_free_consistent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/aipc/meta-outer-loop-system/outer_loop/intelligence/seed/principal-profiles/evolution/gen-006/frozen/hidden/hidden_d01_repair.py", line 343, in test_random_failure_injection_keeps_free_consistent
+    self.assertEqual((d.free("x"), d.free("y")), (6 - held["x"], 6 - held["y"]))
+AssertionError: Tuples differ: (0, 3) != (1, 3)
+
+First differing element 0:
+0
+1
+
+- (0, 3)
+?  ^
+
++ (1, 3)
+?  ^
+
+
+----------------------------------------------------------------------
+Ran 36 tests in 0.175s
+
+FAILED (failures=6)
