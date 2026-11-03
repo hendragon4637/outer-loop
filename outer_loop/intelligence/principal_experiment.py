@@ -356,7 +356,7 @@ def export(st: FIESStore, pb: pe.Playbooks, scen: dict, *, title: str, extra_lim
             m = ex[0]["metrics"]
             c["promotion_blockers"] = pc.promotion_gate({"independent_evaluation": bool((m.get("isolation") or {}).get("verified")), "pairs": m.get("pairs", 0),
                                                          "regressions": m.get("regressions", []), "delta_mean": m.get("delta_mean")}, oracle=oracle,
-                                                        confirmations=sum(1 for e in ex if e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation") and (evolution_dir is None or eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"])) - 1)["blockers"]
+                                                        confirmations=max(0, sum(1 for e in ex if e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation") and (evolution_dir is None or eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"])) - 1))["blockers"]
             if evolution_dir is not None:
                 disqualified = [e["name"].removeprefix(pe.EXPERIMENT_PREFIX) for e in ex if not eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"]]
                 if disqualified:
