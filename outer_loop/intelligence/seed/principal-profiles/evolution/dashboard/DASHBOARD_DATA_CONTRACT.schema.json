@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:principal-evolution-dashboard-reference:v1",
+  "title": "Presentation-only Principal Evolution Export",
+  "description": "Proposed adapter boundary. NOT the deployed FIES schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_label",
+    "generated_at",
+    "domains",
+    "generations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "reference-v1"
+    },
+    "source_label": {
+      "enum": [
+        "reported_record",
+        "live_fies",
+        "illustrative"
+      ]
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "campaign": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "phase": {
+          "type": "string"
+        },
+        "checkpoint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "enum": [
+            "running",
+            "paused",
+            "blocked",
+            "completed",
+            "unknown"
+          ]
+        },
+        "next_hypothesis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "software_engineering",
+          "ux_product_design",
+          "data_science_ml",
+          "scientific_research",
+          "business_strategy",
+          "marketing_content",
+          "finance_modeling",
+          "education_training",
+          "engineering_technical_design",
+          "legal_policy_research",
+          "operations_process_improvement",
+          "multimedia_production"
+        ]
+      }
+    },
+    "generations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/generation"
+      }
+    }
+  },
+  "$defs": {
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation_id",
+        "domain",
+        "verdict",
+        "evidence_level",
+        "baseline_profile",
+        "candidate_profile",
+        "comparison",
+        "limitations"
+      ],
+      "properties": {
+        "generation_id": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "better",
+            "worse",
+            "tie",
+            "inconclusive",
+            "not_evaluated"
+          ]
+        },
+        "evidence_level": {
+          "enum": [
+            "fixture",
+            "same_session_provisional",
+            "isolated_context",
+            "independent_author",
+            "unknown"
+          ]
+        },
+        "baseline_profile": {
+          "type": "string"
+        },
+        "candidate_profile": {
+          "type": "string"
+        },
+        "comparison": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "metric_id",
+            "metric_version",
+            "dataset_version",
+            "baseline",
+            "candidate",
+            "delta",
+            "units",
+            "pair_count"
+          ],
+          "properties": {
+            "metric_id": {
+              "type": "string"
+            },
+            "metric_version": {
+              "type": "string"
+            },
+            "dataset_version": {
+              "type": "string"
+            },
+            "rubric_hash": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "baseline": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "candidate": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "delta": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "units": {
+              "type": "string"
+            },
+            "pair_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hypothesis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "change_summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decision_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "next_action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "refs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "production_status": {
+          "enum": [
+            "unchanged",
+            "approval_pending",
+            "approved",
+            "deployed_verified"
+          ]
+        }
+      }
+    }
+  }
+}
