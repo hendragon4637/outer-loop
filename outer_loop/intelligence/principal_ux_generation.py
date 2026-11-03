@@ -21,6 +21,7 @@ from .store import FIESStore
 SCENARIO = re.compile(r"^S-ux_product_design-([0-9]{2})$")
 FLAT = re.compile(r"^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$")
 EVIDENCE_LEVEL = "provisional_single_session"
+BINARY = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 
 def sha(b: bytes) -> str:
@@ -72,6 +73,7 @@ def seal(gen_dir: str | Path, arms_root: str | Path, *, executor_surface: str, s
         raise FileExistsError("arms already sealed")
     crit, files = _json(g / "frozen" / "criteria.json"), {}
     staged: dict[str, bytes] = {}
+    excluded: dict[str, str] = {}
     for sid in crit["scenarios"]:
         case = "S" + SCENARIO.fullmatch(sid).group(1)
         for arm in ("baseline", "candidate"):
@@ -87,13 +89,16 @@ def seal(gen_dir: str | Path, arms_root: str | Path, *, executor_surface: str, s
                 if not FLAT.fullmatch(name):
                     raise ValueError(f"unsupported file name in arm: {name}")
                 raw = f.read_bytes()
+                if f.suffix.lower() in BINARY:  # author screenshots: hashed on record, never copied into the text-only viewer sources
+                    excluded[name] = sha(raw)
+                    continue
                 _safe_text(raw, name)  # UTF-8, size limit and credential scan: the same gate the viewer applies
                 staged[name] = raw
     out.mkdir()
     for name, raw in staged.items():
         (out / name).write_bytes(raw)
         files[name] = sha(raw)
-    arms = {"generation": g.name, "files": files, "bundle_sha256": sha(json.dumps(files, sort_keys=True).encode()), "executor_surface": executor_surface,
+    arms = {"generation": g.name, "files": files, "bundle_sha256": sha(json.dumps(files, sort_keys=True).encode()), "executor_surface": executor_surface, "excluded_binary_sha256": excluded,
             "profiles": _json(g / "FROZEN.json")["profile_sha256"], "sealed_at": sealed_at or datetime.now(timezone.utc).isoformat()}
     _write(g / "ARMS.json", arms)
     return arms

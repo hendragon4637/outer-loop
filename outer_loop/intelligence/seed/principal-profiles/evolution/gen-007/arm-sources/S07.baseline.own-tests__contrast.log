@@ -1,0 +1,10 @@
+ink/white 17.40
+muted/white 8.45
+error/white 7.75
+success head/white 8.36
+button text/bg 10.04
+ink/prototype banner 14.96
+ink/ref box 15.55
+input border/white (non-text 3:1) 5.33
+focus yellow/white 1.35
+focus ring black/white 17.40

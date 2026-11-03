@@ -102,6 +102,13 @@ class SealTest(Fixture):
         with self.assertRaises(FileExistsError):
             self.seal()
 
+    def test_binary_screenshots_are_hashed_but_not_copied(self):
+        (self.arms / SIDS[0] / "baseline" / "shot.png").write_bytes(b"\x89PNG\xff\xfe")
+        arms = self.seal()
+        self.assertEqual(arms["excluded_binary_sha256"]["S03.baseline.shot.png"], sha(b"\x89PNG\xff\xfe"))
+        self.assertFalse((self.g / "arm-sources" / "S03.baseline.shot.png").exists())
+        self.assertEqual(len(arms["files"]), 12)
+
     def test_missing_arm_symlink_and_credentials_are_refused_without_writing(self):
         (self.arms / SIDS[1] / "candidate" / "index.html").unlink()
         with self.assertRaisesRegex(ValueError, "missing arm"):

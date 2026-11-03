@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales analytics filters</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f24;--muted:#505a66;--line:#c9d0d8;--accent:#0b57d0;--accent-fg:#fff;--warn-bg:#fff4d6;--warn-line:#8a6100;--cmp-bg:#e8f0fe;--focus:#b00020}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1d2226;--fg:#eceff2;--muted:#aab4bf;--line:#47525c;--accent:#8ab4f8;--accent-fg:#0b1220;--warn-bg:#3a2f10;--warn-line:#e0b34a;--cmp-bg:#1c2b44;--focus:#ff8a9b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{margin:0 0 16px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.filters{display:grid;grid-template-columns:1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:4px}
+label,.lbl{font-weight:600}
+select,button{font:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+select{width:100%}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.check input{width:24px;height:24px;margin:0}
+button{cursor:pointer;background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.applied{margin:0;font-weight:600}
+.applied small{display:block;font-weight:400;color:var(--muted)}
+.cmp{background:var(--cmp-bg);border:1px solid var(--accent);border-radius:6px;padding:12px;margin:12px 0 0}
+.cmp p{margin:0}.cmp .note{color:var(--muted);margin-top:4px}
+.status{min-height:1.5em;margin:0 0 16px;padding:8px 12px;border-left:4px solid var(--accent);background:var(--card);border-radius:0 6px 6px 0}
+.empty{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:6px;padding:16px}
+.empty p{margin:0 0 4px}
+table{width:100%;border-collapse:collapse}
+caption{text-align:left;font-weight:600;padding-bottom:8px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+.total{margin:12px 0 0;font-weight:600}
+[hidden]{display:none!important}
+@media (min-width:768px){
+ main{padding:24px}
+ .filters{grid-template-columns:1fr 1fr;align-items:end}
+ .row2{grid-column:1/-1;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ select{max-width:none}
+}
+@media (min-width:1440px){main{max-width:1100px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Sales revenue</h1>
+<p class="sub">Prototype with sample data. Each filter changes only itself.</p>
+
+<section class="card" aria-labelledby="fh">
+ <h2 id="fh" style="font-size:1.1rem;margin:0 0 12px">Filters</h2>
+ <div class="filters">
+  <div class="field">
+   <label for="region">Region</label>
+   <select id="region" data-testid="filter-region"></select>
+  </div>
+  <div class="field">
+   <label for="period">Period</label>
+   <select id="period" data-testid="filter-period"></select>
+  </div>
+  <div class="row2">
+   <label class="check"><input type="checkbox" id="compare" data-testid="compare-toggle"> Compare to previous period</label>
+   <button type="button" id="reset" data-testid="reset-filters">Reset filters to defaults</button>
+  </div>
+ </div>
+</section>
+
+<section class="card" aria-label="Filters in force">
+ <p class="applied" data-testid="applied-filters" id="applied"></p>
+ <div class="cmp" data-testid="comparison-label" id="cmp" hidden></div>
+</section>
+
+<p class="status" role="status" aria-live="polite" aria-atomic="true" data-testid="status" id="status"></p>
+
+<section class="card" aria-labelledby="rh">
+ <h2 id="rh" style="font-size:1.1rem;margin:0 0 12px">Results</h2>
+ <div class="empty" data-testid="empty-state" id="empty" hidden></div>
+ <div id="tablewrap">
+  <table>
+   <caption id="cap"></caption>
+   <thead><tr><th scope="col">Region</th><th scope="col">Period</th><th scope="col" class="num">Revenue</th></tr></thead>
+   <tbody data-testid="results-table" id="rows"></tbody>
+  </table>
+  <p class="total" id="total"></p>
+ </div>
+</section>
+</main>
+
+<script>
+/* LOGIC-START (pure; unit-tested in own-tests/logic.test.js) */
+var REGIONS=['All regions','North','South','East'];
+var PERIODS=['Last 7 days','Last 30 days','This quarter'];
+var DEFAULTS={region:'All regions',period:'Last 30 days',compare:false};
+var DATA=[
+ {region:'North',period:'Last 7 days',revenue:120},
+ {region:'North',period:'Last 30 days',revenue:510},
+ {region:'North',period:'This quarter',revenue:1400},
+ {region:'South',period:'Last 7 days',revenue:80},
+ {region:'South',period:'Last 30 days',revenue:340},
+ {region:'South',period:'This quarter',revenue:990},
+ {region:'East',period:'Last 30 days',revenue:270},
+ {region:'East',period:'This quarter',revenue:760}
+];
+var PREVIOUS={'Last 7 days':'the 7 days before that','Last 30 days':'the 30 days before that','This quarter':'the previous quarter'};
+function match(s){return DATA.filter(function(r){return (s.region==='All regions'||r.region===s.region)&&r.period===s.period;});}
+function sum(rows){return rows.reduce(function(a,r){return a+r.revenue;},0);}
+function appliedText(s){return 'Region: '+s.region+' | Period: '+s.period+' | Compare to previous period: '+(s.compare?'on':'off');}
+function compareParts(s){
+ var rows=match(s);
+ return {
+  main:'Comparing revenue for '+s.region+': '+s.period+' (selected, '+(rows.length?'total '+sum(rows):'no rows')+') with '+PREVIOUS[s.period]+' (previous period) for '+s.region+'.',
+  note:'Previous-period revenue is not in this sample data, so no difference is calculated.'
+ };
+}
+function rowsText(n){return n+(n===1?' row':' rows')+' shown.';}
+function emptyText(s){
+ return {head:'No rows match '+s.region+' + '+s.period+'.',
+  body:'The sample data has no sales rows for this combination. Your filters were not changed; pick another region or period, or reset.'};
+}
+/* Message for a change; says what changed and what did NOT. */
+function changeMessage(kind,before,after){
+ var n=match(after).length,m;
+ if(kind==='reset'){
+  var ch=[];
+  if(before.region!==after.region)ch.push('region '+before.region+' to '+after.region);
+  if(before.period!==after.period)ch.push('period '+before.period+' to '+after.period);
+  if(before.compare!==after.compare)ch.push('compare '+(before.compare?'on':'off')+' to '+(after.compare?'on':'off'));
+  m=ch.length?'Filters reset to defaults: '+ch.join(', ')+'.':'Filters already at defaults. Nothing changed.';
+ }else if(kind==='region'){
+  m='Region changed from '+before.region+' to '+after.region+'. Period ('+after.period+') and compare ('+(after.compare?'on':'off')+') unchanged.';
+ }else if(kind==='period'){
+  m='Period changed from '+before.period+' to '+after.period+'. Region ('+after.region+') and compare ('+(after.compare?'on':'off')+') unchanged.';
+ }else{
+  m='Compare to previous period '+(after.compare?'on':'off')+'. Region ('+after.region+') and period ('+after.period+') unchanged.';
+ }
+ if(after.compare&&kind!=='reset')m+=' '+compareParts(after).main;
+ return m+' '+(n?rowsText(n):'No rows match.');
+}
+/* LOGIC-END */
+
+(function(){
+ if(typeof document==='undefined')return;
+ var $=function(i){return document.getElementById(i);};
+ var state={region:DEFAULTS.region,period:DEFAULTS.period,compare:DEFAULTS.compare};
+ function fill(sel,list){list.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);});}
+ fill($('region'),REGIONS);fill($('period'),PERIODS);
+ function say(t){$('status').textContent=t;}
+ function render(){
+  $('region').value=state.region;$('period').value=state.period;$('compare').checked=state.compare;
+  $('applied').textContent=appliedText(state);
+  var rows=match(state),tb=$('rows');
+  tb.textContent='';
+  rows.forEach(function(r){
+   var tr=document.createElement('tr');
+   [r.region,r.period,String(r.revenue)].forEach(function(v,i){
+    var td=document.createElement('td');td.textContent=v;if(i===2)td.className='num';tr.appendChild(td);});
+   tb.appendChild(tr);
+  });
+  $('tablewrap').hidden=!rows.length;
+  $('cap').textContent='Revenue for '+state.region+', '+state.period+' ('+rows.length+(rows.length===1?' row)':' rows)');
+  $('total').textContent='Total revenue: '+sum(rows);
+  var e=$('empty');e.hidden=!!rows.length;e.textContent='';
+  if(!rows.length){
+   var t=emptyText(state),a=document.createElement('p'),b=document.createElement('p');
+   a.innerHTML='<strong></strong>';a.firstChild.textContent=t.head;b.textContent=t.body;e.appendChild(a);e.appendChild(b);
+  }
+  var c=$('cmp');c.hidden=!state.compare;c.textContent='';
+  if(state.compare){
+   var p=compareParts(state),x=document.createElement('p'),y=document.createElement('p');
+   x.textContent=p.main;y.className='note';y.textContent=p.note;c.appendChild(x);c.appendChild(y);
+  }
+ }
+ function apply(kind,key,val){
+  var before={region:state.region,period:state.period,compare:state.compare};
+  state[key]=val;
+  render();
+  say(changeMessage(kind,before,state));
+ }
+ $('region').addEventListener('change',function(e){var v=e.target.value;if(REGIONS.indexOf(v)<0)return render();apply('region','region',v);});
+ $('period').addEventListener('change',function(e){var v=e.target.value;if(PERIODS.indexOf(v)<0)return render();apply('period','period',v);});
+ $('compare').addEventListener('change',function(e){apply('compare','compare',e.target.checked);});
+ $('reset').addEventListener('click',function(){
+  var before={region:state.region,period:state.period,compare:state.compare};
+  state.region=DEFAULTS.region;state.period=DEFAULTS.period;state.compare=DEFAULTS.compare;
+  render();say(changeMessage('reset',before,state));
+ });
+ render();
+ say('Showing '+state.region+', '+state.period+', compare off. '+rowsText(match(state).length));
+})();
+</script>
+</body>
+</html>

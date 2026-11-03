@@ -1,0 +1,25 @@
+light text/bg                15.21  PASS
+light muted/surface           8.10  PASS
+light muted/bg                7.43  PASS
+light missed text/tint       10.58  PASS
+light missed badge            6.54  PASS
+light upcoming badge          8.40  PASS
+light snoozed badge           8.65  PASS
+light done badge              7.61  PASS
+light primary btn             6.67  PASS
+light outline btn/surface     6.67  PASS
+light muted/missed tint      10.58  PASS
+light muted on done bg        7.02  PASS
+light status bar             15.21  PASS
+dark  text/bg                15.84  PASS
+dark  muted/surface           8.23  PASS
+dark  muted/bg                9.35  PASS
+dark  missed text/tint       12.29  PASS
+dark  missed badge            7.73  PASS
+dark  upcoming badge          7.54  PASS
+dark  snoozed badge           8.82  PASS
+dark  done badge              9.21  PASS
+dark  primary btn             7.54  PASS
+dark  outline btn/surface     7.97  PASS
+dark  muted on done bg        8.60  PASS
+dark  status bar             15.84  PASS

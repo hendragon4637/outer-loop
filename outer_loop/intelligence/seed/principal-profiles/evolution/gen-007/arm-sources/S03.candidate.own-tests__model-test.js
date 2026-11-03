@@ -1,0 +1,21 @@
+// Extracts the MODEL block from ../index.html and tests state logic in Node (no DOM).
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const src=html.split('/*MODEL-START*/')[1].split('/*MODEL-END*/')[0];
+const ctx={};vm.createContext(ctx);vm.runInContext(src+';this.createModel=createModel;this.hhmm=hhmm;',ctx);
+let n=0;const t=(name,f)=>{f();n++;console.log('PASS',name);};
+const st=m=>m.items.map(i=>i.id+':'+i.state).join(' ');
+t('fixture verbatim',()=>{const m=ctx.createModel();assert.equal(st(m),'r1:missed r2:missed r3:upcoming r4:upcoming r5:upcoming');
+ assert.deepEqual(m.items.map(i=>i.medicine+'|'+i.time),['Metformin 500 mg|08:00','Vitamin D 1000 IU|12:00','Lisinopril 10 mg|15:00','Atorvastatin 20 mg|18:00','Metformin 500 mg|20:00']);});
+t('taken then undo restores missed',()=>{const m=ctx.createModel();let r=m.act('r1','taken');assert.equal(m.items[0].state,'taken');assert.equal(r.focus,'undo');m.act('r1','undo');assert.equal(m.items[0].state,'missed');assert.equal(m.items[0].hist.length,0);});
+t('skip needs confirmation; request changes nothing',()=>{const m=ctx.createModel();m.act('r3','skip');assert.equal(m.items[2].state,'upcoming');assert.equal(m.pending,'r3');m.act('r3','cancel-skip');assert.equal(m.items[2].state,'upcoming');assert.equal(m.pending,null);m.act('r3','skip');m.act('r3','confirm-skip');assert.equal(m.items[2].state,'skipped');m.act('r3','undo');assert.equal(m.items[2].state,'upcoming');});
+t('confirm-skip without request is a no-op',()=>{const m=ctx.createModel();m.act('r4','confirm-skip');assert.equal(m.items[3].state,'upcoming');});
+t('snooze missed -> 14:15, stays origin missed, second snooze 14:30',()=>{const m=ctx.createModel();m.act('r1','snooze');assert.equal(ctx.hhmm(m.items[0].until),'14:15');assert.equal(m.items[0].origin,'missed');m.act('r1','snooze');assert.equal(ctx.hhmm(m.items[0].until),'14:30');m.act('r1','undo');assert.equal(ctx.hhmm(m.items[0].until),'14:15');m.act('r1','undo');assert.equal(m.items[0].state,'missed');assert.equal(m.items[0].until,null);});
+t('snooze upcoming 15:00 -> 15:15',()=>{const m=ctx.createModel();m.act('r3','snooze');assert.equal(ctx.hhmm(m.items[2].until),'15:15');});
+t('snooze then take then undo returns to snoozed',()=>{const m=ctx.createModel();m.act('r2','snooze');m.act('r2','taken');m.act('r2','undo');assert.equal(m.items[1].state,'snoozed');});
+t('resolved item rejects further actions',()=>{const m=ctx.createModel();m.act('r1','taken');const r=m.act('r1','snooze');assert.equal(m.items[0].state,'taken');assert.match(r.msg,/already taken/);});
+t('missed never becomes upcoming and vice versa',()=>{const m=ctx.createModel();['taken','snooze','skip','confirm-skip','undo','undo'].forEach(a=>{m.act('r1',a);m.act('r3',a);assert.ok(!['upcoming'].includes(m.items[0].state));assert.ok(m.items[2].state!=='missed');});});
+t('unresolved hits 0 only when all taken/skipped (snoozed counts as open)',()=>{const m=ctx.createModel();m.items.forEach(i=>m.act(i.id,'snooze'));assert.equal(m.unresolved(),5);['r1','r2','r3'].forEach(i=>m.act(i,'taken'));m.act('r4','skip');m.act('r4','confirm-skip');assert.equal(m.unresolved(),1);m.act('r5','taken');assert.equal(m.unresolved(),0);m.act('r5','undo');assert.equal(m.unresolved(),1);});
+t('opening a second skip request cancels the first and says so',()=>{const m=ctx.createModel();m.act('r1','skip');const r=m.act('r2','skip');assert.equal(m.pending,'r2');assert.match(r.msg,/cancelled/);assert.equal(m.items[0].state,'missed');});
+t('every action returns a message',()=>{const m=ctx.createModel();['taken','snooze','skip','cancel-skip','undo'].forEach(a=>assert.ok(m.act('r5',a).msg));});
+console.log(n+' passed');

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply for a community permit</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#ffffff;
+  --fg:#1b1b1b;
+  --muted:#4d4d4d;
+  --border:#6b6b6b;
+  --err:#b00020;
+  --focus:#0b57d0;
+  --btn:#0b57d0;
+  --btnfg:#ffffff;
+  --panel:#f1f3f4;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --bg:#151515;
+  --fg:#f1f1f1;
+  --muted:#c4c4c4;
+  --border:#9a9a9a;
+  --err:#ff8f8f;
+  --focus:#8ab4f8;
+  --btn:#8ab4f8;
+  --btnfg:#0a1a33;
+  --panel:#262626;
+}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:1.125rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:1rem}
+h1{font-size:1.75rem;line-height:1.25;margin:0 0 1rem}
+h2{font-size:1.375rem;line-height:1.3;margin:0 0 .5rem}
+p{margin:0 0 1rem}
+.proto{background:var(--panel);border-left:6px solid var(--border);padding:.75rem 1rem;margin:0 0 1.5rem;font-size:1rem}
+.field{margin:0 0 1.5rem}
+.field.bad{border-left:6px solid var(--err);padding-left:1rem}
+label{display:block;font-weight:700;margin:0 0 .25rem}
+.hint{color:var(--muted);margin:0 0 .5rem;font-size:1rem}
+input[type=text]{display:block;width:100%;min-height:3rem;padding:.5rem .75rem;font:inherit;color:var(--fg);background:var(--bg);border:2px solid var(--border);border-radius:4px}
+.short{max-width:12rem}
+.field.bad input[type=text]{border-color:var(--err);border-width:3px}
+.check{display:flex;gap:.75rem;align-items:flex-start;min-height:3rem}
+.check input{flex:none;width:1.75rem;height:1.75rem;margin:.375rem 0 0;accent-color:var(--btn)}
+.check label{font-weight:400;margin:0;padding:.25rem 0}
+.error{color:var(--err);font-weight:700;margin:0 0 .5rem}
+a{color:inherit}
+.summary{border:4px solid var(--err);padding:1rem;margin:0 0 1.5rem}
+.summary ul{margin:0;padding-left:1.25rem}
+.summary a{color:var(--err);font-weight:700}
+.success{border:4px solid var(--fg);padding:1rem;margin:0 0 1.5rem}
+.ref{font-size:1.5rem;letter-spacing:.05em}
+button{min-height:3rem;padding:.5rem 1.5rem;font:inherit;font-weight:700;color:var(--btnfg);background:var(--btn);border:2px solid var(--btn);border-radius:4px;cursor:pointer}
+button.plain{color:var(--fg);background:var(--bg);border-color:var(--fg)}
+.status{margin:1rem 0 0;padding:.5rem 0;font-weight:700}
+.status:empty{padding:0;margin:0}
+:focus-visible,.summary:focus,.success:focus{outline:3px solid var(--focus);outline-offset:3px}
+@media (max-width:30rem){button{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Apply for a community permit</h1>
+<p class="proto"><strong>Prototype.</strong> Nothing you type here is sent or saved anywhere.</p>
+<p>Answer all 4 questions. If something needs fixing, we will tell you what to change. We keep what you typed.</p>
+<div id="summary-slot"></div>
+<form id="form" novalidate>
+  <div class="field" id="wrap-fullname">
+    <label for="fullname">Full name</label>
+    <div id="slot-fullname"></div>
+    <input type="text" id="fullname" name="fullname" data-testid="field-fullname" autocomplete="name" required>
+  </div>
+  <div class="field" id="wrap-dob">
+    <label for="dob">Date of birth</label>
+    <p class="hint" id="hint-dob">Use DD/MM/YYYY. For example, 27/03/1985.</p>
+    <div id="slot-dob"></div>
+    <input type="text" id="dob" name="dob" data-testid="field-dob" class="short" aria-describedby="hint-dob" spellcheck="false" autocapitalize="off" required>
+  </div>
+  <div class="field" id="wrap-postcode">
+    <label for="postcode">Postal code</label>
+    <p class="hint" id="hint-postcode">5 digits. For example, 12345.</p>
+    <div id="slot-postcode"></div>
+    <input type="text" id="postcode" name="postcode" data-testid="field-postcode" class="short" inputmode="numeric" autocomplete="postal-code" aria-describedby="hint-postcode" spellcheck="false" required>
+  </div>
+  <div class="field" id="wrap-consent">
+    <div id="slot-consent"></div>
+    <div class="check">
+      <input type="checkbox" id="consent" name="consent" data-testid="field-consent" required>
+      <label for="consent">I agree that my answers can be used to process this application.</label>
+    </div>
+  </div>
+  <button type="submit" data-testid="submit">Send application</button>
+</form>
+<div class="status" id="status" data-testid="status" role="status"></div>
+</main>
+<script>
+'use strict';
+var FIELDS = ['fullname', 'dob', 'postcode', 'consent'];
+var LABELS = { fullname: 'full name', dob: 'date of birth', postcode: 'postal code', consent: 'agreement' };
+var BASE = { fullname: '', dob: 'hint-dob', postcode: 'hint-postcode', consent: '' };
+
+// Returns {field: message} for invalid fields only. `now` is injectable for tests.
+function validate(v, now) {
+  var e = {};
+  if (!v.fullname.trim()) e.fullname = 'Enter your full name.';
+
+  var d = v.dob.trim();
+  if (!d) {
+    e.dob = 'Enter your date of birth as DD/MM/YYYY. For example, 27/03/1985.';
+  } else {
+    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(d);
+    if (!m) {
+      e.dob = 'Write your date of birth as DD/MM/YYYY: 2 digits for the day, 2 for the month and 4 for the year. For example, 27/03/1985.';
+    } else {
+      var dd = +m[1], mm = +m[2], yy = +m[3];
+      var t = new Date(2000, 0, 1);
+      t.setFullYear(yy, mm - 1, dd); // setFullYear avoids the 0-99 => 19xx quirk of new Date(y,m,d)
+      var real = yy > 0 && t.getFullYear() === yy && t.getMonth() === mm - 1 && t.getDate() === dd;
+      var n = now || new Date();
+      if (!real) e.dob = 'Date of birth must be a real date. Check the day and month. For example, 27/03/1985.';
+      else if (t >= new Date(n.getFullYear(), n.getMonth(), n.getDate())) e.dob = 'Date of birth must be in the past. Check the year.';
+    }
+  }
+
+  var p = v.postcode.trim();
+  if (!p) e.postcode = 'Enter your postal code. It has 5 digits. For example, 12345.';
+  else if (!/^\d{5}$/.test(p)) e.postcode = 'Postal code must be exactly 5 digits, with no spaces or letters. For example, 12345.';
+
+  if (!v.consent) e.consent = 'Tick the box to agree before you send the application.';
+  return e;
+}
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls) { var e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function say(msg) { $('status').textContent = msg; }
+
+function setError(f, msg) {
+  var input = $(f), slot = $('slot-' + f), wrap = $('wrap-' + f);
+  slot.textContent = '';
+  if (!msg) {
+    input.removeAttribute('aria-invalid');
+    if (BASE[f]) input.setAttribute('aria-describedby', BASE[f]); else input.removeAttribute('aria-describedby');
+    wrap.className = 'field';
+    return;
+  }
+  var p = el('p', 'error');
+  p.id = 'err-' + f;
+  p.setAttribute('data-testid', 'error-' + f);
+  var pre = el('span'); pre.textContent = 'Error: ';
+  var txt = el('span'); txt.textContent = msg;
+  p.appendChild(pre); p.appendChild(txt);
+  slot.appendChild(p);
+  input.setAttribute('aria-invalid', 'true');
+  input.setAttribute('aria-describedby', 'err-' + f + (BASE[f] ? ' ' + BASE[f] : ''));
+  wrap.className = 'field bad';
+}
+
+function setSummary(bad, errs) {
+  var slot = $('summary-slot');
+  slot.textContent = '';
+  if (!bad.length) return null;
+  var box = el('div', 'summary');
+  box.id = 'summary';
+  box.setAttribute('data-testid', 'error-summary');
+  box.setAttribute('role', 'group');
+  box.setAttribute('tabindex', '-1');
+  box.setAttribute('aria-labelledby', 'summary-title');
+  var h = el('h2'); h.id = 'summary-title'; h.textContent = 'There is a problem';
+  var intro = el('p'); intro.textContent = 'Fix ' + (bad.length === 1 ? 'this' : 'these') + ' to send your application:';
+  var ul = el('ul');
+  bad.forEach(function (f) {
+    var li = el('li'), a = el('a');
+    a.setAttribute('href', '#' + f);
+    a.textContent = errs[f];
+    a.addEventListener('click', function (ev) { ev.preventDefault(); $(f).focus(); });
+    li.appendChild(a); ul.appendChild(li);
+  });
+  box.appendChild(h); box.appendChild(intro); box.appendChild(ul);
+  slot.appendChild(box);
+  return box;
+}
+
+function makeRef() {
+  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = '';
+  var b = new Uint8Array(8);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
+  else for (var i = 0; i < 8; i++) b[i] = Math.floor(Math.random() * 256);
+  for (var j = 0; j < 8; j++) r += abc.charAt(b[j] % 32);
+  return 'CP-' + r.slice(0, 4) + '-' + r.slice(4);
+}
+
+function showSuccess() {
+  var ref = makeRef();
+  $('form').hidden = true;
+  var box = el('div', 'success');
+  box.id = 'success';
+  box.setAttribute('data-testid', 'success');
+  box.setAttribute('role', 'group');
+  box.setAttribute('tabindex', '-1');
+  box.setAttribute('aria-labelledby', 'success-title');
+  var h = el('h2'); h.id = 'success-title'; h.textContent = 'Application sent';
+  var p1 = el('p');
+  var a = el('span'); a.textContent = 'Your reference number is ';
+  var r = el('strong', 'ref'); r.setAttribute('data-testid', 'reference'); r.textContent = ref;
+  p1.appendChild(a); p1.appendChild(r);
+  var p2 = el('p'); p2.textContent = 'Write this number down. This is a prototype, so it is not saved and nothing was really sent.';
+  var btn = el('button', 'plain'); btn.setAttribute('type', 'button'); btn.textContent = 'Start a new application';
+  btn.addEventListener('click', startOver);
+  box.appendChild(h); box.appendChild(p1); box.appendChild(p2); box.appendChild(btn);
+  $('summary-slot').appendChild(box);
+  say('Application sent. Your reference number is ' + ref + '.');
+  box.focus();
+}
+
+// Only runs when the person presses the button; says exactly what it cleared.
+function startOver() {
+  $('summary-slot').textContent = '';
+  FIELDS.forEach(function (f) { setError(f, null); });
+  $('fullname').value = ''; $('dob').value = ''; $('postcode').value = ''; $('consent').checked = false;
+  $('form').hidden = false;
+  say('Form cleared. Your name, date of birth, postal code and agreement were removed.');
+  $('fullname').focus();
+}
+
+$('form').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var errs = validate({
+    fullname: $('fullname').value, dob: $('dob').value,
+    postcode: $('postcode').value, consent: $('consent').checked
+  });
+  var bad = FIELDS.filter(function (f) { return errs[f]; });
+  FIELDS.forEach(function (f) { setError(f, errs[f]); });
+  var box = setSummary(bad, errs);
+  if (bad.length) {
+    say('Form not sent. ' + bad.length + (bad.length === 1 ? ' problem' : ' problems') + ' to fix: ' +
+      bad.map(function (f) { return LABELS[f]; }).join(', ') + '.');
+    box.focus();
+    return;
+  }
+  showSuccess();
+});
+</script>
+</body>
+</html>

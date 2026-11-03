@@ -1,0 +1,111 @@
+ok  size <= 80KB: 10660 bytes
+ok  no external URL
+ok  no link/img/src/fetch/XHR
+ok  static hook field-fullname
+ok  static hook field-dob
+ok  static hook field-postcode
+ok  static hook field-consent
+ok  static hook submit
+ok  static hook status
+ok  consent is a checkbox
+ok  dynamic hook in script error-summary
+ok  dynamic hook in script error-fullname
+ok  dynamic hook in script error-dob
+ok  dynamic hook in script error-postcode
+ok  dynamic hook in script error-consent
+ok  dynamic hook in script success
+ok  id present in HTML: form
+ok  id present in HTML: status
+ok  id present in HTML: summary-slot
+ok  id present in HTML: hint-dob
+ok  id present in HTML: hint-postcode
+ok  id present in HTML: fullname
+ok  id present in HTML: dob
+ok  id present in HTML: postcode
+ok  id present in HTML: consent
+ok  id present in HTML: slot-fullname
+ok  id present in HTML: slot-dob
+ok  id present in HTML: slot-postcode
+ok  id present in HTML: slot-consent
+ok  id present in HTML: wrap-fullname
+ok  id present in HTML: wrap-dob
+ok  id present in HTML: wrap-postcode
+ok  id present in HTML: wrap-consent
+ok  lang + viewport
+ok  every control has a label
+ok  form novalidate (own messages)
+ok  light contrast fg/bg 17.22 >= 4.5
+ok  light contrast muted/bg 8.45 >= 4.5
+ok  light contrast muted/panel 7.59 >= 4.5
+ok  light contrast fg/panel 15.47 >= 4.5
+ok  light contrast err/bg 7.33 >= 4.5
+ok  light contrast btnfg/btn 6.39 >= 4.5
+ok  light contrast border/bg 5.33 >= 3
+ok  light contrast focus/bg 6.39 >= 3
+ok  light contrast err/panel 6.58 >= 3
+ok  dark contrast fg/bg 16.17 >= 4.5
+ok  dark contrast muted/bg 10.47 >= 4.5
+ok  dark contrast muted/panel 8.68 >= 4.5
+ok  dark contrast fg/panel 13.40 >= 4.5
+ok  dark contrast err/bg 8.33 >= 4.5
+ok  dark contrast btnfg/btn 8.25 >= 4.5
+ok  dark contrast border/bg 6.49 >= 3
+ok  dark contrast focus/bg 8.67 >= 3
+ok  dark contrast err/panel 6.90 >= 3
+ok  valid input has no errors
+ok  29/02/2024 (leap) valid
+ok  29/02/2023 not real
+ok  31/04 not real
+ok  day 00 / month 13 not real
+ok  year 0000 not real
+ok  today is not in the past
+ok  yesterday is valid
+ok  future rejected
+ok  format rejected: 1985-03-27
+ok  format rejected: 27-03-1985
+ok  format rejected: 5/3/1985
+ok  format rejected: 27/03/85
+ok  format rejected: abc
+ok  format rejected: 27/03/1985x
+ok  blank dob = enter message
+ok  dob surrounding spaces trimmed
+ok  postcode rejected: 1234
+ok  postcode rejected: 123456
+ok  postcode rejected: abcde
+ok  postcode rejected: 12 345
+ok  postcode rejected: ١٢٣٤٥
+ok  postcode trimmed
+ok  blank name rejected
+ok  unticked consent rejected
+ok  empty form = 4 errors
+ok  submit default prevented (no reload)
+ok  summary shown
+ok  inline error fullname
+ok  inline error dob
+ok  inline error postcode
+ok  inline error consent
+ok  summary lists 4 links
+ok  focus moved to summary
+ok  status: Form not sent. 4 problems to fix: full name, date of birth, postal code, agreement.
+ok  dob aria-invalid + describedby error then hint
+ok  consent describedby error
+ok  summary link focuses the field
+ok  no success on failure
+ok  typed values kept after failed submit
+ok  fixed fields lose their error
+ok  remaining errors still shown
+ok  fixed field aria cleaned
+ok  postcode describedby ok
+ok  summary now 2
+ok  status names fields
+ok  errors gone after valid resubmit
+ok  success shown
+ok  reference: CP-GZNL-M8TR
+ok  status announces success + ref
+ok  focus moved to confirmation
+ok  form hidden after success
+ok  start over clears and shows form
+ok  start over reports what it cleared
+ok  success removed, focus on first field
+
+ALL 109 CHECKS PASSED
