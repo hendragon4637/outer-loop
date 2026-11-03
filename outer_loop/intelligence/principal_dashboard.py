@@ -40,6 +40,44 @@ def _num(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+BANDS = {"low", "medium", "high"}
+
+
+def _ul(items) -> str:
+    return "<ul>" + "".join(f"<li>{_e(x)}</li>" for x in items) + "</ul>" if items else "none"
+
+
+def _continuation(gens: list[dict]) -> str:
+    """Optional continuation sections; absent keys render nothing, so older evolution.json files still render."""
+    if not any(g.get("decision") or g.get("hypothesis") or g.get("confidence") for g in gens):
+        return ""
+    dec, hyp, reg, der = [], [], [], []
+    for g in gens:
+        d, c, iso = g.get("decision") or {}, g.get("confidence") or {}, g.get("isolation") or {}
+        if c and c.get("band") not in BANDS:
+            raise ValueError(f"unknown confidence band in {g['id']}")
+        b, cd = g.get("baseline_score"), g.get("candidate_score")
+        bar = "".join(f'<div title="{_e(n)} {_e(v)}" style="background:{col};height:8px;width:{max(0, min(100, round(v * 100)))}%"></div>'
+                      for n, v, col in (("baseline", b, "#6b7280"), ("candidate", cd, "#2563eb")) if _num(v))
+        dec.append(f"<tr><td>{_e(g['id'])}</td><td class=tag>{_e(g['status'])}</td><td>{bar or '-'}</td><td>{_e(d.get('action'))}</td><td>{_e(d.get('reason'))}</td>"
+                   f"<td>{_e(', '.join(d.get('labels', [])))}</td><td>{'isolated evaluator' if iso.get('verified') else 'same-session (non-independent)'}</td>"
+                   f"<td class=tag>{_e(c.get('band', '-'))}</td><td>{_ul(c.get('reasons', []))}</td></tr>")
+        h = g.get("hypothesis") or {}
+        hyp.append(f"<tr><td>{_e(g['id'])}</td><td><code>{_e(g['candidate_profile'])}</code></td><td>{_e(h.get('hypothesis'))}</td><td>{_e(h.get('expected_benefit') or '-')}</td>"
+                   f"<td>{_e(h.get('regression_risks') or '-')}</td><td>{_e(h.get('rollback_ref') or 'parent profile ' + str(g['baseline_profile']))}</td><td>{_e(g['status'])}</td></tr>")
+        rl = g.get("regression_list") or []
+        lines = [f"{r.get('scenario_id')}: {r.get('check')}" + (" (critical)" if r.get("critical") else "") for r in rl]
+        reg.append(f"<tr><td>{_e(g['id'])}</td><td class=n>{len(rl)}</td><td>{_ul(lines)}</td></tr>")
+        for x in g.get("derived_scenarios") or []:
+            der.append(f"<tr><td>{_e(g['id'])}</td><td>{_e(x.get('id'))}</td><td>{_e(x.get('parent'))}</td><td>{_e(', '.join(x.get('tags', [])))}</td></tr>")
+    return ("<h2>Evolution timeline, next decision and evidence confidence</h2><table><tr><th>Gen</th><th>Status</th><th>Baseline / candidate score</th><th>Next action (automatic)</th>"
+            f"<th>Why</th><th>Labels</th><th>Judgment</th><th>Confidence</th><th>Confidence limits</th></tr>{''.join(dec)}</table>"
+            "<h2>Hypotheses, risks and rollback</h2><table><tr><th>Gen</th><th>Candidate</th><th>Hypothesis</th><th>Expected benefit</th><th>Regression risks</th><th>Rollback</th><th>Outcome</th></tr>"
+            f"{''.join(hyp)}</table><h2>Regressions</h2><table><tr><th>Gen</th><th>Count</th><th>Checks the baseline passed and the candidate failed</th></tr>{''.join(reg)}</table>"
+            "<h2>Derived scenarios (lineage to the 180-pack)</h2><table><tr><th>Gen</th><th>Derived scenario</th><th>Parent</th><th>Targeted weakness</th></tr>"
+            f"{''.join(der) or '<tr><td colspan=4>none</td></tr>'}</table>")
+
+
 def render(data: dict) -> str:
     if not isinstance(data.get("generations"), list) or not data.get("title") or not data.get("generated_at"):
         raise ValueError("data needs title, generated_at, generations[]")
@@ -65,7 +103,10 @@ def render(data: dict) -> str:
              f"{sum(g['status'] == 'inconclusive' for g in gens)} inconclusive")
     covrows = "".join(
         f"<tr><td>{_e(x['domain'])}</td><td class=n>{_e(x.get('scenarios_single_domain'))}</td><td class=n>{_e(x.get('runs'))}</td>"
-        f"<td>{_e(x.get('best_evidence'))}</td><td class=n>{_e(x.get('generations'))}</td><td><code>{_e(x.get('champion'))}</code></td></tr>" for x in cov)
+        f"<td>{_e(x.get('best_evidence'))}</td><td class=n>{_e(x.get('generations'))}</td><td><code>{_e(x.get('champion'))}</code></td>"
+        + (f"<td>{'can start now' if (x.get('explore') or {}).get('allowed') else _e('; '.join((x.get('explore') or {}).get('blockers', [])))}</td>"
+           f"<td>{_e(x.get('oracle'))}</td><td>{_ul(x.get('promotion_blockers'))}</td>" if "explore" in x else "") + "</tr>" for x in cov)
+    covhead = "<th>Explore gate</th><th>Oracle</th><th>Promotion blockers</th>" if any("explore" in x for x in cov) else ""
     lin = "".join(
         f"<tr><td><code>{_e(str(r.get('profile_sha256'))[:12])}</code></td><td>{_e(r.get('domain'))}</td><td><code>{_e(str(r.get('parent') or '')[:12])}</code></td>"
         f"<td>{_e(r.get('state'))}</td><td>{_e(r.get('note') or r.get('reason'))}</td><td>{_e(r.get('created_at'))}</td></tr>" for r in data.get("lineage", []))
@@ -82,7 +123,8 @@ def render(data: dict) -> str:
             f"<th>Pairs</th><th>Baseline</th><th>Candidate</th><th>Delta</th><th>Regress.</th><th>Artifacts</th><th>Summary</th></tr>"
             f"{''.join(rows) or '<tr><td colspan=12>No generations recorded.</td></tr>'}</table>"
             f"<h2>Domain coverage (12 profiles)</h2><table><tr><th>Domain</th><th>Single-domain scenarios</th><th>Runs</th><th>Best evidence</th>"
-            f"<th>Generations</th><th>Champion / baseline</th></tr>{covrows or '<tr><td colspan=6>No coverage data.</td></tr>'}</table>"
+            f"<th>Generations</th><th>Champion / baseline</th>{covhead}</tr>{covrows or '<tr><td colspan=6>No coverage data.</td></tr>'}</table>"
+            f"{_continuation(gens)}"
             f"<h2>Profile lineage</h2><table><tr><th>Profile</th><th>Domain</th><th>Parent</th><th>State</th><th>Note</th><th>When</th></tr>"
             f"{lin or '<tr><td colspan=6>No profiles registered.</td></tr>'}</table>"
             f"<h2>Evidence labels</h2><ul>{legend}</ul><h2>Known limits</h2><ul>{lim or '<li>none recorded</li>'}</ul></body></html>\n")

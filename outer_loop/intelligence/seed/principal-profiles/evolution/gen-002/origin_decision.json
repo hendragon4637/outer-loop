@@ -1,0 +1,34 @@
+{
+  "decision": {
+    "action": "escalate_difficulty",
+    "auto": true,
+    "labels": [
+      "non_independent"
+    ],
+    "mode": "exploratory_single_session",
+    "params": {
+      "fresh": true,
+      "level_up": 1
+    },
+    "reason": "ceiling effect: every check passed in both arms; derive harder scenarios from the observed weakness signals"
+  },
+  "delta_mean": 0.0,
+  "from": "gen-001 (recorded, PR #29, FIES experiment 4ee9f1be-2e7d-4a73-a2f5-0bfdb9e5de16)",
+  "governance_sha256": "0596dce66dc011c729341e647935a9dba18b6452c601d5ec7b85ae1e5526da03",
+  "note": "replayed from gen-001/results.json by principal_continuation.decide; the decision is a function of recorded facts, not a judgement",
+  "signals": {
+    "baseline_only_failures": [],
+    "candidate_only_failures": [],
+    "ceiling": true,
+    "critical_regression": false,
+    "delta": 0.0,
+    "evidence_level": "objective_verified",
+    "independent": false,
+    "mixed_signs": false,
+    "pairs": 2,
+    "regressions": [],
+    "shared_failures": [],
+    "tie": true
+  },
+  "verdict": "inconclusive"
+}

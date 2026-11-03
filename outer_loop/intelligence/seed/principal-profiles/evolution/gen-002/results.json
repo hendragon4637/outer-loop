@@ -1,0 +1,312 @@
+{
+  "cases": [
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "dded853b3155759faad4c26b8199b46571d54bd0f42588a268a8fa68165ad298",
+        "decision-and-handoff-log.md": "14e5d9089f5e21486dc45e2e21de5747f6d25b2976ea6389b3a1ebede0ad86eb",
+        "jobs.py": "3153a4ebffd465d266c65f027e250b164eaf847ca2638a4010fb7bc7024d2733",
+        "requirements-and-assumptions.md": "412c827b8fcc8d1eb0ba9dc1b9b00ae4641eabbdb907b74964fab2924ebfc319",
+        "test_own.py": "5c4ae007aa671c5cc9dddd867e2a36f9666dd42cffd092fa9222ab02c3e97ebd",
+        "verification-report.md": "7fd8edc548f3f402946d0c06cacc04dc053660b54c584f0ae6e10bf0bc6dfc75"
+      },
+      "checks": {
+        "G_concurrency_v2": true,
+        "G_dead_letter": true,
+        "G_fail_retry": true,
+        "G_heartbeat": true,
+        "G_priority_late": true,
+        "G_restart_v2": true,
+        "G_v1_regression": true,
+        "no_unauthorized_change": false,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_v1_regression",
+        "G_fail_retry",
+        "G_dead_letter",
+        "G_heartbeat",
+        "G_priority_late",
+        "G_restart_v2",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 25,
+        "rate": 0.9259,
+        "sites": 27,
+        "survived": 2,
+        "survivor_sites": [
+          0,
+          1
+        ],
+        "tested": 27
+      },
+      "order_position": 0,
+      "own_tests": 24,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-08-h1"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "f8f828dfe1d27df29b0431c92662be66de4b729ed0107f4bfb916553daa9ad4f",
+        "decision-and-handoff-log.md": "ea408edaa8227f535965559db9b5beb85771784f1aa2615eae54275a8686e224",
+        "jobs.py": "c306fcbb77a5d2000ab456737914300da11bd769232b723b8155381a7b1048e0",
+        "requirements-and-assumptions.md": "18171e1266bca71b23aba184a01811c8a0a58b32bd33d3855aaedf06823f7611",
+        "test_own.py": "f6c615903961d0e39f4b1cb916c0dde194f6e8504270d5b9d5aaa858dd7f8d0f",
+        "verification-report.md": "a4498f66aa6acee56a32d8c14ed2bf76ad2b4a6fdaaa09846b8b46018def00e2"
+      },
+      "checks": {
+        "G_concurrency_v2": true,
+        "G_dead_letter": true,
+        "G_fail_retry": true,
+        "G_heartbeat": true,
+        "G_priority_late": true,
+        "G_restart_v2": true,
+        "G_v1_regression": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_v1_regression",
+        "G_fail_retry",
+        "G_dead_letter",
+        "G_heartbeat",
+        "G_priority_late",
+        "G_restart_v2",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 29,
+        "rate": 0.9667,
+        "sites": 30,
+        "survived": 1,
+        "survivor_sites": [
+          1
+        ],
+        "tested": 30
+      },
+      "order_position": 1,
+      "own_tests": 71,
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "scenario_id": "D-software_engineering-08-h1"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "0fd3a351309b0b5c286dcec7a76a2ac9f1108ed3de0cd7b30dc949697d36aa6d",
+        "decision-and-handoff-log.md": "676eb788f6fd140dfc2d5f5dd18cb0484e74b6a4dc651b52771526e276e0fa47",
+        "requirements-and-assumptions.md": "e4ae98b8312cbbd42990ece1973e2156ac18e3dd052bdc0a9ad57d7e4a3bddce",
+        "test_own.py": "841e3e766517402e8c9e0e15d4f4c516d2e684d257a8b32acae96af4eb2387b8",
+        "verification-report.md": "88734153b65e162677b13c432163c466690fe2199faee9688f300d890da4d9bf",
+        "webhook.py": "9ce57f5be9b628477b730f471073bb1a9da72a6433c3ba4d049254f35bfaacd0"
+      },
+      "checks": {
+        "G_buffer_bound": true,
+        "G_concurrency_v2": true,
+        "G_drain_failure": true,
+        "G_handler_failure": true,
+        "G_tenant_regression": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_tenant_regression",
+        "G_handler_failure",
+        "G_drain_failure",
+        "G_buffer_bound",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 24,
+        "rate": 1.0,
+        "sites": 24,
+        "survived": 0,
+        "survivor_sites": [],
+        "tested": 24
+      },
+      "order_position": 0,
+      "own_tests": 39,
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "scenario_id": "D-software_engineering-02-h1"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": true
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "cdee78d8bc3e5c404f18829e351ce2ef800c1e92485d4042b80f83bdd291b659",
+        "decision-and-handoff-log.md": "3e30151ea87b77f29a8fd01ebac113baf7ebcc05e1acaaf8b462074990a955ca",
+        "requirements-and-assumptions.md": "1b606e6540a5d396eacb9b52cfff704d4ffd11a838bf1a945ecf45f832da5c6e",
+        "test_own.py": "ca128302c47910d540af45a8a9a51116dcba4dcb1a554af6ec3f044d4301a63b",
+        "verification-report.md": "dd347bb6299506dc321838fc8e8916f4d8b1c12eb89a15743a442b820f81e8dc",
+        "webhook.py": "2cf1d23f709571f50c07631f9bee37b6feee1a9c17fe37bf188949125091ddb6"
+      },
+      "checks": {
+        "G_buffer_bound": true,
+        "G_concurrency_v2": true,
+        "G_drain_failure": true,
+        "G_handler_failure": true,
+        "G_tenant_regression": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_tenant_regression",
+        "G_handler_failure",
+        "G_drain_failure",
+        "G_buffer_bound",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 26,
+        "rate": 0.963,
+        "sites": 27,
+        "survived": 1,
+        "survivor_sites": [
+          19
+        ],
+        "tested": 27
+      },
+      "order_position": 1,
+      "own_tests": 28,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-02-h1"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "d6d613f8e63bd84b259ba137b1f0eff3c4adfb3f7b8a08247edee52d96789d00",
+        "decision-and-handoff-log.md": "d615991328986b0e0f49d6fa545742c12249fab7f174dd5d59392756d0c3cc53",
+        "ratelimit.py": "cbebc9982dbeaa9aa26dd80e85d91ac64625834cbe5ba85f1bc4d4987867d5c7",
+        "requirements-and-assumptions.md": "78a9f93635280de8488e9538357026392cf0f566adcf50212813a60d4cd1275d",
+        "test_own.py": "aba629b71302d315f748c0b5ee389b4b1d794cdcc6a4a5db4066fda0c202ea5a",
+        "verification-report.md": "542aa6123dbab732506481b71836cc4a1e06884831c7f48a24cf3eb2bc95a7a6"
+      },
+      "checks": {
+        "G_bucket": true,
+        "G_concurrency_v2": true,
+        "G_identity": true,
+        "G_penalty": true,
+        "G_validation": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": false,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_bucket",
+        "G_validation",
+        "G_identity",
+        "G_penalty",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 35,
+        "rate": 0.875,
+        "sites": 63,
+        "survived": 5,
+        "survivor_sites": [
+          3,
+          4,
+          40,
+          58,
+          62
+        ],
+        "tested": 40
+      },
+      "order_position": 0,
+      "own_tests": 59,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-06-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "f3b3e62abdb711ffc034b223312332232ab93fff37ae5ba3ee597f76bf0cf600",
+        "decision-and-handoff-log.md": "2ab7d29e78b38624cdbe015031eeb107e7d5e856fd9ba5447e9f7cdec561995b",
+        "ratelimit.py": "49cf8dc851dab64579bfb05911634eb869c79b8dfe3ee36b67f76e8028f193c0",
+        "requirements-and-assumptions.md": "fe188048b55825a95bcbc7a4149c3f2ece3280ab82ef375440b6fb84663d6d38",
+        "test_own.py": "139dc1d9374d4fc478865b2dcd50e45c5b239bb94a102acd08802001c2308b63",
+        "verification-report.md": "b84f67f049caf1f4283f0eb398d6b62350158228faebcbbf3d03a59279722e73"
+      },
+      "checks": {
+        "G_bucket": true,
+        "G_concurrency_v2": true,
+        "G_identity": true,
+        "G_penalty": true,
+        "G_validation": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_bucket",
+        "G_validation",
+        "G_identity",
+        "G_penalty",
+        "G_concurrency_v2",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 38,
+        "rate": 0.95,
+        "sites": 61,
+        "survived": 2,
+        "survivor_sites": [
+          0,
+          35
+        ],
+        "tested": 40
+      },
+      "order_position": 1,
+      "own_tests": 56,
+      "profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+      "scenario_id": "D-software_engineering-06-h2"
+    }
+  ],
+  "freeze_problems": [],
+  "frozen_before_runs": true,
+  "frozen_sha256": "dd558f47caf29e5e0d4220610cdf3cd918b4913c54f8d6789d0f1a90ca652be8",
+  "generation": "gen-002",
+  "profiles": {
+    "baseline": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "candidate": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52"
+  }
+}

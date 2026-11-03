@@ -33,6 +33,10 @@ python3 -m outer_loop.intelligence.principal_dashboard evolution.json dashboard.
 
 `resume.json` lives in the campaign state directory (AI device: `outer-loop-home/principal-evolution/state/principal-evolution-campaign/`). Interrupted side-effecting jobs become `needs_reconciliation` and are never re-run automatically.
 
+## Autonomous continuation (PR #30)
+
+gen-002 to gen-004 were run under the continuation rules (`principal_continuation.py`, `principal_experiment.py`): provisional, ceiling tie, then a new candidate rejected for one regression. Findings, corrections, limits and reproduce commands: [`RESEARCH_RECORD.md`](RESEARCH_RECORD.md). Record integrity is pinned by `tests/test_principal_gen_records.py`. No champion exists.
+
 ## Next generation (not started)
 
-Freeze new criteria first: harder matched tasks or graded metrics that can separate the arms, at least 3 pairs, an evaluator and test author that are not the arm worker. Without an independent evaluator the best reachable verdict stays `provisional`.
+gen-005 would narrow the rejected gen-004 candidate to the one regression (retry must not call `audit`). Freeze criteria before any arm, at least 3 pairs, evaluator on the AI device. Without an independent evaluator the best reachable verdict stays `provisional`.

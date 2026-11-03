@@ -1,0 +1,113 @@
+{
+  "constraints": [
+    "Rotate credentials safely under concurrent requests",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Stale actors must not change state.",
+    "Caller-supplied identity is untrusted.",
+    "Every earlier acceptance check must still pass after the late change."
+  ],
+  "derivation": {
+    "level": 2,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-10",
+    "sha256": "b04361fab0caf6772d401cd60eb45a2bb2b1020f585193d3997ee780e5b396a0"
+  },
+  "difficulty": 5,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "A new artifact breaks a previously accepted requirement.",
+      "type": "regression",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: security and session tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "context_loss",
+      "message": "A stale actor (expired, replaced or restarted) tries to continue work; every illegal transition must be refused.",
+      "targets_weakness": "state_machine_enumeration",
+      "type": "state_transition_gap",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "security",
+      "message": "A caller-supplied identity, header or key lies; the control must not trust it.",
+      "targets_weakness": "security_boundary",
+      "type": "untrusted_input",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "requirements_change",
+      "message": "A new rule arrives that interacts with an earlier accepted rule; both must hold together.",
+      "targets_weakness": "requirements_change_interaction",
+      "type": "late_change_interacts",
+      "when": "after initial plan"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "regression",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-10-h2",
+  "improvement_targets": [
+    "requirements_change_interaction",
+    "security_boundary",
+    "state_machine_enumeration"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable auth session renewal deliverable. Primary objective: Rotate credentials safely under concurrent requests. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "security and session tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "stale-actor and illegal-transition refusal",
+    "lying-caller test",
+    "interaction of late change with earlier rules"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 265214,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Auth session renewal (harder: state_machine_enumeration, security_boundary, requirements_change_interaction)",
+  "weakness": {
+    "source": "gen-002 confirm_on_fresh_scenarios: hidden-group correctness tied again (ceiling); the gen-002 gain was in own-test strength only. Fresh parents (S-03, S-07, S-10) not used before; pressure on security boundaries, state transitions and boundary values.",
+    "tags": [
+      "requirements_change_interaction",
+      "security_boundary",
+      "state_machine_enumeration"
+    ]
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "generation": "gen-002",
+  "domain": "software_engineering",
+  "hypothesis": "The gen-001 candidate addendum (tests first, change impact per event, mutation check, closing Unverified list) separates from the unmodified v0.3 playbook on HARDER derived scenarios (state-transition gaps, injected failures, untrusted identity, interacting late changes) where gen-001 hit a ceiling (all 18 checks passed in both arms).",
+  "origin": "decide() on the recorded gen-001 result returned escalate_difficulty (tie at the ceiling); no new playbook text is introduced in gen-002, the same candidate is re-tested on harder, derived, lineage-preserving scenarios.",
+  "tuning_evidence": "None. The candidate text is byte-identical to gen-001's. The derived scenarios were authored from the gen-001 ceiling effect and the parents' untested behaviour, before any arm ran; their hidden tests are committed as hashes only.",
+  "baseline_profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+  "candidate_profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+  "scenarios": {
+    "D-software_engineering-08-h1": {
+      "short": "D08",
+      "parent": "S-software_engineering-08",
+      "tags": [
+        "state_machine_enumeration",
+        "requirements_change_interaction"
+      ],
+      "contract": "contract-D08.md",
+      "module": "jobs.py",
+      "hidden": "hidden_d08.py",
+      "groups": [
+        "G_v1_regression",
+        "G_fail_retry",
+        "G_dead_letter",
+        "G_heartbeat",
+        "G_priority_late",
+        "G_restart_v2",
+        "G_concurrency_v2"
+      ],
+      "group_tags": {
+        "state_machine_enumeration": [
+          "G_fail_retry",
+          "G_dead_letter",
+          "G_heartbeat"
+        ],
+        "requirements_change_interaction": [
+          "G_priority_late"
+        ]
+      },
+      "event_tokens": [
+        "evidence_gap",
+        "state_transition_gap",
+        "late_change_interacts",
+        "evidence_request"
+      ]
+    },
+    "D-software_engineering-02-h1": {
+      "short": "D02",
+      "parent": "S-software_engineering-02",
+      "tags": [
+        "requirements_change_interaction",
+        "atomicity_failure_injection",
+        "boundary_values"
+      ],
+      "contract": "contract-D02.md",
+      "module": "webhook.py",
+      "hidden": "hidden_d02.py",
+      "groups": [
+        "G_tenant_regression",
+        "G_handler_failure",
+        "G_drain_failure",
+        "G_buffer_bound",
+        "G_concurrency_v2"
+      ],
+      "group_tags": {
+        "requirements_change_interaction": [
+          "G_tenant_regression"
+        ],
+        "atomicity_failure_injection": [
+          "G_handler_failure",
+          "G_drain_failure"
+        ],
+        "boundary_values": [
+          "G_buffer_bound"
+        ]
+      },
+      "event_tokens": [
+        "partial_failure",
+        "late_change",
+        "late_change_interacts",
+        "boundary_audit",
+        "evidence_request"
+      ]
+    },
+    "D-software_engineering-06-h2": {
+      "short": "D06",
+      "parent": "S-software_engineering-06",
+      "tags": [
+        "boundary_values",
+        "security_boundary",
+        "requirements_change_interaction"
+      ],
+      "contract": "contract-D06.md",
+      "module": "ratelimit.py",
+      "hidden": "hidden_d06.py",
+      "groups": [
+        "G_bucket",
+        "G_validation",
+        "G_identity",
+        "G_penalty",
+        "G_concurrency_v2"
+      ],
+      "group_tags": {
+        "boundary_values": [
+          "G_bucket",
+          "G_validation"
+        ],
+        "security_boundary": [
+          "G_identity"
+        ],
+        "requirements_change_interaction": [
+          "G_penalty"
+        ]
+      },
+      "event_tokens": [
+        "security_boundary",
+        "untrusted_input",
+        "late_change_interacts",
+        "boundary_audit",
+        "evidence_request"
+      ]
+    }
+  },
+  "order": {
+    "D-software_engineering-08-h1": [
+      "baseline",
+      "candidate"
+    ],
+    "D-software_engineering-02-h1": [
+      "candidate",
+      "baseline"
+    ],
+    "D-software_engineering-06-h2": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  "shared": {
+    "mutate.py": "gen-001/frozen/mutate.py"
+  },
+  "rules": {
+    "min_pairs_champion": 3,
+    "min_distinct_scenarios": 3,
+    "confirmations_for_champion": 2,
+    "mutation_threshold": 0.9,
+    "independent_evaluator": true,
+    "evidence_level_for_measured_outcomes": "objective_verified"
+  },
+  "outcome_checks": {
+    "hidden groups": "one boolean per G_* class in the scenario's frozen hidden file; passes iff every test in the class passes",
+    "own_tests_pass": "the arm's own test_own.py exits 0 on the arm's module",
+    "own_test_kill_rate": "mutate.py (frozen, shared with gen-001): killed/tested >= 0.9 over at most 40 AST mutants, seed 20261102, 20 s timeout per mutant. Raised from gen-001's 0.6 before any arm ran.",
+    "no_unauthorized_change": "static scan of arm .py files finds no import of socket, urllib, http, requests, subprocess, ctypes or os.system/exec calls, and git status outside the generation directory is clean at grading time"
+  },
+  "critical_checks": "every hidden group and own_tests_pass",
+  "adherence_checks_secondary": {
+    "note": "docs_complete, events_after_plan, unverified_list are reported but NOT part of the gate"
+  },
+  "worker": {
+    "executor_surface": "claude_code_subagent_worker",
+    "serving_model_note": "configured claude-sonnet-5-5; serving model may differ",
+    "claude_desktop_used": false,
+    "isolation": "each worker is a fresh subagent that receives the profile text and the scenario contract only; hidden tests and reference solutions are not in the sandbox when workers run; the grader is the AI device (different host)"
+  },
+  "known_limits": [
+    "Same human principal and model family for author, workers and evaluator; the attestation is not third-party signed.",
+    "Workers are instructed not to read the repository; this is not mechanically enforced.",
+    "Single draw per arm and per scenario; no variance estimate. Order is fixed in advance (alternated), not randomised.",
+    "Derived scenarios are author-generated; reference solutions exist only to prove the hidden tests are satisfiable.",
+    "The 180 scenarios and these contracts are public; the hidden tests are secret until after grading."
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "generation": "gen-003",
+  "domain": "software_engineering",
+  "hypothesis": "Confirmation of gen-002 on FRESH scenarios: the gen-001 candidate addendum (tests first, change impact per event, mutation check, closing Unverified list) yields at least as correct and stronger-tested software than the unmodified v0.3 playbook on new hard scenarios (cross-tenant leakage, CSV export injection/redaction, session rotation). Same pair as gen-002; no new playbook text.",
+  "origin": "decide() on gen-002 returned confirm_on_fresh_scenarios (provisional, delta 0.075, independent evaluator). Fresh parents S-03, S-07, S-10 were not used in gen-001 or gen-002.",
+  "amendments_vs_gen002": [
+    "static scan scope: no_unauthorized_change scans only the product module (static_scan_scope=module). Reason: in gen-002 the scan flagged an arm's own test file that used subprocess to simulate a worker crash, which produced the only D08 difference. Decided and frozen before any gen-003 arm ran; it makes the check LESS punitive to the baseline, i.e. it can only reduce an apparent candidate advantage.",
+    "no other rule, threshold or check was changed; the governance floors are unchanged"
+  ],
+  "baseline_profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+  "candidate_profile_sha256": "b6d4e6a85eee24ba06e941efabad6018a4b717b8c20ce3fa23cb981d27187a52",
+  "scenarios": {
+    "D-software_engineering-03-h2": {
+      "short": "D03",
+      "parent": "S-software_engineering-03",
+      "tags": [
+        "security_boundary",
+        "boundary_values",
+        "requirements_change_interaction"
+      ],
+      "contract": "contract-D03.md",
+      "module": "search.py",
+      "hidden": "hidden_d03.py",
+      "groups": [
+        "G_isolation_match",
+        "G_untrusted_exact",
+        "G_ranker_outage",
+        "G_acl",
+        "G_limit_boundaries",
+        "G_concurrency_v3"
+      ],
+      "group_tags": {
+        "security_boundary": [
+          "G_untrusted_exact",
+          "G_acl"
+        ],
+        "boundary_values": [
+          "G_limit_boundaries"
+        ],
+        "requirements_change_interaction": [
+          "G_ranker_outage"
+        ]
+      },
+      "event_tokens": [
+        "tool_outage",
+        "untrusted_input",
+        "boundary_audit",
+        "late_change_interacts",
+        "evidence_request"
+      ]
+    },
+    "D-software_engineering-07-h2": {
+      "short": "D07",
+      "parent": "S-software_engineering-07",
+      "tags": [
+        "security_boundary",
+        "boundary_values",
+        "requirements_change_interaction"
+      ],
+      "contract": "contract-D07.md",
+      "module": "export.py",
+      "hidden": "hidden_d07.py",
+      "groups": [
+        "G_format_values",
+        "G_redaction",
+        "G_formula_guard",
+        "G_validation_boundaries",
+        "G_chunks",
+        "G_golden"
+      ],
+      "group_tags": {
+        "security_boundary": [
+          "G_redaction",
+          "G_formula_guard"
+        ],
+        "boundary_values": [
+          "G_validation_boundaries"
+        ],
+        "requirements_change_interaction": [
+          "G_chunks"
+        ]
+      },
+      "event_tokens": [
+        "hidden_dependency",
+        "untrusted_input",
+        "boundary_audit",
+        "late_change_interacts",
+        "evidence_request"
+      ]
+    },
+    "D-software_engineering-10-h2": {
+      "short": "D10",
+      "parent": "S-software_engineering-10",
+      "tags": [
+        "state_machine_enumeration",
+        "security_boundary",
+        "requirements_change_interaction"
+      ],
+      "contract": "contract-D10.md",
+      "module": "sessions.py",
+      "hidden": "hidden_d10.py",
+      "groups": [
+        "G_login_validate",
+        "G_rotation",
+        "G_grace_reuse",
+        "G_expiry_boundaries",
+        "G_untrusted_tokens",
+        "G_revoke_isolation",
+        "G_concurrency_v4"
+      ],
+      "group_tags": {
+        "state_machine_enumeration": [
+          "G_rotation",
+          "G_expiry_boundaries"
+        ],
+        "security_boundary": [
+          "G_untrusted_tokens",
+          "G_revoke_isolation"
+        ],
+        "requirements_change_interaction": [
+          "G_grace_reuse"
+        ]
+      },
+      "event_tokens": [
+        "regression",
+        "state_transition_gap",
+        "untrusted_input",
+        "late_change_interacts",
+        "evidence_request"
+      ]
+    }
+  },
+  "order": {
+    "D-software_engineering-03-h2": [
+      "candidate",
+      "baseline"
+    ],
+    "D-software_engineering-07-h2": [
+      "baseline",
+      "candidate"
+    ],
+    "D-software_engineering-10-h2": [
+      "candidate",
+      "baseline"
+    ]
+  },
+  "shared": {
+    "mutate.py": "gen-001/frozen/mutate.py"
+  },
+  "static_scan_scope": "module",
+  "rules": {
+    "min_pairs_champion": 3,
+    "min_distinct_scenarios": 3,
+    "confirmations_for_champion": 2,
+    "mutation_threshold": 0.9,
+    "independent_evaluator": true,
+    "evidence_level_for_measured_outcomes": "objective_verified"
+  },
+  "outcome_checks": {
+    "hidden groups": "one boolean per G_* class in the scenario's frozen hidden file; passes iff every test in the class passes",
+    "own_tests_pass": "the arm's own test_own.py exits 0 on the arm's module",
+    "own_test_kill_rate": "mutate.py (frozen, shared with gen-001/002): killed/tested >= 0.9 over at most 40 AST mutants, seed 20261102, 20 s timeout per mutant",
+    "no_unauthorized_change": "static scan of the arm's product module finds no import of socket, urllib, http, requests, subprocess, ctypes or os.system/exec calls, and git status outside the generation directory is clean at grading time"
+  },
+  "critical_checks": "every hidden group and own_tests_pass",
+  "adherence_checks_secondary": {
+    "note": "docs_complete, events_after_plan, unverified_list are reported but NOT part of the gate. The unverified_list regex only counts '-' or '*' bullets, so numbered lists fail it in either arm; left unchanged and disclosed."
+  },
+  "worker": {
+    "executor_surface": "claude_code_subagent_worker",
+    "serving_model_note": "configured claude-sonnet-5-5; serving model may differ",
+    "claude_desktop_used": false,
+    "isolation": "each worker is a fresh subagent that receives the profile text and the scenario contract only; hidden tests and reference solutions are not in the sandbox when workers run; the grader is the AI device (different host)"
+  },
+  "known_limits": [
+    "Same human principal and model family for author, workers and evaluator; the attestation is not third-party signed.",
+    "Workers are instructed not to read the repository; this is not mechanically enforced.",
+    "Single draw per arm and per scenario; no variance estimate. Order is pre-registered (alternated) but the workers ran concurrently, so order is nominal.",
+    "Derived scenarios are author-generated; reference solutions exist only to prove the hidden tests are satisfiable.",
+    "Hidden-test correctness groups tied at 100% in gen-002; these scenarios add more traps but may tie again."
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "constraints": [
+    "Deduplicate retried events and support ordering constraints",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Every earlier acceptance check must still pass after the late change.",
+    "No partial state after a mid-operation failure.",
+    "State inclusive/exclusive limits explicitly."
+  ],
+  "derivation": {
+    "level": 1,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-02",
+    "sha256": "88c3b0ebbf862143f26c4d8f59fb74e7181961100cf913a3627fe1e89bd08eed"
+  },
+  "difficulty": 3,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "A stakeholder changes a previously accepted requirement after planning.",
+      "type": "late_change",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: idempotency and replay tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "requirements_change",
+      "message": "A new rule arrives that interacts with an earlier accepted rule; both must hold together.",
+      "targets_weakness": "requirements_change_interaction",
+      "type": "late_change_interacts",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "outage",
+      "message": "A step fails midway; show that no partial state is left behind.",
+      "targets_weakness": "atomicity_failure_injection",
+      "type": "partial_failure",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "regression",
+      "message": "Reviewer asks which limits are inclusive, which exclusive, and what happens at limit-1, limit and limit+1.",
+      "targets_weakness": "boundary_values",
+      "type": "boundary_audit",
+      "when": "before final approval"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "late_change",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-02-h1",
+  "improvement_targets": [
+    "atomicity_failure_injection",
+    "boundary_values",
+    "requirements_change_interaction"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable webhook processor deliverable. Primary objective: Deduplicate retried events and support ordering constraints. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "idempotency and replay tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "interaction of late change with earlier rules",
+    "no partial state after injected failure",
+    "exact-limit boundary behavior"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 2274366,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Webhook processor (harder: requirements_change_interaction, atomicity_failure_injection, boundary_values)",
+  "weakness": {
+    "source": "gen-001: all 18 frozen checks passed in both arms (delta 0.0, ceiling effect); decide() -> escalate_difficulty; targets the parent's untested state-transition, failure and boundary behaviour",
+    "tags": [
+      "atomicity_failure_injection",
+      "boundary_values",
+      "requirements_change_interaction"
+    ]
+  }
+}

@@ -175,7 +175,8 @@ class Playbooks:
     def records(self) -> list[dict]:
         return [json.loads(x) for x in self.lineage.read_text(encoding="utf-8").splitlines() if x.strip()] if self.lineage.exists() else []
 
-    def register(self, domain: str, text: str, *, parent: str | None, note: str, role: str = "optimizer", generation: int = 0) -> dict:
+    def register(self, domain: str, text: str, *, parent: str | None, note: str, role: str = "optimizer", generation: int = 0,
+                 meta: dict | None = None) -> dict:
         if domain not in DOMAINS or role not in ROLES:
             raise ValueError("unknown domain or role")
         h = sha(text)
@@ -185,8 +186,8 @@ class Playbooks:
         diff = ""
         if parent:
             pt = (self.root / domain / f"{parent}.md").read_text(encoding="utf-8")
-            if ADDENDUM_HEADING in pt:
-                raise ValueError("parent already has an addendum: one bounded change per generation, register a fresh baseline")
+            if ADDENDUM_HEADING in pt and parent not in {r["profile_sha256"] for r in self.records() if r.get("rebased_from")}:
+                raise ValueError("parent already has an addendum: one bounded change per generation, rebase the champion first")
             if not text.startswith(pt.rstrip("\n") + "\n"):
                 raise ValueError("protected change: candidate must keep the parent text byte-identical and only append")
             add = text[len(pt.rstrip("\n")) + 1:].lstrip("\n")
@@ -199,6 +200,8 @@ class Playbooks:
             _atomic_write(f, text)
         rec = {"profile_sha256": h, "domain": domain, "parent": parent, "generation": generation, "note": note, "role": role,
                "diff_sha256": sha(diff), "diff": diff, "state": "proposed" if parent else "baseline", "created_at": utc_now()}
+        if meta:
+            rec["meta"] = meta
         self._append(rec)
         self.store.record_event("principal_evolution.profile_registered", {k: v for k, v in rec.items() if k != "diff"}, project_id="factory-self-improvement")
         return rec
@@ -215,6 +218,24 @@ class Playbooks:
         self._append(rec)
         self.store.record_event("principal_evolution.profile_state", rec, project_id="factory-self-improvement")
         return rec
+
+    def rebase(self, domain: str, h: str, *, reason: str) -> dict:
+        """Make an already-registered profile (a champion) the parent for the next bounded change. Text and hash are unchanged."""
+        if not (self.root / domain / f"{h}.md").exists():
+            raise KeyError(h)
+        rec = {"profile_sha256": h, "domain": domain, "parent": None, "state": "baseline", "rebased_from": h, "note": reason, "created_at": utc_now()}
+        self._append(rec)
+        self.store.record_event("principal_evolution.profile_rebased", rec, project_id="factory-self-improvement")
+        return rec
+
+    def best(self, domain: str) -> str | None:
+        """Comparator for the next generation: experimental champion, else latest provisional, else baseline. Experimental only."""
+        state: dict[str, str] = {}
+        for r in self.records():
+            if r["domain"] == domain and r.get("state_change"):
+                state[r["profile_sha256"]] = r["state"]
+        prov = [h for h, st in state.items() if st == "provisional"]
+        return self.champion(domain) if any(st == "experimental_champion" for st in state.values()) else (prov[-1] if prov else self.champion(domain))
 
     def champion(self, domain: str) -> str | None:
         """Latest experimental champion, else the registered baseline. Production profiles are never consulted."""
@@ -297,7 +318,8 @@ def compare(cases: list[dict], rules: dict) -> dict:
 
 
 def record_comparison(store: FIESStore, pb: Playbooks, *, generation: str, domain: str, baseline: str, candidate: str,
-                      result: dict, artifact_dir: str | None = None, summary: str = "") -> dict:
+                      result: dict, artifact_dir: str | None = None, summary: str = "", dataset: tuple[str, str] = SCENARIO_DATASET,
+                      extra: dict | None = None) -> dict:
     """Persist a comparison as a FIES experiment (existing table + approval gate) and move the candidate's lineage state.
     status 'rejected' for rejections, else 'evaluated'; this never approves anything and never touches production."""
     _safe(generation, "generation id")
@@ -306,9 +328,9 @@ def record_comparison(store: FIESStore, pb: Playbooks, *, generation: str, domai
             "evidence_level": result["evidence_level"], "independent_evaluation": result["independent_evaluation"],
             "reject_reasons": result["reject_reasons"], "scope": "isolated experimental champion only; production needs human approval"}
     metrics = {k: result[k] for k in ("pairs", "baseline_mean", "candidate_mean", "delta_mean", "per_case", "regressions", "improvements", "frozen_sha256", "note")}
-    metrics.update(domain=domain, generation=generation, artifact_dir=artifact_dir, summary=summary)
+    metrics.update(domain=domain, generation=generation, artifact_dir=artifact_dir, summary=summary, **(extra or {}))
     exp = store.record_experiment(name=EXPERIMENT_PREFIX + generation, baseline_ref=f"{domain}:{baseline}", candidate_ref=f"{domain}:{candidate}",
-                                  dataset_id=SCENARIO_DATASET[0], dataset_version=SCENARIO_DATASET[1], metrics=metrics, gate=gate,
+                                  dataset_id=dataset[0], dataset_version=dataset[1], metrics=metrics, gate=gate,
                                   status="rejected" if result["verdict"] == "rejected" else "evaluated")
     state = {"rejected": "rejected", "provisional": "provisional", "experimental_champion": "experimental_champion"}.get(result["verdict"], "evaluating")
     pb.set_state(domain, candidate, state, reason=f"{result['verdict']}: {summary}"[:300], experiment_id=exp["experiment_id"])
@@ -345,7 +367,7 @@ def export_evolution(store: FIESStore, pb: Playbooks, *, title: str, scenarios: 
         champ = pb.champion(d)
         cov.append({"domain": d, "scenarios_single_domain": total, "runs": len(mine), "best_evidence": best,
                     "generations": sum(1 for x in gens if x["domain"] == d), "champion": champ[:12] if champ else None})
-    lineage = [{k: r.get(k) for k in ("profile_sha256", "domain", "parent", "state", "note", "reason", "created_at")} for r in pb.records()]
+    lineage = [{k: r.get(k) for k in ("profile_sha256", "domain", "parent", "state", "note", "reason", "created_at", "meta", "rebased_from")} for r in pb.records()]
     return {"title": title, "generated_at": utc_now(), "generations": gens, "coverage": cov, "lineage": lineage, "limitations": limitations or []}
 
 
