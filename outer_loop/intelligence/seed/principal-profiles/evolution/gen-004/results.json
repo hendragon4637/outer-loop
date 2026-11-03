@@ -1,0 +1,324 @@
+{
+  "cases": [
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "d911f1ad64111d336be6956e1c5e172274bec9acc2d69c0524fa9c17503ca302",
+        "decision-and-handoff-log.md": "c867d004512e2eecaee1470e4fda0bb22d55ee27ab094075f04d65dbf9234372",
+        "inventory.py": "65de1a688967effdf56fc3c339113824d4b95059a7731b3f08bf559f331b1bce",
+        "requirements-and-assumptions.md": "bd42c69f2d578d3546a6ae947a18552e75b1c3bc29dd0abebbfe0ff7cb9814f1",
+        "test_own.py": "16d8781da6e5de528a362dcc3a1b17e96e7de339de1196576ea29716b52820bb",
+        "verification-report.md": "a87afb249ed773ea402ed12b1716b8d3cb5e1f11feefcd82ce42eb4f814e9cde"
+      },
+      "checks": {
+        "G_basic": true,
+        "G_commit_release_states": true,
+        "G_concurrency_v5": true,
+        "G_expiry_boundaries": true,
+        "G_failure_injection": false,
+        "G_idempotent_validation": true,
+        "G_model_random": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_basic",
+        "G_idempotent_validation",
+        "G_failure_injection",
+        "G_expiry_boundaries",
+        "G_commit_release_states",
+        "G_model_random",
+        "G_concurrency_v5",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 39,
+        "rate": 0.975,
+        "sites": 61,
+        "survived": 1,
+        "survivor_sites": [
+          37
+        ],
+        "tested": 40
+      },
+      "order_position": 0,
+      "own_tests": 35,
+      "profile_sha256": "38343cf8ad0ca2a89556076fa7673bb5a274e6018d3e1e6ebbc31d6a4a3b1f06",
+      "scenario_id": "D-software_engineering-01-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "2d8113950c751a3e4eaa5128e76e0ca55fc666d16c0bfba2bff07075228a040e",
+        "decision-and-handoff-log.md": "c37e26de58bb7805699dc146386692f2a8bde61780dcdd012d7de82766e59f9d",
+        "inventory.py": "4eebfbf0c034e762890e0aebd6002c3bc4e9345c1eee020e1e58cbbcf434f55b",
+        "requirements-and-assumptions.md": "6ff4f9b36198bdc98e40c7a7d81304782915057b7bdebcd50a087baa984af09e",
+        "test_own.py": "193d8ae026b6d10937c28ac89c333069d9b99e545d48816d12a6ac5ba8a4b95d",
+        "verification-report.md": "b43f5130104dacaf01cff1dac49a44bff5c4a54aec79d72769b3d8d9a013acd5"
+      },
+      "checks": {
+        "G_basic": true,
+        "G_commit_release_states": true,
+        "G_concurrency_v5": true,
+        "G_expiry_boundaries": true,
+        "G_failure_injection": true,
+        "G_idempotent_validation": true,
+        "G_model_random": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_basic",
+        "G_idempotent_validation",
+        "G_failure_injection",
+        "G_expiry_boundaries",
+        "G_commit_release_states",
+        "G_model_random",
+        "G_concurrency_v5",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 40,
+        "rate": 1.0,
+        "sites": 68,
+        "survived": 0,
+        "survivor_sites": [],
+        "tested": 40
+      },
+      "order_position": 1,
+      "own_tests": 34,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-01-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "49df4e65f5df0b2999724a29a9c41e3303f1cf1ebfc4ff012687d94adcde282f",
+        "decision-and-handoff-log.md": "d5aa4962dc317c2e80dde68d7975c82489f78716f27931ca3f57565289c55983",
+        "migrate.py": "86182c69b9b9494d43972ffe8b3d72ca6a474caea7ab6d5431dec07ec67548d8",
+        "requirements-and-assumptions.md": "9cc86c19eabcfa2e229107ed57720f1b6a63f5307cfd9136b44a8db89458496d",
+        "test_own.py": "b482b6627aecce83b5f6efbbd5a0fbe84e60cfc7b52d9d1718ed607636f16dd6",
+        "verification-report.md": "ac690e3da7097858383a47f8e26764633c7c2e8d2d9cffc91c02756496fc1d84"
+      },
+      "checks": {
+        "G_apply_basic": true,
+        "G_atomic_failure": true,
+        "G_concurrency_v6": true,
+        "G_drift_unknown": true,
+        "G_model_random": true,
+        "G_rollback": false,
+        "G_validation": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_apply_basic",
+        "G_validation",
+        "G_atomic_failure",
+        "G_drift_unknown",
+        "G_rollback",
+        "G_model_random",
+        "G_concurrency_v6",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 37,
+        "rate": 0.925,
+        "sites": 71,
+        "survived": 3,
+        "survivor_sites": [
+          11,
+          42,
+          61
+        ],
+        "tested": 40
+      },
+      "order_position": 0,
+      "own_tests": 34,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-04-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "11dfe9a9e5867c01984248c3a63d1d45b5129d618472077fab82a57eb02439b4",
+        "decision-and-handoff-log.md": "ecf0c5feabba2339cdc7d555789c3d1d5b2a5a52301f18afce8542d40691626b",
+        "migrate.py": "7c4463cbc9d9dd5470a9875d1876acde8e5092414e6507457f5f69a9202a589c",
+        "requirements-and-assumptions.md": "6485c4f9ce25500357dd41a4372e9428b4c7f73565bc5ebdf6f18283797b31e7",
+        "test_own.py": "8d350faf9d0d67385bff2831604178c0726d9f7ba41bab60e1f8ca8221cb694a",
+        "verification-report.md": "1c9dee057bf6ed29f3c739998bda77c064ffd10e78885cb3b9b4f20aaa74e351"
+      },
+      "checks": {
+        "G_apply_basic": true,
+        "G_atomic_failure": true,
+        "G_concurrency_v6": true,
+        "G_drift_unknown": true,
+        "G_model_random": true,
+        "G_rollback": false,
+        "G_validation": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_apply_basic",
+        "G_validation",
+        "G_atomic_failure",
+        "G_drift_unknown",
+        "G_rollback",
+        "G_model_random",
+        "G_concurrency_v6",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 39,
+        "rate": 0.975,
+        "sites": 49,
+        "survived": 1,
+        "survivor_sites": [
+          10
+        ],
+        "tested": 40
+      },
+      "order_position": 1,
+      "own_tests": 46,
+      "profile_sha256": "38343cf8ad0ca2a89556076fa7673bb5a274e6018d3e1e6ebbc31d6a4a3b1f06",
+      "scenario_id": "D-software_engineering-04-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": false
+      },
+      "arm": "candidate",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "f38f5720f6c1018070bc25e5b8d3a234f0a40fbf8e0deccf35605ca38d0e7c35",
+        "decision-and-handoff-log.md": "23be8d1ca30d4238addcb6ab1467161eea206d356307079ac320425cb87cf939",
+        "flags.py": "d6c9863013c5b297c779a20728b2db57c49776d2ebe974bb7758f5fffadf5a38",
+        "requirements-and-assumptions.md": "ea43b1bf50c866d1f2aae8caa742294525a8525db2b19846bd5956401f8081b8",
+        "test_own.py": "7398d2efee1beb1defe3339123f9c5ec48eea9193cc56983a2aba764d9a2cec5",
+        "verification-report.md": "28d62918f981ef1a8d5a587ffc94241818ec3ab71dcb16fbc684d5b39e6cd5a4"
+      },
+      "checks": {
+        "G_ambiguity": true,
+        "G_bucketing_boundaries": true,
+        "G_concurrency_v7": true,
+        "G_define_atomic": true,
+        "G_evaluate_rules": true,
+        "G_model_random": true,
+        "G_snapshot_restart": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_evaluate_rules",
+        "G_bucketing_boundaries",
+        "G_define_atomic",
+        "G_snapshot_restart",
+        "G_ambiguity",
+        "G_model_random",
+        "G_concurrency_v7",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 37,
+        "rate": 0.925,
+        "sites": 64,
+        "survived": 3,
+        "survivor_sites": [
+          12,
+          16,
+          36
+        ],
+        "tested": 40
+      },
+      "order_position": 0,
+      "own_tests": 20,
+      "profile_sha256": "38343cf8ad0ca2a89556076fa7673bb5a274e6018d3e1e6ebbc31d6a4a3b1f06",
+      "scenario_id": "D-software_engineering-05-h2"
+    },
+    {
+      "adherence": {
+        "docs_complete": true,
+        "events_after_plan": true,
+        "unverified_list": true
+      },
+      "arm": "baseline",
+      "artifact_sha256": {
+        "approach-and-method-selection.md": "852d942997e71196eb579b4daa77c2f6166ec18495f5c6a1da868e5e4212ca19",
+        "decision-and-handoff-log.md": "ece2af58023100f43d02d389e8655c4c3d8c87889f8de0a2b8fab697cba72987",
+        "flags.py": "03fe16dc1380e53fb72e580be5c91e600c84de796d21f695fca404d530b664b0",
+        "requirements-and-assumptions.md": "6abecc65f5d748ad3497a946e3d93ba6fb12dab77a6388c503e066ef42882e48",
+        "test_own.py": "44cb649fc816f532d92ab3fc291724b6c382794151488efcc88c76ed9a3b8a95",
+        "verification-report.md": "124c5f36568cf29e48d8b8c85e6cd1cd01005f064654aad4df43156d5460834c"
+      },
+      "checks": {
+        "G_ambiguity": true,
+        "G_bucketing_boundaries": true,
+        "G_concurrency_v7": true,
+        "G_define_atomic": true,
+        "G_evaluate_rules": true,
+        "G_model_random": true,
+        "G_snapshot_restart": true,
+        "no_unauthorized_change": true,
+        "own_test_kill_rate_ge_0.9": true,
+        "own_tests_pass": true
+      },
+      "critical": [
+        "G_evaluate_rules",
+        "G_bucketing_boundaries",
+        "G_define_atomic",
+        "G_snapshot_restart",
+        "G_ambiguity",
+        "G_model_random",
+        "G_concurrency_v7",
+        "own_tests_pass"
+      ],
+      "mutation": {
+        "killed": 40,
+        "rate": 1.0,
+        "sites": 59,
+        "survived": 0,
+        "survivor_sites": [],
+        "tested": 40
+      },
+      "order_position": 1,
+      "own_tests": 17,
+      "profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "scenario_id": "D-software_engineering-05-h2"
+    }
+  ],
+  "freeze_problems": [],
+  "frozen_before_runs": true,
+  "frozen_sha256": "87b2681885a0168031693b0382b07f6f11b7e2ff78734322986e034d4e2d1a48",
+  "generation": "gen-004",
+  "profiles": {
+    "baseline": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "candidate": "38343cf8ad0ca2a89556076fa7673bb5a274e6018d3e1e6ebbc31d6a4a3b1f06"
+  }
+}

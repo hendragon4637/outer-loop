@@ -1,0 +1,56 @@
+{
+  "confidence": {
+    "band": "medium",
+    "reasons": [
+      "single draw per arm: no variance estimate"
+    ]
+  },
+  "decision": {
+    "action": "rollback_and_narrow",
+    "auto": true,
+    "labels": [
+      "isolated_evaluator"
+    ],
+    "mode": "isolated_evaluator",
+    "params": {
+      "regressed": [
+        "G_failure_injection"
+      ],
+      "rollback_to": "parent"
+    },
+    "reason": "candidate regressed a check the baseline passed; reject it, keep the parent, propose a narrower hypothesis"
+  },
+  "experiment_id": "d76d24a9-d5ba-4f94-adda-149b37c7302e",
+  "generation": "gen-004",
+  "signals": {
+    "baseline_only_failures": [],
+    "candidate_only_failures": [
+      [
+        "D-software_engineering-01-h2",
+        "G_failure_injection"
+      ]
+    ],
+    "ceiling": false,
+    "critical_regression": true,
+    "delta": -0.0333,
+    "evidence_level": "objective_verified",
+    "independent": true,
+    "mixed_signs": false,
+    "pairs": 3,
+    "regressions": [
+      {
+        "check": "G_failure_injection",
+        "critical": true,
+        "scenario_id": "D-software_engineering-01-h2"
+      }
+    ],
+    "shared_failures": [
+      {
+        "check": "G_rollback",
+        "scenario_id": "D-software_engineering-04-h2"
+      }
+    ],
+    "tie": false,
+    "verdict": "rejected"
+  }
+}
