@@ -1,0 +1,40 @@
+{
+  "confidence": {
+    "band": "low",
+    "reasons": [
+      "evaluator not isolated: same-session judgment",
+      "evidence level provisional_single_session",
+      "single draw per arm: no variance estimate"
+    ]
+  },
+  "decision": {
+    "action": "escalate_difficulty",
+    "auto": true,
+    "labels": [
+      "non_independent"
+    ],
+    "mode": "exploratory_single_session",
+    "params": {
+      "fresh": true,
+      "level_up": 1
+    },
+    "reason": "ceiling effect: every check passed in both arms; derive harder scenarios from the observed weakness signals"
+  },
+  "experiment_id": "0af718d5-39db-41f3-88f2-1778a6ed99fa",
+  "generation": "gen-007",
+  "signals": {
+    "baseline_only_failures": [],
+    "candidate_only_failures": [],
+    "ceiling": true,
+    "critical_regression": false,
+    "delta": 0.0,
+    "evidence_level": "provisional_single_session",
+    "independent": false,
+    "mixed_signs": false,
+    "pairs": 3,
+    "regressions": [],
+    "shared_failures": [],
+    "tie": true,
+    "verdict": "inconclusive"
+  }
+}

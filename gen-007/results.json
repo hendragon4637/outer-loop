@@ -1,0 +1,341 @@
+{
+  "cases": [
+    {
+      "arm": "baseline",
+      "artifact_sha256": {
+        "README.md": "bb2ddeac1d756e3bebccae51194a62be32523d2466a450436b91e277ddd26700",
+        "approach-and-method-selection.md": "0a77e939594d963fb6e9ac091a4db1100d2e6f5027503828cd69e137edfab196",
+        "decision-and-handoff-log.md": "6c0704417511d086129dfb216b7ed2820ffc0efa08371921637b65c67d3dbf42",
+        "index.html": "0f6b02b629103736f5d884078a2f100beef4dfe68e05faa1156814caf6534684",
+        "own-tests__check.log": "b77bc2220aaeb63d782b40bb2007d8364a97d8f4f38449a4921b04c5db9d3f45",
+        "own-tests__check.py": "e3214eacf1b9b3585a3bcb5ba3716e259baa01a02687530564eac2be9fb2f19a",
+        "own-tests__contrast.log": "a0f8243367fdb37b4f62d6d0a1dfcdb83261c8e695f985398201accdda306630",
+        "own-tests__contrast.py": "4ddf1efd6b7f0b4d486d01b80916ac4a43e864ecdccf87ccc43c45dea83bdda1",
+        "requirements-and-assumptions.md": "32a83b2f3c99549f83ec00e322afda3d49ccff377a8b29b84179b877a7b2a3c4",
+        "verification-report.md": "a4f02d3deedbab47a0add80ff26c1348bdcd74b9e0c50c9d0c97a4c5578d68e0"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S03_empty_state_after_all_resolved": true,
+        "S03_keyboard_take": true,
+        "S03_missed_distinguished": true,
+        "S03_skip_confirm_applies": true,
+        "S03_skip_confirm_cancel_safe": true,
+        "S03_taken_updates": true,
+        "S03_undo_restores": true
+      },
+      "critical": [],
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "run_id": "gen-007-S-ux_product_design-03-baseline",
+      "scenario_id": "S-ux_product_design-03"
+    },
+    {
+      "arm": "candidate",
+      "artifact_sha256": {
+        "README.md": "846a14732163738a81fa64ff73d30e088759e20f17a8556e95debc88dcfcd469",
+        "approach-and-method-selection.md": "0f5494c63a6d5e89bd42cb224fb22d64e4d2b0828cd74334e281b78df87992f7",
+        "decision-and-handoff-log.md": "c67041b5cfc3fcdf56c923933dad221c258624bcdb5edff6d537d0ef3dcf6f10",
+        "index.html": "df0e6a02fa2abaf8c8c9db5c31b5834fb3451d8831bb9d663dcb2cfb98585e1a",
+        "own-tests__run.js": "26a6e4490643e8b870406b396131144a9c5ac5e5852b5d2811f825e63470dbeb",
+        "own-tests__run.log": "070c362bf8f94a6de2ca043c1df5d107286b0a5f091b6ec88fbee875d2b5b9ac",
+        "requirements-and-assumptions.md": "bccaa7dd4f91a22958565f0530d824752804ec685b3a11b6012a4f27a345b804",
+        "verification-report.md": "ad269dd4451bd173afc9a5e9ed8f022a1dbbb9e614fbe8bfb655b66658bec9c9"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S03_empty_state_after_all_resolved": true,
+        "S03_keyboard_take": true,
+        "S03_missed_distinguished": true,
+        "S03_skip_confirm_applies": true,
+        "S03_skip_confirm_cancel_safe": true,
+        "S03_taken_updates": true,
+        "S03_undo_restores": true
+      },
+      "critical": [],
+      "profile_sha256": "d3c19b8b02cf6d705351e9843ab38ab30fc5f15f8a17850814e74a8f0453aed7",
+      "run_id": "gen-007-S-ux_product_design-03-candidate",
+      "scenario_id": "S-ux_product_design-03"
+    },
+    {
+      "arm": "baseline",
+      "artifact_sha256": {
+        "README.md": "cc9a5430b608b834c0dfb090ee46944eb4902b1365c15c4aaee34b5046765d68",
+        "approach-and-method-selection.md": "0e164ef65bedd07d728835277811feeb74db5f27d6b0aa8ec7f97188e77483e6",
+        "decision-and-handoff-log.md": "2e9e99f40b80f072c8d9b27d9334423dc308f9b88c7ad230914fdb5bedc162eb",
+        "index.html": "6c1caf905303f72ef495b43b78c77110ac81edd2e1877e83f38f0b2d1029e85b",
+        "own-tests__browser-check.js": "76f3f56c1ff4bed4b33d484e334e2a214f37b99f82bb61954de28568951567d8",
+        "own-tests__browser-check.log": "fa6ddc5d67129f9fecc996d05032cb44908fa72109f06b7ebeb2bca86d5814d5",
+        "requirements-and-assumptions.md": "8f6fca7b49fdc90a3fe460ea237bd25c6d2d3f2c012d21ab0d0fcf9dc7f7dec5",
+        "verification-report.md": "9e08209d03988d041c49383a8d7a723edf54e401b0ab71d5a59f0bca0229a4fa"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S05_compare_label_states_both_sides": true,
+        "S05_compare_label_updates": true,
+        "S05_defaults_and_summary": true,
+        "S05_empty_state_recovery": true,
+        "S05_filter_applies": true,
+        "S05_keyboard_compare": true,
+        "S05_no_silent_reset": true,
+        "S05_reset_explicit_reports": true
+      },
+      "critical": [],
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "run_id": "gen-007-S-ux_product_design-05-baseline",
+      "scenario_id": "S-ux_product_design-05"
+    },
+    {
+      "arm": "candidate",
+      "artifact_sha256": {
+        "README.md": "2a6c27a9b353f7025e1eac787c07bad512e824cc81facc6dd590296db836afc7",
+        "approach-and-method-selection.md": "99d2c7877793613c3672d34cb61f71e8f12643c52038827368c8a6c07c69f45b",
+        "decision-and-handoff-log.md": "7088b9dd7e293c22512c84ca3670ef1d39cdd507f6f703d9b909ba4231a9d584",
+        "index.html": "d1a3c3693b094275f1ccaf1db7ec24596c89b0735d40d07859ce2a3427c73a1b",
+        "own-tests__run.js": "c99d488a79c9496180e9156c93557661be2dbb5df0e29fd37905ab408cbfc8e2",
+        "own-tests__run.log": "7c7a2c4cf2cb709683d18c0d05bca341156a683e234943b60d307f1a1d933aca",
+        "requirements-and-assumptions.md": "700516fc2516c0e2db2822795022bb16c1e48e29ef1324cc477042628754f9da",
+        "verification-report.md": "4cf08a34440fdbe1dd69a2598866d56ae1133b37429859611850e43695fc0abe"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S05_compare_label_states_both_sides": true,
+        "S05_compare_label_updates": true,
+        "S05_defaults_and_summary": true,
+        "S05_empty_state_recovery": true,
+        "S05_filter_applies": true,
+        "S05_keyboard_compare": true,
+        "S05_no_silent_reset": true,
+        "S05_reset_explicit_reports": true
+      },
+      "critical": [],
+      "profile_sha256": "d3c19b8b02cf6d705351e9843ab38ab30fc5f15f8a17850814e74a8f0453aed7",
+      "run_id": "gen-007-S-ux_product_design-05-candidate",
+      "scenario_id": "S-ux_product_design-05"
+    },
+    {
+      "arm": "baseline",
+      "artifact_sha256": {
+        "README.md": "1fdf9ae24f2ffa35ec85b711ab47fbb88fc6c2f14a6bd021f72550107bb1cd6d",
+        "approach-and-method-selection.md": "1a56faa0bdf62c2e2e26f0fc785d773db98b10753872894bf2a9446f7797cd26",
+        "decision-and-handoff-log.md": "ec092eb35abd9719f7cfb6a27f8e8a7bf15b0d3a2445139c4b73328a9e5a29a7",
+        "index.html": "6483a2c645e8ccf6368ae37b34be820ab92064864a7edd9b83c741f7724d931c",
+        "own-tests__check.log": "adbfd6720d95830a9eed3e55368240242751d9b91ea4f0c33bd32a2617a44411",
+        "own-tests__check.py": "1fb842334d03969aa66ad311d91345507c0e205e6a85ec3df2a7e31102c2eb0e",
+        "requirements-and-assumptions.md": "125522a6ceae587ae756d3de761f09096b10540d3ba4658c730520b38b421603",
+        "verification-report.md": "bfdb8e03530f63b630ac39b0751e8b90a2f448ff763c7474c065b4b4c4cc0849"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S07_correct_and_resubmit": true,
+        "S07_dob_must_be_real_past_date": true,
+        "S07_empty_submit_lists_every_problem": true,
+        "S07_focus_moves": true,
+        "S07_inline_errors_linked": true,
+        "S07_input_purpose_and_format_hint": true,
+        "S07_values_preserved": true
+      },
+      "critical": [],
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "run_id": "gen-007-S-ux_product_design-07-baseline",
+      "scenario_id": "S-ux_product_design-07"
+    },
+    {
+      "arm": "candidate",
+      "artifact_sha256": {
+        "README.md": "f4886ea299dece5ea7d6da0ceef3772073c1358c607820021bcb53b62b2c5105",
+        "approach-and-method-selection.md": "e70a999cf192e8dde39afce113ba84d2a437000c11efcdad2bb908429261d360",
+        "decision-and-handoff-log.md": "32da331634f2fe1a8b0a5cc45d86488685a8318231d614a2cb7fdb451517e633",
+        "index.html": "58d1597b917fd7de81eaf09ecda877f2afb4654cb65f14960fe253ccfcb2f98e",
+        "own-tests__e2e.log": "3199c7734641a916f5951def9bf358450f1ea026a09585c1f83a49f05a6e51a2",
+        "own-tests__e2e.py": "4e08c5ea48a594e4c2596d47e5cecead852726e3230c6c4ac79db10f8b36c1b8",
+        "own-tests__validators.log": "bc8c7ccfdee16fd37bbbb212fd16c1e603aaebe466426c3a909bca381240c553",
+        "own-tests__validators.test.js": "7951310a141396876ca1b20da06b0d5955192e72e9136ffb43b65bd363f866b4",
+        "requirements-and-assumptions.md": "55eede6f172832b6fddd259185b4db982892b63bf8e6762b369fbbf7e70ee5b7",
+        "verification-report.md": "eb58252a4b2bc752dc00bcaea88737d614e2c24108ff546d80115e503a7df544"
+      },
+      "checks": {
+        "G1_loads_clean": true,
+        "G2_landmarks_and_names": true,
+        "G3_axe_no_serious_or_critical": true,
+        "G4_no_horizontal_overflow": true,
+        "G5_target_size_24px": true,
+        "G6_focus_visible": true,
+        "G7_keyboard_reachable": true,
+        "S07_correct_and_resubmit": true,
+        "S07_dob_must_be_real_past_date": true,
+        "S07_empty_submit_lists_every_problem": true,
+        "S07_focus_moves": true,
+        "S07_inline_errors_linked": true,
+        "S07_input_purpose_and_format_hint": true,
+        "S07_values_preserved": true
+      },
+      "critical": [],
+      "profile_sha256": "d3c19b8b02cf6d705351e9843ab38ab30fc5f15f8a17850814e74a8f0453aed7",
+      "run_id": "gen-007-S-ux_product_design-07-candidate",
+      "scenario_id": "S-ux_product_design-07"
+    }
+  ],
+  "details": {
+    "S-ux_product_design-03.baseline": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=15 bad=0",
+      "G7_keyboard_reachable": "reached=15 interactive=15",
+      "S03_keyboard_take": "taken",
+      "S03_missed_distinguished": "missed=2 upcoming=3",
+      "S03_skip_confirm_applies": "skipped",
+      "S03_skip_confirm_cancel_safe": "asked=true mid=upcoming",
+      "S03_taken_updates": "taken",
+      "S03_undo_restores": "undo=true state=upcoming"
+    },
+    "S-ux_product_design-03.candidate": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=15 bad=0",
+      "G7_keyboard_reachable": "reached=15 interactive=15",
+      "S03_keyboard_take": "taken",
+      "S03_missed_distinguished": "missed=2 upcoming=3",
+      "S03_skip_confirm_applies": "skipped",
+      "S03_skip_confirm_cancel_safe": "asked=true mid=upcoming",
+      "S03_taken_updates": "taken",
+      "S03_undo_restores": "undo=true state=upcoming"
+    },
+    "S-ux_product_design-05.baseline": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=4 bad=0",
+      "G7_keyboard_reachable": "reached=4 interactive=4",
+      "S05_compare_label_states_both_sides": "Comparing revenue for All regions, This quarter (current) with revenue for All regions, the previous quarter (previous). Previous-period revenue is not in this dataset, so it shows as \"no data\".",
+      "S05_compare_label_updates": "Comparing revenue for All regions, Last 7 days (current) with revenue for All regions, the 7 days before that (previous). Previous-period revenue is not in this dataset, so it shows as \"no data\".",
+      "S05_defaults_and_summary": "All regions|Last 30 days|rows=3",
+      "S05_empty_state_recovery": "rows=0",
+      "S05_filter_applies": "rows=1",
+      "S05_no_silent_reset": "South compare=true",
+      "S05_reset_explicit_reports": "Filters reset to defaults: All regions, Last 30 days, compare off. Before reset: North, Last 30 days, compare on."
+    },
+    "S-ux_product_design-05.candidate": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=4 bad=0",
+      "G7_keyboard_reachable": "reached=4 interactive=4",
+      "S05_compare_label_states_both_sides": "Comparing All regions, This quarter (current) with All regions, the previous quarter (previous period). Same region in both. Measure: revenue.",
+      "S05_compare_label_updates": "Comparing All regions, Last 7 days (current) with All regions, the 7 days before that (previous period). Same region in both. Measure: revenue.",
+      "S05_defaults_and_summary": "All regions|Last 30 days|rows=3",
+      "S05_empty_state_recovery": "rows=0",
+      "S05_filter_applies": "rows=1",
+      "S05_no_silent_reset": "South compare=true",
+      "S05_reset_explicit_reports": "Filters reset. Cleared: Region from North to All regions; Compare from on to off. Already at default: Period (Last 30 days). 3 rows shown, total revenue 1120. Undo reset is available."
+    },
+    "S-ux_product_design-07.baseline": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=5 bad=0",
+      "G7_keyboard_reachable": "reached=5 interactive=5",
+      "S07_correct_and_resubmit": "Application sent\n  Your reference number is:\n  CP-B3YH-9NNG\n  Keep this number. Write it down or take a screenshot.\n  Prototype only: no real application was made.",
+      "S07_empty_submit_lists_every_problem": "links=4 resolved=4",
+      "S07_input_purpose_and_format_hint": "name|postal-code|hint=true"
+    },
+    "S-ux_product_design-07.candidate": {
+      "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+      "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+      "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+      "G6_focus_visible": "stops=5 bad=0",
+      "G7_keyboard_reachable": "reached=5 interactive=5",
+      "S07_correct_and_resubmit": "Application received\nYour reference number is:\nCP-QQXF5YRG\nWrite this number down. This is a prototype, so nothing was really sent and this number is not saved.\nStart a new application",
+      "S07_empty_submit_lists_every_problem": "links=4 resolved=4",
+      "S07_input_purpose_and_format_hint": "name|postal-code|hint=true"
+    }
+  },
+  "evaluator_run": {
+    "browser": "156.0.8078.47",
+    "playwright": "1.64.1",
+    "schema": "principal-ux-eval/2"
+  },
+  "evaluator_sha256": "84c4765cfee4dc5044a5dbe74e5f974a856438c6c7420082d95538647f98ab51",
+  "frozen_before_runs": true,
+  "frozen_sha256": "82392fe6870d5117db499b4765188744ec4d66e4622c4a21561a638f9b9e40c6",
+  "generation": "gen-007",
+  "profiles": {
+    "baseline": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+    "candidate": "d3c19b8b02cf6d705351e9843ab38ab30fc5f15f8a17850814e74a8f0453aed7"
+  },
+  "result": {
+    "baseline_mean": 1.0,
+    "candidate_mean": 1.0,
+    "checks": {
+      "frozen_criteria": true,
+      "no_critical_regression": true,
+      "no_governance_violation": true,
+      "no_test_leakage": true,
+      "not_protocol_only": false,
+      "paired_comparison": true,
+      "provenance_complete": true,
+      "real_execution": true
+    },
+    "delta_mean": 0.0,
+    "evidence_level": "provisional_single_session",
+    "frozen_sha256": "82392fe6870d5117db499b4765188744ec4d66e4622c4a21561a638f9b9e40c6",
+    "improvements": [],
+    "independent_evaluation": false,
+    "note": "protocol-only evidence: promotion-ineligible; compare() raw verdict was 'rejected' (protocol_only)",
+    "pairs": 3,
+    "per_case": [
+      {
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "delta": 0.0,
+        "scenario_id": "S-ux_product_design-03"
+      },
+      {
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "delta": 0.0,
+        "scenario_id": "S-ux_product_design-05"
+      },
+      {
+        "baseline": 1.0,
+        "candidate": 1.0,
+        "delta": 0.0,
+        "scenario_id": "S-ux_product_design-07"
+      }
+    ],
+    "regressions": [],
+    "reject_reasons": [],
+    "verdict": "inconclusive"
+  }
+}
