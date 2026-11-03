@@ -124,7 +124,7 @@ class Candidates(unittest.TestCase):
         self.assertEqual(tree_hash(EVO.parent), before)  # building and rendering write nothing into the repo tree
         prod = {v["sha256"] for v in m["versions"] if v["lifecycle"] == "production"}
         cands = [v for v in m["versions"] if v["lifecycle"] == "candidate"]
-        self.assertEqual({v["version_id"] for v in cands}, {"b6d4e6a85eee", "38343cf8ad0c"})
+        self.assertEqual({v["version_id"] for v in cands}, {"b6d4e6a85eee", "38343cf8ad0c", "0cd8d6665af4"})
         self.assertFalse(prod & {v["sha256"] for v in cands})
         self.assertTrue(all("evolution/gen-" in v["source"] for v in cands))
         self.assertTrue(all(not v["source"].startswith("/") and ":" not in v["source"] and ".." not in v["source"] for v in m["versions"]))  # repo-relative, never an absolute path
@@ -262,10 +262,10 @@ class Dependencies(unittest.TestCase):
 
 
 class Evidence(unittest.TestCase):
-    def test_se_links_to_the_four_recorded_generations_and_eleven_domains_are_not_evaluated(self):
+    def test_se_links_to_the_five_recorded_generations_and_eleven_domains_are_not_evaluated(self):
         page = ps.render(MODEL, generated_at="t")
         se = page.split('id="domain-software_engineering"')[1].split("</section>")[0]
-        for gid, status in (("gen-001", "inconclusive"), ("gen-002", "provisional"), ("gen-003", "inconclusive"), ("gen-004", "rejected")):
+        for gid, status in (("gen-001", "inconclusive"), ("gen-002", "provisional"), ("gen-003", "inconclusive"), ("gen-004", "rejected"), ("gen-005", "provisional")):
             self.assertIn(f'href="index.html#gen-{gid}">{gid} {status}</a>', se)
         for d in ps.DOMAINS[1:]:
             sec = page.split(f'id="domain-{d}"')[1].split("</section>")[0]

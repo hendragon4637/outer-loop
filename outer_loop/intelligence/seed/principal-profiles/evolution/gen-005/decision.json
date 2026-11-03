@@ -1,0 +1,40 @@
+{
+  "confidence": {
+    "band": "medium",
+    "reasons": [
+      "single draw per arm: no variance estimate"
+    ]
+  },
+  "decision": {
+    "action": "stop_budget",
+    "auto": true,
+    "labels": [
+      "isolated_evaluator"
+    ],
+    "mode": "isolated_evaluator",
+    "params": {},
+    "reason": "generation budget for this autonomous run is spent; state is checkpointed and resumable"
+  },
+  "experiment_id": "11d02784-d85d-43af-bb0e-c99a78fc3a43",
+  "generation": "gen-005",
+  "signals": {
+    "baseline_only_failures": [
+      [
+        "D-software_engineering-01-h3",
+        "G_failure_injection"
+      ]
+    ],
+    "candidate_only_failures": [],
+    "ceiling": false,
+    "critical_regression": false,
+    "delta": 0.0333,
+    "evidence_level": "objective_verified",
+    "independent": true,
+    "mixed_signs": false,
+    "pairs": 3,
+    "regressions": [],
+    "shared_failures": [],
+    "tie": false,
+    "verdict": "provisional"
+  }
+}

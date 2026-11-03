@@ -1,33 +1,40 @@
 {
-  "_note": "Per-generation limitations, copied from RESEARCH_RECORD.md and README.md in this directory (already reviewed and merged). Shown on the dashboard next to each result. Add a line here only if it is already stated in the research record. 'hypotheses' holds the one generation recorded before structured hypotheses existed.",
-  "common": [
-    "Single draw per arm; no variance estimate",
-    "The 180 scenarios are public, so nothing here is a confidential holdout"
-  ],
-  "gen-001": [
-    "One Claude Code cloud session played worker, test author, addendum author and grader",
-    "The worker could read the hidden tests",
-    "Every check passed in both arms (ceiling effect), so the checks could not separate the arms"
-  ],
-  "gen-002": [
-    "The +0.075 delta came from secondary checks and a static-scan artefact, not from hidden-test groups, and did not replicate in gen-003",
-    "Derived scenarios, hidden tests and candidate text were written by the same parent session"
-  ],
-  "gen-003": [
-    "Exact ceiling tie: every hidden group passed in all six arms",
-    "The stored confidence band 'high' was an overclaim; it is kept unedited on purpose and current rules cap a ceiling result at medium"
-  ],
-  "gen-004": [
-    "Compared with production v0.3, not with the gen-001 candidate (the registry allows one bounded addendum per parent)",
-    "The failed check is partly a contract-gap reading (retry must not call audit); it is a regression on a frozen critical check, not proof that the addendum worsens engineering",
-    "D04: both arms fail G_rollback"
-  ],
-  "continuation": [
-    "Workers were told, not mechanically forced, to read only their two input files",
-    "Attestation is unsigned: one human principal and one model family operate executor, test author and evaluator",
-    "Derived scenarios, oracles and hidden tests are author-generated; reference solutions only prove the tests are satisfiable"
-  ],
-  "hypotheses": {
-    "gen-001": "One bounded addendum written from the S-01 run only (see the Studio comparison for its exact content); the research record states no further hypothesis for gen-001"
-  }
+ "_note": "Per-generation limitations, copied from RESEARCH_RECORD.md and README.md in this directory (already reviewed and merged). Shown on the dashboard next to each result. Add a line here only if it is already stated in the research record. 'hypotheses' holds the one generation recorded before structured hypotheses existed.",
+ "common": [
+  "Single draw per arm; no variance estimate",
+  "The 180 scenarios are public, so nothing here is a confidential holdout"
+ ],
+ "gen-001": [
+  "One Claude Code cloud session played worker, test author, addendum author and grader",
+  "The worker could read the hidden tests",
+  "Every check passed in both arms (ceiling effect), so the checks could not separate the arms"
+ ],
+ "gen-002": [
+  "The +0.075 delta came from secondary checks and a static-scan artefact, not from hidden-test groups, and did not replicate in gen-003",
+  "Derived scenarios, hidden tests and candidate text were written by the same parent session"
+ ],
+ "gen-003": [
+  "Exact ceiling tie: every hidden group passed in all six arms",
+  "The stored confidence band 'high' was an overclaim; it is kept unedited on purpose and current rules cap a ceiling result at medium"
+ ],
+ "gen-004": [
+  "Compared with production v0.3, not with the gen-001 candidate (the registry allows one bounded addendum per parent)",
+  "The failed check is partly a contract-gap reading (retry must not call audit); it is a regression on a frozen critical check, not proof that the addendum worsens engineering",
+  "D04: both arms fail G_rollback"
+ ],
+ "gen-005": [
+  "The only differentiating failure (D01, baseline) comes from a defective hidden test: it rewinds the clock, which the contract never allows. The delta is an artefact of that test, not evidence for the narrowed rule",
+  "Both arms pass G_effect_once in all three scenarios: v0.3 already picks the no-emit reading, and the gen-004 regression did not reproduce for the narrowed candidate",
+  "The candidate targets the known failing reading, so a pass is partly teaching to that failure",
+  "Compared with production v0.3, not with earlier candidates (one addendum per parent); all other checks are at a ceiling",
+  "Hidden tests were validated only against author-written reference solutions"
+ ],
+ "continuation": [
+  "Workers were told, not mechanically forced, to read only their two input files",
+  "Attestation is unsigned: one human principal and one model family operate executor, test author and evaluator",
+  "Derived scenarios, oracles and hidden tests are author-generated; reference solutions only prove the tests are satisfiable"
+ ],
+ "hypotheses": {
+  "gen-001": "One bounded addendum written from the S-01 run only (see the Studio comparison for its exact content); the research record states no further hypothesis for gen-001"
+ }
 }

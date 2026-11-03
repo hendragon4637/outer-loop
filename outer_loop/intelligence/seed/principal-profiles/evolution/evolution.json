@@ -1,6 +1,6 @@
 {
   "title": "Principal Evolution (synthetic; experimental only)",
-  "generated_at": "2026-11-03T00:14:57.161564+00:00",
+  "generated_at": "2026-11-03T01:38:59.428682+00:00",
   "generations": [
     {
       "id": "gen-001",
@@ -255,15 +255,85 @@
           "scenario_id": "D-software_engineering-01-h2"
         }
       ]
+    },
+    {
+      "id": "gen-005",
+      "domain": "software_engineering",
+      "baseline_profile": "154c9ad6e5a0",
+      "candidate_profile": "0cd8d6665af4",
+      "status": "provisional",
+      "evidence_level": "objective_verified",
+      "baseline_score": 0.9667,
+      "candidate_score": 1.0,
+      "pairs": 3,
+      "regressions": 0,
+      "artifact_url": "gen-005/arm-sources",
+      "summary": "provisional: delta 0.0333 over 3 pairs; next: stop_budget; adherence (not gated) baseline 8/9, candidate 9/9; own-test kill rate baseline [1.0, 1.0, 0.9444] candidate [1.0, 1.0, 0.9655]",
+      "created_at": "2026-11-03T01:38:59.376992+00:00",
+      "experiment_id": "11d02784-d85d-43af-bb0e-c99a78fc3a43",
+      "decision": {
+        "action": "stop_budget",
+        "auto": true,
+        "labels": [
+          "isolated_evaluator"
+        ],
+        "mode": "isolated_evaluator",
+        "params": {},
+        "reason": "generation budget for this autonomous run is spent; state is checkpointed and resumable"
+      },
+      "confidence": {
+        "band": "medium",
+        "reasons": [
+          "single draw per arm: no variance estimate"
+        ]
+      },
+      "isolation": {
+        "evaluator_surface": "ai_device_grader",
+        "executor_surface": "claude_code_subagent_worker",
+        "problems": [],
+        "test_author_surface": "claude_code_parent_session",
+        "verified": true,
+        "worker_saw_hidden_tests": false
+      },
+      "hypothesis": {
+        "hypothesis": "A narrowed evidence-derived candidate (v0.3 plus one addendum rule on ambiguity_bounding only: an unspecified repeated, duplicate or no-op call emits no external side effect) passes at least as many hidden checks as unmodified v0.3 on three fresh model-based scenarios whose contracts are silent on that point (seat holds with a notify hook, export requests with a notify hook, background jobs with an event hook). gen-004's candidate regressed exactly this reading on D01; this candidate drops the atomicity rule and the generic 'safer for callers' data' wording, which is the suspected cause."
+      },
+      "derived_scenarios": [
+        {
+          "id": "D-software_engineering-01-h3",
+          "parent": "S-software_engineering-01",
+          "tags": [
+            "atomicity_failure_injection",
+            "ambiguity_bounding"
+          ]
+        },
+        {
+          "id": "D-software_engineering-07-h3",
+          "parent": "S-software_engineering-07",
+          "tags": [
+            "atomicity_failure_injection",
+            "ambiguity_bounding"
+          ]
+        },
+        {
+          "id": "D-software_engineering-08-h3",
+          "parent": "S-software_engineering-08",
+          "tags": [
+            "atomicity_failure_injection",
+            "ambiguity_bounding"
+          ]
+        }
+      ],
+      "regression_list": []
     }
   ],
   "coverage": [
     {
       "domain": "software_engineering",
       "scenarios_single_domain": 10,
-      "runs": 12,
+      "runs": 15,
       "best_evidence": "objective_verified",
-      "generations": 4,
+      "generations": 5,
       "champion": "154c9ad6e5a0",
       "explore": {
         "allowed": true,
@@ -271,11 +341,7 @@
         "evidence_cap": "provisional_single_session unless an executable oracle is frozen"
       },
       "oracle": "executable",
-      "promotion_blockers": [
-        "regressions present",
-        "no measured improvement",
-        "needs 2 confirming generations on fresh scenarios"
-      ]
+      "promotion_blockers": []
     },
     {
       "domain": "ux_product_design",
@@ -551,6 +617,28 @@
       "note": null,
       "reason": "rejected: rejected: delta -0.0333 over 3 pairs; next: rollback_and_narrow; adherence (not gated) baseline 7/9, candidate 6/9; own-test kill rate baseline [1.0, 0.925, 1.0] candidate [0.975, 0.975, 0.925]",
       "created_at": "2026-11-03T00:14:57.146612+00:00",
+      "meta": null,
+      "rebased_from": null
+    },
+    {
+      "profile_sha256": "0cd8d6665af442baa702dcea0f158baf9b3b610f10798e40ff2c20aae9220797",
+      "domain": "software_engineering",
+      "parent": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+      "state": "proposed",
+      "note": "A narrowed evidence-derived candidate (v0.3 plus one addendum rule on ambiguity_bounding only: an unspecified repeated, duplicate or no-op call emits no external side effect) passes at least as many hidden checks as unmodified v0.3 on three fresh model-based scenarios whose contracts are silent on that point (seat holds with a notify hook, export requests with a notify hook, background jobs with an event hook). gen-004's candidate regressed exactly this reading on D01; this candidate drops the atomicity rule and the generic 'safer for callers' data' wording, which is the suspected cause.",
+      "reason": null,
+      "created_at": "2026-11-03T01:38:59.309839+00:00",
+      "meta": null,
+      "rebased_from": null
+    },
+    {
+      "profile_sha256": "0cd8d6665af442baa702dcea0f158baf9b3b610f10798e40ff2c20aae9220797",
+      "domain": "software_engineering",
+      "parent": null,
+      "state": "provisional",
+      "note": null,
+      "reason": "provisional: provisional: delta 0.0333 over 3 pairs; next: stop_budget; adherence (not gated) baseline 8/9, candidate 9/9; own-test kill rate baseline [1.0, 1.0, 0.9444] candidate [1.0, 1.0, 0.9655]",
+      "created_at": "2026-11-03T01:38:59.379719+00:00",
       "meta": null,
       "rebased_from": null
     }

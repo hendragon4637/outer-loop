@@ -10,12 +10,14 @@ from outer_loop.intelligence import principal_evolution as pe
 from outer_loop.intelligence import principal_experiment as px
 
 EVO = Path(pe.__file__).resolve().parent / "seed" / "principal-profiles" / "evolution"
-GENS = ["gen-002", "gen-003", "gen-004"]
+GENS = ["gen-002", "gen-003", "gen-004", "gen-005"]
 EXPECT = {  # what the frozen rules decided, as recorded
     "gen-002": ("provisional", "confirm_on_fresh_scenarios"),
     "gen-003": ("inconclusive", "escalate_difficulty"),
     "gen-004": ("rejected", "rollback_and_narrow"),
+    "gen-005": ("provisional", "stop_budget"),
 }
+RUNS_BEFORE = {"gen-005": 4}  # gen-005 ran with the 4-generation budget already spent; others replay from 0
 
 
 class GenRecords(unittest.TestCase):
@@ -47,7 +49,7 @@ class GenRecords(unittest.TestCase):
                 d = json.loads((EVO / gid / "decision.json").read_text(encoding="utf-8"))
                 verdict, action = EXPECT[gid]
                 self.assertEqual((d["signals"]["verdict"], d["decision"]["action"]), (verdict, action))
-                again = pc.decide(d["signals"], {"mode": d["decision"]["mode"], "generations_run": 0})
+                again = pc.decide(d["signals"], {"mode": d["decision"]["mode"], "generations_run": RUNS_BEFORE.get(gid, 0)})
                 self.assertEqual(again["action"], action)
 
     def test_gen004_regression_is_the_recorded_finding(self):

@@ -1,0 +1,20 @@
+{
+  "bundle_sha256": "617d365e6576ab4a35e4f6a6dd44529d0f5dedc593efebcf6eba7f722a1c5995",
+  "evaluator_runtime": {
+    "host_sha256": "436e253f56ca27ebd0367ba6977fdd1e295b6fe5eda90e572ee20d80456a72d2",
+    "platform": "Linux-7.0.0-38-generic-x86_64-with-glibc2.39",
+    "python": "3.12.13"
+  },
+  "evaluator_surface": "ai_device_grader",
+  "frozen_sha256": "e08a7eda0c6b774b14e1c1b24ffdd1c2be9b0a559fb02828515d386923778245",
+  "generation": "gen-005",
+  "graded_at": "2026-11-03T01:38:09.562478+00:00",
+  "hidden_commitments_verified": true,
+  "hidden_tracked_in_repo_at_grading": false,
+  "limits": [
+    "not signed by a third party: proves hash bindings and a different runtime, not the evaluator author's independence",
+    "executor, test author and evaluator are all operated by the same human principal and the same model family"
+  ],
+  "results_sha256": "b0372818f758d926bd85ff343a1edf1c3a50a28725bac23dab78e9638a83d00d",
+  "schema": "principal-eval-attestation.v1"
+}

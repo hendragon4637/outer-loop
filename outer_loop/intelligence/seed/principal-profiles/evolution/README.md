@@ -41,6 +41,10 @@ gen-002 to gen-004 were run under the continuation rules (`principal_continuatio
 
 `index.html` (the extended dashboard) and `studio.html` (read-only decision graphs of all 12 playbooks, version comparison, dependency lifecycle) are built and published by `principal_dashboard_publish.py`, refreshed after each completed generation and meaningful checkpoint. Design, data contract, refresh, limits: [`DASHBOARD_AND_STUDIO.md`](DASHBOARD_AND_STUDIO.md). Tests: `tests/test_principal_dashboard_acceptance.py`, `tests/test_principal_studio.py`.
 
+## gen-005 (software_engineering)
+
+Narrowed candidate (v0.3 + one addendum on ambiguity bounding only) vs v0.3, 3 fresh scenarios (D01, D07, D08), hidden tests graded on the AI device. Result: `provisional`, delta +0.0333, no regressions, decision `stop_budget`. The delta comes from one defective hidden test (a clock rewind the contract does not allow); every other check is at a ceiling. No champion. See `RESEARCH_RECORD.md`.
+
 ## Next generation (not started)
 
-gen-005 would narrow the rejected gen-004 candidate to the one regression (retry must not call `audit`). Freeze criteria before any arm, at least 3 pairs, evaluator on the AI device. Without an independent evaluator the best reachable verdict stays `provisional`.
+The 4-generation budget for this run is spent. A new run would need new scenarios, a hidden-test review step before freeze (reject tests that assume anything the contract does not state), and an evaluator that does not share the principal or model family. Without that, the best reachable verdict stays `provisional`.

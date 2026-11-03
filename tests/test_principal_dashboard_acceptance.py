@@ -88,8 +88,8 @@ class Bundle(unittest.TestCase):
 
     # 4
     def test_04_no_fictional_progress_or_mockup_content(self):
-        self.assertEqual([g["generation_id"] for g in self.ref["generations"]], ["gen-001", "gen-002", "gen-003", "gen-004"])
-        for bad in ("NOT A LIVE DASHBOARD", "Fictional", "Example G2", "gen-005"):
+        self.assertEqual([g["generation_id"] for g in self.ref["generations"]], ["gen-001", "gen-002", "gen-003", "gen-004", "gen-005"])
+        for bad in ("NOT A LIVE DASHBOARD", "Fictional", "Example G2"):
             self.assertNotIn(bad, self.index)
         self.assertEqual(self.ref["source_label"], "reported_record")  # a committed FIES snapshot is a record, not a live read
 
@@ -109,7 +109,7 @@ class Bundle(unittest.TestCase):
     def test_06_ties_and_provisional_are_not_validated_gains(self):
         d = json.loads((self.cur / "data" / "evolution.json").read_text())
         k = {a: v for a, v, _ in dash.kpis(d)}
-        self.assertEqual((k["Independently validated gains"], k["Provisional gains"], k["Experimental champions"], k["Rejected for regression"], k["Ties or inconclusive"]), (0, 1, 0, 1, 2))
+        self.assertEqual((k["Independently validated gains"], k["Provisional gains"], k["Experimental champions"], k["Rejected for regression"], k["Ties or inconclusive"]), (0, 2, 0, 1, 2))
         self.assertEqual(dash.replication(next(g for g in d["generations"] if g["id"] == "gen-002"), d["generations"]), "did not replicate")
         prov = synth(status="provisional", baseline_score=0.5, candidate_score=0.7)
         self.assertEqual({a: v for a, v, _ in dash.kpis(prov)}["Independently validated gains"], 0)
