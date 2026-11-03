@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from outer_loop.intelligence import principal_continuation as pc
 from outer_loop.intelligence import principal_dashboard_publish as dpub
@@ -30,18 +31,28 @@ def tree_hash(root: Path) -> str:
     return h.hexdigest()
 
 
-def fixture_assessment(evidence: Path, gen: str, status: str, *, aid=None, supersedes=None, family="gpt", counts=None) -> dict:
-    """FIXTURE: a well-formed contract-v1 record. Not a finding about the real generation."""
-    rec = {"schema": ev.SCHEMA, "assessment_id": aid or f"eq-{gen}-0001", "generation": gen, "experiment_id": None, "assessed_at": "2026-11-03T10:00:00Z",
-           "assessor": {"name": "FIXTURE", "role": "reviewer", "model_family": family, "session": "test"},
-           "subject": {"decision_sha256": "x", "frozen_verdict": "provisional", "frozen_action": "stop_budget", "frozen_delta": 0.0333},
-           "status": status, "counts_as_improvement": status == "valid" if counts is None else counts,
-           "effective": {"verdict": "inconclusive", "delta": 0.0}, "findings": [{"id": "f1", "description": "FIXTURE finding"}], "supersedes": supersedes}
-    rec["sha256"] = ev._digest(rec)
-    d = evidence / gen
-    d.mkdir(parents=True, exist_ok=True)
-    (d / f"{rec['assessment_id']}.json").write_text(json.dumps(rec), encoding="utf-8")
-    return rec
+class StubEq:
+    """FIXTURE standing in for PR #33's principal_evidence_quality.effective(): same return shape, statuses chosen by the test."""
+
+    def __init__(self, table):
+        self.table = table
+
+    def effective(self, evo, gen):
+        st = self.table.get(gen, "unassessed")
+        if st == "boom":
+            raise ValueError("unsafe generation")
+        return {"status": st, "eligible_for_confirmation": st in ("unassessed", "reviewed_informational"),
+                "blockers": [f"material evidence defect: stub-{gen}"] if st == "disputed" else [],
+                "assessments": [{"id": f"stub-{gen}"}] if st != "unassessed" else [], "note": "STUB"}
+
+
+def copy_records(dest: Path) -> Path:
+    """A writable copy of the records the controller reads (decision.json, results.json), so tests can add overlay files."""
+    for g in GENS:
+        (dest / g).mkdir(parents=True)
+        for n in ("decision.json", "results.json"):
+            shutil.copy(REAL / g / n, dest / g / n)
+    return dest
 
 
 def auth(c: pp.Controller, cid: str, **over) -> dict:
@@ -63,9 +74,16 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.evidence = self.tmp / "evidence"
-        self.c = pp.Controller(self.tmp / "state", REAL, self.evidence, mode="simulation", identity={"runtime": "test"})
+        self.evo = copy_records(self.tmp / "evo")
+        self.table: dict = {}
+        p = mock.patch.object(ev, "_eq", StubEq(self.table))
+        p.start()
+        self.addCleanup(p.stop)
+        self.c = pp.Controller(self.tmp / "state", self.evo, mode="simulation", identity={"runtime": "test"})
         self.c.import_campaign("camp-001", "software_engineering", GENS)
+
+    def overlay(self, **gens):
+        self.table.update({k.replace("_", "-"): v for k, v in gens.items()})
 
 
 class Completion(Base):
@@ -80,16 +98,16 @@ class Completion(Base):
             self.c.import_campaign("camp-x", "software_engineering", ["gen-002"])
 
     def test_import_is_idempotent_and_records_are_untouched(self):
-        before = tree_hash(REAL)
+        before = tree_hash(self.evo)
         n = self.c.state()["seq"]
         self.c.import_campaign("camp-001", "software_engineering", GENS)
         self.assertEqual(self.c.state()["seq"], n)
         self.c.tick()
-        self.assertEqual(tree_hash(REAL), before)  # generation records are read, never written
+        self.assertEqual(tree_hash(self.evo), before)  # generation records are read, never written
 
     def test_state_dir_must_be_separate_from_records(self):
         with self.assertRaises(ValueError):
-            pp.Controller(REAL / "program-state", REAL)
+            pp.Controller(self.evo / "program-state", self.evo)
 
     def test_completed_campaign_cannot_be_resumed_or_extended(self):
         d = fake_decision(self.tmp / "d.json", "gen-006")
@@ -116,8 +134,7 @@ class Lanes(Base):
         self.assertEqual(self.c.state()["seq"], n)
 
     def test_invalidated_evidence_puts_evaluator_repair_first(self):
-        fixture_assessment(self.evidence, "gen-005", "invalidated")
-        fixture_assessment(self.evidence, "gen-002", "valid", aid="eq-gen-002-0001")
+        self.overlay(gen_005="disputed", gen_002="reviewed_informational")
         self.c.tick()
         S = self.c.state()
         rep = [c for c in S["campaigns"].values() if c["domain"] == "software_engineering" and c["objective"] == "evaluator_repair"]
@@ -128,16 +145,14 @@ class Lanes(Base):
         self.assertEqual(rep[0]["status"], "awaiting_authorization")
 
     def test_valid_assessments_allow_an_improvement_objective_from_effective_evidence(self):
-        fixture_assessment(self.evidence, "gen-005", "valid", family="human")
-        fixture_assessment(self.evidence, "gen-002", "valid", family="human")
+        self.overlay(gen_005="reviewed_informational", gen_002="reviewed_informational")
         self.c.tick()
         imp = [c for c in self.c.state()["campaigns"].values() if c["domain"] == "software_engineering" and c["objective"] == "improve_playbook" and c["status"] != "completed"]
         self.assertEqual(len(imp), 1)
         self.assertIn(imp[0]["charter"]["hypothesis"]["action"], pc.GOVERNANCE["auto_actions"])
 
     def test_after_repair_completes_lane_moves_to_improvement_on_effective_evidence(self):
-        fixture_assessment(self.evidence, "gen-005", "invalidated")
-        fixture_assessment(self.evidence, "gen-002", "valid", aid="eq-gen-002-0001")
+        self.overlay(gen_005="disputed", gen_002="reviewed_informational")
         self.c.tick()
         cid = next(k for k, c in self.c.state()["campaigns"].items() if c["objective"] == "evaluator_repair")
         self.c.authorize(cid, auth(self.c, cid))
@@ -151,68 +166,85 @@ class Lanes(Base):
         self.assertEqual(nxt[0]["charter"]["hypothesis"]["action"], "replicate_on_fresh_scenarios")  # gen-005 read as inconclusive, not as a gain
         self.assertEqual(nxt[0]["predecessor"], cid)
 
-    def test_degraded_evidence_also_triggers_repair(self):
-        fixture_assessment(self.evidence, "gen-005", "degraded")
-        fixture_assessment(self.evidence, "gen-002", "valid", aid="eq-gen-002-0001")
+    def test_unverifiable_overlay_holds_like_unassessed(self):
+        self.overlay(gen_005="unverifiable", gen_002="boom")  # boom: the overlay itself raised
         self.c.tick()
-        self.assertTrue(any(c["objective"] == "evaluator_repair" for c in self.c.state()["campaigns"].values()))
+        S = self.c.state()
+        self.assertEqual(S["held"]["software_engineering"]["generations"], ["gen-002", "gen-005"])
+        self.assertEqual({e["status"] for e in S["evidence"].values()}, {"unverifiable"})
+        self.assertFalse(any(c["domain"] == "software_engineering" and c["status"] == "awaiting_authorization" for c in S["campaigns"].values()))
 
 
 class Evidence(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.table: dict = {}
+        p = mock.patch.object(ev, "_eq", StubEq(self.table))
+        p.start()
+        self.addCleanup(p.stop)
 
-    def test_missing_directory_is_unassessed_not_an_error(self):
-        self.assertEqual(ev.effective(None, "gen-005")["status"], "unassessed")
-        self.assertEqual(ev.effective(self.tmp / "nope", "gen-005")["status"], "unassessed")
+    def test_missing_overlay_module_means_unassessed_not_an_error(self):
+        with mock.patch.object(ev, "_eq", None):
+            v = ev.effective(self.tmp, "gen-005")
+        self.assertEqual((v["status"], v["counts_as_improvement"]), ("unassessed", False))
 
-    def test_only_valid_assessment_counts_as_improvement(self):
-        fixture_assessment(self.tmp, "gen-005", "invalidated")
-        v = ev.effective(self.tmp, "gen-005")
-        self.assertEqual((v["status"], v["counts_as_improvement"]), ("invalidated", False))
-        self.assertFalse(ev.counts_as_improvement(v, "provisional"))
-        self.assertTrue(ev.materially_defective(v, "provisional"))
-        self.assertFalse(ev.materially_defective(v, "inconclusive"))
-        fixture_assessment(self.tmp, "gen-002", "valid")
-        ok = ev.effective(self.tmp, "gen-002")
+    def test_status_mapping_and_fail_closed(self):
+        for raw, want in (("unassessed", "unassessed"), ("reviewed_informational", "reviewed"), ("disputed", "disputed"), ("unverifiable", "unverifiable"),
+                          ("something_new", "unverifiable"), ("boom", "unverifiable")):
+            self.table["gen-005"] = raw
+            self.assertEqual(ev.effective(self.tmp, "gen-005")["status"], want, raw)
+
+    def test_only_a_reviewed_overlay_counts_as_improvement(self):
+        self.table.update({"gen-005": "disputed", "gen-002": "reviewed_informational", "gen-003": "unassessed"})
+        d, ok, un = (ev.effective(self.tmp, g) for g in ("gen-005", "gen-002", "gen-003"))
+        self.assertFalse(ev.counts_as_improvement(d, "provisional"))
+        self.assertTrue(ev.materially_defective(d, "provisional"))
+        self.assertFalse(ev.materially_defective(d, "inconclusive"))
         self.assertTrue(ev.counts_as_improvement(ok, "provisional"))
         self.assertFalse(ev.counts_as_improvement(ok, "rejected"))
+        self.assertFalse(ev.counts_as_improvement(un, "provisional"))  # unassessed never counts, even though the overlay calls it eligible
+        self.assertTrue(ev.needs_assessment(un, "provisional"))
+        self.assertFalse(ev.needs_assessment(un, "inconclusive"))
 
-    def test_bad_records_are_unreadable_and_count_for_nothing(self):
-        r = fixture_assessment(self.tmp, "gen-005", "valid")
-        p = self.tmp / "gen-005" / f"{r['assessment_id']}.json"
-        for mutate in (lambda d: d.update(status="invalidated"),  # hash no longer matches
-                       lambda d: d.update(schema="principal-evidence-quality/2"),
-                       lambda d: d.update(generation="gen-004")):
-            d = copy.deepcopy(r)
-            mutate(d)
-            p.write_text(json.dumps(d), encoding="utf-8")
-            v = ev.effective(self.tmp, "gen-005")
-            self.assertEqual((v["status"], v["counts_as_improvement"]), ("unreadable", False))
-            self.assertTrue(ev.needs_assessment(v, "provisional"))
-        p.write_text("{not json", encoding="utf-8")
-        self.assertEqual(ev.effective(self.tmp, "gen-005")["status"], "unreadable")
-
-    def test_non_valid_with_counts_true_is_unreadable(self):
-        fixture_assessment(self.tmp, "gen-005", "invalidated", counts=True)
-        self.assertEqual(ev.effective(self.tmp, "gen-005")["status"], "unreadable")
-
-    def test_supersession_and_conflict(self):
-        a = fixture_assessment(self.tmp, "gen-005", "invalidated", aid="eq-gen-005-0001")
-        fixture_assessment(self.tmp, "gen-005", "valid", aid="eq-gen-005-0002", supersedes=a["assessment_id"])
-        self.assertEqual(ev.effective(self.tmp, "gen-005")["assessment_id"], "eq-gen-005-0002")
-        fixture_assessment(self.tmp, "gen-005", "degraded", aid="eq-gen-005-0003")  # second unsuperseded record
-        self.assertEqual(ev.effective(self.tmp, "gen-005")["status"], "unreadable")
+    def test_hash_and_provenance_come_from_the_files_and_change_with_them(self):
+        self.table["gen-005"] = "reviewed_informational"
+        f = self.tmp / "evidence-quality" / "gen-005"
+        f.mkdir(parents=True)
+        (f / "a.json").write_text(json.dumps({"reviewer_model_family": "gpt"}), encoding="utf-8")
+        v1 = ev.effective(self.tmp, "gen-005")
+        self.assertEqual(v1["assessor"], {"model_family": "gpt"})
+        (f / "a.json").write_text(json.dumps({"reviewer_model_family": "gpt", "x": 1}), encoding="utf-8")
+        self.assertNotEqual(ev.effective(self.tmp, "gen-005")["sha256"], v1["sha256"])
+        self.table["gen-002"] = "reviewed_informational"
+        self.assertIsNone(ev.effective(self.tmp, "gen-002")["assessor"])  # not recorded: unknown, never guessed
 
     def test_effective_signals_never_edit_the_frozen_signals(self):
         sig = json.loads((REAL / "gen-005" / "decision.json").read_text())["signals"]
         before = copy.deepcopy(sig)
-        fixture_assessment(self.tmp, "gen-005", "invalidated")
+        self.table["gen-005"] = "disputed"
         eff = ev.effective_signals(sig, ev.effective(self.tmp, "gen-005"))
         self.assertEqual(sig, before)
         self.assertEqual((eff["verdict"], eff["delta"], eff["independent"]), ("inconclusive", 0.0, False))
         self.assertEqual(sig["verdict"], "provisional")
+
+
+@unittest.skipIf(ev._eq is None, "PR #33 evidence-quality module not present on this branch")
+class RealOverlay(unittest.TestCase):
+    """Runs against PR #33's real module and its committed gen-005 finding (integration; skipped until PR #33 is merged or combined)."""
+
+    def test_gen005_finding_drives_evaluator_repair_on_the_real_records(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        self.assertEqual(ev.effective(REAL, "gen-005")["status"], "disputed")
+        self.assertEqual(ev.effective(REAL, "gen-002")["status"], "unassessed")
+        c = pp.Controller(tmp / "state", REAL, mode="simulation")
+        c.import_campaign("camp-001", "software_engineering", GENS)
+        c.tick()
+        rep = [x for x in c.state()["campaigns"].values() if x["domain"] == "software_engineering" and x["objective"] == "evaluator_repair"]
+        self.assertEqual([r["charter"]["addresses"] for r in rep], [["gen-005"]])
+        self.assertEqual(c.state()["evidence"]["gen-005"]["status"], "disputed")
+        self.assertFalse(c.state()["evidence"]["gen-005"]["counts_as_improvement"])
 
 
 class Authorization(Base):
@@ -237,7 +269,7 @@ class Authorization(Base):
         self.assertEqual(self.c.state()["campaigns"][self.cid]["status"], "awaiting_authorization")
 
     def test_fixture_authorization_is_refused_outside_simulation(self):
-        real = pp.Controller(self.tmp / "state", REAL, self.evidence, mode="real")
+        real = pp.Controller(self.tmp / "state", self.evo, mode="real")
         with self.assertRaises(PermissionError):
             real.authorize(self.cid, auth(real, self.cid))
         real.authorize(self.cid, auth(real, self.cid, kind="human", authorized_by="hendra"))
@@ -276,7 +308,7 @@ class Recovery(Base):
         a = self.running("camp-002")
         b = self.running("camp-003")
         self.c.begin_job(a, "freeze-gen-006", side_effecting=True)
-        c2 = pp.Controller(self.tmp / "state", REAL, self.evidence, mode="simulation")  # a restart: new object, same ledger
+        c2 = pp.Controller(self.tmp / "state", self.evo, mode="simulation")  # a restart: new object, same ledger
         c2.recover()
         S = c2.state()["campaigns"]
         self.assertEqual(S[a]["status"], "needs_reconciliation")
@@ -328,7 +360,7 @@ class Recovery(Base):
 class LedgerIntegrity(Base):
     def test_state_is_a_pure_replay_of_the_ledger(self):
         self.c.tick()
-        again = pp.Controller(self.tmp / "state", REAL, self.evidence, mode="simulation")
+        again = pp.Controller(self.tmp / "state", self.evo, mode="simulation")
         self.assertEqual(json.dumps(again.state(), sort_keys=True), json.dumps(self.c.state(), sort_keys=True))
         self.assertEqual(pp.replay(self.c.ledger.entries())["head"], self.c.ledger.entries()[-1]["sha256"])
 
@@ -371,7 +403,7 @@ class LedgerIntegrity(Base):
 
     def test_every_transition_reaches_fies(self):
         store = FIESStore(self.tmp / "home")
-        c = pp.Controller(self.tmp / "state2", REAL, self.evidence, store=store, mode="simulation")
+        c = pp.Controller(self.tmp / "state2", self.evo, store=store, mode="simulation")
         c.import_campaign("camp-001", "software_engineering", GENS)
         c.tick()
         got = store.list_events(event_type="principal_program.transition", limit=500)
@@ -411,10 +443,13 @@ class Identity(Base):
     def test_same_family_is_reported_until_another_family_reviews(self):
         self.assertEqual(self.c.summary()["independence"], "same_model_family")
         self.assertTrue(any("one model family" in x for x in self.c.summary()["limits"]))
-        fixture_assessment(self.evidence, "gen-005", "invalidated", family="claude")
+        self.overlay(gen_005="disputed")  # reviewer family not recorded: stays conservative
         self.c.assess_evidence()
         self.assertEqual(self.c.summary()["independence"], "same_model_family")
-        fixture_assessment(self.evidence, "gen-002", "valid", family="gpt")
+        f = self.evo / "evidence-quality" / "gen-002"
+        f.mkdir(parents=True)
+        (f / "r.json").write_text(json.dumps({"reviewer_model_family": "gpt"}), encoding="utf-8")
+        self.overlay(gen_002="reviewed_informational")
         self.c.assess_evidence()
         self.assertEqual(self.c.summary()["independence"], "cross_family_review_present")
 

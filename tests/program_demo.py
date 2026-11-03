@@ -1,5 +1,5 @@
 """Walkthrough of the program controller on the REAL gen-002..005 decision records, in a temp state directory.
-SIMULATION: assessments and authorizations are labelled FIXTURE and are not findings or approvals. No generation is executed.
+SIMULATION: the evidence overlay is a STUB with PR #33's return shape; assessments and authorizations are labelled FIXTURE and are not findings or approvals. No generation is executed.
 Run: python3 -m tests.program_demo"""
 import collections
 import json
@@ -8,7 +8,8 @@ import tempfile
 from pathlib import Path
 
 from outer_loop.intelligence import principal_program as pp
-from tests.test_principal_program import GENS, REAL, auth, fake_decision, fixture_assessment
+from outer_loop.intelligence import principal_program_evidence as ev
+from tests.test_principal_program import GENS, StubEq, auth, copy_records, fake_decision
 
 
 def say(step: str, **kv):
@@ -17,9 +18,10 @@ def say(step: str, **kv):
 
 def main() -> None:
     tmp = Path(tempfile.mkdtemp())
-    ev_dir, state = tmp / "evidence", tmp / "state"
+    state, REAL, table = tmp / "state", copy_records(tmp / "evo"), {}
+    ev._eq = StubEq(table)
     try:
-        c = pp.Controller(state, REAL, ev_dir, mode="simulation", identity={"runtime": "demo"})
+        c = pp.Controller(state, REAL, mode="simulation", identity={"runtime": "demo"})
         k = c.import_campaign("camp-001", "software_engineering", GENS)
         say("1 import real campaign", status=k["status"], end_reason=k["end_reason"], generations=k["generations_run"], verdicts=[g["verdict"] for g in k["generations"]])
 
@@ -32,11 +34,10 @@ def main() -> None:
         except pp.BudgetSpent as ex:
             say("3 budget not overridable", refused=str(ex)[:70])
 
-        fixture_assessment(ev_dir, "gen-005", "invalidated")  # FIXTURE
-        fixture_assessment(ev_dir, "gen-002", "valid", family="gpt")  # FIXTURE
+        table.update({"gen-005": "disputed", "gen-002": "reviewed_informational"})  # FIXTURE statuses
         c.tick()
         rep = next(k for k, v in c.state()["campaigns"].items() if v["objective"] == "evaluator_repair")
-        say("4 invalidated evidence", se_campaign=rep, objective="evaluator_repair", addresses=c.state()["campaigns"][rep]["charter"]["addresses"],
+        say("4 disputed evidence", se_campaign=rep, objective="evaluator_repair", addresses=c.state()["campaigns"][rep]["charter"]["addresses"],
             independence=c.summary()["independence"])
 
         try:
@@ -51,7 +52,7 @@ def main() -> None:
         say("6 two lanes running", se=c.state()["campaigns"][rep]["status"], ux=c.state()["campaigns"][ux]["status"])
 
         c.begin_job(rep, "freeze-repair-gen", side_effecting=True)
-        c2 = pp.Controller(state, REAL, ev_dir, mode="simulation", identity={"runtime": "demo"})  # worker dies; controller restarts
+        c2 = pp.Controller(state, REAL, mode="simulation", identity={"runtime": "demo"})  # worker dies; controller restarts
         c2.recover()
         S = c2.state()["campaigns"]
         say("7 interruption", se=S[rep]["status"], blockers=S[rep]["blockers"], ux=S[ux]["status"], ux_can_run=c2.can_run_generation(ux))

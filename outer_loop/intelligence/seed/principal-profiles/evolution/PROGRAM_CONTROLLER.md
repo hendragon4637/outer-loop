@@ -1,7 +1,7 @@
 # Research program controller (PR #34)
 
 Code: `outer_loop/intelligence/principal_program.py` (controller, ledger, CLI) and `principal_program_evidence.py` (read-only adapter). Tests: `tests/test_principal_program.py`. Walkthrough: `python3 -m tests.program_demo`.
-Interface with PR #33: `EVIDENCE_QUALITY_CONTRACT.md` (this directory).
+Interface with PR #33: `EVIDENCE_QUALITY_CONTRACT.md` (this directory). The overlay is `principal_evidence_quality.effective()` from PR #33; the controller degrades to "nothing assessed" if it is absent.
 
 The controller sits above the bounded generation loop (`principal_continuation`, `principal_experiment`). It plans, gates and records campaigns. It runs no generation, calls no model and no network, and writes only under its own state directory. Generation records are read, never written.
 
@@ -21,9 +21,9 @@ The controller sits above the bounded generation loop (`principal_continuation`,
 | Campaign reaches its budget or a recorded `stop_budget` | `completed`, end reason `stop_budget`. This is a normal finish. It is never reopened or extended; `record_generation` raises `BudgetSpent`. |
 | Successor | A new campaign id and charter. Budget must be 1..`max_generations_per_run`. It stays `awaiting_authorization` until an authorization record binds its charter hash, the governance hash and the scope `experimental_registry_only`. |
 | Authorization | Verified, never created, by the controller. The controller's own principal is refused. `fixture` authorizations work only in simulation mode. Expired, over-budget, wrong-charter or different-governance grants are refused. |
-| Positive frozen verdict, no usable assessment | Domain lane held. Other domains proceed. |
-| Assessment `invalidated` or `degraded` | Excluded from confirmation and promotion. Next objective for that domain is `evaluator_repair`, ahead of any improvement campaign. |
-| Assessment `valid` | Verdict may count. Next objective follows `decide()` on the effective signals. |
+| Positive frozen verdict, overlay `unassessed` or `unverifiable` | Domain lane held. Other domains proceed. |
+| Overlay `disputed` | Excluded from confirmation and promotion. Next objective for that domain is `evaluator_repair`, ahead of any improvement campaign. |
+| Overlay `reviewed_informational` | Verdict may count (original gates still apply). Next objective follows `decide()` on the effective signals. |
 | Worker unavailable | Frozen `decide()` rule: switch to a named fallback worker, or defer only this lane. |
 | Interrupted job, side-effecting | Not re-run. Campaign becomes `needs_reconciliation`; another party (not the controller's principal) must reconcile it. |
 | Interrupted job, plain | Requeued once, then quarantined and counted missing. |
@@ -31,7 +31,7 @@ The controller sits above the bounded generation loop (`principal_continuation`,
 
 ## Identity and independence
 
-Every campaign carries the controller's identity (principal, model family, runtime, mode). `summary()["independence"]` is `same_model_family` unless a recorded assessment names a reviewer of another model family. Mode is `simulation` or `real`; fixtures are valid only in simulation and the label travels with the campaign and the dashboard outcome line.
+Every campaign carries the controller's identity (principal, model family, runtime, mode). `summary()["independence"]` is `same_model_family` unless a finding records a `reviewer_model_family` other than the controller's. Mode is `simulation` or `real`; fixtures are valid only in simulation and the label travels with the campaign and the dashboard outcome line.
 
 ## Use
 
@@ -48,9 +48,9 @@ python3 -m outer_loop.intelligence.principal_program publish --state-dir $S --pu
 
 Dashboard: `publish` reuses `principal_dashboard_publish.refresh_campaign` and changes only the `campaign` block (phase, checkpoint, state, outcome, blockers). Results, generations and scores are untouched. With no published release it does nothing. A failed publish marks the release stale.
 
-## Result on the real records (read-only run, no assessments on file)
+## Result on the real records (read-only run)
 
-Import of gen-002..005 gives `camp-001`: completed, `stop_budget`, 4 of 4 generations, verdicts provisional / inconclusive / rejected / provisional. Planning then holds the software-engineering lane (gen-002 and gen-005 are positive verdicts with no assessment) and plans a `baseline_exploration` campaign, awaiting authorization, for each of the other 11 domains. Nothing is authorized or started.
+Import of gen-002..005 gives `camp-001`: completed, `stop_budget`, 4 of 4 generations, verdicts provisional / inconclusive / rejected / provisional. Without PR #33, planning holds the software-engineering lane (gen-002 and gen-005 are positive verdicts with no assessment). With PR #33's gen-005 finding (`disputed`), it plans an evaluator-repair campaign for the SE lane instead, awaiting authorization and plans a `baseline_exploration` campaign, awaiting authorization, for each of the other 11 domains. Nothing is authorized or started.
 
 ## What this does not do
 

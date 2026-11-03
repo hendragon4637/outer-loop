@@ -7,7 +7,7 @@ a restart or a second reader cannot disagree about what happened. Existing gener
 Rules it enforces (tests pin each one):
   - stop_budget closes a campaign successfully. The budget is never extended. More work needs a NEW campaign with its own charter,
     its own budget (<= GOVERNANCE) and an authorization record that binds that charter's hash. The controller never authorizes itself.
-  - A positive frozen verdict counts as improvement only on a `valid` evidence-quality assessment (principal_program_evidence).
+  - A positive frozen verdict counts as improvement only when the evidence-quality overlay (PR #33) reviewed it and did not exclude it.
   - Materially defective evidence puts evaluator repair ahead of any new improvement campaign in that domain.
   - One campaign per domain lane. A held or blocked lane never blocks another domain.
   - Human-only actions (production profile, evaluator policy, credentials, deploy, ...) are recorded as human gates, never performed.
@@ -221,8 +221,8 @@ def plan_actions(S: dict) -> list[dict]:
         positive = [g for g in gens if g["verdict"] in ev.POSITIVE]
         view = lambda g: S["evidence"].get(g["generation"]) or {"status": "unassessed", "generation": g["generation"]}  # noqa: E731
         covered = {a for c in done if c["objective"] == "evaluator_repair" for a in c.get("addresses", [])}
-        defective = [g for g in positive if view(g)["status"] in ("invalidated", "degraded") and g["generation"] not in covered]
-        missing = [g for g in positive if view(g)["status"] in ("unassessed", "unreadable")]
+        defective = [g for g in positive if view(g)["status"] == "disputed" and g["generation"] not in covered]
+        missing = [g for g in positive if view(g)["status"] in ("unassessed", "unverifiable")]
         basis = [{"generation": g["generation"], "status": view(g)["status"], "assessment_id": view(g).get("assessment_id"), "sha256": view(g).get("sha256")} for g in positive]
         if defective:
             out.append({"action": "plan_campaign", "domain": domain, "objective": "evaluator_repair", "basis": basis,
@@ -230,7 +230,7 @@ def plan_actions(S: dict) -> list[dict]:
                         "reason": "evidence is materially defective; evaluator repair comes before any new improvement campaign"})
         elif missing:
             out.append({"action": "hold_lane", "domain": domain, "generations": [g["generation"] for g in missing],
-                        "reason": "positive verdicts without a valid evidence-quality assessment cannot count as improvement; lane held until assessed"})
+                        "reason": "positive verdicts without a usable evidence-quality assessment cannot count as improvement; lane held until assessed"})
         else:
             last = gens[-1]
             sig = ev.effective_signals(last["signals"], view(last))
@@ -243,12 +243,11 @@ def plan_actions(S: dict) -> list[dict]:
 
 # ------------------------------------------------------------------ controller
 class Controller:
-    def __init__(self, state_dir: str | Path, evo_dir: str | Path, evidence_dir: str | Path | None = None, *, identity: dict | None = None,
+    def __init__(self, state_dir: str | Path, evo_dir: str | Path, *, identity: dict | None = None,
                  store: FIESStore | None = None, mode: str = "real"):
         self.state_dir, self.evo_dir = Path(state_dir).resolve(), Path(evo_dir).resolve()
         if self.state_dir == self.evo_dir or self.evo_dir in self.state_dir.parents or self.state_dir in self.evo_dir.parents:
             raise ValueError("state directory must be separate from the immutable generation records")
-        self.evidence_dir = Path(evidence_dir) if evidence_dir else self.evo_dir / "evidence-quality"
         self.identity = {"principal": "claude", "model_family": "claude", "runtime": "unspecified", "mode": mode, **(identity or {})}
         self.ledger, self.store = Ledger(self.state_dir), store
 
@@ -295,7 +294,7 @@ class Controller:
         S, changed = self.state(), []
         for c in S["campaigns"].values():
             for g in c["generations"]:
-                v = ev.effective(self.evidence_dir, g["generation"])
+                v = ev.effective(self.evo_dir, g["generation"])
                 cur = S["evidence"].get(g["generation"])
                 key = (v["status"], v["sha256"])
                 if ((cur["status"], cur["sha256"]) if cur else ("unassessed", None)) != key:
@@ -430,7 +429,7 @@ class Controller:
         by = lambda st: [c for c in cs if c["status"] == st]  # noqa: E731
         blockers = [f"{c['campaign_id']}: {b}" for c in cs for b in c["blockers"]] + [f"{d} lane held: evidence assessment pending for {', '.join(h['generations'])}" for d, h in S["held"].items()]
         state = ("paused" if not cs else "blocked" if by("needs_reconciliation") or S["held"] else "running" if by("running") else "paused" if by("awaiting_authorization") or by("authorized") else "completed")
-        counted = sum(1 for e in S["evidence"].values() if e["status"] == "valid" and e["counts_as_improvement"])
+        counted = sum(1 for e in S["evidence"].values() if e["status"] == "reviewed" and e["counts_as_improvement"])
         return {"phase": f"program: {len(by('completed'))} campaign(s) completed, {len(by('awaiting_authorization'))} awaiting authorization, {len(by('running'))} running",
                 "checkpoint": f"ledger-{S['seq']:04d}", "state": state,
                 "next_hypothesis": "awaiting human authorization of planned campaigns" if by("awaiting_authorization") else None,
@@ -451,14 +450,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("cmd", choices=["import", "tick", "status", "authorize", "publish"])
     ap.add_argument("--state-dir", required=True)
     ap.add_argument("--evo-dir", default=str(Path(__file__).resolve().parent / "seed" / "principal-profiles" / "evolution"))
-    ap.add_argument("--evidence-dir")
     ap.add_argument("--campaign")
     ap.add_argument("--domain", default=SE)
     ap.add_argument("--generations", nargs="*", default=[])
     ap.add_argument("--auth-file")
     ap.add_argument("--publish-dir")
     a = ap.parse_args(argv)
-    c = Controller(a.state_dir, a.evo_dir, a.evidence_dir)
+    c = Controller(a.state_dir, a.evo_dir)
     if a.cmd == "import":
         out = c.import_campaign(a.campaign, a.domain, a.generations)
         out = {k: out[k] for k in ("campaign_id", "status", "generations_run", "end_reason")}
