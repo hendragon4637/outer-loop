@@ -10,11 +10,12 @@ import urllib.parse
 from pathlib import Path
 
 STATUS = {"accepted_experimental", "provisional", "rejected", "inconclusive", "pending"}
-LEVELS = {"fixture", "provisional_single_session", "objective_verified", "independent_reviewed", "unverified", "not_evaluated"}
+LEVELS = {"fixture", "provisional_single_session", "objective_verified", "objective_verified_non_independent", "independent_reviewed", "unverified", "not_evaluated"}
 LEVEL_NOTE = {
     "fixture": "plumbing or example data, not a real run",
     "provisional_single_session": "executed and judged inside one session; promising at best, not independent",
     "objective_verified": "frozen deterministic checks were run; author/evaluator independence is separate",
+    "objective_verified_non_independent": "frozen deterministic checks were run, but implementation and evaluation were not independent",
     "independent_reviewed": "a separate evaluator or human reviewed it",
     "unverified": "no evidence label recorded", "not_evaluated": "no run yet"}
 REL = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]*(#[A-Za-z0-9_-]+)?$")
