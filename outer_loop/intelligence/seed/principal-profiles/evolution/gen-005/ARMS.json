@@ -1,0 +1,53 @@
+{
+  "bundle_sha256": "617d365e6576ab4a35e4f6a6dd44529d0f5dedc593efebcf6eba7f722a1c5995",
+  "executor_runtime": {
+    "host_sha256": "47572d513de55a3325d45b4dbc25b1b544a2cbf5d3e06beecc693abb3f97e98a",
+    "platform": "Linux-6.18.44-fc-v230-x86_64-with-glibc2.39",
+    "python": "3.13.16"
+  },
+  "executor_surface": "claude_code_subagent_worker",
+  "files": {
+    "D01.baseline.approach-and-method-selection.md": "c7f996badd1702c007dceb256d60f7ab84676d118b342933b51516bbed575de3",
+    "D01.baseline.decision-and-handoff-log.md": "d9943457aea603b65e8dbb2b415863b8d98030a3007b26d3a1397c5e4e288e9a",
+    "D01.baseline.requirements-and-assumptions.md": "61b9d8763215d0dfd88fbc29357ee8e17f3cc9582124b58e459e1b72ca98864a",
+    "D01.baseline.test_own.py": "43768c7ed91637543e03bdce50028775704f877dadf4e14debab23b4502e5141",
+    "D01.baseline.tickets.py": "c4d936c1ad7fa2b76170d88c7e8b2598cba28565449a9506a2f830751ddcf673",
+    "D01.baseline.verification-report.md": "f985a6bf3af40a65ed7a0a30842cd2ae320d87414eb3f67677095e393eb57175",
+    "D01.candidate.approach-and-method-selection.md": "4221547146051003c7e490b7de4cdffdf873b6c8752a1887dbe695de264bedcf",
+    "D01.candidate.decision-and-handoff-log.md": "37be9b11724db236dce6d58de81ca4d441a0b9daa94865a436fce722c8751bbd",
+    "D01.candidate.requirements-and-assumptions.md": "8e7c0adac766433a265825e3392c1263f22bdd5c5c97da118489e7cbbbf19cf7",
+    "D01.candidate.test_own.py": "85c334a23441b6208c88fce8bb84a885c50539a82a20fc00a9d16b4923744698",
+    "D01.candidate.tickets.py": "ef5cb5d2791ff9745ed4b99827e6e9d1c1a9e7911751605a77e8835c1a4f41fd",
+    "D01.candidate.verification-report.md": "60f343431f0790335545b3ed4d903a3e55b5204aa8d29a64d4cd6cdaea0c1bd2",
+    "D07.baseline.approach-and-method-selection.md": "31c6455097fbd3b946ac573363eaddaeddaced04a2d9cec07f4b799eced3140e",
+    "D07.baseline.decision-and-handoff-log.md": "5ef3e8fd03291b01175103c81a81a4bb3e05ac4e5c11cbe1b2e7854c52d52c69",
+    "D07.baseline.exports.py": "9634b7ae732df7328b4977bd5503d0af4da48c8ca31e819531f8778b2dc173b1",
+    "D07.baseline.requirements-and-assumptions.md": "63b971a57df69b56061984a094a7ae89bb1673467be5468471151d56019f9e85",
+    "D07.baseline.test_own.py": "780548bf87798b937848379d64aed0281acfe2a29a34c7767368a166579d342e",
+    "D07.baseline.verification-report.md": "14ffad234ff4e2ef6507c62b49d336dd72146914ca668771fc408b537fc3add3",
+    "D07.candidate.approach-and-method-selection.md": "a97bd1529f2722f51ffd679b325bcdc7041cd6b855723659083ceaedebe7df3c",
+    "D07.candidate.decision-and-handoff-log.md": "1b96e5284220042cf49f1bdc1951095d3dceb5165d42bb4e598ef731d49bf956",
+    "D07.candidate.exports.py": "991873de4b116ad71d2035b87a2017d438eae4b8698fc57e980ebcc30d0877b8",
+    "D07.candidate.requirements-and-assumptions.md": "455c7e7ec4532782efa5ea9c43a71574a87ff3dc3ba84e1edaa9c4cb6f9173c0",
+    "D07.candidate.test_own.py": "a80e755445b99399045849503517c9c24fefa4c5598519be154fbd74233c5d0b",
+    "D07.candidate.verification-report.md": "bd0a6abedbb948953d6626cc17dc431439cea23caf77997980e580191fcbbcd7",
+    "D08.baseline.approach-and-method-selection.md": "973377f014c67fb49267175ba81437882ea0734df1474551879c860c51c40ca8",
+    "D08.baseline.decision-and-handoff-log.md": "53b7b5e83e499b930dedacc4f64aab7e158dc2aa408f280f2e42310f10f60a45",
+    "D08.baseline.jobs.py": "94fc701db78ab9d3aaa88cc386557463a7c0824aef8172f43eab7379f2421247",
+    "D08.baseline.requirements-and-assumptions.md": "99d1c524be7a828f518338718e4512e21979827be43606973b3b92baa6a43455",
+    "D08.baseline.test_own.py": "bc98f9711c805d5d29699369d221cdff2b0a08ce2dcc3695177a0dcb2c906ef7",
+    "D08.baseline.verification-report.md": "ca7706d27875ed05dd770fb5e7edd2bfe7309639e0a321f05fc3280c24e9de81",
+    "D08.candidate.approach-and-method-selection.md": "7ebf41d4fc11099db79d9072952933862385de777b06598611f5a8bb891c52ad",
+    "D08.candidate.decision-and-handoff-log.md": "9325cf3780d8be4a5c1b43de48ef43ae6f3a65533307db2806a6f3618fc30d1d",
+    "D08.candidate.jobs.py": "d6cf1910688828ba01dc0be9d770eacc285aea6c0aa8a053ef320f2418f8aa9f",
+    "D08.candidate.requirements-and-assumptions.md": "9a372c23c4517e8bf61fd58555fcfd72abcc21f3b0c226ed5968931d6215dd5f",
+    "D08.candidate.test_own.py": "31bc36be056cd50b186e14239509d0900ffdad1153f2234d897c0c8639ed7828",
+    "D08.candidate.verification-report.md": "f2ff2ebdc197520f8688111ff9405ee6b308ff5d2f55179144cb13a0d2bc03c2"
+  },
+  "generation": "gen-005",
+  "sealed_at": "2026-11-03T01:36:42.066428+00:00",
+  "workers": {
+    "note": "six fresh general-purpose subagent workers (w1..w6), neutral ids, each given only its playbook and contract; arm names were not shown to workers",
+    "worker_model_note": "configured claude-sonnet-5-5; serving model may differ"
+  }
+}
