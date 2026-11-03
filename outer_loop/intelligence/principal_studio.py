@@ -545,7 +545,7 @@ def render(m: dict, *, generated_at: str, dashboard_href: str = "index.html") ->
     e = dash._e
     nav = "".join(f'<a href="#domain-{d}">{e(LABELS[d])}</a>' for d in DOMAINS)
     ed = m["edit"]
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return dash.wrap_tables(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
             f"<title>Principal Playbook Studio</title><style>{dash.CSS}{STUDIO_CSS}</style></head><body><!--STALE-->"
             f'<header><h1>Principal Playbook Studio</h1><p>Read-only decision graphs of the 12 Principal playbooks. Generated {e(generated_at)}. '

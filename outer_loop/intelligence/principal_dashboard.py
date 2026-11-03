@@ -38,13 +38,18 @@ CSS = (":root{--bg:#fff;--fg:#1b1f24;--mut:#57606a;--bd:#c9d1d9;--card:#f6f8fa;-
        ".kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0}.kpi{border:1px solid var(--bd);background:var(--card);padding:10px 12px}"
        ".kpi b{display:block;font-size:26px;line-height:1.2}.kpi small{color:var(--mut)}.card{border:1px solid var(--bd);padding:12px 16px;margin:14px 0;background:var(--card)}"
        ".bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar .tr{flex:1;height:12px;border:1px solid var(--bd)}.bar .f{height:100%;background:var(--fg)}"
-       "details{border-top:1px solid var(--bd);padding:6px 0}summary{cursor:pointer;font-weight:600}"
+       ".tw{overflow-x:auto;max-width:100%}details{border-top:1px solid var(--bd);padding:6px 0}summary{cursor:pointer;font-weight:600}"
        "a:focus-visible,summary:focus-visible{outline:3px solid #ff9f1a;outline-offset:2px}"
        "code{font-size:12px}h2{margin-top:28px}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}")
 
 
 def _e(v) -> str:
     return html.escape("" if v is None else str(v), quote=True)
+
+
+def wrap_tables(h: str) -> str:
+    """Wide tables scroll inside their own box instead of widening the page (phones, narrow windows)."""
+    return h.replace("<table", '<div class="tw"><table').replace("</table>", "</table></div>")
 
 
 def ref_domain(d) -> str:
@@ -366,7 +371,7 @@ def render(data: dict) -> str:
                 f"<p class=mut>{_e(latest.get('summary') or '')}</p>")
     nav = f' | <a href="{_e(safe_rel(links.get("studio")) or "studio.html")}">Playbook Studio (decision graphs, versions, dependencies)</a>' if links.get("studio") else ""
     raw = " | ".join(_link(v, k) for k, v in (links.get("data") or {}).items())
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    return wrap_tables(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">'
             f"<title>{_e(data['title'])}</title><style>{CSS}</style></head><body><!--STALE-->"
             f"<header><h1>{_e(data['title'])}</h1><p>Is the factory improving, what changed, and what evidence supports that?{nav}</p></header>"

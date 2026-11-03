@@ -256,6 +256,14 @@ class Bundle(unittest.TestCase):
         self.assertEqual(dash.dims(d["generations"][0])["production"], "unchanged")
 
 
+class Layout(unittest.TestCase):
+    def test_every_table_is_in_a_scroll_wrapper(self):
+        h = dash.render(DATA)
+        self.assertGreater(h.count("<table"), 0)
+        self.assertEqual(h.count("<table"), h.count('<div class="tw"><table'))
+        self.assertEqual(h.count("</table>"), h.count("</table></div>"))
+
+
 class Schema(unittest.TestCase):
     def test_reference_contract_validation(self):
         tmp = Path(tempfile.mkdtemp())
