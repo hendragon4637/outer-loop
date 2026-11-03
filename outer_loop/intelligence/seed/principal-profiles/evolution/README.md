@@ -37,6 +37,10 @@ python3 -m outer_loop.intelligence.principal_dashboard evolution.json dashboard.
 
 gen-002 to gen-004 were run under the continuation rules (`principal_continuation.py`, `principal_experiment.py`): provisional, ceiling tie, then a new candidate rejected for one regression. Findings, corrections, limits and reproduce commands: [`RESEARCH_RECORD.md`](RESEARCH_RECORD.md). Record integrity is pinned by `tests/test_principal_gen_records.py`. No champion exists.
 
+## Dashboard and Playbook Studio
+
+`index.html` (the extended dashboard) and `studio.html` (read-only decision graphs of all 12 playbooks, version comparison, dependency lifecycle) are built and published by `principal_dashboard_publish.py`, refreshed after each completed generation and meaningful checkpoint. Design, data contract, refresh, limits: [`DASHBOARD_AND_STUDIO.md`](DASHBOARD_AND_STUDIO.md). Tests: `tests/test_principal_dashboard_acceptance.py`, `tests/test_principal_studio.py`.
+
 ## Next generation (not started)
 
 gen-005 would narrow the rejected gen-004 candidate to the one regression (retry must not call `audit`). Freeze criteria before any arm, at least 3 pairs, evaluator on the AI device. Without an independent evaluator the best reachable verdict stays `provisional`.

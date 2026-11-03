@@ -136,6 +136,9 @@ class Journal:
         s["last_checkpoint"] = f"cp-{n:04d}"
         _atomic_write(self.path, json.dumps(s, indent=2, sort_keys=True) + "\n")
         self.store.record_event("principal_evolution.checkpoint", {**s, "step": step}, project_id="factory-self-improvement", run_id=self.id)
+        if os.environ.get("PRINCIPAL_DASHBOARD_PUBLISH_DIR"):  # opt-in dashboard refresh on a meaningful change; never raises
+            from . import principal_dashboard_publish as dpub
+            dpub.refresh_campaign_safe(os.environ["PRINCIPAL_DASHBOARD_PUBLISH_DIR"], s, trigger=f"checkpoint:{s['last_checkpoint']}")
         return s
 
     def begin_job(self, job_id: str, *, side_effecting: bool, role: str, description: str = "") -> dict[str, Any]:

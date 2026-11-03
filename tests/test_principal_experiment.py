@@ -242,6 +242,18 @@ class RecordTest(Fixture):
         self.assertEqual(e["metrics"]["isolation"]["worker_saw_hidden_tests"], True)
         self.assertIn("same-session", (self.tmp / "out" / "dashboard.html").read_text())
 
+    def test_record_survives_a_failing_dashboard_refresh(self):
+        # the throwaway fixture has no v0.3 playbooks next to it, so the bundle build must fail; the experiment record must not
+        self.flow()
+        with mock.patch.dict(os.environ, {"PRINCIPAL_DASHBOARD_PUBLISH_DIR": str(self.tmp / "pub")}):
+            out = self.rec()
+        self.assertEqual(out["dashboard_refresh"], "stale")
+        self.assertEqual(out["verdict"], "provisional")
+        self.assertEqual(self.store.list_experiments(limit=10)[0]["status"], "evaluated")
+        self.assertFalse((self.tmp / "pub" / "current").exists())  # nothing half-published
+        ev = self.store.list_events(event_type="principal_dashboard.refresh", limit=5)
+        self.assertEqual(ev[0]["payload"]["state"], "stale")
+
     def test_recording_twice_and_registry_drift_refused(self):
         self.flow()
         self.rec()

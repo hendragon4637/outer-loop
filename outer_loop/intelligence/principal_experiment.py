@@ -268,6 +268,7 @@ def _ensure(pb: pe.Playbooks, domain: str, text: str, parent: str | None, note: 
 
 def record(g: Gen, *, base_dir: str, registry: str, pack: str, state: str, out: str, ctx: dict | None = None) -> dict:
     from . import principal_dashboard as dash
+    from . import principal_dashboard_publish as dpub
     st, pk = FIESStore(base_dir), Path(pack)
     if any(e["name"] == pe.EXPERIMENT_PREFIX + g.id for e in st.list_experiments(limit=10000)):
         raise FileExistsError(f"{g.id} already recorded")
@@ -318,7 +319,9 @@ def record(g: Gen, *, base_dir: str, registry: str, pack: str, state: str, out: 
     outd.mkdir(parents=True, exist_ok=True)
     (outd / "evolution.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (outd / "dashboard.html").write_text(dash.render(data), encoding="utf-8")
-    return {"experiment_id": exp["experiment_id"], "verdict": result["verdict"], "delta": result["delta_mean"], "decision": dec, "confidence": conf, "isolated": iso}
+    pub = dpub.publish_dir_from_env()  # opt-in; refresh_safe never raises, a failure leaves the last good release marked stale
+    refreshed = dpub.refresh_safe(data, g.dir.parent, pub, store=st, campaign=dpub.campaign_from_state(jr.load()), trigger=f"generation:{g.id}") if pub else None
+    return {"dashboard_refresh": (refreshed or {}).get("state"), "experiment_id": exp["experiment_id"], "verdict": result["verdict"], "delta": result["delta_mean"], "decision": dec, "confidence": conf, "isolated": iso}
 
 
 LIMITS = ["Hidden tests were committed as hashes before arms and held only on the evaluator runtime, but author, workers and evaluator share one human principal and one model family.",
