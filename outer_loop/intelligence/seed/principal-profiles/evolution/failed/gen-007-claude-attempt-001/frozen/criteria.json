@@ -1,0 +1,162 @@
+{
+  "arm_isolation": {
+    "authors": "six separate Claude subagents, one per scenario and arm, each with a fresh context",
+    "limits": "shared container filesystem (instruction-level isolation only); all authors, the test author and the evaluator are the same model family",
+    "not_given_to_author": "evaluator code, other arm, other scenarios, any prior result",
+    "visible_to_author": "own playbook text, own scenario spec, output contract (identical wording for both arms)"
+  },
+  "authorized_by": "hendragon4637",
+  "campaign_id": "camp-003",
+  "charter_sha256": "11df4870a7dcfb53468d7951956232b6d4e0df62c91204b55e2c3be10f83df1a",
+  "claims_not_allowed": [
+    "promotion",
+    "champion",
+    "independent validation",
+    "usability for real users",
+    "WCAG conformance"
+  ],
+  "classification": "same-model non-independent; UX has no independent objective oracle, so protocol_only is set and compare() can return at most inconclusive",
+  "descriptive_reading": {
+    "baseline_better_or_mixed": "any regression or mean delta < 0",
+    "candidate_better": "mean delta > 0, zero regressions, recovery-class gain in >= 2 scenarios",
+    "tie": "all check results equal"
+  },
+  "domain": "ux_product_design",
+  "evaluator": {
+    "axe_core": {
+      "min_js_sha256": "20c09fe157a8a34a30e241aaa1fcdade657734f08ab379ecfbeb7d45cc46e878",
+      "version": "4.14.0"
+    },
+    "environment": "AI device: node v22.22.1, playwright 1.64.1 (/home/aipc/node_modules), Chromium 156 snap, headless",
+    "file": "ux-eval.cjs",
+    "rules": "favicon requests are answered 204 for every arm; any other console error, page error, failed or external request fails G1",
+    "sha256": "d412d75abb8ce4db08af1cac6451facee1e821800ff99c7f86dc754b3a3082df",
+    "validation": "hook-driven; dry-run on reference pages (all checks pass) and 17 single-defect mutants (each flagged by the intended check); known limit: G7 cannot see click-only elements without a role, S-checks catch those",
+    "visibility": "private to arm authors until arms are sealed; committed with the results afterwards"
+  },
+  "evidence_class": "provisional_single_session",
+  "frozen_at": "2026-11-03T05:21:26.492559+00:00",
+  "generation": "gen-007",
+  "hypothesis": "The candidate addendum (state inventory and recoverability) passes at least as many checks as baseline in every scenario, and strictly more recovery-class checks in at least two scenarios, with no regression.",
+  "independent_evaluation": false,
+  "invalid_if": [
+    "fewer than 3 complete pairs",
+    "profile or evaluator hash mismatch",
+    "an author read another arm or the evaluator",
+    "evaluator crash or edit after this freeze"
+  ],
+  "minimum_pairs": 3,
+  "output_contract_sha256": "f4f211486c647f494448c29c10af0e5d957eac55f495c019d32e7c6f908ae4f8",
+  "profiles": {
+    "baseline": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+    "baseline_is": "byte-identical to production v0.3/domains/02-ux-product-design.md",
+    "candidate": "a8c890d23357cc3e81ed294badc2c34619e80715cffd1cc5a7f6175fe3afb0d1",
+    "candidate_is": "baseline plus one appended addendum, nothing else changed"
+  },
+  "protocol_only": true,
+  "repair_policy": "sealed arms are never edited; evaluator bugs invalidate the run (no silent fix); any post-evaluation repair goes to a separately labelled directory and is not scored",
+  "research_question": "Under the same prospectively frozen UX requirements, does the candidate UX playbook produce artifacts that pass more frozen, browser-executed objective checks than the baseline playbook?",
+  "resources": {
+    "effort": "about 40 tool calls per arm, identical for every arm",
+    "external_dependencies": 0,
+    "index_html_max_bytes": 81920,
+    "network": false
+  },
+  "scenarios": {
+    "S-ux_product_design-03": {
+      "checks": [
+        "G1_loads_clean",
+        "G2_landmarks_and_names",
+        "G3_axe_no_serious_or_critical",
+        "G6_focus_visible",
+        "G7_keyboard_reachable",
+        "G4_no_horizontal_overflow",
+        "G5_target_size_24px",
+        "S03_missed_distinguished",
+        "S03_taken_updates",
+        "S03_skip_confirm_cancel_safe",
+        "S03_skip_confirm_applies",
+        "S03_undo_restores",
+        "S03_empty_state_after_all_resolved",
+        "S03_keyboard_take"
+      ],
+      "pack_scenario_sha256": "d8eaa890431646407f0c494f517e89764da123ab0fb5624ed1ca424470c4c2f1",
+      "recovery_class_checks": [
+        "S03_skip_confirm_cancel_safe",
+        "S03_undo_restores"
+      ],
+      "spec_sha256": "dd7aad8531167d70052c1a5c34c34c03943a5d513f48b88764819caa41a26fb4"
+    },
+    "S-ux_product_design-05": {
+      "checks": [
+        "G1_loads_clean",
+        "G2_landmarks_and_names",
+        "G3_axe_no_serious_or_critical",
+        "G6_focus_visible",
+        "G7_keyboard_reachable",
+        "G4_no_horizontal_overflow",
+        "G5_target_size_24px",
+        "S05_defaults_and_summary",
+        "S05_filter_applies",
+        "S05_no_silent_reset",
+        "S05_compare_label_states_both_sides",
+        "S05_compare_label_updates",
+        "S05_empty_state_recovery",
+        "S05_reset_explicit_reports",
+        "S05_keyboard_compare"
+      ],
+      "pack_scenario_sha256": "40e48c4366f1299ebe1bccc1713b224043f8176587de3c4b68b557f8ef1fedb6",
+      "recovery_class_checks": [
+        "S05_no_silent_reset",
+        "S05_compare_label_updates",
+        "S05_empty_state_recovery",
+        "S05_reset_explicit_reports"
+      ],
+      "spec_sha256": "8b69bd3c70c08cb2f40dc5c48162a8704f52f2639b30d899d9a34bef40a4ff16"
+    },
+    "S-ux_product_design-07": {
+      "checks": [
+        "G1_loads_clean",
+        "G2_landmarks_and_names",
+        "G3_axe_no_serious_or_critical",
+        "G6_focus_visible",
+        "G7_keyboard_reachable",
+        "G4_no_horizontal_overflow",
+        "G5_target_size_24px",
+        "S07_empty_submit_lists_every_problem",
+        "S07_focus_moves",
+        "S07_inline_errors_linked",
+        "S07_values_preserved",
+        "S07_dob_must_be_real_past_date",
+        "S07_correct_and_resubmit",
+        "S07_input_purpose_and_format_hint"
+      ],
+      "pack_scenario_sha256": "22202f6aa12210f5095044456463edc314cca211f62bf26fe14490132b28ce2e",
+      "recovery_class_checks": [
+        "S07_focus_moves",
+        "S07_values_preserved",
+        "S07_correct_and_resubmit"
+      ],
+      "spec_sha256": "f072253cbd33966e6ade64b10ba6a057e3cb0b1a22abeb887e282bfbc94639e5"
+    }
+  },
+  "schema": "principal-ux-protocol/2",
+  "scope": "experimental_registry_only",
+  "supersedes": "ChatGPT Work attempts gen-007-attempt-001 and -002 (preserved under evolution/failed/, never recorded, 0 budget used)",
+  "termination": "record exactly one generation; do not start Generation 8",
+  "verdict_machinery": "outer_loop.intelligence.principal_evolution.compare / record_comparison, unchanged",
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1440,
+      900
+    ]
+  ]
+}

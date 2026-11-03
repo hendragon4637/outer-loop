@@ -68,4 +68,4 @@ Before building, write a **state inventory**: for every user action list the nor
 - nothing clears or resets state silently: a clearing action is user-initiated and reports exactly what it cleared;
 - an empty or no-result state explains why and offers the next action.
 
-Verify by completing the primary task with the keyboard only at 390, 768 and 1440 px widths, and list what remains unverified. This addendum does not waive human review or authorize production writes.
+Verify by completing the primary task with the keyboard only at 390, 768 and 1440 px widths, and list what remains unverified.

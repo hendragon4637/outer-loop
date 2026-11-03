@@ -91,6 +91,16 @@ class FreezeTest(Fixture):
             ux.verify_freeze(self.g, self.ev)
 
 
+class PreflightTest(Fixture):
+    def test_preflight_registers_a_clean_candidate(self):
+        self.assertEqual(ux.preflight(self.g), {"baseline": sha(BASE.encode()), "candidate": sha(CAND.encode())})
+
+    def test_preflight_refuses_a_candidate_the_lint_rejects(self):
+        (self.g / "profiles" / "candidate.md").write_text(CAND + "\nThis addendum does not waive human review.\n")
+        with self.assertRaisesRegex(ValueError, "addendum lint"):
+            ux.preflight(self.g)
+
+
 class SealTest(Fixture):
     def test_seal_hashes_every_file_flat_named_and_refuses_overwrite(self):
         arms = self.seal()

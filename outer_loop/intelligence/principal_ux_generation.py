@@ -65,6 +65,18 @@ def verify_freeze(gen_dir: str | Path, evaluator: str | Path) -> dict:
     return {"frozen_at": fz["frozen_at"], "criteria_sha256": fz["criteria_sha256"], "profiles": fz["profile_sha256"]}
 
 
+def preflight(gen_dir: str | Path) -> dict:
+    """Register both profiles in a throwaway registry so the playbook lint and append-only rule fail before the freeze, not at recording time."""
+    import tempfile
+    g = Path(gen_dir)
+    with tempfile.TemporaryDirectory() as t:
+        pb = pe.Playbooks(FIESStore(t), str(Path(t) / "registry"))
+        domain = _json(g / "frozen" / "criteria.json")["domain"] if (g / "frozen" / "criteria.json").exists() else "ux_product_design"
+        base = px._ensure(pb, domain, (g / "profiles" / "baseline.md").read_text(encoding="utf-8"), None, "preflight", 0)
+        cand = px._ensure(pb, domain, (g / "profiles" / "candidate.md").read_text(encoding="utf-8"), base, "preflight", 1)
+    return {"baseline": base, "candidate": cand}
+
+
 def seal(gen_dir: str | Path, arms_root: str | Path, *, executor_surface: str, sealed_at: str | None = None) -> dict:
     """Copy <arms_root>/<scenario>/<arm>/** into gen_dir/arm-sources/<Snn>.<arm>.<flat-name> and hash every file. Refuses to overwrite a seal."""
     g, root = Path(gen_dir), Path(arms_root).resolve()
