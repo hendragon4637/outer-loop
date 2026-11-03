@@ -82,8 +82,24 @@ def _records(root: Path, gen: str) -> tuple[dict, dict]:
     for name in ("ARMS.json", "results.json"):
         if (gd / name).is_symlink():
             raise ValueError("symlink in recorded evidence: " + gen)
-    arms = json.loads((gd / "ARMS.json").read_text(encoding="utf-8"))
+    arms_path = gd / "ARMS.json"
     results = json.loads((gd / "results.json").read_text(encoding="utf-8"))
+    if arms_path.exists():
+        arms = json.loads(arms_path.read_text(encoding="utf-8"))
+    elif gen == "gen-001":
+        legacy = {}
+        for case in results.get("cases", []):
+            scenario = str(case.get("scenario_id", ""))
+            match = re.fullmatch(r"S-software_engineering-([0-9]{2})", scenario)
+            if match is None or case.get("arm") not in ("baseline", "candidate"):
+                raise ValueError("invalid legacy arm entry")
+            prefix = "S-" + match.group(1) + "." + case["arm"] + "."
+            for name, digest in case["artifact_sha256"].items():
+                legacy[prefix + name] = digest
+        arms = {"generation": gen, "files": legacy}
+    else:
+        raise ValueError("missing ARMS manifest")
+
     if arms.get("generation") != gen:
         raise ValueError("ARMS generation mismatch: " + gen)
     return arms, results
