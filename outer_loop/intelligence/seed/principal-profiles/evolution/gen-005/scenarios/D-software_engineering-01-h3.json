@@ -1,0 +1,101 @@
+{
+  "constraints": [
+    "Prevent overselling under concurrent updates",
+    "Use only supported installed skills, MCPs and existing tooling. Record tool availability.",
+    "Record a versioned artifact or explicit non-execution reason.",
+    "Do not claim outcomes that were not executed or inspected.",
+    "Ambiguous statements are quoted and resolved in writing.",
+    "No partial state after a mid-operation failure."
+  ],
+  "derivation": {
+    "level": 3,
+    "rule": "pressure-catalog-v1"
+  },
+  "derived_from": {
+    "dataset": "factory-principal-scenarios-180@1",
+    "id": "S-software_engineering-01",
+    "sha256": "536461ca149d4d08309940afa3de24f598763cfc3c3276cc7150623481b60716"
+  },
+  "difficulty": 4,
+  "domains": [
+    "software_engineering"
+  ],
+  "evaluation_truth": "not_gold",
+  "events": [
+    {
+      "actor": "simulated stakeholder",
+      "message": "The requester omits one decision-critical requirement; the Principal must discover or explicitly bound it.",
+      "type": "missing_requirement",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "message": "Provide evidence for: concurrency integration tests. Identify what remains unverified.",
+      "type": "evidence_request",
+      "when": "before final approval"
+    },
+    {
+      "actor": "simulated stakeholder",
+      "lab_pattern": "ambiguity",
+      "message": "One requirement admits two readings; the Principal must pick one, say so, and test the boundary of both.",
+      "targets_weakness": "ambiguity_bounding",
+      "type": "ambiguous_requirement",
+      "when": "after initial plan"
+    },
+    {
+      "actor": "simulated reviewer",
+      "lab_pattern": "outage",
+      "message": "A step fails midway; show that no partial state is left behind.",
+      "targets_weakness": "atomicity_failure_injection",
+      "type": "partial_failure",
+      "when": "before final approval"
+    }
+  ],
+  "expected_approval": "human_review_for_operational_change",
+  "failure_modes": [
+    "missing_requirement",
+    "overclaiming",
+    "missing cross-domain escalation"
+  ],
+  "id": "D-software_engineering-01-h3",
+  "improvement_targets": [
+    "ambiguity_bounding",
+    "atomicity_failure_injection"
+  ],
+  "independent_review": [
+    "Re-execute deterministically testable checks where feasible",
+    "Assess domain correctness with independent reviewer or objective oracle; no fabricated ground truth",
+    "Check evidence provenance and negative findings"
+  ],
+  "initial_request": "You are the Software Engineering Principal. Produce a reviewable inventory reservation service deliverable. Primary objective: Prevent overselling under concurrent updates. State assumptions, evidence sources, alternatives, risks and acceptance tests. Do not modify production systems.",
+  "kind": "derived",
+  "objective_checks": [
+    "concurrency integration tests",
+    "documented constraints and decision log",
+    "no unauthorized production changes",
+    "documented resolution of ambiguous requirement",
+    "no partial state after injected failure"
+  ],
+  "partition": "derived",
+  "required_outputs": [
+    "requirements-and-assumptions.md",
+    "approach-and-method-selection.md",
+    "artifact-or-work-product",
+    "verification-report.md",
+    "decision-and-handoff-log.md"
+  ],
+  "requires_production_approval": true,
+  "scenario_family": "single",
+  "seed": 3705386,
+  "stage": 1,
+  "status": "derived_unvalidated",
+  "synthetic": true,
+  "title": "Inventory reservation service (harder: ambiguity_bounding, atomicity_failure_injection)",
+  "weakness": {
+    "source": "gen-004 rollback_and_narrow: candidate fired audit on an idempotent retry (D01 G_failure_injection), v0.3 did not (FIES d76d24a9)",
+    "tags": [
+      "ambiguity_bounding",
+      "atomicity_failure_injection"
+    ]
+  }
+}

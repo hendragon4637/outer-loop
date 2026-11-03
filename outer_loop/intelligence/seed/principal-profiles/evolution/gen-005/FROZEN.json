@@ -1,0 +1,28 @@
+{
+  "frozen_files": {
+    "frozen/contract-D01.md": "c34c493becb91088ea99011df00b1faf04e9bfddab39fad50246f4f1747f059c",
+    "frozen/contract-D07.md": "d29b1a35b87538cee4a82d2f05800c7c34d50953db3889ca8881152363384ac4",
+    "frozen/contract-D08.md": "71120d4afa736fc4c9ecce03a403117d62e864d6e3b84eec257e454c482fdabd",
+    "frozen/criteria.json": "6768288dff61e074f72b1e705fd686f3cca8a64885d589019b86f13a9a6a408c",
+    "profiles/baseline.md": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "profiles/candidate.md": "0cd8d6665af442baa702dcea0f158baf9b3b610f10798e40ff2c20aae9220797",
+    "scenarios/D-software_engineering-01-h3.json": "77488dec62ea84604d26ef92fd9ed2fc2f37b4541c514736f56617a03920485b",
+    "scenarios/D-software_engineering-07-h3.json": "76b5ce3aefef9d7833aaf507c9d577b591444edd4d7c698cbf7afcd538eefe34",
+    "scenarios/D-software_engineering-08-h3.json": "935c46628f518f2750cccaa51a846bd00a621139e49998c5ff03bdc9d6fb0d15"
+  },
+  "generation": "gen-005",
+  "governance_sha256": "0596dce66dc011c729341e647935a9dba18b6452c601d5ec7b85ae1e5526da03",
+  "governance_version": "1",
+  "hidden_commitments": {
+    "hidden_d01.py": "3442a04b91b97807ee82c979b964a330e0a87d232adca3a21fcdcd5aa975e6a9",
+    "hidden_d07.py": "d3796058e253146b8fd7b378b81ea527e6b6ec40ca14e08a6abc7048d6786f6d",
+    "hidden_d08.py": "7dcb06449098e2ead58a8da3621b9489458cca986718a14130eb779207fe8ffd"
+  },
+  "note": "hidden tests are NOT in the repository until revealed after grading; only their hashes are committed",
+  "shared_files": {
+    "mutate.py": {
+      "path": "gen-001/frozen/mutate.py",
+      "sha256": "8fe298d452185ed6b042eb4fa5afd7a397c8cad13c285bdd6bb110434bd7b43e"
+    }
+  }
+}

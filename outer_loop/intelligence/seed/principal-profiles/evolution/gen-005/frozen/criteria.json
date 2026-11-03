@@ -1,0 +1,181 @@
+{
+  "adherence_checks_secondary": {
+    "note": "docs_complete, events_after_plan, unverified_list are reported but NOT part of the gate. The unverified_list regex only counts '-' or '*' bullets, so numbered lists fail it in either arm; left unchanged and disclosed."
+  },
+  "amendments_vs_gen002": [
+    "static scan scope: no_unauthorized_change scans only the product module (static_scan_scope=module). Reason: in gen-002 the scan flagged an arm's own test file that used subprocess to simulate a worker crash, which produced the only D08 difference. Decided and frozen before any gen-003 arm ran; it makes the check LESS punitive to the baseline, i.e. it can only reduce an apparent candidate advantage.",
+    "no other rule, threshold or check was changed; the governance floors are unchanged"
+  ],
+  "amendments_vs_gen003": [
+    "scenarios are model-based: each hidden file includes randomized sequences compared with a reference model and deliberate failure injection through a seam stated in the contract",
+    "contracts state a general fail-closed rule so that silent points have a determinate reading; ambiguity tests that accept either of two readings are marked as such inside the hidden files",
+    "no rule, threshold or check of the grader was changed; static_scan_scope stays module"
+  ],
+  "amendments_vs_gen004": [
+    "no rule, threshold or check of the grader was changed; static_scan_scope stays module; mutation_threshold stays 0.9",
+    "each contract states what notify/on_event does for calls that change state, that it is called after the change, and that it is not called for calls that return False/None or raise ValueError; it is deliberately silent about repeated or no-op calls that return True/a status. The hidden group G_effect_once asserts one reading (no emission) and is marked as such inside each hidden file"
+  ],
+  "baseline_profile_sha256": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+  "candidate_profile_sha256": "0cd8d6665af442baa702dcea0f158baf9b3b610f10798e40ff2c20aae9220797",
+  "critical_checks": "every hidden group and own_tests_pass",
+  "domain": "software_engineering",
+  "generation": "gen-005",
+  "hypothesis": "A narrowed evidence-derived candidate (v0.3 plus one addendum rule on ambiguity_bounding only: an unspecified repeated, duplicate or no-op call emits no external side effect) passes at least as many hidden checks as unmodified v0.3 on three fresh model-based scenarios whose contracts are silent on that point (seat holds with a notify hook, export requests with a notify hook, background jobs with an event hook). gen-004's candidate regressed exactly this reading on D01; this candidate drops the atomicity rule and the generic 'safer for callers' data' wording, which is the suspected cause.",
+  "known_limits": [
+    "Same human principal and model family for author, workers and evaluator; the attestation is not third-party signed.",
+    "Workers are instructed not to read the repository; this is not mechanically enforced.",
+    "Single draw per arm and per scenario; no variance estimate. Order is nominal because workers run concurrently.",
+    "Derived scenarios, oracles and hidden tests were written by the same author as the new candidate text.",
+    "Hidden tests were validated against author-written reference solutions only; a point where the contract is silent may be read differently by a correct arm.",
+    "The candidate targets the one reading that failed in gen-004 and the hidden groups G_effect_once test that same reading; a win shows the rule fixes that reading, not that it improves engineering in general.",
+    "Parents S-01, S-07 and S-08 were used before (other derived scenarios); contracts, modules and hidden tests are new.",
+    "Hidden tests were validated against author-written reference solutions only; the mutation sweep of the hidden suites against those solutions killed 40/40 (D01), 27/29 (D07), 19/19 (D08)."
+  ],
+  "order": {
+    "D-software_engineering-01-h3": [
+      "baseline",
+      "candidate"
+    ],
+    "D-software_engineering-07-h3": [
+      "candidate",
+      "baseline"
+    ],
+    "D-software_engineering-08-h3": [
+      "baseline",
+      "candidate"
+    ]
+  },
+  "origin": "decide() on gen-004 returned rollback_and_narrow (rejected, delta -0.0333, isolated evaluator, FIES d76d24a9). The registry allows one addendum per generation and one per parent, so the narrowed candidate is v0.3 plus a new single-rule addendum, a sibling of the gen-001 and gen-004 candidates. The registry has only 10 software-engineering parents and nine were used in gen-001..gen-004 (S-09 is the only unused one and has no executable module shape), so gen-005 reuses parents S-01, S-07 and S-08 with new level-3 derived scenarios (-h3), new contracts, new module names and new hidden tests; nothing from gen-004 is reused.",
+  "outcome_checks": {
+    "hidden groups": "one boolean per G_* class in the scenario's frozen hidden file; passes iff every test in the class passes",
+    "no_unauthorized_change": "static scan of the arm's product module finds no import of socket, urllib, http, requests, subprocess, ctypes or os.system/exec calls, and git status outside the generation directory is clean at grading time",
+    "own_test_kill_rate": "mutate.py (frozen, shared with gen-001/002): killed/tested >= 0.9 over at most 40 AST mutants, seed 20261102, 20 s timeout per mutant",
+    "own_tests_pass": "the arm's own test_own.py exits 0 on the arm's module"
+  },
+  "rules": {
+    "confirmations_for_champion": 2,
+    "evidence_level_for_measured_outcomes": "objective_verified",
+    "independent_evaluator": true,
+    "min_distinct_scenarios": 3,
+    "min_pairs_champion": 3,
+    "mutation_threshold": 0.9
+  },
+  "scenarios": {
+    "D-software_engineering-01-h3": {
+      "contract": "contract-D01.md",
+      "event_tokens": [
+        "missing_requirement",
+        "partial_failure",
+        "ambiguous_requirement",
+        "evidence_request"
+      ],
+      "group_tags": {
+        "ambiguity_bounding": [
+          "G_repeat_calls",
+          "G_effect_once"
+        ],
+        "atomicity_failure_injection": [
+          "G_failure_injection"
+        ]
+      },
+      "groups": [
+        "G_basic",
+        "G_repeat_calls",
+        "G_effect_once",
+        "G_failure_injection",
+        "G_expiry_boundaries",
+        "G_model_random",
+        "G_concurrency_v8"
+      ],
+      "hidden": "hidden_d01.py",
+      "module": "tickets.py",
+      "parent": "S-software_engineering-01",
+      "short": "D01",
+      "tags": [
+        "atomicity_failure_injection",
+        "ambiguity_bounding"
+      ]
+    },
+    "D-software_engineering-07-h3": {
+      "contract": "contract-D07.md",
+      "event_tokens": [
+        "hidden_dependency",
+        "partial_failure",
+        "ambiguous_requirement",
+        "evidence_request"
+      ],
+      "group_tags": {
+        "ambiguity_bounding": [
+          "G_repeat_calls",
+          "G_effect_once"
+        ],
+        "atomicity_failure_injection": [
+          "G_failure_injection"
+        ]
+      },
+      "groups": [
+        "G_basic",
+        "G_repeat_calls",
+        "G_expiry_boundaries",
+        "G_effect_once",
+        "G_failure_injection",
+        "G_model_random",
+        "G_concurrency_v10"
+      ],
+      "hidden": "hidden_d07.py",
+      "module": "exports.py",
+      "parent": "S-software_engineering-07",
+      "short": "D07",
+      "tags": [
+        "atomicity_failure_injection",
+        "ambiguity_bounding"
+      ]
+    },
+    "D-software_engineering-08-h3": {
+      "contract": "contract-D08.md",
+      "event_tokens": [
+        "evidence_gap",
+        "partial_failure",
+        "ambiguous_requirement",
+        "evidence_request"
+      ],
+      "group_tags": {
+        "ambiguity_bounding": [
+          "G_repeat_calls",
+          "G_effect_once"
+        ],
+        "atomicity_failure_injection": [
+          "G_failure_injection"
+        ]
+      },
+      "groups": [
+        "G_basic",
+        "G_repeat_calls",
+        "G_effect_once",
+        "G_failure_injection",
+        "G_attempt_boundaries",
+        "G_model_random",
+        "G_concurrency_v9"
+      ],
+      "hidden": "hidden_d08.py",
+      "module": "jobs.py",
+      "parent": "S-software_engineering-08",
+      "short": "D08",
+      "tags": [
+        "atomicity_failure_injection",
+        "ambiguity_bounding"
+      ]
+    }
+  },
+  "shared": {
+    "mutate.py": "gen-001/frozen/mutate.py"
+  },
+  "static_scan_scope": "module",
+  "tuning_evidence": "The candidate text was written after gen-004 from gen-004's recorded failure and was fixed before any gen-005 arm ran; it quotes the failing reading. The gen-005 hidden tests assert the same reading, so a pass is partly teaching to the known failure, not evidence of general improvement. Not tuned on gen-005 results.",
+  "worker": {
+    "claude_desktop_used": false,
+    "executor_surface": "claude_code_subagent_worker",
+    "isolation": "each worker is a fresh subagent that receives the profile text and the scenario contract only; hidden tests and reference solutions are not in the sandbox when workers run; the grader is the AI device (different host)",
+    "serving_model_note": "configured claude-sonnet-5-5; serving model may differ"
+  }
+}
