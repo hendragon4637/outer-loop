@@ -359,8 +359,9 @@ def export(st: FIESStore, pb: pe.Playbooks, scen: dict, *, title: str, extra_lim
                                                         confirmations=max(0, sum(1 for e in ex if e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation") and (evolution_dir is None or eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"])) - 1))["blockers"]
             if evolution_dir is not None:
                 disqualified = [e["name"].removeprefix(pe.EXPERIMENT_PREFIX) for e in ex if not eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"]]
-                if disqualified:
-                    c["promotion_blockers"].append("material evidence quality defect: " + ", ".join(disqualified))
+                c["excluded_evidence_generations"] = disqualified
+                if ex[0]["name"].removeprefix(pe.EXPERIMENT_PREFIX) in disqualified:
+                    c["promotion_blockers"].append("latest experiment has a material evidence-quality defect")
         else:
             c["promotion_blockers"] = ["no experiment yet"] + (["no executable objective oracle (protocol-only evidence can never promote)"] if oracle != "executable" else [])
     return data
