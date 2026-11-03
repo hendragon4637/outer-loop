@@ -191,7 +191,7 @@ def to_reference_v1(d: dict, *, source_label: str = "reported_record") -> dict:
         dm, c = dash.dims(g), g["comparison"]
         dec, hyp = g.get("decision") or {}, g.get("hypothesis") or {}
         refs = {k: str(v) for k, v in (("fies_experiment", g.get("experiment_id")), ("git_commit", (g.get("git") or {}).get("commit"))) if v}
-        x = {"generation_id": g["id"], "domain": dash.ref_domain(g["domain"]), "verdict": {"accepted_experimental": "better", "provisional": "better", "rejected": "worse", "inconclusive": "inconclusive"}.get(g["status"], "not_evaluated"),
+        x = {"generation_id": g["id"], "domain": dash.ref_domain(g["domain"]), "verdict": ("inconclusive" if (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is False else {"accepted_experimental": "better", "provisional": "better", "rejected": "worse", "inconclusive": "inconclusive"}.get(g["status"], "not_evaluated")),
              "evidence_level": "fixture" if g.get("evidence_level") == "fixture" else EVID.get(dm["review"], "unknown"),
              "baseline_profile": g["baseline_profile"], "candidate_profile": g["candidate_profile"],
              "comparison": {k: c.get(k) for k in ("metric_id", "metric_version", "dataset_version", "rubric_hash", "baseline", "candidate", "delta", "units", "pair_count")},
