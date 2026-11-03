@@ -1,0 +1,30 @@
+{
+  "classification": "same-model non-independent engineering audit",
+  "conclusion": "Engineering repair accepted; research improvement claim rejected/inconclusive.",
+  "critical_open": 0,
+  "findings": [
+    {
+      "evidence": "corrected tests never move the clock backward and separate retry from expiry",
+      "id": "clock-rewind-oracle",
+      "severity": "resolved-major"
+    },
+    {
+      "evidence": "rollback mutant is rejected by the corrected suite",
+      "id": "oracle-sensitivity",
+      "severity": "info"
+    },
+    {
+      "evidence": "same ChatGPT model/session inspected contract, arms, and evaluator",
+      "id": "independence",
+      "severity": "limitation"
+    },
+    {
+      "evidence": "one affected scenario/pair; no generalization or promotion",
+      "id": "scope",
+      "severity": "limitation"
+    }
+  ],
+  "generation": "gen-006",
+  "major_open": 0,
+  "schema": "principal-evaluator-repair-audit/1"
+}

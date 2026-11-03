@@ -1,0 +1,44 @@
+{
+  "acceptance": [
+    "both arms are executed against the same frozen corrected suite",
+    "notification failure restores the active hold before expiry",
+    "a failed confirmation may retry before expiry",
+    "the same hold expires at the exclusive boundary without clock rewind",
+    "original gen-005 files and FIES record remain unchanged"
+  ],
+  "addresses": [
+    "gen-005"
+  ],
+  "campaign_id": "camp-002",
+  "contract_correction": {
+    "affected_group": "G_failure_injection",
+    "defect": "gen-005 rewound the injected clock after expiry",
+    "rule": "clock is monotonic; expiry and retry are tested on separate fresh desks"
+  },
+  "files_sha256": {
+    "frozen/contract-D01-repair.md": "96b3d0cb492d215555a119890e26d7d115b3610c0b1cfb267a651d47349129e7",
+    "frozen/hidden/hidden_d01_repair.py": "c459b471fd3a33f29527609b6e20b4ea54cfc2f2112a8fbbe4aec05848541139",
+    "profiles/baseline.md": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
+    "profiles/candidate.md": "0cd8d6665af442baa702dcea0f158baf9b3b610f10798e40ff2c20aae9220797"
+  },
+  "frozen_before_arms": true,
+  "generation": "gen-006",
+  "isolation": {
+    "classification": "same-model non-independent engineering repair",
+    "evaluator_surface": "AI-device deterministic unittest runner",
+    "implementer_surface": "chatgpt-work same model family",
+    "independent": false,
+    "test_author_surface": "chatgpt-work same session"
+  },
+  "known_limits": [
+    "single repaired scenario and one draw per arm",
+    "same model/session authored tests and implementations",
+    "not evidence of general playbook improvement",
+    "not eligible for promotion"
+  ],
+  "objective": "evaluator_repair",
+  "pair_count": 1,
+  "promotion_eligible": false,
+  "scenario": "D-software_engineering-01-h3-r1",
+  "schema": "principal-evaluator-repair/1"
+}

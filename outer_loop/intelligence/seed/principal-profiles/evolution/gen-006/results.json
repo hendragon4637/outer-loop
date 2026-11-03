@@ -1,0 +1,137 @@
+{
+  "baseline": {
+    "hidden_passed": 36,
+    "hidden_total": 36,
+    "own_passed": 33,
+    "own_total": 33,
+    "score": 1.0
+  },
+  "campaign_id": "camp-002",
+  "candidate": {
+    "hidden_passed": 36,
+    "hidden_total": 36,
+    "own_passed": 42,
+    "own_total": 42,
+    "score": 1.0
+  },
+  "clock_monotonicity": {
+    "assignment_sequences": {
+      "G_effect_once.test_confirmed_hold_retry_after_time_emits_nothing": [
+        1000
+      ],
+      "G_effect_once.test_expiry_then_new_hold_is_a_new_effect": [
+        10
+      ],
+      "G_effect_once.test_repeat_confirm_emits_nothing": [
+        500
+      ],
+      "G_expiry_boundaries.test_confirmed_never_expires": [
+        "dynamic"
+      ],
+      "G_expiry_boundaries.test_end_is_exclusive": [
+        9.999
+      ],
+      "G_expiry_boundaries.test_expired_at_exact_instant": [
+        10
+      ],
+      "G_expiry_boundaries.test_expiry_frees_only_the_expired_one": [
+        5
+      ],
+      "G_expiry_boundaries.test_time_taken_at_call": [
+        100,
+        104.9,
+        105
+      ],
+      "G_failure_injection.test_confirm_failure_can_retry_before_expiry": [
+        9,
+        9.5,
+        10
+      ],
+      "G_failure_injection.test_confirm_failure_then_expiry_uses_monotonic_time": [
+        9,
+        10
+      ],
+      "G_failure_injection.test_failure_on_new_hold_keeps_an_expired_predecessor_irrelevant": [
+        10
+      ],
+      "G_repeat_calls.test_confirmed_id_is_sticky": [
+        1000
+      ],
+      "G_repeat_calls.test_identical_retry_does_not_extend": [
+        8,
+        10
+      ],
+      "G_repeat_calls.test_reuse_after_cancel_or_expiry_is_new": [
+        10
+      ]
+    },
+    "verified": true
+  },
+  "delta": 0.0,
+  "frozen_commit": "11684151c0f4e61235a01f36fd23b1d8ada428a9",
+  "generation": "gen-006",
+  "independence": "same-model non-independent engineering repair",
+  "interpretation": "The affected Gen 5 advantage disappears under the corrected monotonic-clock oracle. Historical Gen 5 remains unchanged and disputed.",
+  "oracle_power": {
+    "mutant_exit_code": 1,
+    "rollback_mutant_rejected": true
+  },
+  "promotion_eligible": false,
+  "raw_outputs": {
+    "baseline-hidden-tests.txt": {
+      "sha256": "338b2029a9a50a4a701fa1050c63cad8bd10ca054f49d0b36bd4a6f63a40174e",
+      "tail": [
+        "....................................",
+        "----------------------------------------------------------------------",
+        "Ran 36 tests in 0.189s",
+        "",
+        "OK"
+      ]
+    },
+    "baseline-own-tests.txt": {
+      "sha256": "9c441e36eab420402fe9cf5e6008bb57e8401f358920c0a8c258ce4f0488be71",
+      "tail": [
+        ".................................",
+        "----------------------------------------------------------------------",
+        "Ran 33 tests in 0.072s",
+        "",
+        "OK"
+      ]
+    },
+    "candidate-hidden-tests.txt": {
+      "sha256": "1c04f5b71eeab48602b3781e7641f116afbb4e023ff5f345f04e126bae959deb",
+      "tail": [
+        "....................................",
+        "----------------------------------------------------------------------",
+        "Ran 36 tests in 0.158s",
+        "",
+        "OK"
+      ]
+    },
+    "candidate-own-tests.txt": {
+      "sha256": "bc16be76a219a29c647cc4282d9b8983efff642438c648bf896007b893e9dec4",
+      "tail": [
+        "..........................................",
+        "----------------------------------------------------------------------",
+        "Ran 42 tests in 0.328s",
+        "",
+        "OK"
+      ]
+    },
+    "rollback-mutant-hidden-tests.txt": {
+      "sha256": "106d5e6cc26bbc9c263fbc7e5bd9c51c84be84ea7b7965ababa08423a8d0d5b3",
+      "tail": [
+        "",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 36 tests in 0.175s",
+        "",
+        "FAILED (failures=6)"
+      ]
+    }
+  },
+  "scenario_id": "D-software_engineering-01-h3-r1",
+  "schema": "principal-evaluator-repair-result/1",
+  "source_generation": "gen-005",
+  "verdict": "inconclusive"
+}
