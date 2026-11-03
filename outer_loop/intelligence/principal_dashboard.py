@@ -172,10 +172,12 @@ UNAVAILABLE = "Unavailable"
 DIM_TEXT = {"actual_worker": "actual worker run", "fixture": "fixture (not a real run)", "same_session_provisional": "same session (provisional)",
             "isolated_context": "isolated evaluator context", "independent_author": "independent author", "public": "public", "worker_exposed": "worker could read the tests",
             "access_isolated": "hidden tests not accessible to the worker", "better": "better", "tie": "tie", "worse": "worse", "inconclusive": "inconclusive",
-            "not_evaluated": "not evaluated", "unchanged": "unchanged", "approval_pending": "approval pending", "approved": "approved", "deployed_verified": "deployed and verified"}
+            "disputed": "disputed evidence", "not_evaluated": "not evaluated", "unchanged": "unchanged", "approval_pending": "approval pending", "approved": "approved", "deployed_verified": "deployed and verified"}
 
 
 def outcome(g: dict) -> str:
+    if (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is False:
+        return "disputed"
     s, b, c = g["status"], g.get("baseline_score"), g.get("candidate_score")
     if s == "rejected":
         return "worse"
@@ -184,6 +186,12 @@ def outcome(g: dict) -> str:
     if s == "inconclusive":
         return "tie" if _num(b) and _num(c) and b == c else "inconclusive"
     return "not_evaluated"
+
+
+def display_status(g: dict) -> str:
+    """Keep the frozen status intact while making a later evidence defect visible."""
+    suffix = " (evidence disputed)" if (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is False else ""
+    return str(g["status"]) + suffix
 
 
 def dims(g: dict) -> dict:
@@ -368,7 +376,7 @@ def render(data: dict) -> str:
     card = "<p>No generation recorded.</p>"
     if latest:
         c = latest.get("comparison") or {}
-        card = (f"<h3>{_e(latest['id'])} · {_e(LABELS.get(ref_domain(latest['domain']), latest['domain']))} · {_e(latest['status'])}</h3>{_bars(latest)}"
+        card = (f"<h3>{_e(latest['id'])} · {_e(LABELS.get(ref_domain(latest['domain']), latest['domain']))} · {_e(display_status(latest))}</h3>{_bars(latest)}"
                 f"<p><b>Evidence class:</b> {_e(evidence_class(latest)[0])}. <b>Decision:</b> {_e(((latest.get('decision') or {}).get('action')) or UNAVAILABLE)}. "
                 f"<b>Metric:</b> {_e(c.get('metric_id') or UNAVAILABLE)}; this value is not comparable with other generations unless the series table says so.</p>"
                 f"<p class=mut>{_e(latest.get('summary') or '')}</p>")
