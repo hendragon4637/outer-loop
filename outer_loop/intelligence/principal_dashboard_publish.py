@@ -67,6 +67,7 @@ def enrich(data: dict, evo_dir: str | Path, *, studio_model: dict | None = None,
            source_label: str = "FIES export snapshot committed in Git") -> dict:
     """Returns a deep copy of the evolution data with presentation fields added. Every added value is read from a recorded file; a missing file means 'unknown'."""
     from . import principal_experiment as px
+    from . import principal_evidence_quality as eq
     evo = Path(evo_dir)
     d = json.loads(json.dumps(data))
     lim = _jload(evo / "dashboard" / "limitations.json") or {}
@@ -108,11 +109,13 @@ def enrich(data: dict, evo_dir: str | Path, *, studio_model: dict | None = None,
             else:
                 problems.append("gen-001 check counts do not match the FIES scores; showing the FIES fractions")
         g["comparison"] = cmp
+        g["evidence_quality"] = eq.effective(evo, g["id"])
         if not (g.get("hypothesis") or {}).get("hypothesis") and lim.get("hypotheses", {}).get(g["id"]):
             g["hypothesis"] = {**(g.get("hypothesis") or {}), "hypothesis": lim["hypotheses"][g["id"]]}
         extra = [*lim.get("common", []), *lim.get(g["id"], []), *(lim.get("continuation", []) if g["id"] != "gen-001" else []), *((att or {}).get("limits") or []), *problems]
         if g.get("pairs") is not None and g["pairs"] < 3:
             extra.append(f"{g['pairs']} pairs, below the champion minimum of three")
+        extra.extend(g["evidence_quality"]["blockers"])
         g["limitations"] = list(dict.fromkeys(extra))
         files = [(n, f"{g['id']}/{n}") for n in ARTIFACT_FILES if (gd / n).is_file()] + [(f"profiles/{n}", f"{g['id']}/profiles/{n}") for n in PROFILE_FILES if (gd / "profiles" / n).is_file()]
         g["artifacts"] = [{"label": n, "href": f"artifacts/{p}"} for n, p in files]
