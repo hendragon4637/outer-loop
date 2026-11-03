@@ -242,6 +242,20 @@ class RecordTest(Fixture):
         self.assertEqual(e["metrics"]["isolation"]["worker_saw_hidden_tests"], True)
         self.assertIn("same-session", (self.tmp / "out" / "dashboard.html").read_text())
 
+    def test_disputed_generation_is_excluded_from_exported_evidence_and_promotion(self):
+        from outer_loop.intelligence import principal_evidence_quality as eq
+        disputed = {"status": "disputed", "eligible_for_confirmation": False, "blockers": ["material evidence defect: fixture"], "assessments": [], "note": "FIXTURE"}
+        self.flow()
+        with mock.patch.object(eq, "effective", return_value=disputed):
+            out = self.rec()
+        data = json.loads((self.tmp / "out" / "evolution.json").read_text())
+        self.assertEqual(data["generations"][0]["evidence_quality"]["status"], "disputed")
+        se = next(c for c in data["coverage"] if c["domain"] == "software_engineering")
+        self.assertEqual(se["excluded_evidence_generations"], ["gen-x"])
+        self.assertIn("latest experiment has a material evidence-quality defect", se["promotion_blockers"])
+        self.assertEqual(out["verdict"], "provisional")  # the stored verdict is never rewritten
+        self.assertEqual(self.store.list_experiments(limit=1)[0]["gate"]["verdict"], "provisional")
+
     def test_record_survives_a_failing_dashboard_refresh(self):
         # the throwaway fixture has no v0.3 playbooks next to it, so the bundle build must fail; the experiment record must not
         self.flow()

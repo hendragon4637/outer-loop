@@ -67,6 +67,7 @@ def enrich(data: dict, evo_dir: str | Path, *, studio_model: dict | None = None,
            source_label: str = "FIES export snapshot committed in Git") -> dict:
     """Returns a deep copy of the evolution data with presentation fields added. Every added value is read from a recorded file; a missing file means 'unknown'."""
     from . import principal_experiment as px
+    from . import principal_evidence_quality as eq
     evo = Path(evo_dir)
     d = json.loads(json.dumps(data))
     lim = _jload(evo / "dashboard" / "limitations.json") or {}
@@ -108,11 +109,13 @@ def enrich(data: dict, evo_dir: str | Path, *, studio_model: dict | None = None,
             else:
                 problems.append("gen-001 check counts do not match the FIES scores; showing the FIES fractions")
         g["comparison"] = cmp
+        g["evidence_quality"] = eq.effective(evo, g["id"])
         if not (g.get("hypothesis") or {}).get("hypothesis") and lim.get("hypotheses", {}).get(g["id"]):
             g["hypothesis"] = {**(g.get("hypothesis") or {}), "hypothesis": lim["hypotheses"][g["id"]]}
         extra = [*lim.get("common", []), *lim.get(g["id"], []), *(lim.get("continuation", []) if g["id"] != "gen-001" else []), *((att or {}).get("limits") or []), *problems]
         if g.get("pairs") is not None and g["pairs"] < 3:
             extra.append(f"{g['pairs']} pairs, below the champion minimum of three")
+        extra.extend(g["evidence_quality"]["blockers"])
         g["limitations"] = list(dict.fromkeys(extra))
         files = [(n, f"{g['id']}/{n}") for n in ARTIFACT_FILES if (gd / n).is_file()] + [(f"profiles/{n}", f"{g['id']}/profiles/{n}") for n in PROFILE_FILES if (gd / "profiles" / n).is_file()]
         g["artifacts"] = [{"label": n, "href": f"artifacts/{p}"} for n, p in files]
@@ -188,7 +191,7 @@ def to_reference_v1(d: dict, *, source_label: str = "reported_record") -> dict:
         dm, c = dash.dims(g), g["comparison"]
         dec, hyp = g.get("decision") or {}, g.get("hypothesis") or {}
         refs = {k: str(v) for k, v in (("fies_experiment", g.get("experiment_id")), ("git_commit", (g.get("git") or {}).get("commit"))) if v}
-        x = {"generation_id": g["id"], "domain": dash.ref_domain(g["domain"]), "verdict": {"accepted_experimental": "better", "provisional": "better", "rejected": "worse", "inconclusive": "inconclusive"}.get(g["status"], "not_evaluated"),
+        x = {"generation_id": g["id"], "domain": dash.ref_domain(g["domain"]), "verdict": ("inconclusive" if (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is False else {"accepted_experimental": "better", "provisional": "better", "rejected": "worse", "inconclusive": "inconclusive"}.get(g["status"], "not_evaluated")),
              "evidence_level": "fixture" if g.get("evidence_level") == "fixture" else EVID.get(dm["review"], "unknown"),
              "baseline_profile": g["baseline_profile"], "candidate_profile": g["candidate_profile"],
              "comparison": {k: c.get(k) for k in ("metric_id", "metric_version", "dataset_version", "rubric_hash", "baseline", "candidate", "delta", "units", "pair_count")},

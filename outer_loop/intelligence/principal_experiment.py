@@ -269,6 +269,7 @@ def _ensure(pb: pe.Playbooks, domain: str, text: str, parent: str | None, note: 
 def record(g: Gen, *, base_dir: str, registry: str, pack: str, state: str, out: str, ctx: dict | None = None) -> dict:
     from . import principal_dashboard as dash
     from . import principal_dashboard_publish as dpub
+    from . import principal_evidence_quality as eq
     st, pk = FIESStore(base_dir), Path(pack)
     if any(e["name"] == pe.EXPERIMENT_PREFIX + g.id for e in st.list_experiments(limit=10000)):
         raise FileExistsError(f"{g.id} already recorded")
@@ -293,7 +294,8 @@ def record(g: Gen, *, base_dir: str, registry: str, pack: str, state: str, out: 
                       "evaluator_surface": EVAL_SURFACE if iso else EXECUTOR_SURFACE, "worker_saw_hidden_tests": not iso})
     rules = pc.validate_rules({**g.crit["rules"], "independent_evaluator": iso, "frozen_sha256": res["frozen_sha256"], "frozen_before_runs": res["frozen_before_runs"]})
     prior = [e for e in st.list_experiments(limit=10000) if e["name"].startswith(pe.EXPERIMENT_PREFIX) and e["baseline_ref"] == f"{domain}:{base}"
-             and e["candidate_ref"] == f"{domain}:{cand}" and e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation")]
+             and e["candidate_ref"] == f"{domain}:{cand}" and e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation")
+             and eq.effective(g.dir.parent, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"]]
     result = pc.apply_confirmation(pe.compare(cases, rules), len(prior))
     sig = pc.signals(result, cases)
     gens_run = sum(1 for e in st.list_experiments(limit=10000) if e["name"].startswith(pe.EXPERIMENT_PREFIX))
@@ -315,7 +317,7 @@ def record(g: Gen, *, base_dir: str, registry: str, pack: str, state: str, out: 
     write_json(g.dir / "decision.json", {"generation": g.id, "decision": dec, "signals": sig, "confidence": conf, "experiment_id": exp["experiment_id"]}, g.roots)
     jr.checkpoint(role="optimizer", step=f"{g.id} recorded", status="running" if dec["action"] != "stop_budget" else "paused", generation=int(re.sub(r"\D", "", g.id) or 0),
                   outcome=result["verdict"], next_step=f"{dec['action']}: {dec['reason']}", blockers=[] if iso else ["evaluator not isolated"])
-    data = export(st, pb, scen, title="Principal Evolution (synthetic; experimental only)")
+    data = export(st, pb, scen, title="Principal Evolution (synthetic; experimental only)", evolution_dir=g.dir.parent)
     outd.mkdir(parents=True, exist_ok=True)
     (outd / "evolution.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     (outd / "dashboard.html").write_text(dash.render(data), encoding="utf-8")
@@ -332,14 +334,17 @@ LIMITS = ["Hidden tests were committed as hashes before arms and held only on th
           "Non-software domains have no executable oracle yet: their evidence is protocol-only and can never promote a champion."]
 
 
-def export(st: FIESStore, pb: pe.Playbooks, scen: dict, *, title: str, extra_limits: list[str] | None = None) -> dict:
+def export(st: FIESStore, pb: pe.Playbooks, scen: dict, *, title: str, extra_limits: list[str] | None = None, evolution_dir: str | Path | None = None) -> dict:
     """pe.export_evolution plus the continuation fields: decisions, confidence, isolation, hypotheses, derived lineage, per-domain gates."""
     data = pe.export_evolution(st, pb, title=title, scenarios=scen, limitations=[*LIMITS, *(extra_limits or [])])
     by = {e["name"]: e for e in st.list_experiments(limit=10000)}
+    from . import principal_evidence_quality as eq
     for gx in data["generations"]:
         m = by.get(pe.EXPERIMENT_PREFIX + gx["id"], {}).get("metrics", {})
         gx.update({k: m.get(k) for k in ("decision", "confidence", "isolation", "hypothesis", "derived_scenarios")})
         gx["regression_list"] = m.get("regressions", [])
+        if evolution_dir is not None:
+            gx["evidence_quality"] = eq.effective(evolution_dir, gx["id"])
     for c in data["coverage"]:
         d = c["domain"]
         sc = next((s for s in scen.values() if s["domains"] == [d] and s.get("partition") == "development"), None)
@@ -351,7 +356,12 @@ def export(st: FIESStore, pb: pe.Playbooks, scen: dict, *, title: str, extra_lim
             m = ex[0]["metrics"]
             c["promotion_blockers"] = pc.promotion_gate({"independent_evaluation": bool((m.get("isolation") or {}).get("verified")), "pairs": m.get("pairs", 0),
                                                          "regressions": m.get("regressions", []), "delta_mean": m.get("delta_mean")}, oracle=oracle,
-                                                        confirmations=sum(1 for e in ex if e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation")) - 1)["blockers"]
+                                                        confirmations=max(0, sum(1 for e in ex if e["gate"].get("verdict") in ("provisional", "experimental_champion") and e["gate"].get("independent_evaluation") and (evolution_dir is None or eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"])) - 1))["blockers"]
+            if evolution_dir is not None:
+                disqualified = [e["name"].removeprefix(pe.EXPERIMENT_PREFIX) for e in ex if not eq.effective(evolution_dir, e["name"].removeprefix(pe.EXPERIMENT_PREFIX))["eligible_for_confirmation"]]
+                c["excluded_evidence_generations"] = disqualified
+                if ex[0]["name"].removeprefix(pe.EXPERIMENT_PREFIX) in disqualified:
+                    c["promotion_blockers"].append("latest experiment has a material evidence-quality defect")
         else:
             c["promotion_blockers"] = ["no experiment yet"] + (["no executable objective oracle (protocol-only evidence can never promote)"] if oracle != "executable" else [])
     return data

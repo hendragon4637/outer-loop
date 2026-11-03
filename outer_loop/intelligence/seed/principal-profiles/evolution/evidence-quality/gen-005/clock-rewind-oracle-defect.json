@@ -1,0 +1,21 @@
+{
+  "schema_version": "1",
+  "id": "clock-rewind-oracle-defect",
+  "generation": "gen-005",
+  "effect": "exclude_improvement",
+  "reason": "The differentiating hidden check test_confirm_failure_keeps_the_hold_active rewinds the clock after expiration; this behavior was not specified in the frozen contract, and the observed one-check advantage cannot substantiate improvement of the narrowed playbook.",
+  "recorded_by": "PR-33 evidence-quality review of post-grading gen-005 research record",
+  "source_refs": [
+    "gen-005/frozen/hidden/hidden_d01.py:test_confirm_failure_keeps_the_hold_active",
+    "gen-005/results.json",
+    "gen-005/decision.json",
+    "RESEARCH_RECORD.md"
+  ],
+  "affected_checks": [
+    {
+      "scenario_id": "D-software_engineering-01-h3",
+      "check_group": "G_failure_injection"
+    }
+  ],
+  "frozen_sha256": "e08a7eda0c6b774b14e1c1b24ffdd1c2be9b0a559fb02828515d386923778245"
+}
