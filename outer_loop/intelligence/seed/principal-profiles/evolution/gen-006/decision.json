@@ -5,7 +5,7 @@
     "params": {},
     "reason": "Authorized evaluator-repair budget is spent; corrected affected comparison is a tie and cannot support promotion."
   },
-  "experiment_id": null,
+  "experiment_id": "717e560f-6d21-435e-a25c-17786a613246",
   "generation": "gen-006",
   "signals": {
     "critical_regression": false,
