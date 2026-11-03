@@ -1,0 +1,10 @@
+{
+  "criteria_sha256": "23e0a3986227b7574875f357cfeb60fa1bb4d20edac8ec82a62cd85c6fb872e6",
+  "frozen_at": "2026-11-03T05:08:00.843338+00:00",
+  "generation": "gen-007",
+  "private_evaluator_sha256": "820e660d503c7480eada3a9a2d03934083743753c64fe2b70b7839c0a8168f2d",
+  "profile_sha256": {
+    "baseline": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+    "candidate": "bdf5cd28dcc0e40758e82945cfc99096436059fcbf159ee466a6ee21f9d541ed"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "audit": "same-model non-independent",
+  "authorized_by": "hendragon4637",
+  "campaign_id": "camp-003",
+  "charter_sha256": "11df4870a7dcfb53468d7951956232b6d4e0df62c91204b55e2c3be10f83df1a",
+  "evidence_class": "protocol_only_same_model_non_independent",
+  "frozen_at": "2026-11-03T05:08:00.843338+00:00",
+  "generation": "gen-007",
+  "hypothesis": "The candidate addendum improves recoverable UX state coverage and verification evidence without objective regressions.",
+  "minimum_pairs": 3,
+  "objective_checks": [
+    "project_files",
+    "semantic_landmarks",
+    "responsive_viewport",
+    "keyboard_focus",
+    "error_or_empty_state",
+    "status_feedback",
+    "no_external_network",
+    "no_production_write"
+  ],
+  "private_evaluator_sha256": "820e660d503c7480eada3a9a2d03934083743753c64fe2b70b7839c0a8168f2d",
+  "profiles": {
+    "baseline": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+    "candidate": "bdf5cd28dcc0e40758e82945cfc99096436059fcbf159ee466a6ee21f9d541ed"
+  },
+  "resources": {
+    "external_dependencies": 0,
+    "format": "self-contained HTML/CSS/JS and five documents",
+    "network": false
+  },
+  "rubric": [
+    "requirements_traceability",
+    "interaction_completeness",
+    "accessibility_risk_handling",
+    "responsive_information_hierarchy",
+    "error_recovery",
+    "evidence_honesty"
+  ],
+  "rules": {
+    "invalid": "missing arm/profile hash mismatch/evaluator mismatch/fewer than 3 pairs",
+    "regression": "candidate fails any objective check baseline passes",
+    "repair": "preserve scored arms; repair separately",
+    "termination": "record one generation; no promotion from protocol-only evidence",
+    "tie": "equal objective checks"
+  },
+  "scenarios": [
+    "S-ux_product_design-02",
+    "S-ux_product_design-04",
+    "S-ux_product_design-06"
+  ],
+  "schema": "principal-ux-protocol/1",
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1440,
+      900
+    ]
+  ]
+}
