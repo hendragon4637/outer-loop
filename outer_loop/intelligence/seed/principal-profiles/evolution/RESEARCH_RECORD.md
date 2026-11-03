@@ -27,6 +27,7 @@ This record continues PR #29 (master `47d864e`, checkpoint `cp-0002`, FIES exper
 | gen-002 | same pair, 3 harder derived scenarios | `provisional`, delta +0.075 | `confirm_on_fresh_scenarios` |
 | gen-003 | same pair, 3 fresh harder scenarios (D03, D07, D10) | exact ceiling tie, delta 0.0, `inconclusive` | `escalate_difficulty` |
 | gen-004 | **new** candidate (v0.3 + addendum on ambiguity bounding and atomic failure injection) vs v0.3, 3 fresh harder scenarios (D01, D04, D05) | `rejected`, delta -0.0333, one regression | `rollback_and_narrow` |
+| gen-005 | **narrowed** candidate (v0.3 + addendum on ambiguity bounding only) vs v0.3, 3 fresh scenarios (D01, D07, D08), hidden tests graded on the AI device | `provisional`, delta +0.0333, no regressions, isolated evaluator | `stop_budget` |
 
 What these mean, without spin:
 
@@ -35,7 +36,9 @@ What these mean, without spin:
 - gen-004 is a real negative result for the new candidate. D01: baseline 10/10, candidate 9/10 (fails `G_failure_injection`). D04: both arms fail `G_rollback`. D05: both pass. Own-test mutation kill rates were close and not part of the gate.
 - Why the candidate failed: hidden test `test_audit_not_called_on_false_validation_or_idempotent_retry`. The candidate fired `audit` on an idempotent retry; the baseline did not. The candidate's own verification report named this as its riskiest reading. The contract left it open, so this is partly a contract-gap reading, not proof the addendum causes worse engineering. It is a regression on a frozen, critical check, and the frozen rule rejects it. The ambiguity-bounding addendum did not make this arm choose the safer reading.
 - No candidate reached `experimental_champion`. No generation has the isolated evaluator plus 2 confirming fresh generations the promotion gate needs.
-- Not run: gen-005 (the narrowed hypothesis `rollback_and_narrow` asks for). The run stopped at 4 recorded generations; the governance budget allowed one more. Next step if wanted: derive a narrower candidate that targets only D01's retry-audit reading and freeze before any arm.
+- gen-005 (the narrowed hypothesis) ran. D01: baseline 9/10, candidate 10/10. D07 and D08: 10/10 in both arms. The +0.0333 delta rests on one check, `test_confirm_failure_keeps_the_hold_active` in `gen-005/frozen/hidden/hidden_d01.py`. That test sets the clock to 10, then back to 0, and expects a confirm to succeed. The contract never promises a monotonic clock, and the baseline purges expired holds on read, so it fails after the rewind. This is a defect in the hidden test, not a point for the narrowed rule. The frozen test was not edited. Read gen-005 as: no demonstrated gain, no regression, both arms at ceiling on every other check.
+- Both gen-005 arms pass `G_effect_once` in all three scenarios. v0.3 already picks the no-emit reading, and the gen-004 regression did not reproduce for the narrowed candidate. The candidate targets the known failing reading, so a pass there is partly teaching to that failure.
+- The governance budget (4 generations per run) is now spent, so the frozen rules stopped the loop (`stop_budget`). No champion exists. The verdict is `provisional` because the evaluator was isolated but one principal and one model family run everything.
 
 ## Corrections made during the run (disclosed)
 
@@ -43,6 +46,8 @@ What these mean, without spin:
 - An evidence line first said 12 workers; it was 6 gen-003 workers plus the gen-002 D08 crash-restart path. Fixed before freeze.
 - gen-004 hidden-test transfer to the AI device was corrupted once (CRC error). It was resent in 3000-character chunks with a per-chunk sha256, then the archive hash and each hidden file hash were checked against the frozen commitments before any grading. Nothing was graded on bad data.
 - gen-004 candidate was compared with v0.3, not with the gen-001 candidate, because the registry allows one bounded addendum per generation (no stacking on a parent that already has one). The new candidate is a sibling of the gen-001 candidate.
+
+- gen-005 disclosure: the hidden-test defect above was found after grading, while reading the one differentiating failure. It is recorded here and in the dashboard limitations. The verdict, delta and decision stay as the frozen rules computed them.
 
 ## Limits (carry these into any reading of the numbers)
 
