@@ -192,6 +192,15 @@ def definition(g: dict) -> dict:
 
 
 # ---------------------------------------------------------------- append-only candidate round trip
+def _criteria_domain(gd: Path) -> str | None:
+    """Domain of a generation the exported evolution data does not know yet (not recorded), from its frozen criteria."""
+    try:
+        d = json.loads((gd / "frozen" / "criteria.json").read_text(encoding="utf-8")).get("domain")
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, str) else None
+
+
 def split_candidate(parent: str, candidate: str) -> dict:
     """The only editable surface in the registry is one appended addendum. Returns what a structured editor would own."""
     prefix = parent.rstrip("\n") + "\n"
@@ -319,7 +328,7 @@ def build_model(evo_dir: str | Path, evolution: dict | None = None, registry: st
             t = _read(p)
             h = sha(t)
             g = gens.get(gd.name, {})
-            v = exp.setdefault(h, {"domain": dash.ref_domain(g.get("domain", "software_engineering")), "version_id": h[:12], "lifecycle": role, "sha256": h,
+            v = exp.setdefault(h, {"domain": dash.ref_domain(g.get("domain") or _criteria_domain(gd) or "software_engineering"), "version_id": h[:12], "lifecycle": role, "sha256": h,
                                    "source": f"{source_prefix}evolution/{gd.name}/profiles/{role}.md", "generations": [], "text": t,
                                    "registry_state": (lineage.get(h) or {}).get("state"), "created_at": (lineage.get(h) or {}).get("created_at") or g.get("created_at")})
             if gd.name not in v["generations"]:
@@ -342,7 +351,7 @@ def build_model(evo_dir: str | Path, evolution: dict | None = None, registry: st
             vv = [gens[x] for x in v["generations"] if x in gens]
             compares.append({"domain": d, "candidate": h[:12], "candidate_sha256": h, "parent": prod_sha[d][:12], "diff": diff_graphs(graphs[d], cg),
                              "text_diff": text_diff_stat(base, v["text"]), "append_only": rt, "round_trip_lossless": rt, "graph": cg,
-                             "generations": [x["id"] for x in vv],
+                             "generations": list(v["generations"]),
                              "outcomes": [{"generation": x["id"], "status": x["status"], "evidence_level": x["evidence_level"], "pairs": x.get("pairs"),
                                            "baseline_score": x.get("baseline_score"), "candidate_score": x.get("candidate_score"),
                                            "regressions": x.get("regressions"), "hypothesis": (x.get("hypothesis") or {}).get("hypothesis"),

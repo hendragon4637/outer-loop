@@ -1,0 +1,66 @@
+{
+  "arms": [
+    "baseline",
+    "candidate"
+  ],
+  "audit": "same ChatGPT model/session critical pass; label non-independent",
+  "authorized_by": "hendragon4637",
+  "campaign_id": "camp-003",
+  "charter_sha256": "11df4870a7dcfb53468d7951956232b6d4e0df62c91204b55e2c3be10f83df1a",
+  "evidence_class": "protocol_only_same_model_non_independent",
+  "frozen_at": "2026-11-03T05:05:43.696762+00:00",
+  "generation": "gen-007",
+  "hypothesis": "The candidate UX playbook addendum improves observable requirement handling, accessible interaction states, and verification evidence without regressions.",
+  "minimum_pairs": 3,
+  "objective_checks": [
+    "project_files",
+    "semantic_landmarks",
+    "responsive_viewport",
+    "keyboard_focus",
+    "error_or_empty_state",
+    "status_feedback",
+    "no_external_network",
+    "no_production_write"
+  ],
+  "private_evaluator_sha256": "820e660d503c7480eada3a9a2d03934083743753c64fe2b70b7839c0a8168f2d",
+  "resources": {
+    "external_dependencies": 0,
+    "format": "self-contained HTML/CSS/JS plus five required documents",
+    "network": false
+  },
+  "rules": {
+    "invalid": "missing arm, hash mismatch, evaluator mismatch, or fewer than 3 pairs",
+    "regression": "candidate fails any check baseline passes",
+    "repair": "preserve scored arms; repairs are separate and unscored",
+    "termination": "record one generation; never promote from protocol-only evidence",
+    "tie": "equal objective checks"
+  },
+  "scenarios": [
+    "S-ux_product_design-01",
+    "S-ux_product_design-08",
+    "S-ux_product_design-09"
+  ],
+  "schema": "principal-ux-protocol/1",
+  "structured_rubric": [
+    "requirements_traceability",
+    "interaction_completeness",
+    "accessibility_risk_handling",
+    "responsive_information_hierarchy",
+    "error_recovery",
+    "evidence_honesty"
+  ],
+  "viewports": [
+    [
+      390,
+      844
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      1440,
+      900
+    ]
+  ]
+}

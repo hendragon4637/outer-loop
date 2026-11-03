@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply for a community permit</title>
+<style>
+:root{--ink:#1a1a1a;--muted:#4a4a4a;--bg:#fff;--line:#6b6b6b;--accent:#0b4f8a;--err:#a8001c;--ok:#0a5c2e;--okbg:#eaf6ee;--errbg:#fdf0f2}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.125rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:24px 16px 56px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 .75rem}
+h2{font-size:1.3rem;line-height:1.3;margin:0 0 .5rem}
+p{margin:0 0 1rem}
+.note{color:var(--muted);font-size:1rem}
+.field{margin:0 0 1.5rem}
+label,.lbl{display:block;font-weight:700;margin-bottom:.25rem}
+.hint{color:var(--muted);font-size:1rem;margin:0 0 .4rem}
+input[type=text]{display:block;width:100%;max-width:100%;min-height:48px;padding:8px 12px;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:4px}
+input.short{max-width:12rem}
+input[aria-invalid=true]{border:4px solid var(--err)}
+.err{color:var(--err);font-weight:700;margin:0 0 .4rem}
+.field.bad{border-left:5px solid var(--err);padding-left:14px}
+.check{display:flex;gap:12px;align-items:flex-start}
+.check input{flex:none;width:28px;height:28px;margin:2px 0 0;accent-color:var(--accent)}
+.check label{font-weight:400;margin:0}
+.check input[aria-invalid=true]{outline:4px solid var(--err);outline-offset:1px}
+button{font:inherit;font-weight:700;min-height:48px;padding:10px 24px;color:#fff;background:var(--accent);border:2px solid var(--accent);border-radius:4px;cursor:pointer}
+button:hover{background:#083c6a}
+:focus-visible{outline:4px solid #ffbf00;outline-offset:2px;box-shadow:0 0 0 2px #000}
+.summary{border:5px solid var(--err);background:var(--errbg);padding:16px;margin:0 0 1.5rem}
+.summary ul{margin:0;padding-left:1.25rem}
+.summary li{margin:.35rem 0}
+.summary a{color:var(--err);font-weight:700}
+.success{border:5px solid var(--ok);background:var(--okbg);padding:20px;margin:0 0 1.5rem}
+.ref{display:block;font-size:2rem;font-weight:700;letter-spacing:.05em;margin:.25rem 0 1rem;overflow-wrap:anywhere}
+#status{min-height:1.6em;margin:1rem 0 0;font-weight:700}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+@media (max-width:480px){h1{font-size:1.6rem}button{width:100%}}
+@media (forced-colors:active){input[aria-invalid=true]{border-color:Mark}}
+</style>
+</head>
+<body>
+<main>
+<h1>Apply for a community permit</h1>
+<p>This takes about 2 minutes. All four questions are required.</p>
+<p class="note">This is a prototype. Nothing you type is sent or saved.</p>
+
+<div class="summary" data-testid="error-summary" id="summary" tabindex="-1" hidden>
+  <h2 id="summary-title"></h2>
+  <ul id="summary-list"></ul>
+</div>
+
+<form id="form" novalidate>
+  <div class="field" id="g-fullname">
+    <label for="fullname">Full name</label>
+    <p class="hint" id="h-fullname">Write your first and last name.</p>
+    <input type="text" id="fullname" name="fullname" data-testid="field-fullname" autocomplete="name" required aria-describedby="h-fullname">
+  </div>
+
+  <div class="field" id="g-dob">
+    <label for="dob">Date of birth</label>
+    <p class="hint" id="h-dob">Use DD/MM/YYYY. For example, 27/03/1985.</p>
+    <input type="text" class="short" id="dob" name="dob" data-testid="field-dob" inputmode="numeric" autocomplete="off" spellcheck="false" required aria-describedby="h-dob">
+  </div>
+
+  <div class="field" id="g-postcode">
+    <label for="postcode">Postal code</label>
+    <p class="hint" id="h-postcode">5 numbers. For example, 12345.</p>
+    <input type="text" class="short" id="postcode" name="postcode" data-testid="field-postcode" inputmode="numeric" autocomplete="postal-code" spellcheck="false" required aria-describedby="h-postcode">
+  </div>
+
+  <div class="field" id="g-consent">
+    <div class="check">
+      <input type="checkbox" id="consent" name="consent" data-testid="field-consent" required>
+      <label for="consent">I agree that the permit office can use my details to process this application.</label>
+    </div>
+  </div>
+
+  <button type="submit" data-testid="submit">Send application</button>
+</form>
+
+<div class="success" data-testid="success" id="success" tabindex="-1" hidden>
+  <h2 id="success-title">Application sent</h2>
+  <p>Your reference number is:</p>
+  <strong class="ref" data-testid="reference" id="ref"></strong>
+  <p>Keep this number. Write it down or take a screenshot.</p>
+  <p class="note">Prototype only: no real application was made.</p>
+</div>
+
+<p id="status" data-testid="status" role="status" aria-live="polite"></p>
+</main>
+
+<script>
+(function(){
+var BASE=document.title;
+var $=function(id){return document.getElementById(id)};
+var form=$('form'),summary=$('summary'),list=$('summary-list'),status=$('status');
+
+var MSG={
+ fullname:{empty:'Enter your full name.'},
+ dob:{empty:'Enter your date of birth, like 27/03/1985.',
+  format:'Write your date of birth as DD/MM/YYYY, with two digits for the day and month and four for the year. For example, 27/03/1985.',
+  real:'That date does not exist. Check the day and the month.',
+  past:'Your date of birth must be in the past.'},
+ postcode:{empty:'Enter your 5-digit postal code.',
+  format:'Your postal code must be exactly 5 numbers, with no spaces or letters. For example, 12345.'},
+ consent:{empty:'Tick the box to say you agree.'}
+};
+var ORDER=['fullname','dob','postcode','consent'];
+
+function daysIn(m,y){return m===2?((y%4===0&&y%100!==0)||y%400===0?29:28):[4,6,9,11].indexOf(m)>-1?30:31}
+
+function checkDob(v){
+ v=v.trim();
+ if(!v)return MSG.dob.empty;
+ var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+ if(!m)return MSG.dob.format;
+ var d=+m[1],mo=+m[2],y=+m[3];
+ if(y<1||mo<1||mo>12||d<1||d>daysIn(mo,y))return MSG.dob.real;
+ var t=new Date(),ty=t.getFullYear(),tm=t.getMonth()+1,td=t.getDate();
+ if(y>ty||(y===ty&&(mo>tm||(mo===tm&&d>=td))))return MSG.dob.past;
+ return '';
+}
+function checkPostcode(v){
+ v=v.trim();
+ if(!v)return MSG.postcode.empty;
+ return /^\d{5}$/.test(v)?'':MSG.postcode.format;
+}
+function validate(){
+ return {
+  fullname:$('fullname').value.trim()?'':MSG.fullname.empty,
+  dob:checkDob($('dob').value),
+  postcode:checkPostcode($('postcode').value),
+  consent:$('consent').checked?'':MSG.consent.empty
+ };
+}
+
+function clearErrors(){
+ ORDER.forEach(function(k){
+  var e=$('e-'+k);if(e)e.remove();
+  var inp=$(k);inp.removeAttribute('aria-invalid');
+  var h=$('h-'+k);inp.setAttribute('aria-describedby',h?'h-'+k:'');
+  if(!h)inp.removeAttribute('aria-describedby');
+  $('g-'+k).classList.remove('bad');
+ });
+}
+function showError(k,msg){
+ var inp=$(k),g=$('g-'+k),h=$('h-'+k);
+ var p=document.createElement('p');
+ p.className='err';p.id='e-'+k;p.setAttribute('data-testid','error-'+k);
+ p.innerHTML='<span class="vh">Error: </span>';
+ p.appendChild(document.createTextNode(msg));
+ if(k==='consent')g.insertBefore(p,g.firstChild);
+ else g.insertBefore(p,inp);
+ inp.setAttribute('aria-invalid','true');
+ inp.setAttribute('aria-describedby',(h?'h-'+k+' ':'')+'e-'+k);
+ g.classList.add('bad');
+}
+function say(t){status.textContent=t}
+
+function makeRef(){
+ var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',s='',r=new Uint8Array(8);
+ (window.crypto||window.msCrypto).getRandomValues(r);
+ for(var i=0;i<8;i++)s+=A[r[i]%A.length];
+ return 'CP-'+s.slice(0,4)+'-'+s.slice(4);
+}
+
+form.addEventListener('submit',function(ev){
+ ev.preventDefault();
+ clearErrors();
+ var res=validate(),bad=ORDER.filter(function(k){return res[k]});
+ if(bad.length){
+  list.textContent='';
+  bad.forEach(function(k){
+   showError(k,res[k]);
+   var li=document.createElement('li'),a=document.createElement('a');
+   a.href='#'+k;a.textContent=res[k];
+   a.addEventListener('click',function(e){e.preventDefault();var f=$(k);f.focus();f.scrollIntoView({block:'center'})});
+   li.appendChild(a);list.appendChild(li);
+  });
+  $('summary-title').textContent=bad.length===1?'There is 1 problem to fix':'There are '+bad.length+' problems to fix';
+  summary.hidden=false;
+  document.title='Error: '+BASE;
+  say('Your application has not been sent. '+(bad.length===1?'There is 1 problem':'There are '+bad.length+' problems')+' to fix.');
+  summary.focus();
+  summary.scrollIntoView({block:'start'});
+  return;
+ }
+ var ref=makeRef();
+ summary.hidden=true;list.textContent='';
+ form.hidden=true;
+ $('ref').textContent=ref;
+ $('success').hidden=false;
+ document.title='Application sent - '+BASE;
+ say('Application sent. Your reference number is '+ref+'.');
+ $('success').focus();
+ $('success').scrollIntoView({block:'start'});
+});
+})();
+</script>
+</body>
+</html>

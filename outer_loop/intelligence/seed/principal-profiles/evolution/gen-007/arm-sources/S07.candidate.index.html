@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply for a community permit</title>
+<style>
+:root{--fg:#14181f;--muted:#4a5260;--line:#5b6472;--err:#b3261e;--link:#0b4fb3;--bg:#fff;--panel:#f3f5f8;--focus:#ffbf47}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:1.125rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+[hidden]{display:none!important}
+main{max-width:40rem;margin:0 auto;padding:1rem 1rem 3rem}
+h1{font-size:1.75rem;line-height:1.25;margin:.5rem 0 1rem}
+h2{font-size:1.375rem;line-height:1.3;margin:0 0 .5rem}
+p{margin:0 0 1rem}
+a{color:var(--link)}
+.proto{background:var(--panel);border-left:6px solid var(--line);padding:.75rem 1rem;margin-bottom:1rem}
+.status{min-height:0;margin:0 0 1rem;font-weight:600}
+.status:empty{margin:0}
+.field{margin-bottom:1.5rem}
+.field.bad{border-left:6px solid var(--err);padding-left:1rem}
+label,.lbl{display:block;font-weight:700;margin-bottom:.25rem}
+.hint{color:var(--muted);margin:0 0 .5rem}
+.error{color:var(--err);font-weight:700;margin:0 0 .5rem}
+input[type=text]{display:block;width:100%;max-width:100%;min-height:3rem;padding:.5rem .75rem;font:inherit;color:inherit;background:#fff;border:2px solid var(--line);border-radius:0}
+input[type=text].short{max-width:11rem}
+.bad input[type=text]{border:4px solid var(--err)}
+.check{display:flex;gap:.75rem;align-items:flex-start}
+.check input{flex:none;width:1.75rem;height:1.75rem;margin:.1rem 0 0;accent-color:var(--link)}
+.check label{font-weight:400;margin:0}
+button{min-height:3rem;padding:.5rem 1.5rem;font:inherit;font-weight:700;color:#fff;background:var(--link);border:2px solid var(--link);border-radius:0;cursor:pointer}
+button.second{color:var(--link);background:#fff}
+:focus-visible,[tabindex="-1"]:focus{outline:3px solid var(--fg);outline-offset:0;box-shadow:0 0 0 6px var(--focus)}
+.summary{border:5px solid var(--err);padding:1rem;margin-bottom:1.5rem}
+.summary ul{margin:0;padding-left:1.25rem}
+.summary li{margin-bottom:.5rem}
+.summary a{color:var(--err);font-weight:700}
+.ok{border:5px solid #0a6b2e;padding:1rem}
+.ref{font-weight:700;font-size:1.5rem;letter-spacing:.05em;overflow-wrap:anywhere}
+@media (min-width:768px){main{padding-top:2rem}h1{font-size:2.25rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>Apply for a community permit</h1>
+<p class="proto"><strong>This is a prototype.</strong> Nothing you type is sent or saved anywhere.</p>
+
+<p data-testid="status" id="status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+<noscript><p class="error">This form needs JavaScript to check your answers. Turn it on and reload the page.</p></noscript>
+
+<div id="summary" class="summary" data-testid="error-summary" tabindex="-1" role="group" aria-labelledby="summary-h" hidden>
+<h2 id="summary-h">There is a problem</h2>
+<p>Fix these before you send the form. Each one links to the answer to change.</p>
+<ul id="summary-list"></ul>
+</div>
+
+<form id="permit" novalidate aria-label="Community permit application">
+<p>Answer all 4 questions. All of them are required.</p>
+
+<div class="field" id="f-fullname">
+<label for="fullname">Full name</label>
+<p class="hint" id="hint-fullname">Write your first and last name, as on your ID.</p>
+<div id="slot-fullname"></div>
+<input type="text" id="fullname" name="fullname" data-testid="field-fullname" autocomplete="name" required aria-required="true" aria-describedby="hint-fullname">
+</div>
+
+<div class="field" id="f-dob">
+<label for="dob">Date of birth</label>
+<p class="hint" id="hint-dob">Use day, month and year: DD/MM/YYYY. For example, 04/09/1990 is 4 September 1990.</p>
+<div id="slot-dob"></div>
+<input type="text" class="short" id="dob" name="dob" data-testid="field-dob" inputmode="numeric" autocomplete="bday" required aria-required="true" aria-describedby="hint-dob">
+</div>
+
+<div class="field" id="f-postcode">
+<label for="postcode">Postal code</label>
+<p class="hint" id="hint-postcode">5 numbers, with no spaces. For example, 12345.</p>
+<div id="slot-postcode"></div>
+<input type="text" class="short" id="postcode" name="postcode" data-testid="field-postcode" inputmode="numeric" autocomplete="postal-code" required aria-required="true" aria-describedby="hint-postcode">
+</div>
+
+<div class="field" id="f-consent">
+<div id="slot-consent"></div>
+<div class="check">
+<input type="checkbox" id="consent" name="consent" data-testid="field-consent" required aria-required="true">
+<label for="consent">I agree that the permits office can use my answers to deal with this application. (Required)</label>
+</div>
+</div>
+
+<button type="submit" data-testid="submit">Send application</button>
+</form>
+
+<section id="ok" class="ok" data-testid="success" aria-labelledby="ok-h" hidden>
+<h2 id="ok-h" tabindex="-1">Application received</h2>
+<p>Your reference number is:</p>
+<p class="ref" id="ref"></p>
+<p>Write this number down. This is a prototype, so nothing was really sent and this number is not saved.</p>
+<button type="button" class="second" id="again">Start a new application</button>
+</section>
+</main>
+<script>
+(function(){
+'use strict';
+var M={
+ name:'Enter your full name.',
+ dobEmpty:'Enter your date of birth. Use day, month and year, like 04/09/1990.',
+ dobFormat:'Write your date of birth as DD/MM/YYYY: two numbers for the day, two for the month and four for the year. For example, 04/09/1990.',
+ dobReal:'That date of birth does not exist. Check the day and the month.',
+ dobPast:'Your date of birth must be in the past. Check the year.',
+ pcEmpty:'Enter your 5-digit postal code.',
+ pcFormat:'Your postal code must be exactly 5 numbers, with no letters or spaces. For example, 12345.',
+ consent:'Tick the box to agree before you send your application.'
+};
+function checkName(v){return String(v).trim()?'':M.name}
+function checkDob(v,t){
+ v=String(v).trim();
+ if(!v)return M.dobEmpty;
+ var m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v);
+ if(!m)return M.dobFormat;
+ var d=+m[1],mo=+m[2],y=+m[3];
+ var leap=(y%4===0&&y%100!==0)||y%400===0;
+ if(y<1||mo<1||mo>12||d<1||d>[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][mo-1])return M.dobReal;
+ if(y*10000+mo*100+d>=t.y*10000+t.m*100+t.d)return M.dobPast;
+ return '';
+}
+function checkPostcode(v){
+ v=String(v).trim();
+ if(!v)return M.pcEmpty;
+ return /^\d{5}$/.test(v)?'':M.pcFormat;
+}
+function checkConsent(c){return c?'':M.consent}
+if(typeof module!=='undefined'){module.exports={checkName:checkName,checkDob:checkDob,checkPostcode:checkPostcode,checkConsent:checkConsent};}
+if(typeof document==='undefined')return;
+
+var $=function(i){return document.getElementById(i)};
+var form=$('permit'),statusEl=$('status'),sum=$('summary'),list=$('summary-list'),ok=$('ok');
+var FIELDS=[
+ {k:'fullname',get:function(e){return e.value},chk:checkName},
+ {k:'dob',get:function(e){return e.value},chk:checkDob},
+ {k:'postcode',get:function(e){return e.value},chk:checkPostcode},
+ {k:'consent',get:function(e){return e.checked},chk:checkConsent}
+];
+var flip=false;
+function say(t){flip=!flip;statusEl.textContent=t+(flip?' ':'')} // alternating nbsp makes a repeated message announce again
+
+function setError(f,msg){
+ var el=$(f.k),slot=$('slot-'+f.k),box=$('f-'+f.k),hint=$('hint-'+f.k);
+ slot.textContent='';
+ if(msg){
+  var p=document.createElement('p');
+  p.className='error';p.id='error-'+f.k;p.setAttribute('data-testid','error-'+f.k);
+  var s=document.createElement('span');s.className='vh';s.style.cssText='position:absolute;left:-9999px';s.textContent='Error: ';
+  p.appendChild(s);p.appendChild(document.createTextNode(msg));
+  slot.appendChild(p);
+  el.setAttribute('aria-invalid','true');
+  el.setAttribute('aria-describedby',(hint?hint.id+' ':'')+p.id);
+  box.classList.add('bad');
+ }else{
+  el.removeAttribute('aria-invalid');
+  if(hint)el.setAttribute('aria-describedby',hint.id);else el.removeAttribute('aria-describedby');
+  box.classList.remove('bad');
+ }
+}
+
+form.addEventListener('submit',function(e){
+ e.preventDefault();
+ var n=new Date(),t={y:n.getFullYear(),m:n.getMonth()+1,d:n.getDate()},errs=[];
+ FIELDS.forEach(function(f){
+  var msg=f.chk(f.get($(f.k)),t);
+  setError(f,msg);
+  if(msg)errs.push({k:f.k,msg:msg});
+ });
+ list.textContent='';
+ if(errs.length){
+  errs.forEach(function(x){
+   var li=document.createElement('li'),a=document.createElement('a');
+   a.href='#'+x.k;a.textContent=x.msg;li.appendChild(a);list.appendChild(li);
+  });
+  sum.hidden=false;sum.focus();
+  say(errs.length+(errs.length===1?' problem found. ':' problems found. ')+'Your answers are still here. Fix them and send again.');
+  return;
+ }
+ sum.hidden=true;
+ var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint8Array(8),id='CP-';
+ (window.crypto||window.msCrypto).getRandomValues(r);
+ for(var i=0;i<8;i++)id+=A[r[i]%A.length];
+ $('ref').textContent=id;
+ form.hidden=true;ok.hidden=false;
+ $('ok-h').focus();
+ say('Application received. Your reference number is '+id+'.');
+});
+
+// Summary links: move focus to the field itself (anchor jumps do not focus every control reliably).
+list.addEventListener('click',function(e){
+ var a=e.target.closest('a');if(!a)return;
+ e.preventDefault();
+ var el=$(a.getAttribute('href').slice(1));
+ if(el)el.focus();
+});
+
+$('again').addEventListener('click',function(){
+ form.reset();
+ FIELDS.forEach(function(f){setError(f,'')});
+ ok.hidden=true;form.hidden=false;
+ say('Form cleared: full name, date of birth, postal code and agreement. You can start a new application.');
+ $('fullname').focus();
+});
+})();
+</script>
+</body>
+</html>

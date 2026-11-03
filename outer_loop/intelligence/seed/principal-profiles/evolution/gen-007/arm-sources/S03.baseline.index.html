@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's medicine reminders</title>
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#161b24;--muted:#464f5e;--line:#c4cad4;
+  --miss-bg:#fdeceb;--miss-line:#b42318;--miss-ink:#8a1a10;--miss-badge:#b42318;--miss-badge-ink:#fff;
+  --up-bg:#eef3ff;--up-line:#1d4ed8;--up-ink:#17389a;--up-badge:#1d4ed8;--up-badge-ink:#fff;
+  --done-bg:#eceef1;--btn:#14663a;--btn-ink:#fff;--focus:#0b3fd1;--snooze:#6b3d00;--snooze-bg:#fff1d6;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#10131a;--card:#1a1f29;--text:#eceff4;--muted:#b4bdcb;--line:#4a5363;
+  --miss-bg:#3a1618;--miss-line:#ff8a80;--miss-ink:#ffc4be;--miss-badge:#ff8a80;--miss-badge-ink:#2a0805;
+  --up-bg:#14233f;--up-line:#8ab4ff;--up-ink:#c4d9ff;--up-badge:#8ab4ff;--up-badge-ink:#0b1a33;
+  --done-bg:#232935;--btn:#6fd39a;--btn-ink:#06210f;--focus:#9bbcff;--snooze:#ffd998;--snooze-bg:#3d2d0c;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.15rem;margin:0 0 8px}
+h3{font-size:1.1rem;margin:0}
+.sub{margin:0 0 12px;color:var(--muted)}
+.sum{font-weight:600;margin:0 0 12px}
+#status{min-height:2.75rem;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);margin-bottom:12px}
+.undo-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:12px}
+.undo-bar small{color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.cols{display:grid;gap:24px;grid-template-columns:1fr}
+@media (min-width:1000px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+section{margin-bottom:24px}
+.none{margin:0;color:var(--muted);padding:12px;border:1px dashed var(--line);border-radius:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card.missed{background:var(--miss-bg);border:2px solid var(--miss-line);border-left-width:10px}
+.card.upcoming{background:var(--up-bg);border:1px solid var(--up-line);border-left:4px dashed var(--up-line)}
+.card.done{background:var(--done-bg)}
+.card:focus{outline:3px solid var(--focus);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:4px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.8rem;letter-spacing:.04em;padding:3px 9px;border-radius:999px;text-transform:uppercase}
+.badge svg{width:16px;height:16px;flex:none}
+.missed .badge{background:var(--miss-badge);color:var(--miss-badge-ink)}
+.upcoming .badge{background:var(--up-badge);color:var(--up-badge-ink)}
+.when{margin:0 0 4px;font-weight:600}
+.missed .when{color:var(--miss-ink)}
+.upcoming .when{color:var(--up-ink)}
+.snz{display:inline-block;margin:0 0 6px;padding:2px 8px;border-radius:6px;background:var(--snooze-bg);color:var(--snooze);font-weight:600}
+.done p{margin:2px 0 0;color:var(--muted)}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+@media (min-width:600px){.acts{grid-template-columns:repeat(3,max-content)}}
+button{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--text);cursor:pointer}
+button.p{background:var(--btn);border-color:var(--btn);color:var(--btn-ink)}
+button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.confirm{margin-top:10px;padding:10px;border:2px solid var(--text);border-radius:8px;background:var(--card)}
+.confirm p{margin:0 0 8px;font-weight:600}
+.confirm .row{display:flex;flex-wrap:wrap;gap:8px}
+#empty{padding:16px;border:2px solid var(--btn);border-radius:10px;background:var(--card);margin-bottom:24px}
+#empty:focus{outline:3px solid var(--focus);outline-offset:2px}
+.foot{color:var(--muted);font-size:.9rem;border-top:1px solid var(--line);padding-top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Today's medicines</h1>
+  <p class="sub">Demo clock is fixed at <time datetime="14:00">14:00</time>. Fixture data for one person.</p>
+</header>
+<p class="sum" id="sum"></p>
+<div id="status" data-testid="status" role="status" aria-live="polite" aria-atomic="true"></div>
+<main id="app"></main>
+<p class="foot">Prototype: changes are kept only until the page is reloaded. This screen gives no medical advice. If you are unsure what to do about a missed dose, ask your pharmacist or prescriber.</p>
+</div>
+<script>
+(function(){
+'use strict';
+var NOW=14*60;
+var FIX=[['r1','Metformin 500 mg','08:00','missed'],['r2','Vitamin D 1000 IU','12:00','missed'],['r3','Lisinopril 10 mg','15:00','upcoming'],['r4','Atorvastatin 20 mg','18:00','upcoming'],['r5','Metformin 500 mg','20:00','upcoming']];
+function mins(t){var p=t.split(':');return +p[0]*60+ +p[1];}
+function hhmm(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function span(d){var h=Math.floor(d/60),m=d%60;return (h?h+' h':'')+(h&&m?' ':'')+(m?m+' min':'');}
+var R=FIX.map(function(f){return{id:f[0],med:f[1],time:f[2],m:mins(f[2]),state:f[3],origin:f[3],snz:null};});
+var stack=[],pending=null,focusSel=null;
+var app=document.getElementById('app'),statusEl=document.getElementById('status'),sumEl=document.getElementById('sum');
+var ICON={
+ missed:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4M8 11.6v.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+ upcoming:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'};
+function get(id){return R.filter(function(r){return r.id===id;})[0];}
+function name(r){return r.med+' due '+r.time;}
+function say(t){statusEl.textContent='';statusEl.textContent=t;}
+function unresolved(r){return r.state==='missed'||r.state==='upcoming'||r.state==='snoozed';}
+function card(r){
+  var missed=r.origin==='missed',L=missed?'Missed':'Upcoming';
+  var ctx='<span class="sr"> '+r.med+', '+r.time+'</span>';
+  var when=missed?'Not taken. Was due <time datetime="'+r.time+'">'+r.time+'</time>, '+span(NOW-r.m)+' ago'
+                 :'Due <time datetime="'+r.time+'">'+r.time+'</time>, in '+span(r.m-NOW);
+  var h='<li class="card '+r.origin+'" data-testid="reminder" data-state="'+r.state+'" data-id="'+r.id+'" tabindex="-1">'
+   +'<div class="top"><span class="badge">'+ICON[r.origin]+L+'</span><h3>'+r.med+'</h3></div>'
+   +'<p class="when">'+when+'</p>'
+   +(r.state==='snoozed'?'<p class="snz">Snoozed until '+hhmm(r.snz)+(missed?' - still not taken':'')+'</p>':'')
+   +'<div class="acts">'
+   +'<button type="button" class="p" data-a="take" data-testid="action-taken">Taken'+ctx+'</button>'
+   +'<button type="button" data-a="snooze" data-testid="action-snooze">Snooze 15 min'+ctx+'</button>'
+   +'<button type="button" data-a="skip" data-testid="action-skip" aria-expanded="'+(pending===r.id)+'">Skip'+ctx+'</button></div>';
+  if(pending===r.id)h+='<div class="confirm" role="group" aria-label="Confirm skip"><p>Skip '+r.med+' ('+r.time+')? You can undo this.</p><div class="row">'
+   +'<button type="button" data-a="confirm" data-testid="confirm-skip">Yes, skip it</button>'
+   +'<button type="button" class="p" data-a="cancel" data-testid="cancel-skip">No, keep reminder</button></div></div>';
+  return h+'</li>';
+}
+function done(r){
+  var t=r.state==='taken'?'Taken'+(r.origin==='missed'?' late':''):'Skipped';
+  return '<li class="card done" data-testid="reminder" data-state="'+r.state+'" data-id="'+r.id+'" tabindex="-1"><h3>'+r.med+'</h3>'
+   +'<p>'+t+'. Was due '+r.time+(r.origin==='missed'?' (missed)':'')+'.</p>'
+   +'<div class="acts"><button type="button" data-a="restore" data-testid="restore">Restore reminder<span class="sr"> '+r.med+', '+r.time+'</span></button></div></li>';
+}
+function list(origin,testid,title,empty){
+  var items=R.filter(function(r){return r.origin===origin&&unresolved(r);});
+  return '<section aria-labelledby="h-'+origin+'"><h2 id="h-'+origin+'">'+title+' ('+items.length+')</h2>'
+   +'<ul data-testid="'+testid+'">'+items.map(card).join('')+'</ul>'
+   +(items.length?'':'<p class="none">'+empty+'</p>')+'</section>';
+}
+function render(){
+  var open=R.filter(unresolved),fin=R.filter(function(r){return !unresolved(r);});
+  var nm=open.filter(function(r){return r.origin==='missed';}).length;
+  sumEl.textContent=nm+' missed, '+(open.length-nm)+' upcoming, '+fin.length+' done';
+  var h='';
+  if(stack.length){var s=stack[stack.length-1],r=get(s.id);
+    h+='<div class="undo-bar"><button type="button" class="p" data-a="undo" data-testid="undo">Undo</button><span>Last: '+r.med+' ('+r.time+') '+r.state
+      +(stack.length>1?'. '+(stack.length-1)+' earlier change'+(stack.length>2?'s':'')+' can also be undone.':'.')+'</span></div>';}
+  if(!open.length)h+='<div id="empty" data-testid="empty-state" tabindex="-1"><h2>Nothing left for today</h2><p>No reminders are waiting. '
+    +fin.filter(function(r){return r.state==='taken';}).length+' taken, '+fin.filter(function(r){return r.state==='skipped';}).length
+    +' skipped. Use Undo or Restore if something was marked by mistake.</p></div>';
+  h+='<div class="cols">'+list('missed','reminder-list-missed','Missed - not taken','Nothing is missed.')
+    +list('upcoming','reminder-list-upcoming','Upcoming','Nothing else is coming up today.')+'</div>';
+  h+='<section aria-labelledby="h-done"><h2 id="h-done">Done today ('+fin.length+')</h2><ul data-testid="reminder-list-done">'+fin.map(done).join('')+'</ul>'
+    +(fin.length?'':'<p class="none">Nothing taken or skipped yet.</p>')+'</section>';
+  app.innerHTML=h;
+  if(focusSel){var e=app.querySelector(focusSel);if(e)e.focus();focusSel=null;}
+}
+function snap(r,kind){stack.push({id:r.id,state:r.state,snz:r.snz,kind:kind});}
+function restoreAt(i){
+  var s=stack.splice(i,1)[0],r=get(s.id);r.state=s.state;r.snz=s.snz;
+  say('Undone: '+r.med+' ('+r.time+') is back to '+(r.state==='snoozed'?'snoozed until '+hhmm(r.snz):r.state)+'.');
+  focusSel='[data-id="'+r.id+'"]';render();
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-a]');if(!b)return;
+  var a=b.dataset.a,li=b.closest('[data-id]'),r=li&&get(li.dataset.id);
+  if(a==='undo'){pending=null;restoreAt(stack.length-1);return;}
+  if(a==='restore'){pending=null;for(var i=stack.length-1;i>=0;i--)if(stack[i].id===r.id){restoreAt(i);return;}return;}
+  if(a==='skip'){pending=r.id;say('Skip '+name(r)+'? Choose Yes, skip it or No, keep reminder. Nothing has changed yet.');focusSel='[data-id="'+r.id+'"] [data-a=cancel]';render();return;}
+  if(a==='cancel'){pending=null;say('Skip cancelled. '+name(r)+' is still '+r.state+'.');focusSel='[data-id="'+r.id+'"] [data-a=skip]';render();return;}
+  if(a==='confirm'){snap(r,'skipped');r.state='skipped';pending=null;say(r.med+' due '+r.time+' skipped. You can undo this.');focusSel='[data-a=undo]';render();return;}
+  if(a==='take'){snap(r,'taken');var late=r.origin==='missed';r.state='taken';pending=null;
+    say(r.med+' due '+r.time+' marked as taken'+(late?' (it was missed)':'')+'. You can undo this.');focusSel='[data-a=undo]';render();return;}
+  if(a==='snooze'){pending=null;r.snz=(r.snz||Math.max(NOW,r.m))+15;r.state='snoozed';
+    say(r.med+' due '+r.time+' snoozed until '+hhmm(r.snz)+'.'+(r.origin==='missed'?' It is still not taken.':''));
+    focusSel='[data-id="'+r.id+'"] [data-a=snooze]';render();}
+});
+document.addEventListener('keydown',function(ev){
+  if(ev.key==='Escape'&&pending){var r=get(pending);pending=null;say('Skip cancelled. '+name(r)+' is still '+r.state+'.');focusSel='[data-id="'+r.id+'"] [data-a=skip]';render();}
+});
+say('2 reminders missed (not taken) and 3 upcoming. Time is 14:00.');
+render();
+})();
+</script>
+</body>
+</html>

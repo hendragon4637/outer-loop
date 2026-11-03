@@ -1,0 +1,71 @@
+--- width 390
+PASS 390: no horizontal scroll
+PASS 390: first Tab -> full name
+PASS 390: Tab reaches submit
+PASS 390: summary shown
+PASS 390: focus moved to summary
+PASS 390: 3 items listed
+PASS 390: no name error
+PASS 390: error-dob present
+PASS 390: error-postcode present
+PASS 390: error-consent present
+PASS 390: typed values kept
+PASS 390: dob aria-invalid + describedby
+PASS 390: status announces 3 problems
+PASS 390: summary link focuses dob
+PASS 390: Space ticks consent
+PASS 390: success shown
+PASS 390: reference CP-2WY9JNGX
+PASS 390: summary hidden after success
+PASS 390: focus on success heading
+PASS 390: new application clears + reports
+PASS 390: only local requests
+--- width 768
+PASS 768: no horizontal scroll
+PASS 768: first Tab -> full name
+PASS 768: Tab reaches submit
+PASS 768: summary shown
+PASS 768: focus moved to summary
+PASS 768: 3 items listed
+PASS 768: no name error
+PASS 768: error-dob present
+PASS 768: error-postcode present
+PASS 768: error-consent present
+PASS 768: typed values kept
+PASS 768: dob aria-invalid + describedby
+PASS 768: status announces 3 problems
+PASS 768: summary link focuses dob
+PASS 768: Space ticks consent
+PASS 768: success shown
+PASS 768: reference CP-RR67W46R
+PASS 768: summary hidden after success
+PASS 768: focus on success heading
+PASS 768: new application clears + reports
+PASS 768: only local requests
+--- width 1440
+PASS 1440: no horizontal scroll
+PASS 1440: first Tab -> full name
+PASS 1440: Tab reaches submit
+PASS 1440: summary shown
+PASS 1440: focus moved to summary
+PASS 1440: 3 items listed
+PASS 1440: no name error
+PASS 1440: error-dob present
+PASS 1440: error-postcode present
+PASS 1440: error-consent present
+PASS 1440: typed values kept
+PASS 1440: dob aria-invalid + describedby
+PASS 1440: status announces 3 problems
+PASS 1440: summary link focuses dob
+PASS 1440: Space ticks consent
+PASS 1440: success shown
+PASS 1440: reference CP-BXTAVWF3
+PASS 1440: summary hidden after success
+PASS 1440: focus on success heading
+PASS 1440: new application clears + reports
+PASS 1440: only local requests
+PASS empty submit: 4 items
+PASS dob '01/01/2999' rejected
+PASS dob 'abc' rejected
+PASS mouse resubmit after fixes succeeds without reload
+FAILED: none

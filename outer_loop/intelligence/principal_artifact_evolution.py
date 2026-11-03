@@ -2,7 +2,9 @@
 
 This tool deliberately does NOT feed source files to the public/static dashboard
 publisher. It creates an opt-in, local artifact review bundle in a new directory.
-It never executes generated source, hidden tests, or model code.
+It never executes generated source, hidden tests, or model code on its own. The optional
+live preview (--live-preview) embeds an arm page in a sandboxed, no-network frame that the
+reader opts into by generating it.
 """
 from __future__ import annotations
 
@@ -28,6 +30,13 @@ LEAK = re.compile(
     r"xox[bp]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|[Bb]earer\s+[A-Za-z0-9._-]{20,})"
 )
 MAX_SOURCE_BYTES = 256_000
+# UI evidence: sealed PNG screenshots named <case>.<arm>-<view>.png and listed with digests in gen-NNN/ui-evidence.json.
+UI_SHOT = re.compile(r"^(?P<case>S[0-9]{2})\.(?P<arm>baseline|candidate)-(?P<view>[a-z0-9-]+)\.png$")
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_SHOT_BYTES = 1_500_000
+# Live preview is opt-in. The arm page runs inside two sandboxed iframes (opaque origin, scripts only) under a CSP with no network, no forms, no navigation.
+PREVIEW_CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; "
+               "connect-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'")
 MAX_DIFF_LINES = 4000
 CSS = (
     "body{font:15px/1.55 system-ui,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;"
@@ -39,6 +48,10 @@ CSS = (
     "border-radius:6px;max-height:38rem}code{font-size:.92em}nav a{margin-right:1rem}"
     "table{border-collapse:collapse;width:100%}td,th{border:1px solid #475569;padding:.4rem;text-align:left}"
     "@media(max-width:720px){.pair{grid-template-columns:1fr}}"
+    ".shots{display:flex;flex-wrap:wrap;gap:.6rem}.shots figure{margin:0;max-width:100%}.shots img{max-width:100%;height:auto;"
+    "border:1px solid #475569;border-radius:6px;background:#fff}.shots figcaption{font-size:.85em}"
+    "iframe.live{width:100%;height:34rem;border:1px solid #475569;border-radius:6px;background:#fff}"
+    ".pass{color:#86efac}.fail{color:#fca5a5}"
 )
 
 
@@ -46,15 +59,17 @@ def _e(x: object) -> str:
     return html.escape(str(x), quote=True)
 
 
-def _page(title: str, body: str) -> str:
+def _page(title: str, body: str, *, img: bool = False, frames: bool = False) -> str:
+    extra = ("img-src &#39;self&#39;; " if img else "") + ("frame-src &#39;self&#39;; " if frames else "")
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; '
-        'style-src &#39;unsafe-inline&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;">'
+        'style-src &#39;unsafe-inline&#39;; ' + extra + 'base-uri &#39;none&#39;; form-action &#39;none&#39;">'
         '<title>' + _e(title) + '</title><style>' + CSS + '</style></head><body>'
-        '<header><h1>' + _e(title) + '</h1><p class="muted">Read-only local evidence; '
-        'no generated code is executed. This is not a claim of independent validation.</p></header>'
+        '<header><h1>' + _e(title) + '</h1><p class="muted">Read-only local evidence; ' +
+        ('generated code runs only inside the sandboxed, no-network preview frames on this page. ' if frames else 'no generated code is executed. ') +
+        'This is not a claim of independent validation.</p></header>'
         + body + '</body></html>\n'
     )
 
@@ -131,6 +146,75 @@ def _records(root: Path, gen: str) -> tuple[dict, dict]:
     return arms, results
 
 
+def _ui_evidence(gd: Path, gen: str) -> dict:
+    """Sealed screenshots: {(case, arm): {view: png bytes}}. Fails closed on a bad name, digest, size, symlink or non-PNG."""
+    manifest = gd / "ui-evidence.json"
+    if not manifest.exists():
+        return {}
+    folder = gd / "ui-evidence"
+    if manifest.is_symlink() or folder.is_symlink() or not folder.is_dir():
+        raise ValueError("unsafe UI evidence: " + gen)
+    out: dict = {}
+    for name, digest in sorted(json.loads(manifest.read_text(encoding="utf-8")).get("files", {}).items()):
+        m = UI_SHOT.fullmatch(name)
+        if m is None or not HASH.fullmatch(str(digest)):
+            raise ValueError("invalid UI evidence entry: " + gen)
+        path = folder / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("missing or unsafe UI evidence: " + gen + "/" + name)
+        raw = path.read_bytes()
+        if len(raw) > MAX_SHOT_BYTES or not raw.startswith(PNG_MAGIC) or _sha(raw) != digest:
+            raise ValueError("UI evidence digest or format mismatch: " + gen + "/" + name)
+        out.setdefault((m.group("case"), m.group("arm")), {})[m.group("view")] = raw
+    return out
+
+
+def _frozen_specs(gd: Path, gen: str) -> dict:
+    """Frozen scenario text keyed by case (S03...), only when it still matches the hash frozen in criteria.json."""
+    crit_path = gd / "frozen" / "criteria.json"
+    if not crit_path.is_file() or crit_path.is_symlink():
+        return {}
+    specs = {}
+    for sid, row in json.loads(crit_path.read_text(encoding="utf-8")).get("scenarios", {}).items():
+        m = re.fullmatch(r"S-[a-z_]+-([0-9]{2})", sid)
+        path = gd / "frozen" / "scenarios" / (sid + ".md")
+        if m is None or path.is_symlink() or not path.is_file():
+            continue
+        raw = path.read_bytes()
+        if _sha(raw) != row.get("spec_sha256"):
+            raise ValueError("frozen scenario changed since the freeze: " + gen + "/" + sid)
+        specs["S" + m.group(1)] = _safe_text(raw, gen + "/" + sid)
+    return specs
+
+
+def _audit(gd: Path, gen: str) -> dict | None:
+    path = gd / "audit.json"
+    if not path.exists():
+        return None
+    if path.is_symlink():
+        raise ValueError("symlink in audit record: " + gen)
+    data = json.loads(_safe_text(path.read_bytes(), gen + "/audit.json"))
+    return {"summary": str(data.get("summary", "")), "findings": [
+        {k: str(f.get(k, "")) for k in ("id", "severity", "title", "detail", "status", "case")} for f in data.get("findings", [])]}
+
+
+def _checks(results: dict) -> dict:
+    """{(case, arm): {check: bool}} from the recorded results (data only; nothing is re-run)."""
+    out = {}
+    for row in results.get("cases", []):
+        m = re.fullmatch(r"S-[a-z_]+-([0-9]{2})", str(row.get("scenario_id", "")))
+        if m and row.get("arm") in ("baseline", "candidate"):
+            out[("S" + m.group(1), row["arm"])] = {str(k): v is True for k, v in row.get("checks", {}).items()}
+    return out
+
+
+def _preview_wrapper(arm_html: str, label: str) -> str:
+    """Our own page (so the CSP is ours) holding the arm page in a sandboxed srcdoc iframe; it inherits this CSP, so it has no network."""
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+            _e(PREVIEW_CSP) + '"><title>' + _e(label) + '</title><style>html,body,iframe{margin:0;width:100%;height:100%;border:0}</style></head><body>'
+            '<iframe sandbox="allow-scripts" title="' + _e(label) + '" srcdoc="' + _e(arm_html) + '"></iframe></body></html>\n')
+
+
 def collect(root: str | Path) -> list[dict]:
     """Collect verified arm files. Entire bundle fails closed on an invalid digest.
 
@@ -176,11 +260,54 @@ def collect(root: str | Path) -> list[dict]:
             note = "Evidence " + q["status"] + ": recorded scores must not be treated as validated gains."
         else:
             note = "Evidence " + q["status"] + ": historical results are not proof of general improvement."
-        generations.append({"id": gen, "cases": cases, "scored": scored, "quality": q["status"], "note": note})
+        generations.append({"id": gen, "cases": cases, "scored": scored, "quality": q["status"], "note": note,
+                            "ui": _ui_evidence(gd, gen), "specs": _frozen_specs(gd, gen), "audit": _audit(gd, gen), "checks": _checks(results),
+                            "verdict": results.get("result", {}).get("verdict"), "classification": results.get("result", {}).get("note", "")})
     return generations
 
 
-def _case_page(gen: dict, case: str, data: dict, source_href: str) -> str:
+def _shot_name(gen: str, case: str, arm: str, view: str) -> str:
+    return "shot-" + gen + "-" + case + "-" + arm + "-" + view + ".png"
+
+
+def _preview_name(gen: str, case: str, arm: str) -> str:
+    return "preview-" + gen + "-" + case + "-" + arm + ".html"
+
+
+def _evidence_sections(gen: dict, case: str, previews: bool) -> str:
+    """Frozen scenario, screenshots, functional checks and optional live preview for one paired scenario. Data only."""
+    parts = []
+    if case in gen.get("specs", {}):
+        parts.append('<section><h2>Frozen scenario</h2><p class="muted">Text frozen before any arm was written; hash-checked against the freeze.</p>'
+                     '<details><summary>Scenario specification</summary><pre><code>' + _e(gen["specs"][case]) + '</code></pre></details></section>')
+    shots = gen.get("ui", {})
+    if any((case, a) in shots for a in ("baseline", "candidate")):
+        cols = []
+        for arm in ("baseline", "candidate"):
+            figs = "".join('<figure><img src="' + _e(_shot_name(gen["id"], case, arm, v)) + '" alt="' + _e(arm + " " + v + " screenshot") + '" width="320">'
+                           '<figcaption>' + _e(v) + '</figcaption></figure>' for v in sorted(shots.get((case, arm), {})))
+            cols.append('<article><h3>' + arm.title() + ' UI screenshots</h3><div class="shots">' + (figs or "None recorded") + '</div></article>')
+        parts.append('<section><h2>Screenshots from the frozen evaluator run</h2><p class="muted">Taken by the evaluator, sealed with SHA-256 digests.</p>'
+                     '<div class="pair">' + "".join(cols) + '</div></section>')
+    checks = gen.get("checks", {})
+    if (case, "baseline") in checks or (case, "candidate") in checks:
+        names = sorted(set(checks.get((case, "baseline"), {})) | set(checks.get((case, "candidate"), {})))
+        def cell(arm: str, n: str) -> str:
+            v = checks.get((case, arm), {}).get(n)
+            return '<td class="pass">pass</td>' if v else ('<td class="fail">fail</td>' if v is False else '<td>n/a</td>')
+        rows = "".join('<tr><td><code>' + _e(n) + '</code></td>' + cell("baseline", n) + cell("candidate", n) + '</tr>' for n in names)
+        parts.append('<section><h2>Functional checks</h2><p class="muted">Recorded browser-check outcomes for this scenario. Pass counts are not a quality or usability claim.</p>'
+                     '<table><tr><th>Check</th><th>Baseline</th><th>Candidate</th></tr>' + rows + '</table></section>')
+    if previews and "index.html" in gen["cases"][case]["baseline"] and "index.html" in gen["cases"][case]["candidate"]:
+        frames = "".join('<article><h3>' + arm.title() + ' UI (live, sandboxed)</h3><iframe class="live" sandbox="allow-scripts" title="' + _e(arm + " UI") +
+                         '" src="' + _e(_preview_name(gen["id"], case, arm)) + '"></iframe></article>' for arm in ("baseline", "candidate"))
+        parts.append('<section><h2>Interactive preview</h2><p class="warn">The prototype runs inside a sandboxed frame with scripts only: no network, no forms, no storage, '
+                     'no access to this page. Browser storage is unavailable there, so a prototype that needs it may not work; the screenshots above are the evaluator view.</p>'
+                     '<div class="pair">' + frames + '</div></section>')
+    return "".join(parts)
+
+
+def _case_page(gen: dict, case: str, data: dict, source_href: str, previews: bool = False) -> str:
     files = sorted(set(data["baseline"]) | set(data["candidate"]))
     blocks = []
     for name in files:
@@ -207,11 +334,11 @@ def _case_page(gen: dict, case: str, data: dict, source_href: str) -> str:
             '<p class="warn">' + _e(gen["note"]) + '</p>'
             '<p>Baseline and candidate are independent arm outputs for one frozen scenario. '
             'A change between generations may involve different tasks; do not interpret it as a linear project revision.</p>'
-            + "".join(blocks))
-    return _page(gen["id"] + " / " + case, body)
+            + _evidence_sections(gen, case, previews) + "".join(blocks))
+    return _page(gen["id"] + " / " + case, body, img=bool(gen.get("ui")), frames=previews)
 
 
-def render(root: str | Path, out: str | Path) -> dict:
+def render(root: str | Path, out: str | Path, *, live_preview: bool = False) -> dict:
     """Write a new, local-only static viewer. Existing output is never replaced."""
     root, out = Path(root).resolve(), Path(out).resolve()
     if root == out or root in out.parents or out in root.parents:
@@ -230,14 +357,29 @@ def render(root: str | Path, out: str | Path) -> dict:
             overview = []
             for case, data in sorted(g["cases"].items()):
                 page = g["id"] + "-" + case + ".html"
-                _write_private(out / page, _case_page(g, case, data, g["id"] + ".html"))
+                _write_private(out / page, _case_page(g, case, data, g["id"] + ".html", live_preview))
+                for arm in ("baseline", "candidate"):
+                    for view, raw in sorted(g["ui"].get((case, arm), {}).items()):
+                        shot = out / _shot_name(g["id"], case, arm, view)
+                        shot.write_bytes(raw)
+                        shot.chmod(0o600)
+                    if live_preview and "index.html" in data[arm]:
+                        _write_private(out / _preview_name(g["id"], case, arm), _preview_wrapper(data[arm]["index.html"], g["id"] + " " + case + " " + arm))
                 overview.append('<li><a href="' + _e(page) + '">' + _e(case) +
                                 '</a> — ' + _e(len(data["baseline"])) + ' baseline file(s), ' +
                                 _e(len(data["candidate"])) + ' candidate file(s)</li>')
             page = g["id"] + ".html"
+            extra = ""
+            if g.get("verdict"):
+                extra += '<section><h2>Evidence verdict</h2><p><strong>' + _e(g["verdict"]) + '</strong></p><p class="muted">' + _e(g.get("classification", "")) + '</p></section>'
+            if g.get("audit"):
+                rows = "".join('<tr><td>' + _e(f["id"]) + '</td><td>' + _e(f["severity"]) + '</td><td>' + _e(f["case"]) + '</td><td>' + _e(f["title"]) + '</td><td>' + _e(f["detail"]) +
+                               '</td><td>' + _e(f["status"]) + '</td></tr>' for f in g["audit"]["findings"])
+                extra += ('<section><h2>Audit findings</h2><p>' + _e(g["audit"]["summary"]) + '</p><table><tr><th>ID</th><th>Severity</th><th>Scenario</th><th>Finding</th>'
+                          '<th>Detail</th><th>Status</th></tr>' + rows + '</table></section>')
             _write_private(out / page, _page("Artifact Evolution / " + g["id"],
                 '<nav><a href="index.html">All generations</a></nav><p class="warn">' +
-                _e(g["note"]) + '</p><ul>' + "".join(overview) + '</ul>'))
+                _e(g["note"]) + '</p><ul>' + "".join(overview) + '</ul>' + extra))
             links.append('<li><a href="' + _e(page) + '">' + _e(g["id"]) +
                          '</a> — ' + _e(len(g["cases"])) + ' paired scenario(s); ' +
                          'quality ' + _e(g["quality"]) + '</li>')
@@ -259,8 +401,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Build a LOCAL-only read-only viewer of sealed artifact evolution")
     p.add_argument("--evolution", required=True, help="path to immutable evolution directory")
     p.add_argument("--out", required=True, help="new, separate output directory (never auto published)")
+    p.add_argument("--live-preview", action="store_true", help="also write sandboxed, no-network interactive previews of each arm index.html")
     a = p.parse_args(argv)
-    print(json.dumps(render(a.evolution, a.out), indent=2))
+    print(json.dumps(render(a.evolution, a.out, live_preview=a.live_preview), indent=2))
     return 0
 
 

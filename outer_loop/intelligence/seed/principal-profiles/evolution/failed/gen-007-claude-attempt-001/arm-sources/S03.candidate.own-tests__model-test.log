@@ -1,0 +1,13 @@
+PASS fixture verbatim
+PASS taken then undo restores missed
+PASS skip needs confirmation; request changes nothing
+PASS confirm-skip without request is a no-op
+PASS snooze missed -> 14:15, stays origin missed, second snooze 14:30
+PASS snooze upcoming 15:00 -> 15:15
+PASS snooze then take then undo returns to snoozed
+PASS resolved item rejects further actions
+PASS missed never becomes upcoming and vice versa
+PASS unresolved hits 0 only when all taken/skipped (snoozed counts as open)
+PASS opening a second skip request cancels the first and says so
+PASS every action returns a message
+12 passed

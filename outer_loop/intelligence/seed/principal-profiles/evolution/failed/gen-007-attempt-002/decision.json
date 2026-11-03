@@ -1,0 +1,20 @@
+{
+  "decision": {
+    "action": "await_human_review",
+    "labels": [
+      "protocol_only",
+      "same_model_non_independent",
+      "no_promotion"
+    ],
+    "reason": "objective tie and protocol-only same-model evidence; preserve remaining budget and do not start Generation 8"
+  },
+  "evidence_level": "provisional_single_session",
+  "generation": "gen-007",
+  "signals": {
+    "delta": 0.0,
+    "independent": false,
+    "pairs": 3,
+    "regressions": 0,
+    "verdict": "inconclusive"
+  }
+}

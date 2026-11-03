@@ -1,0 +1,33 @@
+- main:
+  - paragraph: This is a prototype. Nothing you type is sent anywhere or saved.
+  - heading "Apply for a community permit" [level=1]
+  - paragraph: This takes about 2 minutes. You must answer all 4 questions.
+  - heading "There is a problem" [level=2]
+  - paragraph: "Fix these before you submit again:"
+  - list:
+    - listitem:
+      - link "Enter your full name.":
+        - /url: "#fullname"
+    - listitem:
+      - link "Enter your date of birth as DD/MM/YYYY. For example, 27/03/1985.":
+        - /url: "#dob"
+    - listitem:
+      - link "Enter your 5-digit postal code.":
+        - /url: "#postcode"
+    - listitem:
+      - link "Tick the box to agree to how we use your details. We cannot process your application without it.":
+        - /url: "#consent"
+  - text: Full name Write your first and last name.
+  - paragraph: "Error: Enter your full name."
+  - textbox "Full name"
+  - text: Date of birth Use DD/MM/YYYY, with 2 digits for the day and month. For example, 27/03/1985.
+  - paragraph: "Error: Enter your date of birth as DD/MM/YYYY. For example, 27/03/1985."
+  - textbox "Date of birth"
+  - text: Postal code 5 digits, with no spaces. For example, 12345.
+  - paragraph: "Error: Enter your 5-digit postal code."
+  - textbox "Postal code"
+  - paragraph: "Error: Tick the box to agree to how we use your details. We cannot process your application without it."
+  - checkbox "I agree that the permit office can use my details to process this application."
+  - text: I agree that the permit office can use my details to process this application. You must agree to continue.
+  - button "Submit application"
+  - status: 4 problems found. Your answers are kept. Fix the problems and submit again.

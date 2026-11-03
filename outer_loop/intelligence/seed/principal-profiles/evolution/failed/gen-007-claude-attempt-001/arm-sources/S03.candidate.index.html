@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's medicine reminders</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#f4f5f8; --surface:#ffffff; --text:#171a21; --muted:#444b5a; --line:#c4c9d4; --focus:#0b57d0;
+  --miss-bg:#fdecea; --miss:#a3170f; --miss-on:#ffffff;
+  --up-bg:#edf2ff; --up:#1a47c0; --up-on:#ffffff;
+  --ok-bg:#e6f4ea; --ok:#11602a; --ok-on:#ffffff;
+  --skip-bg:#eceef2; --skip:#454c5b; --skip-on:#ffffff;
+  --snz-bg:#fff2dc; --snz:#7a4100; --snz-on:#ffffff;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1218; --surface:#1a1f29; --text:#eceef3; --muted:#b4bbc9; --line:#434b5c; --focus:#8ab4ff;
+    --miss-bg:#3a1714; --miss:#ff9a90; --miss-on:#2a0a07;
+    --up-bg:#15233f; --up:#9bbcff; --up-on:#0b1630;
+    --ok-bg:#12301d; --ok:#7fd69a; --ok-on:#06210f;
+    --skip-bg:#272c37; --skip:#c3c9d6; --skip-on:#151922;
+    --snz-bg:#3a2a0d; --snz:#f2bf6b; --snz-on:#2a1a00;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-bottom:6rem}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 0}
+h1{font-size:1.5rem;line-height:1.25;margin:0 0 4px}
+h2{font-size:1.2rem;margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h3{font-size:1.05rem;margin:0}
+p{margin:0}
+.meta{color:var(--muted)}
+.proto{margin-top:8px;padding:8px 12px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:.9rem}
+.grid{display:grid;gap:24px;margin-top:20px}
+@media (min-width:900px){.grid{grid-template-columns:1fr 1fr;align-items:start}}
+.sec{padding:0}
+.count{font-size:.9rem;font-weight:600;color:var(--muted)}
+.note{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+.none{padding:12px;border:1px dashed var(--line);border-radius:8px;margin-bottom:10px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.reminder{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;border-left-width:10px}
+.reminder[data-state=missed]{border-left-style:solid;border-color:var(--miss);background:var(--miss-bg)}
+.reminder[data-state=upcoming]{border-left-style:double;border-color:var(--up);background:var(--up-bg)}
+.reminder[data-state=taken]{border-left-style:solid;border-color:var(--ok);background:var(--ok-bg)}
+.reminder[data-state=skipped]{border-left-style:dotted;border-color:var(--skip);background:var(--skip-bg)}
+.reminder[data-state=snoozed]{border-left-style:dashed;border-color:var(--snz);background:var(--snz-bg)}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 8px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.badge svg{width:14px;height:14px;flex:none}
+[data-state=missed] .badge{background:var(--miss);color:var(--miss-on)}
+[data-state=upcoming] .badge{background:var(--up);color:var(--up-on)}
+[data-state=taken] .badge{background:var(--ok);color:var(--ok-on)}
+[data-state=skipped] .badge{background:var(--skip);color:var(--skip-on)}
+[data-state=snoozed] .badge{background:var(--snz);color:var(--snz-on)}
+.when{margin-top:4px}
+.actions,.confirm{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.confirm{padding:10px;border:2px solid var(--text);border-radius:8px;background:var(--surface);align-items:center}
+.confirm p{flex:1 1 100%;font-weight:600}
+button{font:inherit;min-height:44px;min-width:44px;padding:8px 14px;border-radius:8px;border:2px solid var(--text);background:var(--surface);color:var(--text);cursor:pointer}
+button:hover{background:var(--bg)}
+button.primary{background:var(--text);color:var(--surface)}
+button.primary:hover{opacity:.9}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.empty{margin-top:20px;padding:16px;border:2px solid var(--ok);background:var(--ok-bg);border-radius:10px}
+.empty h2{margin-bottom:4px}
+.bar{position:sticky;bottom:0;margin-top:24px;background:var(--surface);border-top:2px solid var(--text)}
+.bar p{max-width:1100px;margin:0 auto;padding:12px 16px;min-height:3.2rem}
+.bar b{margin-right:6px}
+footer{padding:16px;max-width:1100px;margin:0 auto;color:var(--muted);font-size:.9rem}
+@media (max-width:420px){button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Today's medicine reminders</h1>
+  <p class="meta">Current time: <time datetime="14:00"><strong>14:00</strong></time> (fixed in this prototype) &middot; <span id="summary"></span></p>
+  <p class="proto">Prototype: changes are kept only until you reload this page. Reloading restores the original five reminders.</p>
+</header>
+<noscript><p class="none">This prototype needs JavaScript to list and update reminders.</p></noscript>
+<main id="main">
+  <div id="empty-slot"></div>
+  <div class="grid">
+    <section class="sec" aria-labelledby="h-missed">
+      <h2 id="h-missed">Missed <span class="count" id="c-missed"></span></h2>
+      <p class="note">These times have already passed and the dose is not recorded as taken. This page cannot tell you whether a late dose is safe. If unsure, ask your pharmacist or doctor.</p>
+      <p class="none" id="e-missed" hidden></p>
+      <ul class="list" data-testid="reminder-list-missed" aria-labelledby="h-missed"></ul>
+    </section>
+    <section class="sec" aria-labelledby="h-up">
+      <h2 id="h-up">Upcoming <span class="count" id="c-up"></span></h2>
+      <p class="note">These times have not arrived yet. Nothing here is overdue.</p>
+      <p class="none" id="e-up" hidden></p>
+      <ul class="list" data-testid="reminder-list-upcoming" aria-labelledby="h-up"></ul>
+    </section>
+  </div>
+</main>
+<footer>Taken and skipped reminders stay on the list with an Undo button. Nothing is deleted.</footer>
+</div>
+<div class="bar"><p id="status" data-testid="status" role="status" aria-live="polite" aria-atomic="true"></p></div>
+
+<script>
+/*MODEL-START*/
+var NOW = 840; // 14:00, fixed clock
+function mins(t){var p=t.split(':');return (+p[0])*60+(+p[1]);}
+function hhmm(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
+function dur(m){var h=Math.floor(m/60),r=m%60;return h&&r?h+' h '+r+' min':h?h+' h':r+' min';}
+var FIX=[
+ {id:'r1',medicine:'Metformin 500 mg',time:'08:00',state:'missed'},
+ {id:'r2',medicine:'Vitamin D 1000 IU',time:'12:00',state:'missed'},
+ {id:'r3',medicine:'Lisinopril 10 mg',time:'15:00',state:'upcoming'},
+ {id:'r4',medicine:'Atorvastatin 20 mg',time:'18:00',state:'upcoming'},
+ {id:'r5',medicine:'Metformin 500 mg',time:'20:00',state:'upcoming'}
+];
+function createModel(){
+  var items=FIX.map(function(r){return {id:r.id,medicine:r.medicine,time:r.time,mins:mins(r.time),origin:r.state,state:r.state,until:null,hist:[]};});
+  var m={items:items,pending:null};
+  function find(id){return items.filter(function(i){return i.id===id;})[0];}
+  function label(i){return i.medicine+', '+i.time;}
+  function desc(i){return i.state==='snoozed'?'snoozed until '+hhmm(i.until):i.state;}
+  function push(i){i.hist.push({state:i.state,until:i.until});}
+  m.label=label;
+  m.unresolved=function(){return items.filter(function(i){return i.state!=='taken'&&i.state!=='skipped';}).length;};
+  m.act=function(id,type){
+    var it=find(id);
+    if(!it) return {msg:'Unknown reminder.'};
+    var l=label(it),res=it.state==='taken'||it.state==='skipped';
+    if(type==='undo'){
+      if(!it.hist.length) return {msg:'Nothing to undo for '+l+'.'};
+      var from=it.state,h=it.hist.pop();
+      it.state=h.state;it.until=h.until;if(m.pending===id)m.pending=null;
+      return {msg:'Undone: '+l+' was '+from+' and is now '+desc(it)+'.',focus:'action-taken'};
+    }
+    if(type==='confirm-skip'){
+      if(m.pending!==id||res) return {msg:'No skip request is open for '+l+'. Nothing changed.',focus:'action-skip'};
+      push(it);it.state='skipped';m.pending=null;
+      return {msg:l+' skipped. Undo is available.'+(m.unresolved()?'':' No unresolved reminders are left.'),focus:'undo'};
+    }
+    if(type==='cancel-skip'){
+      m.pending=null;
+      return {msg:'Skip cancelled. '+l+' is still '+desc(it)+'. Nothing changed.',focus:'action-skip'};
+    }
+    if(res) return {msg:l+' is already '+it.state+'. Use Undo to reopen it.',focus:'undo'};
+    if(type==='skip'){
+      var other=m.pending&&m.pending!==id?find(m.pending):null;
+      m.pending=id;
+      return {msg:(other?'Skip request for '+label(other)+' cancelled, nothing changed. ':'')+'Skip '+l+'? Choose Yes, skip or Keep reminder. Nothing has changed yet.',focus:'cancel-skip'};
+    }
+    if(m.pending===id)m.pending=null;
+    if(type==='taken'){
+      push(it);it.state='taken';
+      return {msg:l+' marked taken. Undo is available.'+(m.unresolved()?'':' No unresolved reminders are left.'),focus:'undo'};
+    }
+    if(type==='snooze'){
+      push(it);it.until=Math.max(it.mins,NOW,it.until||0)+15;it.state='snoozed';
+      return {msg:l+' snoozed until '+hhmm(it.until)+'. '+(it.origin==='missed'?'It is still missed and not taken.':'It is not taken yet.')+' Undo is available.',focus:'action-snooze'};
+    }
+    return {msg:'Unknown action.'};
+  };
+  return m;
+}
+/*MODEL-END*/
+
+(function(){
+var model=createModel();
+var ICON={
+ missed:'<path d="M8 1.5 15 14H1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 6v4M8 11.5v1" stroke="currentColor" stroke-width="2"/>',
+ upcoming:'<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+ taken:'<path d="m2.5 8.5 3.5 3.5 7.5-8" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+ skipped:'<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8h7" stroke="currentColor" stroke-width="2"/>',
+ snoozed:'<path d="M11.5 10.5A5.5 5.5 0 0 1 5.5 2.5a6 6 0 1 0 6 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+};
+var LABEL={missed:'Missed',upcoming:'Upcoming',taken:'Taken',skipped:'Skipped',snoozed:'Snoozed'};
+function $(s){return document.querySelector(s);}
+function btn(t,txt,aria,cls){return '<button type="button" data-testid="'+t+'"'+(cls?' class="'+cls+'"':'')+(aria?' aria-label="'+aria+'"':'')+'>'+txt+'</button>';}
+function when(i){
+  var d=NOW-i.mins,w=' (scheduled '+i.time+')';
+  if(i.state==='missed')return '<strong>Was due '+i.time+'</strong> &middot; '+dur(d)+' ago &middot; not taken';
+  if(i.state==='upcoming')return '<strong>Due '+i.time+'</strong> &middot; in '+dur(-d);
+  if(i.state==='taken')return '<strong>Marked taken at 14:00</strong> &middot; '+(d>0?dur(d)+' after':dur(-d)+' before')+' the scheduled time'+w;
+  if(i.state==='skipped')return '<strong>Skipped at 14:00</strong>'+w;
+  return '<strong>Snoozed until '+hhmm(i.until)+'</strong> &middot; '+(i.origin==='missed'?'still missed: was due '+i.time+', not taken':'was due '+i.time+', not taken yet');
+}
+function item(i){
+  var l=model.label(i),res=i.state==='taken'||i.state==='skipped',h='';
+  h+='<li class="reminder" data-testid="reminder" data-state="'+i.state+'" data-id="'+i.id+'">';
+  h+='<div class="head"><span class="badge"><svg viewBox="0 0 16 16" aria-hidden="true">'+ICON[i.state]+'</svg>'+LABEL[i.state]+'</span><h3>'+i.medicine+'</h3></div>';
+  h+='<p class="when">'+when(i)+'</p>';
+  if(!res){
+    h+='<div class="actions">'+btn('action-taken','Mark taken','Mark taken: '+l,'primary')+btn('action-snooze','Snooze 15 min','Snooze 15 min: '+l)+btn('action-skip','Skip','Skip: '+l)+'</div>';
+    if(model.pending===i.id)h+='<div class="confirm" role="group" aria-label="Confirm skip for '+l+'"><p>Skip '+l+'? You can undo this afterwards.</p>'+btn('confirm-skip','Yes, skip','Yes, skip: '+l,'primary')+btn('cancel-skip','Keep reminder','Keep reminder: '+l)+'</div>';
+  }
+  if(i.hist.length)h+='<div class="actions">'+btn('undo','Undo','Undo: '+l+' ('+i.state+')')+'</div>';
+  return h+'</li>';
+}
+function section(origin,listSel,cSel,eSel,cTxt,eTxt){
+  var its=model.items.filter(function(i){return i.origin===origin;});
+  var open=its.filter(function(i){return i.state!=='taken'&&i.state!=='skipped';}).length;
+  $(listSel).innerHTML=its.map(item).join('');
+  $(cSel).textContent='('+open+' '+cTxt+')';
+  var e=$(eSel);e.hidden=open>0;e.textContent=open>0?'':eTxt;
+}
+function render(){
+  section('missed','[data-testid="reminder-list-missed"]','#c-missed','#e-missed','not taken','No missed dose is waiting for you. Taken and skipped ones are listed below with Undo.');
+  section('upcoming','[data-testid="reminder-list-upcoming"]','#c-up','#e-up','still to come','No more reminders are waiting today. Taken and skipped ones are listed below with Undo.');
+  var c={};model.items.forEach(function(i){c[i.state]=(c[i.state]||0)+1;});
+  $('#summary').textContent=['missed','upcoming','snoozed','taken','skipped'].filter(function(k){return c[k];}).map(function(k){return c[k]+' '+k;}).join(' · ');
+  $('#empty-slot').innerHTML=model.unresolved()?'':'<section class="empty" data-testid="empty-state" aria-labelledby="h-empty"><h2 id="h-empty">All done for today</h2><p>No reminders are left to act on: '+(c.taken||0)+' taken, '+(c.skipped||0)+' skipped. Nothing more is due today. To reopen one, press Undo on it below.</p></section>';
+}
+function say(t){$('#status').textContent=t;}
+function run(id,type){
+  var r=model.act(id,type);
+  render();
+  if(r.focus){var el=document.querySelector('li[data-id="'+id+'"] [data-testid="'+r.focus+'"]');if(el)el.focus();}
+  if(r.msg)say(r.msg);
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-testid]');if(!b)return;
+  var li=b.closest('li.reminder');if(!li)return;
+  run(li.dataset.id,b.dataset.testid.replace('action-',''));
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&model.pending)run(model.pending,'cancel-skip');
+});
+render();
+$('#status').textContent='Ready: 2 missed, 3 upcoming. Nothing has been changed.';
+})();
+</script>
+</body>
+</html>

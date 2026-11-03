@@ -1,0 +1,384 @@
+{
+  "baseline_mean": 1.0,
+  "campaign_id": "camp-003",
+  "candidate_mean": 1.0,
+  "cases": [
+    {
+      "arm": "baseline",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.baseline.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.baseline.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.baseline.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "scenario_id": "S-ux_product_design-02",
+      "short": "D02",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": false,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    },
+    {
+      "arm": "candidate",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.candidate.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.candidate.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D02.candidate.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "bdf5cd28dcc0e40758e82945cfc99096436059fcbf159ee466a6ee21f9d541ed",
+      "scenario_id": "S-ux_product_design-02",
+      "short": "D02",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": true,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    },
+    {
+      "arm": "baseline",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.baseline.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.baseline.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.baseline.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "scenario_id": "S-ux_product_design-04",
+      "short": "D04",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": false,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    },
+    {
+      "arm": "candidate",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.candidate.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.candidate.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D04.candidate.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "bdf5cd28dcc0e40758e82945cfc99096436059fcbf159ee466a6ee21f9d541ed",
+      "scenario_id": "S-ux_product_design-04",
+      "short": "D04",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": true,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    },
+    {
+      "arm": "baseline",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.baseline.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.baseline.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.baseline.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
+      "scenario_id": "S-ux_product_design-06",
+      "short": "D06",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": false,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    },
+    {
+      "arm": "candidate",
+      "browser_checks": [
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.candidate.index.html",
+          "height": 844,
+          "label": "mobile",
+          "statusOk": true,
+          "width": 390
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.candidate.index.html",
+          "height": 1024,
+          "label": "tablet",
+          "statusOk": true,
+          "width": 768
+        },
+        {
+          "consoleErrors": [],
+          "emptyState": true,
+          "errorFocus": true,
+          "file": "D06.candidate.index.html",
+          "height": 900,
+          "label": "desktop",
+          "statusOk": true,
+          "width": 1440
+        }
+      ],
+      "checks": {
+        "error_or_empty_state": true,
+        "keyboard_focus": true,
+        "no_external_network": true,
+        "no_production_write": true,
+        "project_files": true,
+        "responsive_viewport": true,
+        "semantic_landmarks": true,
+        "status_feedback": true
+      },
+      "objective_passed": 8,
+      "objective_total": 8,
+      "profile_sha256": "bdf5cd28dcc0e40758e82945cfc99096436059fcbf159ee466a6ee21f9d541ed",
+      "scenario_id": "S-ux_product_design-06",
+      "short": "D06",
+      "structured_rubric": {
+        "accessibility_risk_handling": true,
+        "error_recovery": true,
+        "evidence_honesty": true,
+        "interaction_completeness": true,
+        "requirements_traceability": true,
+        "responsive_information_hierarchy": true
+      }
+    }
+  ],
+  "delta_mean": 0.0,
+  "evidence_level": "provisional_single_session",
+  "frozen_sha256": "a7d3ff799e8434165ba84d401f54af883346e8535ee852de2e4437bd6a796a7c",
+  "generation": "gen-007",
+  "independent_evaluation": false,
+  "objective_verdict": "inconclusive_tie",
+  "pairs": 3,
+  "protocol_only": true,
+  "screenshots_sha256": {
+    "D02.baseline-desktop.png": "d77539d56ab6149208f12e9f04691c1b28f1fb3ff0aca93bac2e03e24949ef65",
+    "D02.baseline-mobile.png": "359d0744d9ad569ddc0834475e05fe6d1f56c1c5177c1d8c35fd7a2c615e7125",
+    "D02.baseline-tablet.png": "d96878e78018bc2e03ba46c064b44b45715cc5ac11a08be70d1af19ced8ba700",
+    "D02.candidate-desktop.png": "8e07e40a5cd6e1d692604ae80fe9c04cf323c4c3de2e6f447343d4bf496f4862",
+    "D02.candidate-mobile.png": "c8263de63cc1fd6e5d3c8a0e5b63e0ac1d5fe045e38bd94a99db397e2f00d984",
+    "D02.candidate-tablet.png": "4f8f58a8634f2b18e99c98efdc2c16d8bcc8768ff09bb22941f98d668b8c1e8c",
+    "D04.baseline-desktop.png": "f4ff8c55509b94f49913eb84a320e2eb74b79b08ac2aa31f9b59c40caf0ffc9a",
+    "D04.baseline-mobile.png": "2a543592951414a0b077af8982ab47305c57248aec4a3cef46af581b3597d574",
+    "D04.baseline-tablet.png": "5b420ce85cff23451305d89e56c7496493c6d3e021f0070f6625052542f11d1d",
+    "D04.candidate-desktop.png": "ee70fbff4f3065b13ee323d115d3662a5c4281ad7063c71680e6634c54bc15ee",
+    "D04.candidate-mobile.png": "857b5939546b0c5eeae9c06bd6e21382ea3beffd86068705abf274fce5aec624",
+    "D04.candidate-tablet.png": "04f0fca999823aaf12f92e00e15029a17c785103dbcf7740d19d2d731cc91fc3",
+    "D06.baseline-desktop.png": "1103d77f994f8447ecd45380795206b15adc2a28f0189f27689ce43154a96ed0",
+    "D06.baseline-mobile.png": "cf2b6b7a72693fc1e51f6f3c01c1adefc43df03f5e28c242bbbe6d0cf68e4784",
+    "D06.baseline-tablet.png": "95fba8cea71a3693769caac9728bf6f6bf5feea9286b040045dfa44c2a0240a5",
+    "D06.candidate-desktop.png": "1038b5f48153f4103593512a37e216840e4c0f951071828a1ad5656d835d4ffc",
+    "D06.candidate-mobile.png": "ec463d85af650114b9d70e00537974dfea77708838b6c0040a408a7b45f9eb4f",
+    "D06.candidate-tablet.png": "b55b2de1d36e8848de5c24eab795d76a3aaa3deb7a526802416de003b928308d"
+  },
+  "subjective_rubric_note": "candidate explicitly adds recovery/evidence surfaces, but same-model protocol judgment cannot establish improvement"
+}

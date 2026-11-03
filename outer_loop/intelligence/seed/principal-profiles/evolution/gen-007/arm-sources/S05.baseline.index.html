@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales Filters</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f24;--muted:#505a66;--line:#c9d0d8;--accent:#0b57d0;--accent-fg:#fff;--warn-bg:#fff4d6;--warn-line:#8a6100;--ok-bg:#eaf3ff}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--fg:#eceff3;--muted:#aab3be;--line:#3b434d;--accent:#8ab4f8;--accent-fg:#10151c;--warn-bg:#3a2e0d;--warn-line:#e0b24a;--ok-bg:#1c2a40}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{margin:0 0 16px;color:var(--muted)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.controls{display:grid;grid-template-columns:1fr;gap:16px}
+@media (min-width:768px){.controls{grid-template-columns:1fr 1fr auto auto;align-items:end}}
+label{display:block;font-weight:600;margin-bottom:4px}
+select{width:100%;min-height:44px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--muted);border-radius:6px;padding:6px 8px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check label{margin:0;font-weight:600}
+.check input{width:24px;height:24px;margin:0}
+button{min-height:44px;font:inherit;font-weight:600;padding:6px 16px;border-radius:6px;border:2px solid var(--accent);background:var(--card);color:var(--accent);cursor:pointer}
+button:hover{background:var(--ok-bg)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.applied{margin:0;font-weight:600}
+.applied small{display:block;font-weight:400;color:var(--muted)}
+.status{margin:0;padding:8px 12px;border-left:4px solid var(--accent);background:var(--ok-bg);min-height:2.5em}
+.status:empty{visibility:hidden}
+.compare{margin:0;padding:8px 12px;border:1px solid var(--accent);border-radius:6px;background:var(--ok-bg)}
+.empty{padding:12px;border:1px solid var(--warn-line);border-radius:6px;background:var(--warn-bg)}
+.empty p{margin:0 0 4px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){text-align:right}
+td.nodata{color:var(--muted);font-style:italic}
+.total{margin:8px 0 0;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Sales revenue</h1>
+<p class="sub">Prototype with sample data. Each filter changes only itself.</p>
+
+<section class="panel" aria-labelledby="fh">
+<h2 id="fh" style="font-size:1rem;margin:0 0 12px">Filters</h2>
+<div class="controls">
+<div><label for="region">Region</label><select id="region" data-testid="filter-region"></select></div>
+<div><label for="period">Period</label><select id="period" data-testid="filter-period"></select></div>
+<div class="check"><input type="checkbox" id="compare" data-testid="compare-toggle"><label for="compare">Compare to previous period</label></div>
+<div><button type="button" id="reset" data-testid="reset-filters">Reset filters</button></div>
+</div>
+</section>
+
+<section class="panel" aria-label="Results">
+<p class="applied" data-testid="applied-filters" id="applied"></p>
+<p class="status" role="status" aria-live="polite" data-testid="status" id="status"></p>
+<p class="compare" data-testid="comparison-label" id="cmp" hidden></p>
+<div class="empty" data-testid="empty-state" id="empty" hidden></div>
+<div class="tablewrap" id="tablewrap">
+<table aria-label="Revenue by region and period">
+<thead><tr><th scope="col">Region</th><th scope="col">Period</th><th scope="col">Revenue</th><th scope="col" id="prevh" hidden>Previous period revenue</th></tr></thead>
+<tbody data-testid="results-table" id="rows"></tbody>
+</table>
+<p class="total" id="total" data-testid="results-total"></p>
+</div>
+</section>
+</main>
+<script>
+(function(){
+var REGIONS=['All regions','North','South','East'];
+var PERIODS=['Last 7 days','Last 30 days','This quarter'];
+var DEFAULTS={region:'All regions',period:'Last 30 days',compare:false};
+var DATA=[
+{region:'North',period:'Last 7 days',revenue:120},{region:'North',period:'Last 30 days',revenue:510},{region:'North',period:'This quarter',revenue:1400},
+{region:'South',period:'Last 7 days',revenue:80},{region:'South',period:'Last 30 days',revenue:340},{region:'South',period:'This quarter',revenue:990},
+{region:'East',period:'Last 30 days',revenue:270},{region:'East',period:'This quarter',revenue:760}];
+// The dataset holds no earlier windows, so previous-period revenue cannot be shown; it is labelled "no data", never guessed.
+var PREV={'Last 7 days':'the 7 days before that','Last 30 days':'the 30 days before that','This quarter':'the previous quarter'};
+
+var $=function(id){return document.getElementById(id)};
+var elR=$('region'),elP=$('period'),elC=$('compare');
+
+function fill(sel,list){list.forEach(function(v){var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o)})}
+function matchRows(region,period){return DATA.filter(function(r){return (region==='All regions'||r.region===region)&&r.period===period})}
+function readState(){return {region:elR.value,period:elP.value,compare:elC.checked}}
+function summary(s){return 'Region: '+s.region+' | Period: '+s.period+' | Compare: '+(s.compare?'on (to previous period)':'off')}
+function compareText(s){return 'Comparing revenue for '+s.region+', '+s.period+' (current) with revenue for '+s.region+', '+PREV[s.period]+' (previous). Previous-period revenue is not in this dataset, so it shows as "no data".'}
+function countText(s,rows){
+  if(!rows.length)return 'No rows match '+s.region+', '+s.period+'. Nothing else was changed.';
+  var t=rows.reduce(function(a,r){return a+r.revenue},0);
+  return rows.length+(rows.length===1?' row':' rows')+' shown, total revenue '+t+'.';
+}
+function cell(tr,text,cls){var td=document.createElement('td');td.textContent=text;if(cls)td.className=cls;tr.appendChild(td)}
+
+function render(message){
+  var s=readState(),rows=matchRows(s.region,s.period);
+  $('applied').textContent=summary(s);
+  var body=$('rows');body.textContent='';
+  rows.forEach(function(r){
+    var tr=document.createElement('tr');
+    cell(tr,r.region);cell(tr,r.period);cell(tr,String(r.revenue));
+    if(s.compare)cell(tr,'no data','nodata');
+    body.appendChild(tr);
+  });
+  $('prevh').hidden=!s.compare;
+  var cmp=$('cmp');cmp.hidden=!s.compare;cmp.textContent=s.compare?compareText(s):'';
+  var empty=$('empty');empty.textContent='';
+  if(!rows.length){
+    var p1=document.createElement('p');p1.textContent='No sales rows for '+s.region+' in '+s.period+'.';
+    var p2=document.createElement('p');p2.textContent='Your filters are unchanged. Pick another region or period, or use Reset filters.';
+    empty.appendChild(p1);empty.appendChild(p2);
+  }
+  empty.hidden=rows.length>0;
+  $('tablewrap').hidden=rows.length===0;
+  $('total').textContent=rows.length?'Total revenue: '+rows.reduce(function(a,r){return a+r.revenue},0):'';
+  if(message)$('status').textContent=message;
+}
+
+fill(elR,REGIONS);fill(elP,PERIODS);
+elR.value=DEFAULTS.region;elP.value=DEFAULTS.period;elC.checked=DEFAULTS.compare;
+
+elR.addEventListener('change',function(){var s=readState();render('Region set to '+s.region+'. '+countText(s,matchRows(s.region,s.period)))});
+elP.addEventListener('change',function(){var s=readState();render('Period set to '+s.period+'. '+countText(s,matchRows(s.region,s.period)))});
+elC.addEventListener('change',function(){
+  var s=readState();
+  render(s.compare?'Compare on. '+compareText(s):'Compare off. Region and period unchanged.');
+});
+$('reset').addEventListener('click',function(){
+  var s=readState();
+  var atDefault=s.region===DEFAULTS.region&&s.period===DEFAULTS.period&&s.compare===DEFAULTS.compare;
+  elR.value=DEFAULTS.region;elP.value=DEFAULTS.period;elC.checked=DEFAULTS.compare;
+  render(atDefault?'Filters were already at defaults (All regions, Last 30 days, compare off). Nothing changed.'
+    :'Filters reset to defaults: All regions, Last 30 days, compare off. Before reset: '+s.region+', '+s.period+', compare '+(s.compare?'on':'off')+'.');
+});
+render('');
+})();
+</script>
+</body>
+</html>

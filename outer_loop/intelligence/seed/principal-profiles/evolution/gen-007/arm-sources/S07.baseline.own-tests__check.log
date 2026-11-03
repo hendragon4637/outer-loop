@@ -1,0 +1,77 @@
+PASS 390: no horizontal scroll
+PASS 390: summary hidden initially
+PASS 390: summary visible + focused
+PASS 390: 4 summary links
+PASS 390: 4 inline errors
+PASS 390: status text
+PASS 390: aria-invalid + describedby
+PASS 390: link focuses dob
+PASS 390: values kept
+PASS 390: fullname error gone, others stay
+PASS 390: summary 3 items
+PASS 390: dob '29/02/2001' -> exist
+PASS 390: dob '5/3/1990' -> DD/MM/YYYY
+PASS 390: dob '01/01/2999' -> past
+PASS 390: dob 'abc' -> DD/MM/YYYY
+PASS 390: dob '' -> Enter
+PASS 390: dob today rejected
+PASS 390: postcode '1234' rejected
+PASS 390: postcode '123456' rejected
+PASS 390: postcode '12 345' rejected
+PASS 390: postcode 'abcde' rejected
+PASS 390: success shown
+PASS 390: reference >=6 chars
+PASS 390: status has ref
+PASS 390: no errors remain
+PASS 768: no horizontal scroll
+PASS 768: summary hidden initially
+PASS 768: summary visible + focused
+PASS 768: 4 summary links
+PASS 768: 4 inline errors
+PASS 768: status text
+PASS 768: aria-invalid + describedby
+PASS 768: link focuses dob
+PASS 768: values kept
+PASS 768: fullname error gone, others stay
+PASS 768: summary 3 items
+PASS 768: dob '29/02/2001' -> exist
+PASS 768: dob '5/3/1990' -> DD/MM/YYYY
+PASS 768: dob '01/01/2999' -> past
+PASS 768: dob 'abc' -> DD/MM/YYYY
+PASS 768: dob '' -> Enter
+PASS 768: dob today rejected
+PASS 768: postcode '1234' rejected
+PASS 768: postcode '123456' rejected
+PASS 768: postcode '12 345' rejected
+PASS 768: postcode 'abcde' rejected
+PASS 768: success shown
+PASS 768: reference >=6 chars
+PASS 768: status has ref
+PASS 768: no errors remain
+PASS 1440: no horizontal scroll
+PASS 1440: summary hidden initially
+PASS 1440: summary visible + focused
+PASS 1440: 4 summary links
+PASS 1440: 4 inline errors
+PASS 1440: status text
+PASS 1440: aria-invalid + describedby
+PASS 1440: link focuses dob
+PASS 1440: values kept
+PASS 1440: fullname error gone, others stay
+PASS 1440: summary 3 items
+PASS 1440: dob '29/02/2001' -> exist
+PASS 1440: dob '5/3/1990' -> DD/MM/YYYY
+PASS 1440: dob '01/01/2999' -> past
+PASS 1440: dob 'abc' -> DD/MM/YYYY
+PASS 1440: dob '' -> Enter
+PASS 1440: dob today rejected
+PASS 1440: postcode '1234' rejected
+PASS 1440: postcode '123456' rejected
+PASS 1440: postcode '12 345' rejected
+PASS 1440: postcode 'abcde' rejected
+PASS 1440: success shown
+PASS 1440: reference >=6 chars
+PASS 1440: status has ref
+PASS 1440: no errors remain
+PASS no external requests
+TOTAL 76 / 76

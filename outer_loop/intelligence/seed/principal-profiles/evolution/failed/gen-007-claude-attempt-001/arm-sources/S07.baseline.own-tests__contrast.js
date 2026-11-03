@@ -1,0 +1,3 @@
+const L=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const [x,y]=[L(a),L(b)].sort((p,q)=>q-p);return ((x+.05)/(y+.05)).toFixed(2)};
+for(const [n,a,b] of [['ink/white','#1a1a1a','#ffffff'],['muted/white','#4d4d4d','#ffffff'],['error/white','#a4161a','#ffffff'],['success head/white','#0c5a2a','#ffffff'],['button text/bg','#ffffff','#0b3d91'],['ink/prototype banner','#1a1a1a','#e8eefb'],['ink/ref box','#1a1a1a','#e9f5ee'],['input border/white (non-text 3:1)','#6b6b6b','#ffffff'],['focus yellow/white','#ffdd00','#ffffff'],['focus ring black/white','#1a1a1a','#ffffff']])console.log(n,cr(a,b));

@@ -1,0 +1,182 @@
+[
+  {
+    "file": "D02.baseline.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D02.baseline.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D02.baseline.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D02.candidate.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D02.candidate.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D02.candidate.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.baseline.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.baseline.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.baseline.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.candidate.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.candidate.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D04.candidate.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.baseline.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.baseline.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.baseline.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.candidate.index.html",
+    "label": "mobile",
+    "width": 390,
+    "height": 844,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.candidate.index.html",
+    "label": "tablet",
+    "width": 768,
+    "height": 1024,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  },
+  {
+    "file": "D06.candidate.index.html",
+    "label": "desktop",
+    "width": 1440,
+    "height": 900,
+    "errorFocus": true,
+    "emptyState": true,
+    "statusOk": true,
+    "consoleErrors": []
+  }
+]

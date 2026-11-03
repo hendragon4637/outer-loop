@@ -1,0 +1,71 @@
+{
+  "generation": "gen-007",
+  "auditor": "Claude Desktop Principal (same model family as the arm authors, the evaluator author and the scenario author; not an independent audit)",
+  "summary": "Valid exploratory record, no measured difference. All six arms passed every frozen browser check (14, 15 and 14 checks), so every pair ties at delta 0.0 and the checks cannot say which playbook is better. The verdict is inconclusive because UX evidence is protocol-only and same-model. Nothing here supports promotion, a champion, independent validation, real-user usability or WCAG conformance.",
+  "findings": [
+    {
+      "id": "A1",
+      "severity": "high",
+      "case": "all",
+      "title": "Ceiling effect: the frozen checks do not separate the arms",
+      "detail": "Every arm passed 100% of its checks (S03 14/14, S05 15/15, S07 14/14, both arms). A tie on these checks is not evidence that the playbooks are equivalent: the checks only test the behaviours the scenario text named, and the authors were told those hooks. Candidate arms are larger (index.html +31% S03, +30% S05, +9% S07) and add recovery cues such as put-back text and richer undo, but no frozen check measures that. The decision engine's recommendation is escalate_difficulty; it was not executed.",
+      "status": "open"
+    },
+    {
+      "id": "A2",
+      "severity": "high",
+      "case": "all",
+      "title": "Evidence class caps what can be claimed",
+      "detail": "Arms, candidate addendum, scenario specs, evaluator and audit all come from one model family. One draw per arm, no variance estimate, hook-driven checks, no real users, no screen reader, one browser engine (Chromium 156 via Playwright 1.64.1, axe-core 4.14.0). All cases carry protocol_only, so compare() could never give a verdict above inconclusive.",
+      "status": "accepted limit"
+    },
+    {
+      "id": "A3",
+      "severity": "medium",
+      "case": "all",
+      "title": "Isolation between arms is instruction-level only",
+      "detail": "Authors ran as fresh subagents in neutral directories on a shared filesystem. Transcript audit of all six: each read only its own BRIEF.md and wrote only inside its own output folder. One baseline author (S05) loaded the Playwright library from a tools path outside its folder; that is a tool library, not another arm's work. Briefs of the two arms of a scenario differ only by the 11 added addendum lines. The baseline/candidate to workspace mapping was random and recorded before authoring.",
+      "status": "verified from transcripts"
+    },
+    {
+      "id": "A4",
+      "severity": "medium",
+      "case": "all",
+      "title": "This is the second attempt; the first was voided before recording",
+      "detail": "Attempt 001 (kept under failed/gen-007-claude-attempt-001) was sealed and evaluated but not recorded: the candidate tripped the unchanged addendum lint, the evaluator missed a results-table hook on a tbody, and the frozen text misdescribed compare(). It tied on every pair as well (S05 13/15 each because of the evaluator defect), so no outcome motivated the redo. Attempt 002 re-froze before any new arm existed (freeze commit 67cb8ac, 05:36:30Z; arms sealed 05:44:29Z). The first attempt's scenarios, baseline playbook and hooks were reused; the six arms were rewritten from scratch.",
+      "status": "disclosed"
+    },
+    {
+      "id": "A5",
+      "severity": "medium",
+      "case": "all",
+      "title": "Recorded verdict relabels compare()'s raw rejection",
+      "detail": "compare() returns rejected with reason protocol_only for protocol-only evidence. Recording that would set the candidate's lineage state to rejected on evidence that cannot judge merit, so the recorder stores inconclusive and keeps the raw verdict in metrics.raw_compare. No gate was relaxed: promotion stays impossible either way. The protected lint, GOVERNANCE constants and compare() are unchanged.",
+      "status": "disclosed"
+    },
+    {
+      "id": "A6",
+      "severity": "medium",
+      "case": "all",
+      "title": "Evaluator limits",
+      "detail": "Validated on reference pages and 18 single-defect mutants (m1 to m18; the frozen criteria text says 17, a miscount in the frozen wording). 17 were flagged by exactly the intended checks; mutant m18, a click-only span, is caught by the S-checks and G6 but not G7, a known limit. The attempt-001 defect (hook on tbody) shows validation had gaps; evaluator v2 closes that one and a tbody placement dry-run passes. Other hook placements nobody thought of may still be mis-read. The run was repeated once on the same device and gave identical check results.",
+      "status": "accepted limit"
+    },
+    {
+      "id": "A7",
+      "severity": "low",
+      "case": "all",
+      "title": "Author self-verification varied",
+      "detail": "Authors reported their own tests (for example 41 to 146 Playwright checks) and listed what they did not verify: screen readers, other browsers, measured contrast for some, user testing, the playbook's named design tools. These are author claims; the frozen evaluator run is the only evidence used for scoring.",
+      "status": "disclosed"
+    },
+    {
+      "id": "A8",
+      "severity": "low",
+      "case": "S05",
+      "title": "Compare mode has no previous-period figures",
+      "detail": "The fixture has no previous-period data, so both arms show what is compared with what but no change figure. Authors each defined 'previous period' themselves and asked the owner to decide. The frozen hooks do not test the definition.",
+      "status": "open"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+PASS name ok
+PASS name blank
+PASS name empty
+PASS dob ok
+PASS dob leap ok
+PASS dob empty
+PASS dob 31/02
+PASS dob 29/02/2001 bad
+PASS dob 29/02/1900 bad
+PASS dob month 13
+PASS dob 00 day
+PASS dob wrong format
+PASS dob d/m/yy
+PASS dob letters
+PASS dob today bad
+PASS dob yesterday ok
+PASS dob future bad
+PASS dob year 0000 bad
+PASS dob 01/01/1800 ok
+PASS pc ok
+PASS pc padded ok
+PASS pc 4
+PASS pc 6
+PASS pc letters
+PASS pc empty
+PASS pc arabic-indic digits bad
+PASS consent on
+PASS consent off
+ALL 28 PASSED

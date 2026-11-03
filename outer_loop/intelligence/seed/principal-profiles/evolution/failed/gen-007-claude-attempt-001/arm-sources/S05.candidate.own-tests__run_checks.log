@@ -1,0 +1,80 @@
+PASS [390px] defaults ('All regions', 'Last 30 days', False)
+PASS [390px] default rows = 3 ['North\tLast 30 days\t510', 'South\tLast 30 days\t340', 'East\tLast 30 days\t270']
+PASS [390px] comparison label hidden when compare off 
+PASS [390px] empty hidden by default 
+PASS [390px] no horizontal scroll 
+PASS [390px] Tab order reaches region select 
+PASS [390px] region East by keyboard ('East', 'Last 30 days', False)
+PASS [390px] East/30d rows ['East\tLast 30 days\t270']
+PASS [390px] period Last 7 days by keyboard; region unchanged ('East', 'Last 7 days', False)
+PASS [390px] East+7d no rows & empty state shown with text No sales rows for East in Last 7 days. The sample data has no East sales for that period, so there is nothing to show or compare. Nothing was changed. Pick another period, or reset the filters.
+
+Show Last 30 days for East
+Show This quarter for East
+PASS [390px] status explains empty Period changed from Last 30 days to Last 7 days. Region (East) and compare (off) unchanged. No rows match East and Last 7 days.
+PASS [390px] compare on by Space; region/period unchanged ('East', 'Last 7 days', True)
+PASS [390px] label visible & names region, period and previous Comparing East, Last 7 days (no rows) with East, the previous period, which is the 7 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [390px] applied summary Region: East · Period: Last 7 days · Compare to previous period: on
+PASS [390px] suggestion changes only period, focus moves to period select ('East', 'Last 30 days', True)
+PASS [390px] label updates to new period Comparing East, Last 30 days (revenue 270 across 1 row) with East, the previous period, which is the 30 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [390px] reset restores defaults ('All regions', 'Last 30 days', False)
+PASS [390px] reset status lists exactly what changed Filters reset. Changed: Region East to All regions; Compare on to off. 3 rows shown, total revenue 1120. Use Undo reset to restore Region East, Period Last 30 days, Compare on.
+PASS [390px] undo offered, label hidden 
+PASS [390px] undo restores prior filters; focus on reset ('East', 'Last 30 days', True)
+PASS [390px] reset when already default reports no-op Reset did nothing: filters were already at their defaults (Region All regions, Period Last 30 days, Compare off).
+PASS [390px] all 24 combinations: rows correct, no cross-filter change, label iff compare []
+PASS [390px] no page errors []
+PASS [768px] defaults ('All regions', 'Last 30 days', False)
+PASS [768px] default rows = 3 ['North\tLast 30 days\t510', 'South\tLast 30 days\t340', 'East\tLast 30 days\t270']
+PASS [768px] comparison label hidden when compare off 
+PASS [768px] empty hidden by default 
+PASS [768px] no horizontal scroll 
+PASS [768px] Tab order reaches region select 
+PASS [768px] region East by keyboard ('East', 'Last 30 days', False)
+PASS [768px] East/30d rows ['East\tLast 30 days\t270']
+PASS [768px] period Last 7 days by keyboard; region unchanged ('East', 'Last 7 days', False)
+PASS [768px] East+7d no rows & empty state shown with text No sales rows for East in Last 7 days. The sample data has no East sales for that period, so there is nothing to show or compare. Nothing was changed. Pick another period, or reset the filters.
+
+Show Last 30 days for East
+Show This quarter for East
+PASS [768px] status explains empty Period changed from Last 30 days to Last 7 days. Region (East) and compare (off) unchanged. No rows match East and Last 7 days.
+PASS [768px] compare on by Space; region/period unchanged ('East', 'Last 7 days', True)
+PASS [768px] label visible & names region, period and previous Comparing East, Last 7 days (no rows) with East, the previous period, which is the 7 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [768px] applied summary Region: East · Period: Last 7 days · Compare to previous period: on
+PASS [768px] suggestion changes only period, focus moves to period select ('East', 'Last 30 days', True)
+PASS [768px] label updates to new period Comparing East, Last 30 days (revenue 270 across 1 row) with East, the previous period, which is the 30 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [768px] reset restores defaults ('All regions', 'Last 30 days', False)
+PASS [768px] reset status lists exactly what changed Filters reset. Changed: Region East to All regions; Compare on to off. 3 rows shown, total revenue 1120. Use Undo reset to restore Region East, Period Last 30 days, Compare on.
+PASS [768px] undo offered, label hidden 
+PASS [768px] undo restores prior filters; focus on reset ('East', 'Last 30 days', True)
+PASS [768px] reset when already default reports no-op Reset did nothing: filters were already at their defaults (Region All regions, Period Last 30 days, Compare off).
+PASS [768px] all 24 combinations: rows correct, no cross-filter change, label iff compare []
+PASS [768px] no page errors []
+PASS [1440px] defaults ('All regions', 'Last 30 days', False)
+PASS [1440px] default rows = 3 ['North\tLast 30 days\t510', 'South\tLast 30 days\t340', 'East\tLast 30 days\t270']
+PASS [1440px] comparison label hidden when compare off 
+PASS [1440px] empty hidden by default 
+PASS [1440px] no horizontal scroll 
+PASS [1440px] Tab order reaches region select 
+PASS [1440px] region East by keyboard ('East', 'Last 30 days', False)
+PASS [1440px] East/30d rows ['East\tLast 30 days\t270']
+PASS [1440px] period Last 7 days by keyboard; region unchanged ('East', 'Last 7 days', False)
+PASS [1440px] East+7d no rows & empty state shown with text No sales rows for East in Last 7 days. The sample data has no East sales for that period, so there is nothing to show or compare. Nothing was changed. Pick another period, or reset the filters.
+
+Show Last 30 days for East
+Show This quarter for East
+PASS [1440px] status explains empty Period changed from Last 30 days to Last 7 days. Region (East) and compare (off) unchanged. No rows match East and Last 7 days.
+PASS [1440px] compare on by Space; region/period unchanged ('East', 'Last 7 days', True)
+PASS [1440px] label visible & names region, period and previous Comparing East, Last 7 days (no rows) with East, the previous period, which is the 7 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [1440px] applied summary Region: East · Period: Last 7 days · Compare to previous period: on
+PASS [1440px] suggestion changes only period, focus moves to period select ('East', 'Last 30 days', True)
+PASS [1440px] label updates to new period Comparing East, Last 30 days (revenue 270 across 1 row) with East, the previous period, which is the 30 days before them. Previous-period figures are not in this sample data, so no change or percentage is calculated.
+PASS [1440px] reset restores defaults ('All regions', 'Last 30 days', False)
+PASS [1440px] reset status lists exactly what changed Filters reset. Changed: Region East to All regions; Compare on to off. 3 rows shown, total revenue 1120. Use Undo reset to restore Region East, Period Last 30 days, Compare on.
+PASS [1440px] undo offered, label hidden 
+PASS [1440px] undo restores prior filters; focus on reset ('East', 'Last 30 days', True)
+PASS [1440px] reset when already default reports no-op Reset did nothing: filters were already at their defaults (Region All regions, Period Last 30 days, Compare off).
+PASS [1440px] all 24 combinations: rows correct, no cross-filter change, label iff compare []
+PASS [1440px] no page errors []
+PASS no external requests []
+{"passed": 70, "total": 70}

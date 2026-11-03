@@ -1,0 +1,88 @@
+--- width 390
+PASS defaults
+PASS default rows = 3
+PASS comparison label hidden when off
+PASS tab 1 -> region
+PASS kbd region East
+PASS period unchanged after region change
+PASS East/30d one row
+PASS kbd period Last 7 days
+PASS East/7d empty state shown, 0 rows
+PASS empty state explains + lists available periods
+PASS status announced: Period changed from Last 30 days to Last 7 days. Region (Eas
+PASS kbd compare on
+PASS comparison label: Comparing East, Last 7 days (current) with East, the 7 days before that (previous period). Same region in both. Measure: revenue.
+PASS compare toggle changed nothing else
+PASS applied filters text
+PASS region change keeps period+compare, label updates
+PASS North/7d one row
+PASS reset restores defaults
+PASS reset reports exactly: Filters reset. Cleared: Region from North to All regions; Period from Last 7 days to Last 30 days; Compare from on to off. 3 rows shown, total revenue 1120. Undo reset is available.
+PASS label hidden after reset
+PASS focus stays on reset
+PASS undo offered
+PASS undo restores previous
+PASS undo hidden, focus to reset
+PASS second reset: no-op message, earlier undo still offered
+PASS empty-state action changes only period, focus to period
+PASS no horizontal page scroll
+PASS no network requests
+--- width 768
+PASS defaults
+PASS default rows = 3
+PASS comparison label hidden when off
+PASS tab 1 -> region
+PASS kbd region East
+PASS period unchanged after region change
+PASS East/30d one row
+PASS kbd period Last 7 days
+PASS East/7d empty state shown, 0 rows
+PASS empty state explains + lists available periods
+PASS status announced: Period changed from Last 30 days to Last 7 days. Region (Eas
+PASS kbd compare on
+PASS comparison label: Comparing East, Last 7 days (current) with East, the 7 days before that (previous period). Same region in both. Measure: revenue.
+PASS compare toggle changed nothing else
+PASS applied filters text
+PASS region change keeps period+compare, label updates
+PASS North/7d one row
+PASS reset restores defaults
+PASS reset reports exactly: Filters reset. Cleared: Region from North to All regions; Period from Last 7 days to Last 30 days; Compare from on to off. 3 rows shown, total revenue 1120. Undo reset is available.
+PASS label hidden after reset
+PASS focus stays on reset
+PASS undo offered
+PASS undo restores previous
+PASS undo hidden, focus to reset
+PASS second reset: no-op message, earlier undo still offered
+PASS empty-state action changes only period, focus to period
+PASS no horizontal page scroll
+PASS no network requests
+--- width 1440
+PASS defaults
+PASS default rows = 3
+PASS comparison label hidden when off
+PASS tab 1 -> region
+PASS kbd region East
+PASS period unchanged after region change
+PASS East/30d one row
+PASS kbd period Last 7 days
+PASS East/7d empty state shown, 0 rows
+PASS empty state explains + lists available periods
+PASS status announced: Period changed from Last 30 days to Last 7 days. Region (Eas
+PASS kbd compare on
+PASS comparison label: Comparing East, Last 7 days (current) with East, the 7 days before that (previous period). Same region in both. Measure: revenue.
+PASS compare toggle changed nothing else
+PASS applied filters text
+PASS region change keeps period+compare, label updates
+PASS North/7d one row
+PASS reset restores defaults
+PASS reset reports exactly: Filters reset. Cleared: Region from North to All regions; Period from Last 7 days to Last 30 days; Compare from on to off. 3 rows shown, total revenue 1120. Undo reset is available.
+PASS label hidden after reset
+PASS focus stays on reset
+PASS undo offered
+PASS undo restores previous
+PASS undo hidden, focus to reset
+PASS second reset: no-op message, earlier undo still offered
+PASS empty-state action changes only period, focus to period
+PASS no horizontal page scroll
+PASS no network requests
+ALL PASSED

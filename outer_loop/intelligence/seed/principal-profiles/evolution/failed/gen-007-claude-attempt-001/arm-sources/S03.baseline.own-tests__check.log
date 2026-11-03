@@ -1,0 +1,30 @@
+PASS missed list has r1,r2 missed
+PASS upcoming list has 3 upcoming
+PASS no missed inside upcoming
+PASS each reminder has 3 actions
+PASS no empty/undo/confirm initially
+PASS confirm shown, state unchanged
+PASS status announces skip prompt
+PASS cancel keeps state
+PASS escape cancels
+PASS confirm skips
+PASS undo visible once
+PASS undo restores missed in missed list
+PASS take r3
+PASS undo take restores upcoming
+PASS snooze r2 -> snoozed, in upcoming list, 14:15
+PASS snoozed sorted before r3 (14:15<15:00)
+PASS empty-state with text
+PASS 5 undo buttons
+PASS empty-state gone after undo
+PASS no external requests
+PASS no page errors
+PASS no horizontal scroll @390
+PASS all buttons >=44px @390
+PASS no horizontal scroll @768
+PASS all buttons >=44px @768
+PASS no horizontal scroll @1440
+PASS all buttons >=44px @1440
+PASS tab reaches action-taken first (action-taken)
+PASS keyboard take works
+TOTAL 29 FAILED 0 []

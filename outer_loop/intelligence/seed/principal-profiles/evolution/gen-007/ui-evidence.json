@@ -1,0 +1,30 @@
+{
+ "evaluator_sha256": "84c4765cfee4dc5044a5dbe74e5f974a856438c6c7420082d95538647f98ab51",
+ "files": {
+  "S03.baseline-after-action.png": "c95378e36f32431371bfe4330b29e3bc4d8e2e302df911a851a93fbb636cbe09",
+  "S03.baseline-desktop.png": "a5508ba5da3ed5d4eafd03289184216b7e16d45ffcc6aa8c3494050fde0c2b50",
+  "S03.baseline-mobile.png": "187c789b28afcc99a9d3acb939205ab9121b84600a106362f60108381ef784fc",
+  "S03.baseline-tablet.png": "59a50b33598e9849ee2104638823ea0cba90488c981a033ed1a10c2623cff57c",
+  "S03.candidate-after-action.png": "409480b4e36e3ba11091433cd9af233307223edbb3aa49c3345fb5d0239c6f1c",
+  "S03.candidate-desktop.png": "cd8c7b77f05add0a9662ec6de62cf7b89a9c2ce1353da8457972169a75cf2c2f",
+  "S03.candidate-mobile.png": "45943d9adb155ac95a1e7456ab5348b67347f0a2961a81c6186bbaafa9ced074",
+  "S03.candidate-tablet.png": "b8cacd838d8b6218f4be764b5cf91e3a5bccf1904d752872d2098ba560f767e0",
+  "S05.baseline-after-action.png": "56c7f2789428565cc32ae7a1845f694699d3bd9cb93eaf1f51f59cbc42cd9e47",
+  "S05.baseline-desktop.png": "30d3ebbb9c81a62f2e1ada9942dedcb9482d73429d21c0a9512317b853e46850",
+  "S05.baseline-mobile.png": "2af0cb80522df3920f0be43e1ac2988a2742ff82032df5e9f9e1066d3055a3af",
+  "S05.baseline-tablet.png": "011158f45084f057661e30c6f1830c5547bfcaaf0a324f2d88407b87af487951",
+  "S05.candidate-after-action.png": "1ae5b3c2ea417d8e6acaf601379fb205ed59bb287b9ad247c5a50e09780abab9",
+  "S05.candidate-desktop.png": "02b5de5ba650095a0e35d46ce164d9d1eed977076290085099abb9d6bbc04d8e",
+  "S05.candidate-mobile.png": "c7fbe072ce16b236c88c178a3e7fc7d679efdce5a40931077e805021406a1ecb",
+  "S05.candidate-tablet.png": "d1c5e8d0902b15818087866d834722bbd34370616f58fd3f6489d4aadbc33c63",
+  "S07.baseline-after-action.png": "b0ca4a78ce8cb8e18a83cc9c0fed5b1a938df703b9b6b1f10359844c89e154fa",
+  "S07.baseline-desktop.png": "83c7c385af13f18e60dfdd10548edf4ea4a76e47ab7bb880e9ef4b0794ca47b1",
+  "S07.baseline-mobile.png": "6869c5f404984c5be796ff2a250de94df645653e4c60df6289d814ec660d9661",
+  "S07.baseline-tablet.png": "5b4b29510f3a5093db98fef969b8233099f6b80f73869399e31c9c4c81edff4d",
+  "S07.candidate-after-action.png": "715292f75ebf3b1541882382529ae432609957daab56f1932a547206a5e3cf78",
+  "S07.candidate-desktop.png": "c6f961930e4951092808d74709d1507f837b21312ee6b892d6f9e12d11c4ce2e",
+  "S07.candidate-mobile.png": "bff7c08726a31ad141f8249441de246837dcb494de698a0c0f56014062674246",
+  "S07.candidate-tablet.png": "be95c0bc7ed4064f8a844a184c78dfd9232e689c666e6896885624b24cead246"
+ },
+ "source": "frozen evaluator run on the AI device"
+}

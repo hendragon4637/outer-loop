@@ -1,0 +1,111 @@
+PASS 390px: no horizontal scroll
+PASS 390px: no summary before submit
+PASS 390px: summary visible after empty submit
+PASS 390px: 4 summary links
+PASS 390px: error-fullname present
+PASS 390px: error-dob present
+PASS 390px: error-postcode present
+PASS 390px: error-consent present
+PASS 390px: focus on summary
+PASS 390px: status says 4 problems
+PASS 390px: aria-invalid set
+PASS 390px: summary link focuses dob
+PASS 390px: dob "31/02/2000" -> "Error: That date does not exist. Check the day and the month."
+PASS 390px: dob "1990-05-03" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 390px: dob "abc" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 390px: dob "01/01/2999" -> "Error: Your date of birth must be in the past."
+PASS 390px: dob "5/3/1990" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 390px: dob "15/13/1990" -> "Error: That date does not exist. Check the day and the month."
+PASS 390px: dob "01/01/1850" -> "Error: Check the year. It must be 1900 or later."
+PASS 390px: typed values kept
+PASS 390px: no error-fullname when valid
+PASS 390px: postcode 1234 invalid
+PASS 390px: dob error clears on valid input
+PASS 390px: summary gone when all fixed
+PASS 390px: success with reference
+PASS 390px: status on success
+PASS 390px: postcode "12345" valid
+PASS 390px: postcode "1234" invalid
+PASS 390px: postcode "123456" invalid
+PASS 390px: postcode "12 345" invalid
+PASS 390px: postcode "abcde" invalid
+PASS 390px: postcode " 12345 " valid
+PASS 390px: blank-space name invalid
+PASS 390px: first Tab -> full name
+PASS 390px: keyboard-only full submission works
+PASS 390px: no page errors 
+PASS 768px: no horizontal scroll
+PASS 768px: no summary before submit
+PASS 768px: summary visible after empty submit
+PASS 768px: 4 summary links
+PASS 768px: error-fullname present
+PASS 768px: error-dob present
+PASS 768px: error-postcode present
+PASS 768px: error-consent present
+PASS 768px: focus on summary
+PASS 768px: status says 4 problems
+PASS 768px: aria-invalid set
+PASS 768px: summary link focuses dob
+PASS 768px: dob "31/02/2000" -> "Error: That date does not exist. Check the day and the month."
+PASS 768px: dob "1990-05-03" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 768px: dob "abc" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 768px: dob "01/01/2999" -> "Error: Your date of birth must be in the past."
+PASS 768px: dob "5/3/1990" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 768px: dob "15/13/1990" -> "Error: That date does not exist. Check the day and the month."
+PASS 768px: dob "01/01/1850" -> "Error: Check the year. It must be 1900 or later."
+PASS 768px: typed values kept
+PASS 768px: no error-fullname when valid
+PASS 768px: postcode 1234 invalid
+PASS 768px: dob error clears on valid input
+PASS 768px: summary gone when all fixed
+PASS 768px: success with reference
+PASS 768px: status on success
+PASS 768px: postcode "12345" valid
+PASS 768px: postcode "1234" invalid
+PASS 768px: postcode "123456" invalid
+PASS 768px: postcode "12 345" invalid
+PASS 768px: postcode "abcde" invalid
+PASS 768px: postcode " 12345 " valid
+PASS 768px: blank-space name invalid
+PASS 768px: first Tab -> full name
+PASS 768px: keyboard-only full submission works
+PASS 768px: no page errors 
+PASS 1440px: no horizontal scroll
+PASS 1440px: no summary before submit
+PASS 1440px: summary visible after empty submit
+PASS 1440px: 4 summary links
+PASS 1440px: error-fullname present
+PASS 1440px: error-dob present
+PASS 1440px: error-postcode present
+PASS 1440px: error-consent present
+PASS 1440px: focus on summary
+PASS 1440px: status says 4 problems
+PASS 1440px: aria-invalid set
+PASS 1440px: summary link focuses dob
+PASS 1440px: dob "31/02/2000" -> "Error: That date does not exist. Check the day and the month."
+PASS 1440px: dob "1990-05-03" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 1440px: dob "abc" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 1440px: dob "01/01/2999" -> "Error: Your date of birth must be in the past."
+PASS 1440px: dob "5/3/1990" -> "Error: Write your date of birth as DD/MM/YYYY, with slashes and 2 digits for the day and month. For example, 27/03/1985."
+PASS 1440px: dob "15/13/1990" -> "Error: That date does not exist. Check the day and the month."
+PASS 1440px: dob "01/01/1850" -> "Error: Check the year. It must be 1900 or later."
+PASS 1440px: typed values kept
+PASS 1440px: no error-fullname when valid
+PASS 1440px: postcode 1234 invalid
+PASS 1440px: dob error clears on valid input
+PASS 1440px: summary gone when all fixed
+PASS 1440px: success with reference
+PASS 1440px: status on success
+PASS 1440px: postcode "12345" valid
+PASS 1440px: postcode "1234" invalid
+PASS 1440px: postcode "123456" invalid
+PASS 1440px: postcode "12 345" invalid
+PASS 1440px: postcode "abcde" invalid
+PASS 1440px: postcode " 12345 " valid
+PASS 1440px: blank-space name invalid
+PASS 1440px: first Tab -> full name
+PASS 1440px: keyboard-only full submission works
+PASS 1440px: no page errors 
+PASS no external requests: 
+
+109 passed, 0 failed
