@@ -206,6 +206,9 @@ def _dv(v) -> str:
 
 
 def evidence_class(g: dict) -> tuple[str, str]:
+    quality = g.get("evidence_quality") or {}
+    if quality.get("eligible_for_confirmation") is False:
+        return "Evidence disputed or unverifiable (not promotion eligible)", "disputed"
     rv, lvl = dims(g)["review"], g.get("evidence_level")
     if lvl == "independent_reviewed" or rv == "independent_author":
         return "Independent validation", "independent"
@@ -221,12 +224,12 @@ def evidence_class(g: dict) -> tuple[str, str]:
 
 
 def replication(g: dict, gens: list[dict]) -> str | None:
-    if g["status"] not in ("provisional", "accepted_experimental"):
+    if g["status"] not in ("provisional", "accepted_experimental") or (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is False:
         return None
     later = [x for x in gens if x["id"] > g["id"] and x["baseline_profile"] == g["baseline_profile"] and x["candidate_profile"] == g["candidate_profile"]]
     if not later:
         return "unconfirmed (no repeat on fresh scenarios yet)"
-    return "replicated" if any(x["status"] in ("provisional", "accepted_experimental") for x in later) else "did not replicate"
+    return "replicated" if any(x["status"] in ("provisional", "accepted_experimental") and (x.get("evidence_quality") or {}).get("eligible_for_confirmation") is not False for x in later) else "did not replicate"
 
 
 def comparable_series(gens: list[dict]) -> list[dict]:
@@ -247,7 +250,7 @@ def kpis(data: dict) -> list[tuple[str, object, str]]:
             ("Domains evaluated", f"{sum(1 for x in cov if x.get('runs'))} / 12" if cov else UNAVAILABLE, "Domains with at least one graded run."),
             ("Independently validated gains", n(lambda g: g["status"] == "accepted_experimental" and evidence_class(g)[1] == "independent"),
              "Needs an independent reviewer. Ties and provisional results never count."),
-            ("Provisional gains", n(lambda g: g["status"] == "provisional"), "Positive delta from one author and model family; see replication in the timeline."),
+            ("Provisional gains", n(lambda g: g["status"] == "provisional" and (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is not False), "Excludes historical positive deltas disqualified by evidence-quality assessments."),
             ("Experimental champions", n(lambda g: g["status"] == "accepted_experimental"), "A research label only, never a deployment."),
             ("Rejected for regression", n(lambda g: g["status"] == "rejected"), "Candidate failed a check its baseline passed."),
             ("Ties or inconclusive", n(lambda g: g["status"] == "inconclusive"), "No distinguishable difference, often a ceiling."),
@@ -259,7 +262,7 @@ def headline(data: dict) -> str:
     if not gens:
         return "No generation is recorded. Nothing can be said about improvement."
     ind = sum(1 for g in gens if g["status"] == "accepted_experimental" and evidence_class(g)[1] == "independent")
-    prov = [g for g in gens if g["status"] == "provisional"]
+    prov = [g for g in gens if g["status"] == "provisional" and (g.get("evidence_quality") or {}).get("eligible_for_confirmation") is not False]
     rep = [replication(g, gens) or "" for g in prov]
     parts = [f"{ind} independently validated improvement(s) recorded." if ind else "No independently validated improvement is recorded.",
              f"{len(prov)} provisional gain(s): {sum(r == 'replicated' for r in rep)} replicated, {sum(r == 'did not replicate' for r in rep)} did not replicate, "
@@ -330,7 +333,7 @@ def _gen_detail(g: dict, gens: list[dict]) -> str:
             ("Scores (baseline vs candidate)", (f"{c['baseline']:g} vs {c['candidate']:g} ({c.get('units') or 'units Unavailable'}; {c.get('pair_count')} pairs)" if _num(c.get("baseline")) and _num(c.get("candidate")) else
                                                   f"{g['baseline_score']:g} vs {g['candidate_score']:g} (units Unavailable)" if _num(g.get("baseline_score")) and _num(g.get("candidate_score")) else "not measured")),
             ("Regressions", g.get("regressions") if g.get("regressions") is not None else UNAVAILABLE), ("Replication", rep or "not applicable"),
-            ("Evidence class", cls), ("Execution", _dv(dm["execution"])), ("Review independence", _dv(dm["review"])), ("Exposure to the tests", _dv(dm["exposure"])),
+            ("Evidence class", cls), ("Evidence-quality assessment", (g.get("evidence_quality") or {}).get("status", "unavailable") + ": " + "; ".join((g.get("evidence_quality") or {}).get("blockers", []))), ("Execution", _dv(dm["execution"])), ("Review independence", _dv(dm["review"])), ("Exposure to the tests", _dv(dm["exposure"])),
             ("Decision (automatic)", f"{dec.get('action')}: {dec.get('reason')}" if dec.get("action") else UNAVAILABLE),
             ("Confidence", f"{cf.get('band')} ({'; '.join(cf.get('reasons', []))})" if cf.get("band") else UNAVAILABLE), ("Production status", _dv(dm["production"]))]
     lim = g.get("limitations") or []
