@@ -45,6 +45,10 @@ gen-002 to gen-004 were run under the continuation rules (`principal_continuatio
 
 Narrowed candidate (v0.3 + one addendum on ambiguity bounding only) vs v0.3, 3 fresh scenarios (D01, D07, D08), hidden tests graded on the AI device. Result: `provisional`, delta +0.0333, no regressions, decision `stop_budget`. The delta comes from one defective hidden test (a clock rewind the contract does not allow); every other check is at a ceiling. No champion. See `RESEARCH_RECORD.md`.
 
+## Program controller (PR #34)
+
+`PROGRAM_CONTROLLER.md` describes the controller that plans bounded successor campaigns above this loop. `EVIDENCE_QUALITY_CONTRACT.md` is the interface for evidence-quality assessments. Neither changes any generation record.
+
 ## Next generation (not started)
 
 The 4-generation budget for this run is spent. A new run would need new scenarios, a hidden-test review step before freeze (reject tests that assume anything the contract does not state), and an evaluator that does not share the principal or model family. Without that, the best reachable verdict stays `provisional`.
