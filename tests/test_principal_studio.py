@@ -124,19 +124,19 @@ class Candidates(unittest.TestCase):
         self.assertEqual(tree_hash(EVO.parent), before)  # building and rendering write nothing into the repo tree
         prod = {v["sha256"] for v in m["versions"] if v["lifecycle"] == "production"}
         cands = [v for v in m["versions"] if v["lifecycle"] == "candidate"]
-        self.assertEqual({v["version_id"] for v in cands}, {"b6d4e6a85eee", "38343cf8ad0c", "0cd8d6665af4"})
+        self.assertEqual({v["version_id"] for v in cands}, {"b6d4e6a85eee", "38343cf8ad0c", "0cd8d6665af4", "d3c19b8b02cf"})
         self.assertFalse(prod & {v["sha256"] for v in cands})
         self.assertTrue(all("evolution/gen-" in v["source"] for v in cands))
         self.assertTrue(all(not v["source"].startswith("/") and ":" not in v["source"] and ".." not in v["source"] for v in m["versions"]))  # repo-relative, never an absolute path
 
     def test_diff_accuracy_against_independent_difflib(self):
-        base = TEXT["software_engineering"]
         for c in MODEL["compares"]:
+            base = TEXT[c["domain"]]
             cand = (EVO / c["generations"][0] / "profiles" / "candidate.md").read_text(encoding="utf-8")
             lines = [l for l in difflib.ndiff(base.splitlines(), cand.splitlines()) if l[:2] in ("+ ", "- ")]
             self.assertEqual(c["text_diff"], {"lines_added": sum(l[0] == "+" for l in lines), "lines_removed": sum(l[0] == "-" for l in lines)})
             self.assertEqual((c["diff"]["nodes_added"], c["diff"]["nodes_removed"], c["diff"]["nodes_changed"], c["diff"]["edges_added"], c["diff"]["edges_removed"]), (["ADD"], [], [], [], []))
-            self.assertEqual(c["diff"]["unchanged_nodes"], 20)
+            self.assertEqual(c["diff"]["unchanged_nodes"], len(MODEL["graphs"][c["domain"]]["nodes"]))
 
     def test_diff_detects_changes_removals_and_edge_changes(self):
         a = copy.deepcopy(MODEL["graphs"]["software_engineering"])
@@ -153,8 +153,9 @@ class Candidates(unittest.TestCase):
         base = TEXT["software_engineering"]
         self.assertTrue(MODEL["compares"] and all(c["append_only"] and c["round_trip_lossless"] for c in MODEL["compares"]))
         for c in MODEL["compares"]:
+            cbase = TEXT[c["domain"]]
             cand = (EVO / c["generations"][0] / "profiles" / "candidate.md").read_text(encoding="utf-8")
-            self.assertEqual(ps.join_candidate(base, ps.split_candidate(base, cand)), cand)
+            self.assertEqual(ps.join_candidate(cbase, ps.split_candidate(cbase, cand)), cand)
         odd = base.rstrip("\n") + "\n\n\n" + ps.ADDENDUM + "\n- x\n"
         self.assertEqual(ps.join_candidate(base, ps.split_candidate(base, odd)), odd)  # blank-line runs survive
         with self.assertRaises(ValueError):

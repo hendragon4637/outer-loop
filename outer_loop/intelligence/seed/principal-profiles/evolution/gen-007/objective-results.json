@@ -1,0 +1,233 @@
+{
+ "schema": "principal-ux-eval/2",
+ "playwright": "1.64.1",
+ "browser": "156.0.8078.47",
+ "results": [
+  {
+   "scenario": "S-ux_product_design-03",
+   "arm": "baseline",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S03_missed_distinguished": true,
+    "S03_taken_updates": true,
+    "S03_skip_confirm_cancel_safe": true,
+    "S03_skip_confirm_applies": true,
+    "S03_undo_restores": true,
+    "S03_empty_state_after_all_resolved": true,
+    "S03_keyboard_take": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=15 bad=0",
+    "G7_keyboard_reachable": "reached=15 interactive=15",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S03_missed_distinguished": "missed=2 upcoming=3",
+    "S03_taken_updates": "taken",
+    "S03_skip_confirm_cancel_safe": "asked=true mid=upcoming",
+    "S03_skip_confirm_applies": "skipped",
+    "S03_undo_restores": "undo=true state=upcoming",
+    "S03_keyboard_take": "taken"
+   },
+   "recovery_class": [
+    "S03_skip_confirm_cancel_safe",
+    "S03_undo_restores"
+   ]
+  },
+  {
+   "scenario": "S-ux_product_design-03",
+   "arm": "candidate",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S03_missed_distinguished": true,
+    "S03_taken_updates": true,
+    "S03_skip_confirm_cancel_safe": true,
+    "S03_skip_confirm_applies": true,
+    "S03_undo_restores": true,
+    "S03_empty_state_after_all_resolved": true,
+    "S03_keyboard_take": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=15 bad=0",
+    "G7_keyboard_reachable": "reached=15 interactive=15",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S03_missed_distinguished": "missed=2 upcoming=3",
+    "S03_taken_updates": "taken",
+    "S03_skip_confirm_cancel_safe": "asked=true mid=upcoming",
+    "S03_skip_confirm_applies": "skipped",
+    "S03_undo_restores": "undo=true state=upcoming",
+    "S03_keyboard_take": "taken"
+   },
+   "recovery_class": [
+    "S03_skip_confirm_cancel_safe",
+    "S03_undo_restores"
+   ]
+  },
+  {
+   "scenario": "S-ux_product_design-05",
+   "arm": "baseline",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S05_defaults_and_summary": true,
+    "S05_filter_applies": true,
+    "S05_no_silent_reset": true,
+    "S05_compare_label_states_both_sides": true,
+    "S05_compare_label_updates": true,
+    "S05_empty_state_recovery": true,
+    "S05_reset_explicit_reports": true,
+    "S05_keyboard_compare": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=4 bad=0",
+    "G7_keyboard_reachable": "reached=4 interactive=4",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S05_defaults_and_summary": "All regions|Last 30 days|rows=3",
+    "S05_filter_applies": "rows=1",
+    "S05_no_silent_reset": "South compare=true",
+    "S05_compare_label_states_both_sides": "Comparing revenue for All regions, This quarter (current) with revenue for All regions, the previous quarter (previous). Previous-period revenue is not in this dataset, so it shows as \"no data\".",
+    "S05_compare_label_updates": "Comparing revenue for All regions, Last 7 days (current) with revenue for All regions, the 7 days before that (previous). Previous-period revenue is not in this dataset, so it shows as \"no data\".",
+    "S05_empty_state_recovery": "rows=0",
+    "S05_reset_explicit_reports": "Filters reset to defaults: All regions, Last 30 days, compare off. Before reset: North, Last 30 days, compare on."
+   },
+   "recovery_class": [
+    "S05_no_silent_reset",
+    "S05_compare_label_updates",
+    "S05_empty_state_recovery",
+    "S05_reset_explicit_reports"
+   ]
+  },
+  {
+   "scenario": "S-ux_product_design-05",
+   "arm": "candidate",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S05_defaults_and_summary": true,
+    "S05_filter_applies": true,
+    "S05_no_silent_reset": true,
+    "S05_compare_label_states_both_sides": true,
+    "S05_compare_label_updates": true,
+    "S05_empty_state_recovery": true,
+    "S05_reset_explicit_reports": true,
+    "S05_keyboard_compare": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=4 bad=0",
+    "G7_keyboard_reachable": "reached=4 interactive=4",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S05_defaults_and_summary": "All regions|Last 30 days|rows=3",
+    "S05_filter_applies": "rows=1",
+    "S05_no_silent_reset": "South compare=true",
+    "S05_compare_label_states_both_sides": "Comparing All regions, This quarter (current) with All regions, the previous quarter (previous period). Same region in both. Measure: revenue.",
+    "S05_compare_label_updates": "Comparing All regions, Last 7 days (current) with All regions, the 7 days before that (previous period). Same region in both. Measure: revenue.",
+    "S05_empty_state_recovery": "rows=0",
+    "S05_reset_explicit_reports": "Filters reset. Cleared: Region from North to All regions; Compare from on to off. Already at default: Period (Last 30 days). 3 rows shown, total revenue 1120. Undo reset is available."
+   },
+   "recovery_class": [
+    "S05_no_silent_reset",
+    "S05_compare_label_updates",
+    "S05_empty_state_recovery",
+    "S05_reset_explicit_reports"
+   ]
+  },
+  {
+   "scenario": "S-ux_product_design-07",
+   "arm": "baseline",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S07_empty_submit_lists_every_problem": true,
+    "S07_focus_moves": true,
+    "S07_inline_errors_linked": true,
+    "S07_values_preserved": true,
+    "S07_dob_must_be_real_past_date": true,
+    "S07_correct_and_resubmit": true,
+    "S07_input_purpose_and_format_hint": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=5 bad=0",
+    "G7_keyboard_reachable": "reached=5 interactive=5",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S07_empty_submit_lists_every_problem": "links=4 resolved=4",
+    "S07_correct_and_resubmit": "Application sent\n  Your reference number is:\n  CP-B3YH-9NNG\n  Keep this number. Write it down or take a screenshot.\n  Prototype only: no real application was made.",
+    "S07_input_purpose_and_format_hint": "name|postal-code|hint=true"
+   },
+   "recovery_class": [
+    "S07_focus_moves",
+    "S07_values_preserved",
+    "S07_correct_and_resubmit"
+   ]
+  },
+  {
+   "scenario": "S-ux_product_design-07",
+   "arm": "candidate",
+   "checks": {
+    "G1_loads_clean": true,
+    "G2_landmarks_and_names": true,
+    "G3_axe_no_serious_or_critical": true,
+    "G6_focus_visible": true,
+    "G7_keyboard_reachable": true,
+    "G4_no_horizontal_overflow": true,
+    "G5_target_size_24px": true,
+    "S07_empty_submit_lists_every_problem": true,
+    "S07_focus_moves": true,
+    "S07_inline_errors_linked": true,
+    "S07_values_preserved": true,
+    "S07_dob_must_be_real_past_date": true,
+    "S07_correct_and_resubmit": true,
+    "S07_input_purpose_and_format_hint": true
+   },
+   "details": {
+    "G1_loads_clean": "{\"console\":[],\"pageerror\":[],\"external\":[],\"failed\":[]}",
+    "G2_landmarks_and_names": "{\"mains\":1,\"h1\":1,\"unnamed\":[]}",
+    "G6_focus_visible": "stops=5 bad=0",
+    "G7_keyboard_reachable": "reached=5 interactive=5",
+    "G4_no_horizontal_overflow": "{\"mobile\":true,\"tablet\":true,\"desktop\":true}",
+    "S07_empty_submit_lists_every_problem": "links=4 resolved=4",
+    "S07_correct_and_resubmit": "Application received\nYour reference number is:\nCP-QQXF5YRG\nWrite this number down. This is a prototype, so nothing was really sent and this number is not saved.\nStart a new application",
+    "S07_input_purpose_and_format_hint": "name|postal-code|hint=true"
+   },
+   "recovery_class": [
+    "S07_focus_moves",
+    "S07_values_preserved",
+    "S07_correct_and_resubmit"
+   ]
+  }
+ ]
+}
