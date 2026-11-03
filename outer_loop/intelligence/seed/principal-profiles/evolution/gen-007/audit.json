@@ -1,0 +1,34 @@
+{
+  "classification": "same-model non-independent",
+  "conclusion": "No objective difference. Candidate-only recovery affordance is observable but not independently validated as better.",
+  "findings": [
+    {
+      "finding": "Baseline and candidate were authored in one ChatGPT Work session; folder separation is not worker independence.",
+      "severity": "major",
+      "status": "accepted_limitation"
+    },
+    {
+      "finding": "UX rubric is protocol-only and not external user evidence; it cannot support promotion.",
+      "severity": "major",
+      "status": "accepted_limitation"
+    },
+    {
+      "finding": "Initial browser run observed a favicon 404; evaluator routing suppressed the non-application request and all application checks then passed.",
+      "severity": "minor",
+      "status": "resolved_evaluator_noise"
+    },
+    {
+      "finding": "All six sealed projects passed 8/8 static checks and all 18 viewport interaction runs without console errors.",
+      "severity": "info",
+      "status": "verified"
+    }
+  ],
+  "generation": "gen-007",
+  "security": {
+    "credentials": false,
+    "dependencies": 0,
+    "external_network": false,
+    "hidden_evaluator_published": false,
+    "production_changes": false
+  }
+}
