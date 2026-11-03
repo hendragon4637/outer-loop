@@ -1,0 +1,7 @@
+{
+  "experiment_id": "717e560f-6d21-435e-a25c-17786a613246",
+  "fies_status": "blocked",
+  "name": "principal-evolution/gen-006-evaluator-repair",
+  "reason": "Gate intentionally blocks promotion: non-independent single-pair evaluator repair",
+  "results_sha256_recorded": "5556e94500ea45d32bb54f4011f106b4ca45891b72b136d29dae0bd0b4732352"
+}

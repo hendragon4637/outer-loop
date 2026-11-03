@@ -1,0 +1,60 @@
+{
+  "append_only_note": "Supplements, and does not rewrite, preliminary FIES experiment 717e560f-6d21-435e-a25c-17786a613246.",
+  "baseline_mean": 1.0,
+  "campaign_id": "camp-002",
+  "candidate_mean": 1.0,
+  "charter_pair_requirement_met": true,
+  "delta_mean": 0.0,
+  "distinct_scenarios": 1,
+  "generation": "gen-006",
+  "limitations": [
+    "deterministic repetitions of one repaired scenario",
+    "not three distinct scenarios",
+    "same-model non-independent"
+  ],
+  "matched_pairs": 3,
+  "promotion_eligible": false,
+  "runs": [
+    {
+      "baseline": {
+        "passed": true,
+        "sha256": "338b2029a9a50a4a701fa1050c63cad8bd10ca054f49d0b36bd4a6f63a40174e",
+        "tests": 36
+      },
+      "candidate": {
+        "passed": true,
+        "sha256": "1c04f5b71eeab48602b3781e7641f116afbb4e023ff5f345f04e126bae959deb",
+        "tests": 36
+      },
+      "replicate": 1
+    },
+    {
+      "baseline": {
+        "passed": true,
+        "sha256": "0b69d875be3c8c63892a0b3d99cbf0c5155df8a8e4d42cee9070744e11b42d08",
+        "tests": 36
+      },
+      "candidate": {
+        "passed": true,
+        "sha256": "b27133c33fd659ec6b391889a046e3c6efeb0c968077acac500474b91cd7e8a2",
+        "tests": 36
+      },
+      "replicate": 2
+    },
+    {
+      "baseline": {
+        "passed": true,
+        "sha256": "306db8196fda16cca8f75821fc25e8c00e321b348f72d723b9e2c69113d4f41f",
+        "tests": 36
+      },
+      "candidate": {
+        "passed": true,
+        "sha256": "9c049cedd75340b2cd9e5880f9de29b4ea4526113cda5369a26ce40fc38354f8",
+        "tests": 36
+      },
+      "replicate": 3
+    }
+  ],
+  "schema": "principal-evaluator-repair-replication/1",
+  "verdict": "inconclusive"
+}

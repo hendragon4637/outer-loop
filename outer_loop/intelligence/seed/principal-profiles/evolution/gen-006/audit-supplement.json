@@ -1,0 +1,19 @@
+{
+  "conclusion": "Evaluator defect is reproducibly repaired for the affected scenario; no improvement claim is supported.",
+  "critical_open": 0,
+  "finding": {
+    "id": "minimum-matched-pairs",
+    "resolution": "Added two append-only deterministic matched re-executions; 3/3 pairs tie at 1.0 vs 1.0.",
+    "severity": "resolved-major"
+  },
+  "generation": "gen-006",
+  "major_open": 0,
+  "preliminary_fies_experiment_id": "717e560f-6d21-435e-a25c-17786a613246",
+  "remaining_limitations": [
+    "only one distinct repaired scenario",
+    "same-model non-independent",
+    "not promotion eligible"
+  ],
+  "schema": "principal-evaluator-repair-audit-supplement/1",
+  "supplemental_fies_experiment_id": "19291875-b436-4ecb-ac5c-7536169afcdc"
+}

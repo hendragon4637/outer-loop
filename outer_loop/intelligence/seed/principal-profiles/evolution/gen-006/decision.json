@@ -1,0 +1,20 @@
+{
+  "decision": {
+    "action": "stop_budget",
+    "mode": "evaluator_repair",
+    "params": {},
+    "reason": "Authorized evaluator-repair budget is spent; corrected affected comparison is a tie and cannot support promotion."
+  },
+  "experiment_id": "717e560f-6d21-435e-a25c-17786a613246",
+  "generation": "gen-006",
+  "signals": {
+    "critical_regression": false,
+    "delta": 0.0,
+    "evidence_level": "objective_verified_non_independent",
+    "independent": false,
+    "pairs": 1,
+    "regressions": [],
+    "tie": true,
+    "verdict": "inconclusive"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "arms": {
+    "baseline": [
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.approach-and-method-selection.md",
+        "sha256": "c7f996badd1702c007dceb256d60f7ab84676d118b342933b51516bbed575de3",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.approach-and-method-selection.md",
+        "source_sha256": "c7f996badd1702c007dceb256d60f7ab84676d118b342933b51516bbed575de3"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.decision-and-handoff-log.md",
+        "sha256": "d9943457aea603b65e8dbb2b415863b8d98030a3007b26d3a1397c5e4e288e9a",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.decision-and-handoff-log.md",
+        "source_sha256": "d9943457aea603b65e8dbb2b415863b8d98030a3007b26d3a1397c5e4e288e9a"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.requirements-and-assumptions.md",
+        "sha256": "61b9d8763215d0dfd88fbc29357ee8e17f3cc9582124b58e459e1b72ca98864a",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.requirements-and-assumptions.md",
+        "source_sha256": "61b9d8763215d0dfd88fbc29357ee8e17f3cc9582124b58e459e1b72ca98864a"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.test_own.py",
+        "sha256": "43768c7ed91637543e03bdce50028775704f877dadf4e14debab23b4502e5141",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.test_own.py",
+        "source_sha256": "43768c7ed91637543e03bdce50028775704f877dadf4e14debab23b4502e5141"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.tickets.py",
+        "sha256": "c4d936c1ad7fa2b76170d88c7e8b2598cba28565449a9506a2f830751ddcf673",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.tickets.py",
+        "source_sha256": "c4d936c1ad7fa2b76170d88c7e8b2598cba28565449a9506a2f830751ddcf673"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.baseline.verification-report.md",
+        "sha256": "f985a6bf3af40a65ed7a0a30842cd2ae320d87414eb3f67677095e393eb57175",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.baseline.verification-report.md",
+        "source_sha256": "f985a6bf3af40a65ed7a0a30842cd2ae320d87414eb3f67677095e393eb57175"
+      }
+    ],
+    "candidate": [
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.approach-and-method-selection.md",
+        "sha256": "4221547146051003c7e490b7de4cdffdf873b6c8752a1887dbe695de264bedcf",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.approach-and-method-selection.md",
+        "source_sha256": "4221547146051003c7e490b7de4cdffdf873b6c8752a1887dbe695de264bedcf"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.decision-and-handoff-log.md",
+        "sha256": "37be9b11724db236dce6d58de81ca4d441a0b9daa94865a436fce722c8751bbd",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.decision-and-handoff-log.md",
+        "source_sha256": "37be9b11724db236dce6d58de81ca4d441a0b9daa94865a436fce722c8751bbd"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.requirements-and-assumptions.md",
+        "sha256": "8e7c0adac766433a265825e3392c1263f22bdd5c5c97da118489e7cbbbf19cf7",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.requirements-and-assumptions.md",
+        "source_sha256": "8e7c0adac766433a265825e3392c1263f22bdd5c5c97da118489e7cbbbf19cf7"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.test_own.py",
+        "sha256": "85c334a23441b6208c88fce8bb84a885c50539a82a20fc00a9d16b4923744698",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.test_own.py",
+        "source_sha256": "85c334a23441b6208c88fce8bb84a885c50539a82a20fc00a9d16b4923744698"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.tickets.py",
+        "sha256": "ef5cb5d2791ff9745ed4b99827e6e9d1c1a9e7911751605a77e8835c1a4f41fd",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.tickets.py",
+        "source_sha256": "ef5cb5d2791ff9745ed4b99827e6e9d1c1a9e7911751605a77e8835c1a4f41fd"
+      },
+      {
+        "byte_identical": true,
+        "path": "arm-sources/D01.candidate.verification-report.md",
+        "sha256": "60f343431f0790335545b3ed4d903a3e55b5204aa8d29a64d4cd6cdaea0c1bd2",
+        "source": "outer_loop/intelligence/seed/principal-profiles/evolution/gen-005/arm-sources/D01.candidate.verification-report.md",
+        "source_sha256": "60f343431f0790335545b3ed4d903a3e55b5204aa8d29a64d4cd6cdaea0c1bd2"
+      }
+    ]
+  },
+  "copied_after_freeze_commit": "11684151c0f4e61235a01f36fd23b1d8ada428a9",
+  "disclosure": "ChatGPT inspected the historical arms and corrected oracle. This is non-independent evaluator repair and cannot establish playbook improvement.",
+  "generation": "gen-006",
+  "purpose": "Corrected re-evaluation of the exact sealed gen-005 D01 arms; not fresh implementation generation",
+  "schema": "principal-evaluator-repair-arms/1",
+  "source_generation": "gen-005"
+}
