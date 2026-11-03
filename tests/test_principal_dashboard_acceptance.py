@@ -124,6 +124,9 @@ class Bundle(unittest.TestCase):
         self.assertEqual(g5["evidence_quality"]["status"], "disputed")
         self.assertFalse(g5["evidence_quality"]["eligible_for_confirmation"])
         self.assertEqual(dash.evidence_class(g5)[1], "disputed")
+        self.assertEqual(dash.outcome(g5), "disputed")
+        self.assertEqual(dash.display_status(g5), "provisional (evidence disputed)")
+        self.assertIn("gen-005 · Software Engineering · provisional (evidence disputed)", self.index)
         self.assertIsNone(dash.replication(g5, d["generations"]))
         self.assertIn("1 provisional gain(s)", dash.headline(d))
         ref = {x["generation_id"]: x["verdict"] for x in json.loads((self.cur / "data" / "reference-v1.json").read_text())["generations"]}
