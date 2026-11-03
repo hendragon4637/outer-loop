@@ -78,6 +78,11 @@ class Bundle(unittest.TestCase):
         self.assertIn("<b>0</b>Independently validated gains", zero)  # a measured zero count renders 0, not Unavailable
         self.assertIn("<b>Unavailable</b>Production playbooks changed", zero)  # no manifest check supplied
 
+    def test_gen006_non_independent_objective_evidence_renders_honestly(self):
+        page = dash.render(synth(evidence_level="objective_verified_non_independent"))
+        self.assertIn("objective_verified_non_independent", page)
+        self.assertIn("implementation and evaluation were not independent", page)
+
     # 3
     def test_03_exactly_twelve_domain_rows_eleven_not_evaluated(self):
         tbl = self.index.split("Domain matrix (12 domains)")[1].split("</table>")[0]
