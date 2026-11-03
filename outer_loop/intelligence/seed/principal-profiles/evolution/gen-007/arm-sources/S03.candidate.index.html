@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Today's medicine reminders</title>
+<style>
+:root{
+  --bg:#f6f6f3; --surface:#fff; --text:#1c1c1a; --muted:#53534e; --line:#c9c9c2;
+  --miss:#b3261e; --miss-tint:#fdeeed; --miss-ink:#fff;
+  --up:#0b5cad; --up-tint:#edf4fc; --up-ink:#fff;
+  --done:#4a4a46; --done-tint:#efefeb; --done-ink:#fff;
+  --pri:#17673a; --pri-ink:#fff; --danger:#8c1d18; --focus:#0b5cad;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121312; --surface:#1c1d1b; --text:#ececE8; --muted:#b6b6af; --line:#4b4c48;
+    --miss:#ff9a90; --miss-tint:#2d1917; --miss-ink:#2a0805;
+    --up:#86bff5; --up-tint:#14202c; --up-ink:#04121f;
+    --done:#b9b9b2; --done-tint:#252623; --done-ink:#161614;
+    --pri:#7fd6a0; --pri-ink:#07210f; --danger:#ffb4ab; --focus:#ffd166;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:9rem}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 48px}
+header{padding:20px 0 8px}
+h1{font-size:1.6rem;line-height:1.2;margin:0 0 4px}
+h2{font-size:1.25rem;margin:0 0 6px}
+h3{font-size:1.1rem;margin:4px 0 2px}
+.clock,.sum{margin:2px 0;color:var(--muted)}
+.sum{color:var(--text);font-weight:600}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#status{margin:0;flex:1 1 16rem}
+.undo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cols{display:grid;gap:24px;grid-template-columns:1fr}
+@media (min-width:900px){.cols{grid-template-columns:1fr 1fr;align-items:start}}
+.sec{margin:0 0 24px}
+.cols .sec{margin:0}
+.sec>h2{display:flex;gap:8px;align-items:center}
+.lead{margin:0 0 10px;color:var(--muted)}
+.none{margin:0;padding:12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.rem{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;scroll-margin-top:9rem}
+.rem[data-origin=missed][data-state=missed],.rem[data-origin=missed][data-state=snoozed]{border:2px solid var(--miss);border-left-width:10px;background:var(--miss-tint)}
+.rem[data-origin=upcoming][data-state=upcoming],.rem[data-origin=upcoming][data-state=snoozed]{border:1px solid var(--up);background:var(--up-tint)}
+.rem[data-state=taken],.rem[data-state=skipped]{background:var(--done-tint)}
+.top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.badge{font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;padding:2px 8px;border-radius:6px;background:var(--done);color:var(--done-ink)}
+.rem[data-origin=missed][data-state=missed] .badge,.rem[data-origin=missed][data-state=snoozed] .badge{background:var(--miss);color:var(--miss-ink)}
+.rem[data-origin=missed][data-state=missed] .badge::before,.rem[data-origin=missed][data-state=snoozed] .badge::before{content:"! ";content:"! " / ""}
+.rem[data-origin=upcoming][data-state=upcoming] .badge,.rem[data-origin=upcoming][data-state=snoozed] .badge{background:var(--up);color:var(--up-ink)}
+.when{font-weight:600}
+.detail{margin:2px 0 8px;color:var(--muted)}
+.detail:empty{display:none}
+.actions,.confirm{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.confirm{align-items:center;border-top:1px solid var(--line);padding-top:10px}
+.confirm p{margin:0;flex:1 1 100%;font-weight:600}
+.btn{font:inherit;font-weight:600;min-height:44px;min-width:44px;padding:6px 14px;border-radius:8px;border:2px solid var(--text);background:var(--surface);color:var(--text);cursor:pointer}
+.btn.pri{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.empty{background:var(--surface);border:2px solid var(--pri);border-radius:10px;padding:12px 16px;margin-bottom:20px}
+.empty p{margin:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+footer{margin-top:24px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Today's medicine reminders</h1>
+  <p class="clock">Current time <time datetime="14:00">14:00</time> (fixed for this prototype)</p>
+  <p class="sum" id="summary"></p>
+</header>
+<main>
+  <div class="bar">
+    <p id="status" data-testid="status" role="status" aria-atomic="true"></p>
+    <div id="undoSlot"></div>
+  </div>
+  <div id="emptySlot"></div>
+  <div class="cols">
+    <section class="sec" aria-labelledby="h-missed">
+      <h2 id="h-missed">Missed <span id="n-missed"></span></h2>
+      <p class="lead" id="lead-missed">Due earlier today and not recorded as taken. Not sure whether to take a late dose? Ask your pharmacist or prescriber first.</p>
+      <ul data-testid="reminder-list-missed" id="ul-missed" aria-labelledby="h-missed"></ul>
+      <p class="none" id="none-missed">No missed reminders.</p>
+    </section>
+    <section class="sec" aria-labelledby="h-up">
+      <h2 id="h-up">Upcoming <span id="n-up"></span></h2>
+      <p class="lead">Not due yet.</p>
+      <ul data-testid="reminder-list-upcoming" id="ul-up" aria-labelledby="h-up"></ul>
+      <p class="none" id="none-up">No more reminders to come today.</p>
+    </section>
+  </div>
+  <section class="sec" aria-labelledby="h-done" style="margin-top:24px">
+    <h2 id="h-done">Done today <span id="n-done"></span></h2>
+    <ul data-testid="reminder-list-done" id="ul-done" aria-labelledby="h-done"></ul>
+    <p class="none" id="none-done">Nothing taken or skipped yet. Reminders you take or skip appear here and can be put back.</p>
+  </section>
+</main>
+<footer>Prototype: changes are kept only while this page is open. Reloading restores the sample reminders.</footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var NOW = 14 * 60;
+  var FIX = [
+    ['r1', 'Metformin 500 mg', '08:00', 'missed'],
+    ['r2', 'Vitamin D 1000 IU', '12:00', 'missed'],
+    ['r3', 'Lisinopril 10 mg', '15:00', 'upcoming'],
+    ['r4', 'Atorvastatin 20 mg', '18:00', 'upcoming'],
+    ['r5', 'Metformin 500 mg', '20:00', 'upcoming']
+  ];
+  function toMin(t) { var p = t.split(':'); return +p[0] * 60 + +p[1]; }
+  function hm(m) { return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  function dur(m) { var h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : r + ' min'; }
+  function $(id) { return document.getElementById(id); }
+  function mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function btn(cls, testid, label, vh) {
+    var b = mk('button', 'btn ' + cls, label); b.type = 'button'; b.dataset.testid = testid;
+    if (vh) b.appendChild(mk('span', 'vh', ' ' + vh));
+    return b;
+  }
+  function setLabel(b, label, vh) { b.textContent = label; b.appendChild(mk('span', 'vh', ' ' + vh)); }
+
+  var R = FIX.map(function (f) {
+    return { id: f[0], med: f[1], time: f[2], mins: toMin(f[2]), state: f[3], origin: f[3], prev: null, until: null, at: null, conf: null };
+  });
+  var pending = null;  // id of the reminder whose skip awaits confirmation
+  var last = null;     // most recent undoable change: {id, text}
+
+  function idl(r) { return r.med + ' (' + r.time + ')'; }
+  function open(r) { return r.state === 'missed' || r.state === 'upcoming' || r.state === 'snoozed'; }
+  function find(id) { return R.filter(function (r) { return r.id === id; })[0]; }
+  function snap(r) { return { state: r.state, until: r.until }; }
+  function byTime(a, b) { return a.mins - b.mins; }
+
+  R.forEach(function (r) {
+    var li = mk('li', 'rem'), ctx = r.med + ', scheduled ' + r.time;
+    li.dataset.testid = 'reminder'; li.dataset.id = r.id; li.dataset.origin = r.origin;
+    var top = mk('div', 'top'); r.badge = mk('span', 'badge'); r.when = mk('span', 'when');
+    top.append(r.badge, r.when);
+    r.h = mk('h3', null, r.med); r.h.tabIndex = -1;
+    r.detail = mk('p', 'detail');
+    r.acts = mk('div', 'actions');
+    r.bT = btn('pri', 'action-taken', 'Mark taken', ctx);
+    r.bS = btn('', 'action-snooze', 'Snooze 15 min', ctx);
+    r.bK = btn('', 'action-skip', 'Skip', ctx);
+    r.acts.append(r.bT, r.bS, r.bK);
+    r.doneRow = mk('div', 'actions'); r.bR = btn('', 'restore', 'Put back'); r.doneRow.append(r.bR);
+    li.append(top, r.h, r.detail, r.acts, r.doneRow);
+    r.el = li;
+  });
+
+  function showConf(r) {
+    var c = mk('div', 'confirm'); c.setAttribute('role', 'group'); c.setAttribute('aria-labelledby', 'q-' + r.id);
+    var q = mk('p', null, 'Skip ' + idl(r) + '? It moves to Done today and you can undo it.'); q.id = 'q-' + r.id;
+    c.append(q, btn('danger', 'confirm-skip', 'Yes, skip', r.med + ', scheduled ' + r.time),
+                btn('', 'cancel-skip', 'Cancel', 'skipping ' + r.med + ', scheduled ' + r.time));
+    r.el.append(c); r.conf = c;
+  }
+
+  function place(ul, arr) {
+    arr.forEach(function (r, i) { if (ul.children[i] !== r.el) ul.insertBefore(r.el, ul.children[i] || null); });
+  }
+
+  function render() {
+    R.forEach(function (r) {
+      var s = r.state, miss = r.origin === 'missed', done = s === 'taken' || s === 'skipped', bd, wh, dt = '';
+      if (s === 'missed') { bd = 'Missed'; wh = 'Due ' + r.time + ' · ' + dur(NOW - r.mins) + ' ago'; dt = 'Not recorded as taken.'; }
+      else if (s === 'upcoming') { bd = 'Upcoming'; wh = 'Due ' + r.time + ' · in ' + dur(r.mins - NOW); }
+      else if (s === 'snoozed') {
+        bd = (miss ? 'Missed' : 'Upcoming') + ' · snoozed'; wh = 'Due ' + r.time;
+        dt = 'Snoozed until ' + hm(r.until) + ' (in ' + dur(r.until - NOW) + ').' + (miss ? ' Still counted as missed until you take or skip it.' : '');
+      } else if (s === 'taken') {
+        bd = 'Taken'; wh = 'Due ' + r.time;
+        dt = 'Marked taken at ' + hm(r.at) + (NOW > r.mins ? ' (' + dur(NOW - r.mins) + ' late).' : ' (' + dur(r.mins - NOW) + ' early).');
+      } else { bd = 'Skipped'; wh = 'Due ' + r.time; dt = 'Skipped at ' + hm(r.at) + '.'; }
+      if (done) dt += ' It was listed under ' + (miss ? 'Missed' : 'Upcoming') + '.';
+      r.el.dataset.state = s; r.badge.textContent = bd; r.when.textContent = wh; r.detail.textContent = dt;
+      r.acts.hidden = done; r.doneRow.hidden = !done;
+      [r.bT, r.bS, r.bK].forEach(function (b) { b.disabled = done; });
+      r.bK.setAttribute('aria-expanded', String(pending === r.id));
+      if (done) setLabel(r.bR, 'Put back as ' + r.prev.state, r.med + ', scheduled ' + r.time);
+      if (pending === r.id && open(r) && !r.conf) showConf(r);
+      if ((pending !== r.id || !open(r)) && r.conf) { r.conf.remove(); r.conf = null; }
+    });
+    var M = R.filter(function (r) { return open(r) && r.origin === 'missed'; }).sort(byTime),
+        U = R.filter(function (r) { return open(r) && r.origin === 'upcoming'; }).sort(byTime),
+        D = R.filter(function (r) { return !open(r); }).sort(byTime);
+    place($('ul-missed'), M); place($('ul-up'), U); place($('ul-done'), D);
+    [['missed', M], ['up', U], ['done', D]].forEach(function (p) {
+      $('none-' + p[0]).hidden = p[1].length > 0; $('n-' + p[0]).textContent = '(' + p[1].length + ')';
+    });
+    $('lead-missed').hidden = !M.length;
+    var nx = U.slice().sort(function (a, b) { return (a.until || a.mins) - (b.until || b.mins); })[0];
+    $('summary').textContent = M.length + ' missed · ' + U.length + ' upcoming · ' + D.length + ' done' +
+      (nx ? ' · Next due: ' + nx.med + ' at ' + hm(nx.until || nx.mins) : '');
+    // undo control
+    var slot = $('undoSlot'); slot.replaceChildren();
+    if (last) {
+      var u = mk('div', 'undo'); u.append(mk('span', null, last.text), btn('', 'undo', 'Undo', last.text));
+      slot.append(u);
+    }
+    // empty state
+    var es = document.querySelector('[data-testid="empty-state"]'), none = !R.some(open);
+    if (none && !es) {
+      var t = D.filter(function (r) { return r.state === 'taken'; }).length;
+      es = mk('section', 'empty'); es.dataset.testid = 'empty-state'; es.setAttribute('aria-labelledby', 'h-empty');
+      var h = mk('h2', null, 'Nothing left for today'); h.id = 'h-empty';
+      es.append(h, mk('p', null, 'All ' + D.length + ' reminders are resolved: ' + t + ' taken, ' + (D.length - t) +
+        ' skipped. Marked one by mistake? Use Undo in the bar above or Put back in the Done today list.'));
+      $('emptySlot').append(es);
+    } else if (!none && es) es.remove();
+  }
+
+  function say(msg) { $('status').textContent = msg; }
+  function finish(msg) { render(); say(msg + (R.some(open) ? '' : ' Nothing is left for today.')); }
+  function focusUndo() { var u = document.querySelector('[data-testid="undo"]'); if (u) u.focus({ preventScroll: true }); }
+
+  function take(r) {
+    r.prev = snap(r); r.state = 'taken'; r.at = NOW; pending = null;
+    last = { id: r.id, text: idl(r) + ' marked taken' };
+    finish(idl(r) + ' marked taken at ' + hm(NOW) + '. Moved to Done today. Undo is available.'); focusUndo();
+  }
+  function snooze(r) {
+    if (r.state === 'snoozed') { say(idl(r) + ' is already snoozed until ' + hm(r.until) + '. Mark it taken or skip it instead.'); return; }
+    if (pending === r.id) pending = null;
+    r.prev = snap(r); r.state = 'snoozed'; r.until = Math.max(NOW, r.mins) + 15;
+    last = { id: r.id, text: idl(r) + ' snoozed until ' + hm(r.until) };
+    finish(idl(r) + ' snoozed 15 minutes, until ' + hm(r.until) + '. It stays under ' + (r.origin === 'missed' ? 'Missed' : 'Upcoming') + '. Undo is available.'); focusUndo();
+  }
+  function askSkip(r) {
+    var other = pending && pending !== r.id ? find(pending) : null;
+    pending = r.id; render();
+    say((other ? 'Skip of ' + idl(other) + ' cancelled, nothing changed. ' : '') + 'Skip ' + idl(r) + '? Choose Yes, skip or Cancel.');
+    r.conf.querySelector('[data-testid="confirm-skip"]').focus();
+  }
+  function cancelSkip(r) {
+    pending = null; render(); say('Skip cancelled. ' + idl(r) + ' is unchanged.'); r.bK.focus();
+  }
+  function doSkip(r) {
+    r.prev = snap(r); r.state = 'skipped'; r.at = NOW; pending = null;
+    last = { id: r.id, text: idl(r) + ' skipped' };
+    finish(idl(r) + ' skipped at ' + hm(NOW) + '. Moved to Done today. Undo is available.'); focusUndo();
+  }
+  function revert(r, via) {
+    var back = r.prev; r.state = back.state; r.until = back.until; r.at = null; r.prev = null;
+    if (last && last.id === r.id) last = null;
+    finish(via + ': ' + idl(r) + ' is back as ' + r.state + ' under ' + (r.origin === 'missed' ? 'Missed' : 'Upcoming') + '.');
+    r.h.focus();
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-testid]'); if (!b) return;
+    var t = b.dataset.testid, li = b.closest('li.rem'), r = li && R.filter(function (x) { return x.el === li; })[0];
+    if (t === 'undo') { var u = last && find(last.id); if (u && u.prev) revert(u, 'Undone'); return; }
+    if (!r) return;
+    if (t === 'restore') { if (r.prev) revert(r, 'Put back'); return; }
+    if (!open(r)) return;
+    if (t === 'action-taken') take(r);
+    else if (t === 'action-snooze') snooze(r);
+    else if (t === 'action-skip') askSkip(r);
+    else if (t === 'confirm-skip') doSkip(r);
+    else if (t === 'cancel-skip') cancelSkip(r);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var c = e.target.closest && e.target.closest('.confirm'), li = c && c.closest('li.rem');
+    if (li) cancelSkip(R.filter(function (x) { return x.el === li; })[0]);
+  });
+
+  render();
+  say('Ready. 2 missed and 3 upcoming reminders today. Time is 14:00.');
+})();
+</script>
+</body>
+</html>

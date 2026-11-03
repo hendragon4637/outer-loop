@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales revenue filters</title>
+<style>
+:root{--bg:#f4f6f8;--surface:#fff;--text:#1b1f24;--muted:#4a5460;--line:#c9d0d8;--ctl:#69737f;--accent:#0b5cad;--accent-text:#fff;--note-bg:#fff6e0;--note-line:#8a5a00;--focus:#0b5cad}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--surface:#1d2127;--text:#eceff3;--muted:#b0b9c4;--line:#3b434d;--ctl:#8f99a5;--accent:#7db7f5;--accent-text:#0d1620;--note-bg:#2d2511;--note-line:#e0b04a;--focus:#7db7f5}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:0 0 4px}
+h2{font-size:1.125rem;margin:0 0 8px}
+p{margin:0 0 8px}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 16px;min-width:0}
+fieldset.card legend{font-weight:600;padding:0 4px}
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+.field{flex:1 1 200px}
+.field label{display:block;font-weight:600;margin-bottom:4px}
+select{width:100%;min-height:44px;padding:8px;font:inherit;color:var(--text);background:var(--surface);border:2px solid var(--ctl);border-radius:6px}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check input{width:24px;height:24px;margin:0;accent-color:var(--accent)}
+.check label{font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:8px 16px;font:inherit;font-weight:600;color:var(--accent);background:var(--surface);border:2px solid var(--accent);border-radius:6px;cursor:pointer}
+button:hover{background:var(--bg)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#status{margin:0 0 16px;padding:12px 16px;border-left:6px solid var(--accent);background:var(--surface);border-radius:4px}
+#status:empty{display:none}
+#cmp{border-left:6px solid var(--accent)}
+#cmp p:last-child{margin-bottom:0}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+caption{text-align:left;color:var(--muted);padding-bottom:4px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line)}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+#empty{background:var(--note-bg);border:2px solid var(--note-line);border-radius:8px;padding:16px}
+#empty p:last-of-type{margin-bottom:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Sales revenue</h1>
+<p class="muted">Prototype with sample data. Each control changes only itself. Nothing is cleared except by the Reset button.</p>
+
+<fieldset class="card">
+  <legend>Filters</legend>
+  <div class="controls">
+    <div class="field"><label for="region">Region</label><select id="region" data-testid="filter-region"></select></div>
+    <div class="field"><label for="period">Period</label><select id="period" data-testid="filter-period"></select></div>
+    <div class="check"><input type="checkbox" id="compare" data-testid="compare-toggle"><label for="compare">Compare to previous period</label></div>
+    <div class="actions">
+      <button type="button" id="reset" data-testid="reset-filters">Reset filters</button>
+      <button type="button" id="undo" data-testid="undo-reset" hidden>Undo reset</button>
+    </div>
+  </div>
+</fieldset>
+
+<p id="status" role="status" aria-live="polite" aria-atomic="true" data-testid="status"></p>
+
+<section class="card" aria-labelledby="ah">
+  <h2 id="ah">Applied filters</h2>
+  <p id="applied" data-testid="applied-filters" style="margin:0"></p>
+</section>
+
+<section class="card" id="cmp" aria-labelledby="ch" hidden>
+  <h2 id="ch">Comparison</h2>
+  <p id="cmplabel" data-testid="comparison-label" hidden></p>
+  <p id="cmpdetail" class="muted"></p>
+</section>
+
+<section class="card" aria-labelledby="rh">
+  <h2 id="rh">Results</h2>
+  <p id="summary"></p>
+  <div class="tablewrap" id="tablewrap">
+    <table data-testid="results-table">
+      <caption>Revenue by region and period (units not given in the sample data)</caption>
+      <thead><tr><th scope="col">Region</th><th scope="col">Period</th><th scope="col" class="num">Revenue</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <div id="empty" data-testid="empty-state" hidden>
+    <p id="emptymsg"></p>
+    <p>Next step: pick another period or region above, or use one of these.</p>
+    <div class="actions" id="emptyactions"></div>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+"use strict";
+var DATA=[
+ {region:"North",period:"Last 7 days",revenue:120},{region:"North",period:"Last 30 days",revenue:510},{region:"North",period:"This quarter",revenue:1400},
+ {region:"South",period:"Last 7 days",revenue:80},{region:"South",period:"Last 30 days",revenue:340},{region:"South",period:"This quarter",revenue:990},
+ {region:"East",period:"Last 30 days",revenue:270},{region:"East",period:"This quarter",revenue:760}];
+var REGIONS=["All regions","North","South","East"];
+var PERIODS=["Last 7 days","Last 30 days","This quarter"];
+var PREVIOUS={"Last 7 days":"the 7 days before that","Last 30 days":"the 30 days before that","This quarter":"the previous quarter"};
+var DEFAULTS={region:"All regions",period:"Last 30 days",compare:false};
+var state=Object.assign({},DEFAULTS);
+var undoSnap=null;
+var $=function(id){return document.getElementById(id)};
+
+function rowsFor(region,period){
+  return DATA.filter(function(r){return (region==="All regions"||r.region===region)&&r.period===period});
+}
+function total(rows){return rows.reduce(function(s,r){return s+r.revenue},0)}
+function plural(n){return n+(n===1?" row":" rows")}
+function onoff(b){return b?"on":"off"}
+function say(msg){$("status").replaceChildren(document.createTextNode(msg))}
+function el(tag,text,cls){var e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+
+function comparisonText(){
+  return "Comparing "+state.region+", "+state.period+" (current) with "+state.region+", "+PREVIOUS[state.period]+" (previous period). Same region in both. Measure: revenue.";
+}
+function resultText(){
+  var rows=rowsFor(state.region,state.period);
+  return rows.length?plural(rows.length)+" shown, total revenue "+total(rows)+".":"No rows match "+state.region+", "+state.period+".";
+}
+function fill(sel,items){
+  items.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;sel.appendChild(o)});
+}
+
+function render(){
+  var rows=rowsFor(state.region,state.period),tb=$("rows");
+  $("region").value=state.region;
+  $("period").value=state.period;
+  $("compare").checked=state.compare;
+  $("applied").textContent="Region: "+state.region+" | Period: "+state.period+" | Compare to previous period: "+onoff(state.compare);
+  $("cmp").hidden=$("cmplabel").hidden=!state.compare;
+  if(state.compare){
+    $("cmplabel").textContent=comparisonText();
+    $("cmpdetail").textContent="Current period: "+(rows.length?"revenue "+total(rows)+" ("+plural(rows.length)+")":"no rows")+". Previous period: not available. The sample data has no rows before the selected period, so no change is calculated.";
+  }
+  tb.replaceChildren();
+  rows.forEach(function(r){
+    var tr=document.createElement("tr");
+    tr.appendChild(el("td",r.region));tr.appendChild(el("td",r.period));tr.appendChild(el("td",String(r.revenue),"num"));
+    tb.appendChild(tr);
+  });
+  $("tablewrap").hidden=!rows.length;
+  $("summary").textContent=rows.length?plural(rows.length)+" | total revenue "+total(rows):"0 rows";
+  var empty=$("empty");
+  empty.hidden=!!rows.length;
+  if(!rows.length){
+    var have=PERIODS.filter(function(p){return rowsFor(state.region,p).length});
+    $("emptymsg").textContent="No sales rows for "+state.region+" in "+state.period+". "+(have.length?"The sample data has "+state.region+" rows for: "+have.join(", ")+".":"The sample data has no rows for "+state.region+".");
+    var box=$("emptyactions");box.replaceChildren();
+    have.forEach(function(p){
+      var b=el("button","Show "+state.region+", "+p);b.type="button";
+      b.addEventListener("click",function(){setPeriod(p,true)});
+      box.appendChild(b);
+    });
+    var rb=el("button","Reset filters");rb.type="button";rb.addEventListener("click",doReset);box.appendChild(rb);
+  }
+  $("undo").hidden=!undoSnap;
+}
+
+// Drops the undo snapshot because the user changed a filter after resetting; says so.
+function dropUndo(){
+  if(!undoSnap)return "";
+  undoSnap=null;
+  return " Undo reset is no longer available.";
+}
+function setPeriod(p,fromEmpty){
+  var old=state.period;
+  state.period=p;
+  var extra=dropUndo();
+  render();
+  say("Period changed from "+old+" to "+p+". Region ("+state.region+") and compare ("+onoff(state.compare)+") unchanged. "+resultText()+extra);
+  if(fromEmpty)$("period").focus();
+}
+function doReset(){
+  var parts=[],same=[];
+  [["region","Region"],["period","Period"]].forEach(function(f){
+    (state[f[0]]!==DEFAULTS[f[0]]?parts:same).push(state[f[0]]!==DEFAULTS[f[0]]?f[1]+" from "+state[f[0]]+" to "+DEFAULTS[f[0]]:f[1]+" ("+state[f[0]]+")");
+  });
+  (state.compare!==DEFAULTS.compare?parts:same).push(state.compare!==DEFAULTS.compare?"Compare from on to off":"Compare (off)");
+  if(!parts.length){
+    say("Filters are already at their defaults: All regions, Last 30 days, compare off. Nothing was changed.");
+    return;
+  }
+  undoSnap=Object.assign({},state);
+  state=Object.assign({},DEFAULTS);
+  render();
+  say("Filters reset. Cleared: "+parts.join("; ")+"."+(same.length?" Already at default: "+same.join("; ")+".":"")+" "+resultText()+" Undo reset is available.");
+  $("reset").focus();
+}
+
+fill($("region"),REGIONS);
+fill($("period"),PERIODS);
+
+$("region").addEventListener("change",function(e){
+  var old=state.region;state.region=e.target.value;
+  var extra=dropUndo();render();
+  say("Region changed from "+old+" to "+state.region+". Period ("+state.period+") and compare ("+onoff(state.compare)+") unchanged. "+resultText()+extra);
+});
+$("period").addEventListener("change",function(e){setPeriod(e.target.value,false)});
+$("compare").addEventListener("change",function(e){
+  state.compare=e.target.checked;
+  var extra=dropUndo();render();
+  say("Compare to previous period turned "+onoff(state.compare)+". Region ("+state.region+") and period ("+state.period+") unchanged. "+(state.compare?comparisonText():"")+extra);
+});
+$("reset").addEventListener("click",doReset);
+$("undo").addEventListener("click",function(){
+  var s=undoSnap;undoSnap=null;state=Object.assign({},s);
+  render();
+  say("Reset undone. Restored: Region "+state.region+"; Period "+state.period+"; Compare "+onoff(state.compare)+". "+resultText());
+  $("reset").focus();
+});
+render();
+})();
+</script>
+</body>
+</html>

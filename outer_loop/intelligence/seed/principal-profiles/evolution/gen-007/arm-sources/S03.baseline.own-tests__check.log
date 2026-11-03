@@ -1,0 +1,43 @@
+PASS 5 reminders 
+PASS missed list r1,r2 
+PASS upcoming list r3-5 
+PASS initial states 
+PASS every reminder has 3 actions 
+PASS missed text says Missed 
+PASS upcoming never says Missed 
+PASS no undo/confirm/empty initially 
+PASS status initial 
+PASS r1 taken 
+PASS r1 left missed list 
+PASS undo shown 
+PASS status taken 
+PASS focus on undo 
+PASS undo restores missed 
+PASS undo gone 
+PASS confirm shown, no state change 
+PASS cancel keeps 
+PASS Escape cancels 
+PASS skipped 
+PASS undo after skip 
+PASS skip undone 
+PASS r3 snoozed 15:15 
+PASS r1 snoozed stays in missed list & says 14:15 
+PASS snooze again 14:30 
+PASS undo restores snoozed+time 
+PASS empty not yet 
+PASS empty-state visible with text Nothing left for today |  | No reminders are waiting. 4 taken, 1 skipped. Use Undo or Restore if something was marked by mistake.
+PASS 5 reminders still present 
+PASS empty gone after undo 
+PASS restore r1 out of order 
+PASS no page errors 
+PASS no horizontal overflow @390 [390, 390]
+PASS buttons >=44px @390 0
+PASS no horizontal overflow @768 [768, 768]
+PASS buttons >=44px @768 0
+PASS no horizontal overflow @1440 [1440, 1440]
+PASS buttons >=44px @1440 0
+PASS 1440 two columns [186, 732]
+PASS keyboard: Tab + Enter marks r1 taken (Taken is first tab stop) 
+PASS external requests none []
+
+SUMMARY 41 / 41 passed; failed: []

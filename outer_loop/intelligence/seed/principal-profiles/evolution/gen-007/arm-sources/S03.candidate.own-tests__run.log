@@ -1,0 +1,151 @@
+PASS contrast light text on bg = 15.76 (>=4.5)
+PASS contrast light text on surface = 17.07 (>=4.5)
+PASS contrast light muted on surface = 7.73 (>=4.5)
+PASS contrast light muted on bg = 7.14 (>=4.5)
+PASS contrast light muted on miss-tint = 6.86 (>=4.5)
+PASS contrast light muted on up-tint = 6.98 (>=4.5)
+PASS contrast light muted on done-tint = 6.71 (>=4.5)
+PASS contrast light text on miss-tint = 15.14 (>=4.5)
+PASS contrast light miss-ink on miss = 6.54 (>=4.5)
+PASS contrast light up-ink on up = 6.67 (>=4.5)
+PASS contrast light done-ink on done = 8.90 (>=4.5)
+PASS contrast light pri-ink on pri = 6.91 (>=4.5)
+PASS contrast light danger on surface = 9.11 (>=4.5)
+PASS contrast light focus on surface = 6.67 (>=4.5)
+PASS contrast light miss on miss-tint = 5.80 (>=4.5)
+PASS contrast light up on up-tint = 6.02 (>=4.5)
+PASS contrast dark text on bg = 15.72 (>=4.5)
+PASS contrast dark text on surface = 14.29 (>=4.5)
+PASS contrast dark muted on surface = 8.30 (>=4.5)
+PASS contrast dark muted on bg = 9.13 (>=4.5)
+PASS contrast dark muted on miss-tint = 8.15 (>=4.5)
+PASS contrast dark muted on up-tint = 8.09 (>=4.5)
+PASS contrast dark muted on done-tint = 7.46 (>=4.5)
+PASS contrast dark text on miss-tint = 14.04 (>=4.5)
+PASS contrast dark miss-ink on miss = 9.05 (>=4.5)
+PASS contrast dark up-ink on up = 9.70 (>=4.5)
+PASS contrast dark done-ink on done = 9.19 (>=4.5)
+PASS contrast dark pri-ink on pri = 9.75 (>=4.5)
+PASS contrast dark danger on surface = 9.97 (>=4.5)
+PASS contrast dark focus on surface = 11.74 (>=4.5)
+PASS contrast dark miss on miss-tint = 8.14 (>=4.5)
+PASS contrast dark up on up-tint = 8.47 (>=4.5)
+=== width 390
+PASS no horizontal scroll @390
+PASS missed list r1,r2
+PASS upcoming list r3,r4,r5
+PASS no undo / empty-state initially
+PASS status role
+PASS r1 taken
+PASS r1 left missed list
+PASS status after take
+PASS undo visible after take
+PASS undo restores missed
+PASS undo gone after use
+PASS skip asks first, state unchanged
+PASS cancel leaves r3 upcoming
+PASS focus back on Skip after cancel
+PASS r3 skipped
+PASS undo skip -> upcoming
+PASS r2 snoozed to 14:15
+PASS snoozed missed stays under Missed
+PASS r3 snoozed to 15:15
+PASS second snooze explained, no change
+PASS restore r4 from Done list
+PASS empty-state visible with text
+PASS status announces empty
+PASS empty-state removed after undo
+PASS kbd reach r1 Mark taken in 0 Tabs (first tab stop: Mark taken Metformin)
+PASS kbd: Enter takes r1
+PASS kbd: focus moved to Undo
+PASS kbd: status announced
+PASS kbd: Space takes r2
+PASS kbd: snooze r3
+PASS kbd: focus moves to confirm-skip
+PASS kbd: Escape cancels, focus back on Skip
+PASS kbd: skip r4 confirmed with Enter
+PASS kbd: whole task completed, empty-state shown
+PASS kbd: Undo via Enter restores r3 and focuses its heading
+PASS focused heading not hidden under sticky bar
+PASS no external requests 
+PASS no console/page errors 
+=== width 768
+PASS no horizontal scroll @768
+PASS missed list r1,r2
+PASS upcoming list r3,r4,r5
+PASS no undo / empty-state initially
+PASS status role
+PASS r1 taken
+PASS r1 left missed list
+PASS status after take
+PASS undo visible after take
+PASS undo restores missed
+PASS undo gone after use
+PASS skip asks first, state unchanged
+PASS cancel leaves r3 upcoming
+PASS focus back on Skip after cancel
+PASS r3 skipped
+PASS undo skip -> upcoming
+PASS r2 snoozed to 14:15
+PASS snoozed missed stays under Missed
+PASS r3 snoozed to 15:15
+PASS second snooze explained, no change
+PASS restore r4 from Done list
+PASS empty-state visible with text
+PASS status announces empty
+PASS empty-state removed after undo
+PASS kbd reach r1 Mark taken in 0 Tabs (first tab stop: Mark taken Metformin)
+PASS kbd: Enter takes r1
+PASS kbd: focus moved to Undo
+PASS kbd: status announced
+PASS kbd: Space takes r2
+PASS kbd: snooze r3
+PASS kbd: focus moves to confirm-skip
+PASS kbd: Escape cancels, focus back on Skip
+PASS kbd: skip r4 confirmed with Enter
+PASS kbd: whole task completed, empty-state shown
+PASS kbd: Undo via Enter restores r3 and focuses its heading
+PASS focused heading not hidden under sticky bar
+PASS no external requests 
+PASS no console/page errors 
+=== width 1440
+PASS no horizontal scroll @1440
+PASS missed list r1,r2
+PASS upcoming list r3,r4,r5
+PASS no undo / empty-state initially
+PASS status role
+PASS r1 taken
+PASS r1 left missed list
+PASS status after take
+PASS undo visible after take
+PASS undo restores missed
+PASS undo gone after use
+PASS skip asks first, state unchanged
+PASS cancel leaves r3 upcoming
+PASS focus back on Skip after cancel
+PASS r3 skipped
+PASS undo skip -> upcoming
+PASS r2 snoozed to 14:15
+PASS snoozed missed stays under Missed
+PASS r3 snoozed to 15:15
+PASS second snooze explained, no change
+PASS restore r4 from Done list
+PASS empty-state visible with text
+PASS status announces empty
+PASS empty-state removed after undo
+PASS kbd reach r1 Mark taken in 0 Tabs (first tab stop: Mark taken Metformin)
+PASS kbd: Enter takes r1
+PASS kbd: focus moved to Undo
+PASS kbd: status announced
+PASS kbd: Space takes r2
+PASS kbd: snooze r3
+PASS kbd: focus moves to confirm-skip
+PASS kbd: Escape cancels, focus back on Skip
+PASS kbd: skip r4 confirmed with Enter
+PASS kbd: whole task completed, empty-state shown
+PASS kbd: Undo via Enter restores r3 and focuses its heading
+PASS focused heading not hidden under sticky bar
+PASS no external requests 
+PASS no console/page errors 
+
+146 passed, 0 failed
