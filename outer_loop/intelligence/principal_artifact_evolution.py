@@ -20,11 +20,11 @@ from . import principal_evidence_quality as quality
 GEN = re.compile(r"^gen-[0-9]{3,6}$")
 ARM = re.compile(r"^(?P<case>[A-Za-z0-9_-]+)\.(?P<arm>baseline|candidate)\.(?P<name>[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*)$")
 HASH = re.compile(r"^[0-9a-f]{64}$")
-# Match the dashboard publisher's high-risk strings. This is an opt-in local
-# display, but never silently include known tokens or host-local paths.
+# Preserve sealed source byte-for-byte; generic path literals are valid source.
+# The private viewer fails closed only on credential-shaped values.
 LEAK = re.compile(
-    r"(/home/|/opt/|/tmp/|/Users/|/root/|/mnt/|[A-Za-z]:\\|ghp_[A-Za-z0-9]{20,}|"
-    r"github_pat_|AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY|"
+    r"(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|"
+    r"AKIA[0-9A-Z]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY|"
     r"xox[bp]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{20,}|[Bb]earer\s+[A-Za-z0-9._-]{20,})"
 )
 MAX_SOURCE_BYTES = 256_000
@@ -75,17 +75,43 @@ def _safe_text(data: bytes, label: str) -> str:
     return value
 
 
+def _write_private(path: Path, text: str) -> None:
+    """Write viewer output for its owner only, independent of process umask."""
+    path.write_text(text, encoding="utf-8")
+    path.chmod(0o600)
+
+
 def _records(root: Path, gen: str) -> tuple[dict, dict]:
     gd = root / gen
     if gd.is_symlink() or not gd.is_dir():
         raise ValueError("invalid generation directory: " + gen)
-    for name in ("ARMS.json", "results.json"):
+    for name in ("ARMS.json", "arm-lineage.json", "results.json"):
         if (gd / name).is_symlink():
             raise ValueError("symlink in recorded evidence: " + gen)
     arms_path = gd / "ARMS.json"
+    lineage_path = gd / "arm-lineage.json"
     results = json.loads((gd / "results.json").read_text(encoding="utf-8"))
     if arms_path.exists():
         arms = json.loads(arms_path.read_text(encoding="utf-8"))
+    elif lineage_path.exists():
+        lineage = json.loads(lineage_path.read_text(encoding="utf-8"))
+        files = {}
+        if lineage.get("generation") != gen or set(lineage.get("arms", {})) != {"baseline", "candidate"}:
+            raise ValueError("invalid arm lineage: " + gen)
+        for arm, rows in lineage["arms"].items():
+            if not isinstance(rows, list):
+                raise ValueError("invalid arm lineage: " + gen)
+            for row in rows:
+                rel = str(row.get("path", ""))
+                fname = rel.removeprefix("arm-sources/")
+                digest = str(row.get("sha256", ""))
+                match = ARM.fullmatch(fname)
+                if (rel != "arm-sources/" + fname or match is None or match.group("arm") != arm or
+                        not HASH.fullmatch(digest) or row.get("byte_identical") is not True or
+                        row.get("source_sha256") != digest or fname in files):
+                    raise ValueError("invalid arm lineage entry: " + gen)
+                files[fname] = digest
+        arms = {"generation": gen, "files": files}
     elif gen == "gen-001":
         legacy = {}
         for case in results.get("cases", []):
@@ -196,30 +222,31 @@ def render(root: str | Path, out: str | Path) -> dict:
     if not gens:
         raise ValueError("no recorded arm artifacts found")
     # A tree outside the source is created only after all source digests and scans pass.
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, mode=0o700)
+    out.chmod(0o700)
     try:
         links = []
         for g in gens:
             overview = []
             for case, data in sorted(g["cases"].items()):
                 page = g["id"] + "-" + case + ".html"
-                (out / page).write_text(_case_page(g, case, data, g["id"] + ".html"), encoding="utf-8")
+                _write_private(out / page, _case_page(g, case, data, g["id"] + ".html"))
                 overview.append('<li><a href="' + _e(page) + '">' + _e(case) +
                                 '</a> — ' + _e(len(data["baseline"])) + ' baseline file(s), ' +
                                 _e(len(data["candidate"])) + ' candidate file(s)</li>')
             page = g["id"] + ".html"
-            (out / page).write_text(_page("Artifact Evolution / " + g["id"],
+            _write_private(out / page, _page("Artifact Evolution / " + g["id"],
                 '<nav><a href="index.html">All generations</a></nav><p class="warn">' +
-                _e(g["note"]) + '</p><ul>' + "".join(overview) + '</ul>'), encoding="utf-8")
+                _e(g["note"]) + '</p><ul>' + "".join(overview) + '</ul>'))
             links.append('<li><a href="' + _e(page) + '">' + _e(g["id"]) +
                          '</a> — ' + _e(len(g["cases"])) + ' paired scenario(s); ' +
                          'quality ' + _e(g["quality"]) + '</li>')
-        (out / "index.html").write_text(_page("Artifact Evolution — actual worker output",
+        _write_private(out / "index.html", _page("Artifact Evolution — actual worker output",
             '<p>Browse sealed implementation and verification files. Source is displayed only in this '
             'explicitly requested, local bundle; the default dashboard publisher remains unchanged.</p>'
             '<p class="warn">Generations can have different scenarios. This is an evolution of '
             'experimental outputs, not proof that a single application was incrementally upgraded.</p>'
-            '<ol>' + "".join(links) + '</ol>'), encoding="utf-8")
+            '<ol>' + "".join(links) + '</ol>'))
         return {"generations": len(gens), "scenarios": sum(len(g["cases"]) for g in gens),
                 "pages": len(list(out.glob("*.html"))), "output": str(out)}
     except Exception:

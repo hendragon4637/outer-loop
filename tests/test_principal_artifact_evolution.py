@@ -1,6 +1,7 @@
 """Contract tests for opt-in artifact evolution (never publishes via dashboard)."""
 import hashlib
 import json
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -83,12 +84,23 @@ class ArtifactViewerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 viewer.render(evo, root)
 
-    def test_secret_or_host_path_fails_closed(self):
+    def test_secret_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            evo = fixture(root, source="debug=/home/worker/secret\n")
+            evo = fixture(root, source="token=ghp_" + "A" * 24 + "\n")
             with self.assertRaisesRegex(ValueError, "sensitive content"):
                 viewer.render(evo, root / "viewer")
+
+    def test_private_permissions_and_benign_path_literals(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            evo = fixture(root, source='examples = ["/tmp/report", r"C:\\\\fixture"]\n')
+            out = root / "viewer"
+            viewer.render(evo, out)
+            page = out / "gen-005-T01.html"
+            self.assertIn("/tmp/report", page.read_text())
+            self.assertEqual(stat.S_IMODE(out.stat().st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(page.stat().st_mode), 0o600)
 
     def test_non_allowlisted_worker_files_are_not_included(self):
         with tempfile.TemporaryDirectory() as tmp:
