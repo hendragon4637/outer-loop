@@ -23,7 +23,7 @@
 7. Do not force prompts for planning into autonomous code execution without explicit task gate.
 
 ## Placement, dependencies and connection plan
-Windows/macOS: Claude Desktop + GitHub connector; optional Claude Code only if licensed/installed and user approves. Human Windows/macOS: approved model-driven coding runtime such as Claude Code when installed and smoke-tested. Ubuntu: Git, existing CI, Python/Go/Node deterministic test runners, Playwright MCP, isolated build/test sandboxes; no Ubuntu LLM worker. Spec Kit needs Python 3.11+ and uv; BMAD needs its documented installer; ECC hook semantics require Claude Code and should not be applied blindly to inactive Ubuntu OpenCode (prohibited for active LLM execution).
+Windows/macOS: Claude Desktop + GitHub connector; optional Claude Code only if licensed/installed and user approves. Human Windows/macOS: approved model-driven coding runtime such as Claude Code when installed and smoke-tested. Ubuntu: Git, existing CI, Python/Go/Node deterministic test runners, Playwright MCP, isolated build/test sandboxes; no Ubuntu LLM worker. Spec Kit needs Python 3.11+ and uv; BMAD needs its documented installer; ECC hook semantics require Claude Code and should not be applied blindly to any other coding runtime. Ubuntu OpenCode is excluded from active LLM execution.
 
 ## Domain quality gates
 Passing tests, reproducible build, threat review, static analysis, spec traceability, user intent audit, PR with diff and rollback. Never let optimizer alter protected rules.
