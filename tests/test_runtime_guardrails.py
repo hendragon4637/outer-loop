@@ -157,3 +157,59 @@ def test_pinned_strict_cannot_downgrade(monkeypatch):
     rg.require_pinned_mode("observe")
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
     rg.require_pinned_mode("strict")
+
+
+def test_strict_routes_to_external_review_instead_of_promptfoo(monkeypatch):
+    from outer_loop import nodes
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    assert nodes.route_after_precondition({"precondition_status": "passed"}) == "await_external_review"
+    assert nodes.route_after_precondition({"precondition_status": "failed"}) == "escalate"
+    assert nodes.route_after_evaluation({"evaluation_findings": [{"pass": False}]}) == "escalate"
+    assert nodes.route_after_evaluation({"evaluation_findings": [{"pass": True}]}) == "promote"
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
+    assert nodes.route_after_precondition({"precondition_status": "passed", "evaluation_plan_enabled": True}) == "await_evaluation_plan"
+    assert nodes.route_after_evaluation({"evaluation_findings": [{"pass": False}]}) == "translate_spec_delta"
+
+
+def test_strict_forbids_shell_evaluation_before_subprocess(monkeypatch, tmp_path):
+    from outer_loop import plan_executor
+
+    def forbidden_spawn(*args, **kwargs):
+        raise AssertionError("subprocess should not have been invoked")
+
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setattr(plan_executor.subprocess, "run", forbidden_spawn)
+    with pytest.raises(rg.RuntimeGuardViolation):
+        plan_executor._run_script(
+            {"id": "ac-1", "persona_id": "p"},
+            {"method": "run-script", "script": "env bash -lc 'opencode run'"},
+            tmp_path,
+        )
+
+
+def test_strict_forbids_openscience_llm_session_before_spawn(monkeypatch):
+    from outer_loop import openscience_desktop
+
+    def forbidden_spawn(*args, **kwargs):
+        raise AssertionError("subprocess should not have been invoked")
+
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setattr(openscience_desktop.subprocess, "run", forbidden_spawn)
+    client = openscience_desktop.OpenScienceDesktopClient(executable="/usr/local/bin/osd")
+    with pytest.raises(rg.RuntimeGuardViolation):
+        client.send_and_wait("session-1", "Run an LLM on the AI device")
+
+
+def test_fies_guard_requires_authenticated_receipt_fields():
+    receipt = {
+        "artifact_commit_sha": "a" * 40,
+        "reviewer_actor": "reviewer",
+        "reviewer_session_id": "reviewer",
+        "review_evidence_ref": "fies:test",
+        "findings": [{"acceptance_criterion_id": "c1", "pass": True, "reason": "verified", "evidence_ref": "test:1"}],
+    }
+    assert rg.validate_external_review(receipt, expected_commit="a" * 40,
+                                      criteria=[{"id": "c1"}], builder_actor="builder") == []
+    receipt["reviewer_session_id"] = "builder"
+    assert rg.validate_external_review(receipt, expected_commit="a" * 40,
+                                      criteria=[{"id": "c1"}], builder_actor="builder")
