@@ -186,6 +186,9 @@ def prepare_audit_environment(state: dict, config: RunnableConfig) -> dict:
         base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
         project_env = git_ops.load_project_env(base_dir, state["project_id"])
         ok, reason = git_ops.run_makefile_install(audit_worktree_path, env=project_env)
+    from .runtime_guardrails import mode
+    if ok and mode() == "strict":
+        ok, reason = git_ops.run_makefile_test(audit_worktree_path, env=project_env)
     if ok:
         # Same "run once, deterministically, right after install"
         # treatment as a run's own check_precondition -- see git_ops.

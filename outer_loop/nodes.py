@@ -209,7 +209,8 @@ def check_precondition(state: dict, config: RunnableConfig) -> dict:
         base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
         project_env = git_ops.load_project_env(base_dir, state["project_id"])
         ok, reason = git_ops.run_makefile_install(worktree_path, env=project_env)
-    if ok and os.environ.get("OUTER_LOOP_VERIFY_MAKE_TEST") == "1":
+    from .runtime_guardrails import mode
+    if ok and (mode() == "strict" or os.environ.get("OUTER_LOOP_VERIFY_MAKE_TEST") == "1"):
         # Evidence gate (Level 7 plan, Gate 0): the judge never sees a
         # build that does not pass its own `make test`. Opt-in because it
         # changes what counts as a runnable submission; turn it on once the

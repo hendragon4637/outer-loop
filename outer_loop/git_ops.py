@@ -509,6 +509,9 @@ def _run_make(
     (opt-in: confining `make install` blocks writes to ~/.cache and similar
     on many stacks)."""
     timeout = _make_timeout(timeout_env, default_timeout)
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return sandbox.strict_artifact_run(["make", target], cwd=worktree_path, timeout=timeout)
     if os.environ.get("OUTER_LOOP_SANDBOX_MAKE") == "1" and sandbox.is_available():
         return sandbox.sandboxed_run(["make", target], cwd=worktree_path, profile=profile, env=env, timeout=timeout)
     return rails.run_with_deadline(["make", target], cwd=worktree_path, timeout_s=timeout, env=env)
@@ -657,6 +660,9 @@ def start_live_artifact(worktree_path: Path, env: Optional[dict[str, str]] = Non
     wait_live_artifact_ready's job, kept separate so a caller can poll
     without needing to know how the process itself was started."""
     merged_env = {**os.environ, **(env or {})} if env else None
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return sandbox.strict_artifact_popen(["make", "run"], cwd=worktree_path)
     if os.environ.get("OUTER_LOOP_SANDBOX_MAKE") == "1" and sandbox.is_available():
         return sandbox.sandboxed_popen(["make", "run"], cwd=worktree_path, profile=sandbox.ARTIFACT_RUNTIME, env=merged_env)
     return subprocess.Popen(
@@ -701,10 +707,17 @@ def wait_live_artifact_ready(
         # target isn't safe to assume, so this suppresses it at the call
         # site instead.
         try:
-            result = rails.run_with_deadline(
-                ["make", "-s", "ready"], cwd=worktree_path, env=merged_env,
-                timeout_s=max(5.0, min(60.0, timeout)),
-            )
+            from .runtime_guardrails import mode
+            if mode() == "strict":
+                result = sandbox.strict_artifact_run(
+                    ["make", "-s", "ready"], cwd=worktree_path,
+                    timeout=max(5.0, min(60.0, timeout)),
+                )
+            else:
+                result = rails.run_with_deadline(
+                    ["make", "-s", "ready"], cwd=worktree_path, env=merged_env,
+                    timeout_s=max(5.0, min(60.0, timeout)),
+                )
         except subprocess.TimeoutExpired:
             result = subprocess.CompletedProcess(["make", "-s", "ready"], 124, "", "make ready poll timed out")
         if result.returncode == 0:
@@ -734,9 +747,16 @@ def stop_live_artifact(
     -- `make stop` alone still runs."""
     merged_env = {**os.environ, **(env or {})} if env else None
     try:
-        result = rails.run_with_deadline(
-            ["make", "stop"], cwd=worktree_path, timeout_s=_make_timeout("OUTER_LOOP_STOP_TIMEOUT_S", 120), env=merged_env
-        )
+        from .runtime_guardrails import mode
+        if mode() == "strict":
+            result = sandbox.strict_artifact_run(
+                ["make", "stop"], cwd=worktree_path,
+                timeout=_make_timeout("OUTER_LOOP_STOP_TIMEOUT_S", 120),
+            )
+        else:
+            result = rails.run_with_deadline(
+                ["make", "stop"], cwd=worktree_path, timeout_s=_make_timeout("OUTER_LOOP_STOP_TIMEOUT_S", 120), env=merged_env
+            )
     except subprocess.TimeoutExpired:
         result = subprocess.CompletedProcess(["make", "stop"], 124, "", "make stop timed out; process group terminated")
     ok = result.returncode == 0
