@@ -215,6 +215,8 @@ class ArtifactSubmission(BaseModel):
     commit_sha: str
     inner_loop_gate_status: Literal["passed", "failed"]
     submitted_at: str
+    builder_session_id: Optional[str] = None
+    workflow_receipt: Optional[dict[str, Any]] = None
 
 
 class EvaluationFinding(BaseModel):

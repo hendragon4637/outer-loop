@@ -76,3 +76,52 @@ def test_fallback_requires_explicit_reference():
     contract = valid_contract()
     contract["method_evidence"] = {"method": "bmad", "status": "approved_method_fallback"}
     assert not rg.check_workflow_contract(contract)["ready"]
+
+
+def test_strict_builder_receipt_enforcement():
+    sha = "a" * 40
+    submission = {
+        "commit_sha": sha, "inner_loop_gate_status": "passed",
+        "builder_session_id": "claude-builder-1", "harness_used": "claude-code",
+        "workflow_receipt": {
+            "primary_method": "bmad",
+            "selected_capabilities": ["factory-mcp", "bmad"],
+            "method_status": "invoked",
+            "client_invocation_ref": "verified-client:1",
+            "preflight_evidence_ref": "probe:1",
+        },
+    }
+    assert rg.validate_builder_submission(submission, expected_commit=sha) == []
+    submission["harness_used"] = "opencode"
+    assert rg.validate_builder_submission(submission, expected_commit=sha)
+    submission["harness_used"] = "claude-code"
+    submission["workflow_receipt"]["selected_capabilities"].append("matt-pocock-skills")
+    assert rg.validate_builder_submission(submission, expected_commit=sha)
+    submission["workflow_receipt"]["selected_capabilities"].pop()
+    submission["workflow_receipt"]["method_status"] = "approved_method_fallback"
+    assert rg.validate_builder_submission(submission, expected_commit=sha)
+    submission["workflow_receipt"]["fallback_approval_ref"] = "approval:1"
+    assert rg.validate_builder_submission(submission, expected_commit=sha) == []
+
+
+def test_external_review_requires_exact_commit_independent_identity_and_full_findings():
+    sha = "a" * 40
+    criteria = [{"id": "c1"}, {"id": "c2"}]
+    receipt = {
+        "artifact_commit_sha": sha,
+        "reviewer_actor": "Reviewer-2",
+        "reviewer_session_id": "session:2",
+        "review_evidence_ref": "fies:auditor-session-2",
+        "findings": [
+            {"acceptance_criterion_id": cid, "pass": True, "reason": "measured", "evidence_ref": "test:"+cid}
+            for cid in ("c1", "c2")
+        ],
+    }
+    assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1") == []
+    receipt["reviewer_actor"] = " BUILDER-1 "
+    assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1")
+    receipt["reviewer_actor"] = "Reviewer-2"
+    receipt["findings"].pop()
+    assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1")
+    receipt["findings"].append({"acceptance_criterion_id": "c2", "pass": "yes", "reason": "x", "evidence_ref": "test"})
+    assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1")

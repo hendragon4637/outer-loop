@@ -244,7 +244,8 @@ def route_after_precondition(state: dict) -> str:
     if state.get("escalation"):
         return "escalate"
     if state["precondition_status"] != "passed":
-        return "translate_spec_delta"
+        from .runtime_guardrails import mode
+        return "escalate" if mode() == "strict" else "translate_spec_delta"
     from .runtime_guardrails import mode
     if mode() == "strict":
         return "await_external_review"
@@ -311,7 +312,7 @@ def await_external_review(state: dict, config: RunnableConfig) -> dict:
         "project_id": state["project_id"],
         "run_number": state["run_number"],
         "artifact_commit_sha": submitted.get("commit_sha"),
-        "builder_actor": submitted.get("harness_used"),
+        "builder_actor": submitted.get("builder_session_id") or submitted.get("harness_used"),
         "acceptance_criteria": state["task_spec"]["acceptance_criteria"],
         "worktree_path": state["worktree_path"],
     })
@@ -530,7 +531,10 @@ def _gate_passed(findings: list[dict]) -> bool:
 def route_after_evaluation(state: dict) -> str:
     if state.get("escalation"):
         return "escalate"
-    return "promote" if _gate_passed(state["evaluation_findings"]) else "translate_spec_delta"
+    if _gate_passed(state["evaluation_findings"]):
+        return "promote"
+    from .runtime_guardrails import mode
+    return "escalate" if mode() == "strict" else "translate_spec_delta"
 
 
 # ---------------------------------------------------------------------------
@@ -538,6 +542,9 @@ def route_after_evaluation(state: dict) -> str:
 # ---------------------------------------------------------------------------
 
 def translate_spec_delta(state: dict, config: RunnableConfig) -> dict:
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return {"escalation": {"trigger_reason": "strict_manual_repair_required", "context": {"stage": "translate_spec_delta"}}}
     current_spec = state["task_spec"]
 
     if state.get("precondition_status") == "failed" and not state.get("escalation"):

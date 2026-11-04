@@ -9,6 +9,7 @@ from outer_loop import shell_mcp
 def base(tmp_path, monkeypatch):
     monkeypatch.setenv("OUTER_LOOP_MCP_BASE_DIR", str(tmp_path))
     monkeypatch.delenv("OUTER_LOOP_SHELL_MCP", raising=False)
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
     return tmp_path
 
 
@@ -44,3 +45,13 @@ def test_off_switch(base, monkeypatch):
 def test_output_is_capped(base):
     r = shell_mcp.run("head -c 50000 /dev/zero | tr '\\0' x")
     assert r["truncated"] and len(r["output"]) == shell_mcp.MAX_OUT
+
+
+def test_strict_mode_rejects_all_unrestricted_shell_commands(base, monkeypatch):
+    from outer_loop.runtime_guardrails import RuntimeGuardViolation
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    with pytest.raises(RuntimeGuardViolation, match="unrestricted AI-device shell"):
+        shell_mcp.run("env bash -c 'opencode run'")
+    with pytest.raises(RuntimeGuardViolation):
+        shell_mcp.run("id", as_root=True, human_confirmed=True, approved_by="human")
+    assert not (base / ".rails" / "shell_actions.jsonl").exists()

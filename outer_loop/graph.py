@@ -330,6 +330,18 @@ def resume_run(graph, config: dict[str, Any], submission: dict[str, Any]) -> dic
         validated = ArtifactSubmission(**submission)
     except ValidationError as exc:
         raise ValueError(f"submission does not match ArtifactSubmission: {exc}") from exc
+    from .runtime_guardrails import mode, validate_builder_submission
+    if mode() == "strict":
+        snapshot = graph.get_state(config)
+        if snapshot.next != ("await_inner_loop",):
+            raise ValueError("run is not waiting for the builder")
+        state = snapshot.values
+        errors = validate_builder_submission(
+            validated.model_dump(),
+            expected_commit=git_ops.get_commit_sha(Path(state["worktree_path"])),
+        )
+        if errors:
+            raise ValueError("strict builder submission rejected: " + "; ".join(errors))
     _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
@@ -370,7 +382,7 @@ def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any
         receipt,
         expected_commit=submitted.get("commit_sha", ""),
         criteria=state["task_spec"]["acceptance_criteria"],
-        builder_actor=submitted.get("harness_used", ""),
+        builder_actor=submitted.get("builder_session_id") or submitted.get("harness_used", ""),
     )
     if errors:
         raise ValueError("external review rejected: " + "; ".join(errors))

@@ -158,3 +158,46 @@ def validate_external_review(
             if not isinstance(f.get(key), str) or not f[key].strip():
                 errors.append(f"{cid}: {key} required")
     return errors
+
+
+def validate_builder_submission(
+    submission: dict[str, Any], *, expected_commit: str,
+) -> list[str]:
+    """Require an attributable primary-workflow receipt before advancing a strict run.
+
+    Receipt source and Skill invocation remain operator-attested until the
+    MCP/client identity boundary provides independently verified signatures.
+    """
+    import re
+    errors: list[str] = []
+    if submission.get("commit_sha") != expected_commit or not re.fullmatch(
+        r"[0-9a-fA-F]{40}", str(expected_commit)
+    ):
+        errors.append("builder submission commit must match current worktree HEAD")
+    if submission.get("inner_loop_gate_status") != "passed":
+        errors.append("Inner Loop must pass before strict reviewer handoff")
+    if not isinstance(submission.get("builder_session_id"), str) or not submission["builder_session_id"].strip():
+        errors.append("builder_session_id required")
+    if submission.get("harness_used") not in {"claude-code", "claude-desktop", "approved-cloud-client", "approved-human-client"}:
+        errors.append("builder must name a supported approved client (not Ubuntu OpenCode)")
+    receipt = submission.get("workflow_receipt")
+    if not isinstance(receipt, dict):
+        return errors + ["workflow_receipt required"]
+    method = receipt.get("primary_method")
+    if method not in PRIMARY:
+        errors.append("exactly one primary_method (bmad or matt-pocock-skills) required")
+    selected = receipt.get("selected_capabilities")
+    if not isinstance(selected, list) or method not in selected or len(selected) != len(set(selected)):
+        errors.append("selected_capabilities must contain exactly one primary method")
+    elif sum(1 for item in selected if item in PRIMARY) != 1:
+        errors.append("multiple competing primary methods are forbidden")
+    for key in ("preflight_evidence_ref", "client_invocation_ref"):
+        if not isinstance(receipt.get(key), str) or not receipt[key].strip():
+            errors.append(f"{key} required")
+    status = receipt.get("method_status")
+    if status == "approved_method_fallback":
+        if not isinstance(receipt.get("fallback_approval_ref"), str) or not receipt["fallback_approval_ref"].strip():
+            errors.append("approved fallback requires fallback_approval_ref")
+    elif status != "invoked":
+        errors.append("method_status must be invoked or approved_method_fallback")
+    return errors

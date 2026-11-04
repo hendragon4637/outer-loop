@@ -473,6 +473,19 @@ def evaluate_northstar(state: dict, config: RunnableConfig) -> dict:
     project_env = git_ops.load_project_env(base_dir, state["project_id"])
 
     plan_by_check_id = {c["check_id"]: c for c in plan.get("criteria", [])}
+    from .runtime_guardrails import mode
+    if mode() == "strict" and any(
+        plan_by_check_id.get(c["id"], {}).get("method") != "use-cloud-browser"
+        for c in acceptance_criteria
+    ):
+        git_ops.write_and_commit_outer_loop_files(
+            workspace_path,
+            {f"audits/{audit_id}/error.json": git_ops.dump_json({
+                "stage": "evaluate_northstar", "detail": "strict mode requires independent external findings for all criteria"
+            })},
+            message=f"outer-loop: north-star audit {audit_id} requires external reviewer",
+        )
+        return {"evaluation_findings": None}
     external_findings_by_id = {
         f["acceptance_criterion_id"]: f for f in (state.get("external_findings") or [])
     }
