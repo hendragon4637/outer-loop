@@ -262,3 +262,19 @@ Evidence references are still primarily attestations (even when an FIES
 event is recorded). A separate scoped integration should resolve these
 against immutable FIES/Git evidence and verified client telemetry. Do not
 claim that providing an `evidence_ref` proves a Skill invocation.
+
+
+### MCP reviewer identity details
+
+With `OUTER_LOOP_MCP_REVIEWER_TOKEN` configured in **HTTP mode**,
+`run_submit_external_review` must receive
+`reviewer_actor: "factory-independent-reviewer"`; any other string is
+rejected at the MCP boundary. The builder's `builder_session_id` becomes
+`factory-builder` based on the authenticated credential. These are
+**credential identities**, not authenticated per-chat session IDs. The actual
+`reviewer_session_id` remains a separately supplied session label that
+must be recorded and correlated with independently retained reviewer
+traces. Reviewer-token permissions are restricted for *all* server modes
+that authenticate tokens, not only strict: reviewer credentials cannot
+call `run_start`, `run_resume`, `run_make_target`, or arbitrary
+factory-administrative tools.

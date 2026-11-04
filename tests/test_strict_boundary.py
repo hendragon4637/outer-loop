@@ -83,6 +83,9 @@ def test_stdio_cannot_mutate_protected_review_state(monkeypatch):
 
 
 def test_strict_make_target_uses_sandbox_not_host_shell(monkeypatch, tmp_path):
+    monkeypatch.setenv("OUTER_LOOP_MCP_BASE_DIR", str(tmp_path))
+    monkeypatch.setenv("OUTER_LOOP_MCP_TRANSPORT", "stdio")
+    monkeypatch.delenv("OUTER_LOOP_MCP_TOKEN", raising=False)
     from outer_loop import mcp_server
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
     called = []

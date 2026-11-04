@@ -53,12 +53,10 @@ def authorize_tool(tool_name: str) -> None:
     submission tools still fail closed via require_role(). For HTTP,
     reviewer credentials cannot invoke unrelated admin/build/write tools.
     """
-    if mode() != "strict":
-        return
     from mcp.server.auth.middleware.auth_context import get_access_token
     token = get_access_token()
     if token is None:
-        if tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings"}:
+        if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings"}:
             raise RuntimeGuardViolation("STRICT_AUTH_REQUIRED: protected lifecycle mutation requires HTTP token")
         return
     scopes = set(token.scopes)
