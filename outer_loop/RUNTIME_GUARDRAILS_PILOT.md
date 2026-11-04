@@ -168,3 +168,97 @@ execution path. Integrate separately after the real dogfooding test.
 - **Legacy-shaped inputs fail in strict by design:** scenarios 5, 8, 10, 14, 21
   (OpenCode/Promptfoo/shortcut submissions), 20, 22 (cloud findings without
   `evidence_ref`/`session_id`), 26 (`OUTER_LOOP_WORKER_EXTRA_TARGETS` fixtures).
+
+
+## P0 boundary hardening — strict sandbox and authenticated reviewer (new)
+
+### Do not deploy before verifying the actual host
+
+Strict-mode artifact-controlled Makefile targets (`install`, `test`, `run`,
+`ready`, `stop`) now route through `sandbox.strict_artifact_run` /
+`strict_artifact_popen`, which uses `/usr/bin/bwrap` **without fallback**.
+It denies execution when `OUTER_LOOP_SANDBOX_DISABLED=1` or Bubblewrap is
+unavailable. The launcher starts with an empty mount namespace, binds only
+system binaries/libraries and the selected worktree, unshares network and
+namespaces, clears the environment, and exposes a private temporary directory.
+No GitHub/Gitea/OpenCode credentials are inherited. `make test` is required
+for strict run preconditions and strict North Star audit preparation regardless
+of `OUTER_LOOP_VERIFY_MAKE_TEST`.
+
+**Not compatible with network-dependent installers**: strict `make install`
+must operate from pre-staged dependencies or approved offline caches mounted
+through a separately reviewed profile. Do not relax namespace isolation merely
+to make an installation pass. Some projects also depend on Git metadata outside
+the detached worktree; those must adapt to a read-only staged source checkout.
+
+Bubblewrap **must** be tested on the actual AI device. User namespaces may be
+blocked by kernel policy; this should cause a refusal, not unsandboxed fallback.
+This is not a guarantee that any sandboxed artifact cannot run arbitrary CPU
+instructions; it is a filesystem/credential/network confinement boundary, not
+a semantic prohibition against computing LLM math. Verify CPU/memory/time
+resource limits before allowing untrusted third-party projects.
+
+### Authenticated MCP identity
+
+The HTTP MCP server accepts **two distinct server-configured bearer tokens**:
+- `OUTER_LOOP_MCP_TOKEN`: builder/Principal credential, client identity
+  `factory-builder`, scopes `outer-loop,factory-builder`.
+- `OUTER_LOOP_MCP_REVIEWER_TOKEN`: reviewer-only credential, client identity
+  `factory-independent-reviewer`, scopes `outer-loop,factory-reviewer`.
+
+The SDK authenticates the token at the HTTP boundary. The builder's
+`run_resume` requires the builder scope and overwrites
+`builder_session_id` with the authenticated client identity. The
+`run_submit_external_review` and `northstar_audit_submit_findings`
+tools require the reviewer scope; the per-run review's `reviewer_actor`
+must equal the authenticated identity, and North Star finding session IDs
+are overwritten using the authenticated reviewer identity.
+
+**Strict mode is intentionally unsupported over unauthenticated stdio
+for these protected submissions.** Two Claude conversations using the
+same connection do not count as distinct authenticated identities.
+
+Do not put the reviewer credential in a builder Project, shared Claude
+conversation, shell environment inherited by untrusted code, or files
+accessible to the AI-device worker. Give it only to the independent
+reviewer connection, after deciding whether the Claude host/client supports
+this HTTP connection and its access controls.
+
+This authenticates **which credential submitted the finding**, not that an
+LLM's underlying judgment is independent, correct, or blind to the builder.
+The same human with both tokens can still submit both roles. Independent
+audit governance therefore also requires separate controlled sessions,
+artifact/evidence review, and role-specific access configuration.
+
+### Required isolated negative test (must use REAL Bubblewrap, not mocks)
+
+1. On a disposable project, set `OUTER_LOOP_RUNTIME_GUARDS=strict`.
+   If `OUTER_LOOP_SANDBOX_DISABLED=1`, a Makefile must be refused.
+2. Confirm that `/usr/bin/bwrap` exists and runs with the AI-device
+   service identity and user-namespace kernel policy.
+3. Use a Makefile fixture that attempts to read a distinct host-only
+   sentinel outside the worktree, contact a local/private network
+   endpoint, and write to a host-only path. It must be unable to do so.
+4. Confirm the artifact can write *inside its own* worktree while external
+   paths remain inaccessible.
+5. Try a symlink from inside the worktree to a host-only secret and verify
+   it cannot access the target.
+6. Run the strict lifecycle with real installed Bubblewrap and real
+   `make install`/`make test`. The Python lifecycle suite's mocked
+   strict runner is **functional wiring coverage only**, not proof of
+   host isolation.
+7. Verify HTTP MCP requests using separate builder and reviewer credentials:
+   builder cannot submit a review, reviewer cannot submit builder work,
+   a forged reviewer_actor fails, missing reviewer token fails, and a
+   valid independent reviewer can submit evidence.
+8. With strict on, run `make ready`/`make stop` and all five targets;
+   none may fall back to bare `rails.run_with_deadline`.
+9. Ensure external host-level SSH and root credentials are separately
+   restricted; Python code cannot fence these routes.
+
+### Remaining P1 issue
+
+Evidence references are still primarily attestations (even when an FIES
+event is recorded). A separate scoped integration should resolve these
+against immutable FIES/Git evidence and verified client telemetry. Do not
+claim that providing an `evidence_ref` proves a Skill invocation.
