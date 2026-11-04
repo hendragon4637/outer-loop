@@ -422,6 +422,7 @@ class OuterLoopState(TypedDict, total=False):
     precondition_status: Optional[str]   # "passed" | "failed"
     precondition_fail_reason: Optional[str]
 
+    external_findings: Optional[list[dict]]  # strict-mode independent client findings
     evaluation_findings: Optional[list[dict]]  # EvaluationFinding.model_dump(by_alias=True)
 
     evaluation_plan_enabled: bool  # set once at start_run() and
