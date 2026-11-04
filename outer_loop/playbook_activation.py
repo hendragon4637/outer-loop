@@ -75,6 +75,24 @@ def _write(base_dir: Path, project_id: str, task_spec_id: str, record: dict) -> 
         tmp = Path(f.name)
         f.write(_canonical(record) + b"\n")
     os.replace(tmp, path)
+    # FIES mirrors task-bound decisions with source hashes. This is
+    # evidence of what the factory recorded, NOT independent proof of a
+    # human UI click or actual Claude Skill invocation.
+    from .intelligence.store import FIESStore
+    FIESStore(base_dir).record_event(
+        "playbook_activation." + record["status"],
+        {
+            "task_spec_id": task_spec_id,
+            "proposal_sha256": record["proposal_sha256"],
+            "primary_method": record["primary_method"],
+            "command": record["command"],
+            "sources": record["sources"],
+            "human_approval": record.get("human_approval"),
+            "invocation": record.get("invocation"),
+        },
+        project_id=project_id,
+        artifact_id=record["sources"]["task_sha256"],
+    )
     return record
 
 

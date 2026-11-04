@@ -60,6 +60,9 @@ def test_explicit_human_activation_happy_path_and_provenance(tmp_path, monkeypat
     assert record["status"] == "activated"
     assert record["invocation"]["verification"] == "client-attested-unverified"
     assert record["human_approval"]["command"] == "/bmad"
+    from outer_loop.intelligence.store import FIESStore
+    events = FIESStore(base).list_events(event_type="playbook_activation.activated")
+    assert events and events[0]["payload"]["proposal_sha256"] == p["proposal_sha256"]
 
 
 def test_stale_backlog_invalidates_approved_activation(tmp_path, monkeypatch):
