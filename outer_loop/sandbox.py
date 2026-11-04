@@ -104,6 +104,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from . import rails
+from .runtime_guardrails import RuntimeGuardViolation
 
 WORKTREE_WRITE = "worktree_write"
 ARTIFACT_RUNTIME = "artifact_runtime"
@@ -366,8 +367,9 @@ def _strict_bwrap_command(worktree: Path, argv: Sequence[str]) -> list[str]:
     from .runtime_guardrails import RuntimeGuardViolation
     if os.environ.get("OUTER_LOOP_SANDBOX_DISABLED") == "1":
         raise RuntimeGuardViolation("STRICT_SANDBOX_DISABLED: cannot execute artifact scripts")
-    binary = shutil.which("bwrap")
-    if binary is None:
+    # A trusted absolute binary path; never resolve from caller-controlled PATH.
+    binary = "/usr/bin/bwrap"
+    if not Path(binary).is_file() or not os.access(binary, os.X_OK):
         raise RuntimeGuardViolation("STRICT_SANDBOX_UNAVAILABLE: bubblewrap (bwrap) is required")
     worktree = Path(worktree).resolve(strict=True)
     if not worktree.is_dir():

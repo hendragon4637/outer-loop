@@ -528,6 +528,8 @@ def run_makefile_test(worktree_path: Path, env: Optional[dict[str, str]] = None)
         result = _run_make(worktree_path, "test", merged_env, sandbox.WORKTREE_WRITE, "OUTER_LOOP_TEST_TIMEOUT_S", 900)
     except subprocess.TimeoutExpired as exc:
         return False, f"make test timed out after {exc.timeout:g}s (process group terminated)"
+    except sandbox.RuntimeGuardViolation as exc:
+        return False, str(exc)
     if result.returncode == 0:
         return True, "ok"
     output = (result.stdout + result.stderr).strip()
@@ -559,6 +561,8 @@ def run_makefile_install(worktree_path: Path, env: Optional[dict[str, str]] = No
         result = _run_make(worktree_path, "install", merged_env, sandbox.WORKTREE_WRITE, "OUTER_LOOP_INSTALL_TIMEOUT_S", 1800)
     except subprocess.TimeoutExpired as exc:
         return False, f"make install timed out after {exc.timeout:g}s (process group terminated)"
+    except sandbox.RuntimeGuardViolation as exc:
+        return False, str(exc)
     if result.returncode == 0:
         return True, "ok"
     output = (result.stdout + result.stderr).strip()

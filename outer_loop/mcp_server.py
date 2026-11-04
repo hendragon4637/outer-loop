@@ -865,7 +865,9 @@ def northstar_audit_submit_findings(project_id: str, audit_id: str, findings: li
     method="use-cloud-browser" entry (see state.EvaluationPlanCriterion.
     method and northstar_graph.await_cloud_findings) -- otherwise an
     audit never pauses here at all, and this call has nothing to resume."""
-    require_role("factory-reviewer")
+    reviewer_identity = require_role("factory-reviewer")
+    if reviewer_identity is not None:
+        findings = [{**f, "session_id": reviewer_identity} for f in findings]
     ng = _get_northstar_graph()
     config = _northstar_config(project_id, audit_id)
     try:
@@ -1031,7 +1033,7 @@ def run_resume(
     submitted_at is always filled in automatically."""
     from datetime import datetime, timezone
 
-    require_role("factory-builder")
+    authenticated_builder = require_role("factory-builder")
     g = _get_run_graph()
     config = _run_config(project_id, run_number)
 
@@ -1047,6 +1049,10 @@ def run_resume(
             "inner_loop_gate_status": gate,
         }
     submission = dict(submission)
+    if authenticated_builder is not None:
+        # Bind claimed builder actor to the authenticated MCP principal.
+        # This identifies the credential, NOT a unique Claude chat session.
+        submission["builder_session_id"] = authenticated_builder
     submission.setdefault("submitted_at", datetime.now(timezone.utc).isoformat())
 
     try:

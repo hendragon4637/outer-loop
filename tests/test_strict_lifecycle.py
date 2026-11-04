@@ -3,7 +3,7 @@ import json, os, subprocess, tempfile
 from pathlib import Path
 import pytest
 
-from outer_loop import git_ops, graph as G
+from outer_loop import git_ops, graph as G, sandbox
 from outer_loop.intelligence.store import FIESStore
 
 CRIT = ["ac-1", "ac-2"]
@@ -14,6 +14,11 @@ def env(monkeypatch, tmp_path):
     for k in ("OUTER_LOOP_GITEA_URL", "OUTER_LOOP_GITEA_TOKEN", "OUTER_LOOP_GITHUB_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    # This is an isolated FUNCTIONAL graph fixture, not a sandbox escape
+    # test. Real strict sandbox must be tested on Ubuntu with bwrap.
+    monkeypatch.setattr(sandbox, "strict_artifact_run",
+                        lambda argv, *, cwd, timeout: subprocess.run(
+                            argv, cwd=cwd, capture_output=True, text=True, timeout=timeout))
     g = G.build_graph(G.build_checkpointer(str(tmp_path / "cp.db")))
     return g, tmp_path
 
