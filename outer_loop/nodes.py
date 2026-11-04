@@ -245,6 +245,9 @@ def route_after_precondition(state: dict) -> str:
         return "escalate"
     if state["precondition_status"] != "passed":
         return "translate_spec_delta"
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return "await_external_review"
     return "await_evaluation_plan" if state.get("evaluation_plan_enabled") else "evaluate"
 
 
@@ -289,6 +292,47 @@ def await_evaluation_plan(state: dict, config: RunnableConfig) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Strict-mode approved-client review handoff (no Ubuntu LLM process)
+# ---------------------------------------------------------------------------
+
+def await_external_review(state: dict, config: RunnableConfig) -> dict:
+    """Pause for a distinct human/cloud-client auditor, not legacy Promptfoo.
+
+    The reviewer must inspect the *submitted* artifact SHA and the frozen
+    criteria. No side effects precede interrupt(), so resumes are safe.
+    Session and evidence IDs are attestations, NOT independently authenticated.
+    """
+    from .runtime_guardrails import mode
+    if mode() != "strict":
+        raise ValueError("external review stage requires strict runtime mode")
+    submitted = state.get("submission") or {}
+    receipt = interrupt({
+        "stage": "await_external_review",
+        "project_id": state["project_id"],
+        "run_number": state["run_number"],
+        "artifact_commit_sha": submitted.get("commit_sha"),
+        "builder_actor": submitted.get("harness_used"),
+        "acceptance_criteria": state["task_spec"]["acceptance_criteria"],
+        "worktree_path": state["worktree_path"],
+    })
+    findings = list(receipt["findings"])
+    by_id = {c["id"]: c for c in state["task_spec"]["acceptance_criteria"]}
+    for finding in findings:
+        criterion = by_id[finding["acceptance_criterion_id"]]
+        finding["persona_id"] = criterion["persona_id"]
+        finding["commit_sha"] = submitted["commit_sha"]
+        finding["grading_provider"] = "approved-client:external-review"
+        finding["statement"] = criterion["statement"]
+    worktree_path = Path(state["worktree_path"])
+    git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"external_review_receipt.json": git_ops.dump_json(receipt)},
+        message="outer-loop: record strict external-review evidence",
+    )
+    return {"external_findings": findings}
+
+
+# ---------------------------------------------------------------------------
 # Evaluation (agentic -- spawned harness, via promptfoo agent-rubric --
 # or, once an evaluation_plan exists, a router: each criterion resolves
 # via the cheapest method its plan entry names, and only what's left over
@@ -297,6 +341,11 @@ def await_evaluation_plan(state: dict, config: RunnableConfig) -> dict:
 
 def evaluate(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        if not state.get("external_findings"):
+            raise ValueError("strict evaluation requires external-review findings")
+        return _record_findings(worktree_path, state["external_findings"])
     plan = state.get("evaluation_plan")
     acceptance_criteria = state["task_spec"]["acceptance_criteria"]
     # The exact artifact version every finding from this call is about --

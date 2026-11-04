@@ -112,6 +112,7 @@ def build_graph(checkpointer):
     graph.add_node("await_inner_loop", nodes.await_inner_loop)
     graph.add_node("check_precondition", nodes.check_precondition)
     graph.add_node("await_evaluation_plan", nodes.await_evaluation_plan)
+    graph.add_node("await_external_review", nodes.await_external_review)
     graph.add_node("evaluate", nodes.evaluate)
     graph.add_node("translate_spec_delta", nodes.translate_spec_delta)
     graph.add_node("promote", nodes.promote)
@@ -138,12 +139,14 @@ def build_graph(checkpointer):
         nodes.route_after_precondition,
         {
             "await_evaluation_plan": "await_evaluation_plan",
+            "await_external_review": "await_external_review",
             "evaluate": "evaluate",
             "translate_spec_delta": "translate_spec_delta",
             "escalate": "escalate",
         },
     )
     graph.add_edge("await_evaluation_plan", "evaluate")
+    graph.add_edge("await_external_review", "evaluate")
     graph.add_conditional_edges(
         "evaluate",
         nodes.route_after_evaluation,
@@ -346,6 +349,33 @@ def resume_evaluation_plan(graph, config: dict[str, Any], plan: dict[str, Any]) 
         raise ValueError(f"plan does not match EvaluationPlan: {exc}") from exc
     _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
+
+
+def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
+    """Validate an approved-client review receipt before resuming a strict run.
+
+    A distinct session and evidence references are required. The MCP identity
+    and evidence refs still require independent authentication at the tool
+    boundary. No false claim of cryptographic reviewer independence.
+    """
+    from .runtime_guardrails import mode, validate_external_review
+    if mode() != "strict":
+        raise ValueError("external review requires strict runtime mode")
+    snapshot = graph.get_state(config)
+    if snapshot.next != ("await_external_review",):
+        raise ValueError("run is not waiting for an external review")
+    state = snapshot.values
+    submitted = state.get("submission") or {}
+    errors = validate_external_review(
+        receipt,
+        expected_commit=submitted.get("commit_sha", ""),
+        criteria=state["task_spec"]["acceptance_criteria"],
+        builder_actor=submitted.get("harness_used", ""),
+    )
+    if errors:
+        raise ValueError("external review rejected: " + "; ".join(errors))
+    _touch_run_lock(config)
+    return graph.invoke(Command(resume=receipt), config=config)
 
 
 def is_paused(result: dict[str, Any]) -> bool:

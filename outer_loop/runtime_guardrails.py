@@ -113,3 +113,48 @@ def check_workflow_contract(contract: dict[str, Any]) -> dict[str, Any]:
         "errors": issues,
         "warning": "Receipt structure only: independently authenticate invocation and FIES refs at the enforced state transition.",
     }
+
+
+def validate_external_review(
+    receipt: dict[str, Any], *, expected_commit: str,
+    criteria: list[dict[str, Any]], builder_actor: str
+) -> list[str]:
+    """Fail closed on missing/contradictory external reviewer attestations.
+
+    Provenance is *claimed*, not authenticated. This rejects accidental
+    skipping and malformed evidence but does not independently establish
+    the identity of a remote Claude session.
+    """
+    import re
+    errors: list[str] = []
+    if not isinstance(receipt, dict):
+        return ["external review receipt must be an object"]
+    if not isinstance(expected_commit, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", expected_commit):
+        errors.append("expected artifact commit must be a valid Git SHA-1")
+    if receipt.get("artifact_commit_sha") != expected_commit:
+        errors.append("review must target the submitted artifact commit")
+    reviewer = receipt.get("reviewer_actor")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        errors.append("reviewer_actor required")
+    elif reviewer.strip().casefold() == str(builder_actor).strip().casefold():
+        errors.append("reviewer must differ from the builder")
+    for key in ("reviewer_session_id", "review_evidence_ref"):
+        if not isinstance(receipt.get(key), str) or not receipt[key].strip():
+            errors.append(f"{key} required")
+    findings = receipt.get("findings")
+    if not isinstance(findings, list):
+        return errors + ["findings must be a list"]
+    expected = {c["id"] for c in criteria}
+    ids = [f.get("acceptance_criterion_id") for f in findings if isinstance(f, dict)]
+    if len(ids) != len(findings) or len(ids) != len(set(ids)) or set(ids) != expected:
+        errors.append("findings must contain exactly one entry per frozen acceptance criterion")
+    for f in findings:
+        if not isinstance(f, dict):
+            continue
+        cid = f.get("acceptance_criterion_id")
+        if type(f.get("pass")) is not bool:
+            errors.append(f"{cid}: pass must be boolean")
+        for key in ("reason", "evidence_ref"):
+            if not isinstance(f.get(key), str) or not f[key].strip():
+                errors.append(f"{cid}: {key} required")
+    return errors

@@ -1054,6 +1054,27 @@ def run_resume(
 
 
 @_tool()
+def run_submit_external_review(project_id: str, run_number: int, receipt: dict) -> dict:
+    """Strict mode only: submit an independent approved-client review.
+
+    Required: artifact_commit_sha, reviewer_actor, reviewer_session_id,
+    review_evidence_ref, findings (one per frozen criterion). Each finding
+    needs acceptance_criterion_id, pass (bool), reason and evidence_ref.
+    The caller must verify the external review actually happened; supplied
+    IDs are NOT cryptographically authenticated by this MCP server.
+    """
+    g = _get_run_graph()
+    config = _run_config(project_id, run_number)
+    result = graph_mod.resume_external_review(g, config, dict(receipt))
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        return {"phase": "retry", "pending": graph_mod.pending_interrupt(result)}
+    if state.get("outcome") == "escalated":
+        return {"phase": "escalated", "escalation": state.get("escalation")}
+    return {"phase": "finished", "outcome": state.get("outcome")}
+
+
+@_tool()
 def run_submit_evaluation_plan(project_id: str, run_number: int, plan: dict) -> dict:
     """Submit a compiled evaluation plan at await_evaluation_plan --
     only reachable on a run started without disable_evaluation_plan.
