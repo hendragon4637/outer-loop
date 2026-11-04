@@ -769,8 +769,10 @@ def submit_northstar_findings(graph, config: dict[str, Any], findings: list[dict
         if mode() == "strict":
             # Attestations only (shared MCP token): still reject anonymous/unevidenced or non-boolean verdicts.
             bad = [k for k in ("evidence_ref", "session_id") if not isinstance(f.get(k), str) or not f[k].strip()]
-            if bad or type(f["pass"]) is not bool:
-                raise ValueError(f"strict finding {f.get('acceptance_criterion_id')!r}: needs non-empty {bad or ''} and boolean pass")
+            if type(f["pass"]) is not bool:
+                bad.append("boolean pass")
+            if bad:
+                raise ValueError(f"strict finding {f.get('acceptance_criterion_id')!r}: missing/invalid {bad}")
     return graph.invoke(Command(resume={"findings": findings}), config=config)
 
 
