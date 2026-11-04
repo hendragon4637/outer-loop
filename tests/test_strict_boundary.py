@@ -132,8 +132,8 @@ def test_strict_makefile_precondition_fails_closed_without_sandbox(monkeypatch, 
     monkeypatch.setenv("OUTER_LOOP_SANDBOX_DISABLED", "1")
     marker = tmp_path.parent / "must-not-be-written-marker"
     (tmp_path / "Makefile").write_text(
-        f"install:\\n\\t@touch {marker}\\n"
-        f"test:\\n\\t@true\\n"
+        f"install:\n\t@touch {marker}\n"
+        f"test:\n\t@true\n"
     )
     ok, reason = git_ops.run_makefile_install(tmp_path)
     assert not ok
