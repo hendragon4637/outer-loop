@@ -110,6 +110,7 @@ from . import calibration as calibration_mod
 from . import calibration_diff as calibration_diff_mod
 from . import evaluation_runner as evaluation_runner_mod
 from . import git_ops
+from . import playbook_activation as activation_mod
 from . import golden as golden_mod
 from . import golden_labels as golden_labels_mod
 from . import golden_runner as golden_runner_mod
@@ -967,6 +968,84 @@ def observation_log(project_id: str, summary: str, run_id: Optional[str] = None,
 def observation_list(project_id: str) -> dict:
     """Every observation on file for a project, newest first."""
     return {"project_id": project_id, "observations": backlog_graph_mod.list_observations(BASE_DIR, project_id)}
+
+
+# ---------------------------------------------------------------------------
+# Human-guided playbook activation (task-bound; opt-in run_start gate)
+# ---------------------------------------------------------------------------
+
+@_tool()
+def playbook_activation_propose(
+    project_id: str, task_spec_id: str, domain: str, primary_method: str,
+    selected_capabilities: list[str], observations: dict,
+    command: str, command_discovery_ref: str, rationale: str,
+) -> dict:
+    """Register Claude's actual, client-verified activation recommendation.
+
+    A command like /bmad is only accepted as a DECLARATION of a UI command.
+    Claude must verify it exists. Capability observations must match the
+    pinned dependency placement catalog; authenticity is not yet proved.
+    The returned proposal_sha256 binds the human approval to this proposal.
+    """
+    _project_workspace(project_id)
+    return activation_mod.propose(
+        BASE_DIR, project_id, task_spec_id,
+        domain=domain, primary_method=primary_method,
+        selected_capabilities=selected_capabilities, observations=observations,
+        command=command, command_discovery_ref=command_discovery_ref,
+        rationale=rationale,
+    )
+
+
+@_tool()
+def playbook_activation_status(project_id: str, task_spec_id: str) -> dict:
+    """Read-only status for the exact task; includes expected slash command."""
+    _project_workspace(project_id)
+    return activation_mod.get(BASE_DIR, project_id, task_spec_id)
+
+
+@_tool()
+def playbook_activation_approve(
+    project_id: str, task_spec_id: str, proposal_sha256: str, command: str,
+    human_confirmed: bool = False, approved_by: str = "",
+) -> dict:
+    """Human-only: approve the displayed proposal and exact command.
+
+    Ask the person first. Do not set human_confirmed=true unless the person
+    explicitly approved this specific proposal and command. Existing
+    human_controls logs the assertion, not independently authenticated consent.
+    """
+    _project_workspace(project_id)
+    proposed = activation_mod.get(BASE_DIR, project_id, task_spec_id)
+    if proposed.get("status") != "proposed" or proposed.get("proposal_sha256") != proposal_sha256 or proposed.get("command") != command:
+        raise ValueError("activation proposal SHA or command mismatch")
+    hc_mod.require(
+        BASE_DIR, "playbook_activation_approve",
+        human_confirmed=human_confirmed, approved_by=approved_by,
+        detail=f"{project_id}/{task_spec_id} {command} {proposal_sha256}",
+    )
+    return activation_mod.approve(
+        BASE_DIR, project_id, task_spec_id, proposal_sha256=proposal_sha256,
+        command=command, approved_by=approved_by,
+    )
+
+
+@_tool()
+def playbook_activation_record_invocation(
+    project_id: str, task_spec_id: str, command: str,
+    invocation_ref: str, client: str,
+) -> dict:
+    """Record reported ACTUAL Skill invocation after human command activation.
+
+    This does not execute a slash command; invocation_ref is self-reported
+    until client-origin telemetry is independently integrated. Do not mark
+    an unavailable plugin/Skill as activated.
+    """
+    _project_workspace(project_id)
+    return activation_mod.record_invocation(
+        BASE_DIR, project_id, task_spec_id, command=command,
+        invocation_ref=invocation_ref, client=client,
+    )
 
 
 # ---------------------------------------------------------------------------
