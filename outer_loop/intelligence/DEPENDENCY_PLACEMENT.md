@@ -24,3 +24,13 @@ python3 -m outer_loop.intelligence.dependency_placement \
 7. Retain manifest SHA, playbook SHA, tool version, smoke evidence and selected fallback in the existing durable task/FIES record when the currently installed integration supports it. Do not claim that FIES ingests these fields automatically without a live end-to-end test.
 
 **No auto-install or auto-promotion.** No Ubuntu OpenCode. LLM-capable execution occurs in approved Windows/Mac clients. Ubuntu remains infrastructure and deterministic computation. No runtime APIs or existing Inner/Outer Loop logic are changed in this PR.
+
+## Sealed production playbook compatibility — Software Engineering
+
+The historical production v0.3 `domains/01-software-engineering.md` is intentionally byte-identical to Git base `42532dba4447c47500086f359e15ac1740e2f603`. Its exact bytes are pinned by sealed Generation 1–6 evidence. **Do not modify or re-baseline sealed records solely to update runtime placement.**
+
+For all **new** executions, the later shared runtime policy in `PRINCIPAL_CORE_OPERATIONS.md`, `CLAUDE_DESKTOP_DEPLOYMENT.md`, this document, and the version-pinned `dependency-placement.json` **takes precedence over conflicting legacy runtime wording in the pinned Software Engineering playbook**. In particular, a legacy instruction mentioning Ubuntu OpenCode or Ubuntu LLM workers is **not permission** to execute an LLM on the AI device. Claude Desktop is the only Principal; use a verified human-device model-driven executor, or block the action. Ubuntu remains eligible for deterministic builds, tests, browser automation, Git, FIES and services.
+
+The pinned Software Engineering methodology sequence (BMAD, Spec Kit, design, implementation, audits) remains valid; only the incompatible host/runtime assumption is overridden. The same boundary applies to any future sealed domain playbook if a historical byte-for-byte dependency is discovered.
+
+For future development, create a clearly versioned successor playbook rather than rewriting a sealed historical baseline. A deployment readiness audit must show the **effective combined policy** and actual live dependency smoke observations, not simply that the old Markdown file loaded. This override is a documentation-level governance rule, **not an automatic runtime enforcement hook**.
