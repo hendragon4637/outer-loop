@@ -151,6 +151,8 @@ def _verify(base_dir: Path, project_id: str, label: str) -> dict[str, Any]:
         res = git_ops._run_make(wt, "test", env, git_ops.sandbox.WORKTREE_WRITE, "OUTER_LOOP_TEST_TIMEOUT_S", 900)
     except subprocess.TimeoutExpired as exc:
         return {"status": "failed", "reason": f"make test timed out after {exc.timeout:g}s"}
+    except git_ops.sandbox.RuntimeGuardViolation as exc:
+        return {"status": "failed", "reason": str(exc)}
     out = ((res.stdout or "") + (res.stderr or "")).strip()
     if res.returncode != 0:
         return {"status": "failed", "reason": f"make test exited {res.returncode}", "tail": out[-1500:]}

@@ -129,6 +129,7 @@ from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
 from . import rails as rails_mod
+from . import sandbox
 from . import flags as flags_mod
 from . import audit_sampler as audit_sampler_mod
 from . import authority as authority_mod
@@ -2389,9 +2390,13 @@ def run_make_target(
     # install / test run to completion, synchronously.
     try:
         # Process-group termination on timeout (SIGTERM then SIGKILL).
-        result = rails_mod.run_with_deadline(
-            ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
-        )
+        from .runtime_guardrails import mode
+        if mode() == "strict":
+            result = sandbox.strict_artifact_run(["make", target], cwd=root, timeout=timeout_seconds)
+        else:
+            result = rails_mod.run_with_deadline(
+                ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
+            )
     except subprocess.TimeoutExpired:
         return {"target": target, "exit_code": 124, "stdout": "", "stderr": f"make {target} timed out after {timeout_seconds}s; process group terminated"}
     return {

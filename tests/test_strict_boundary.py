@@ -80,3 +80,25 @@ def test_stdio_cannot_mutate_protected_review_state(monkeypatch):
     with pytest.raises(RuntimeGuardViolation, match="STRICT_AUTH_REQUIRED"):
         mcp_roles.authorize_tool("run_submit_external_review")
     mcp_roles.authorize_tool("run_status")
+
+
+def test_strict_make_target_uses_sandbox_not_host_shell(monkeypatch, tmp_path):
+    from outer_loop import mcp_server
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    called = []
+
+    def isolated(argv, *, cwd, timeout):
+        called.append((argv, cwd, timeout))
+        return subprocess.CompletedProcess(argv, 0, "ok", "")
+
+    monkeypatch.setattr(mcp_server, "_resolve_target", lambda *a, **kw: tmp_path)
+    monkeypatch.setattr(mcp_server.git_ops, "load_project_env", lambda *a: {})
+    monkeypatch.setattr(mcp_server.sandbox, "strict_artifact_run", isolated)
+    monkeypatch.setattr(mcp_server.rails_mod, "run_with_deadline",
+                        lambda *a, **kw: pytest.fail("host shell path must not run"))
+    for target in ("install", "test"):
+        result = mcp_server.run_make_target.__wrapped__(
+            project_id="fake", kind="run_worktree", target=target, run_number=1
+        )
+        assert result["exit_code"] == 0
+    assert [a[0] for a in called] == [["make", "install"], ["make", "test"]]
