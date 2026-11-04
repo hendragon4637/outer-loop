@@ -1047,7 +1047,8 @@ def run_resume(
 
     state = g.get_state(config).values
     if graph_mod.is_paused(result):
-        return {"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)}
+        pending = graph_mod.pending_interrupt(result)
+        return {"phase": (pending or {}).get("stage", "retry"), "pending": pending, "task_spec": graph_mod.pending_task_spec(result)}
     if state.get("outcome") == "escalated":
         return {"phase": "escalated", "escalation": state.get("escalation")}
     return {"phase": "finished", "outcome": state.get("outcome")}

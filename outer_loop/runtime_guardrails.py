@@ -220,3 +220,12 @@ def validate_builder_submission(
     elif status != "invoked":
         errors.append("method_status must be invoked or approved_method_fallback")
     return errors
+
+
+def require_pinned_mode(pinned: str | None) -> None:
+    """A run started in strict cannot later resume with observe mode."""
+    current = mode()
+    if pinned == "strict" and current != "strict":
+        raise RuntimeGuardViolation(
+            "A strict-mode run cannot be resumed under observe; restore strict or perform an authorized migration"
+        )

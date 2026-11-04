@@ -297,6 +297,7 @@ def start_run(
         "worktree_path": str(worktree_path),
         "backlog_entry": backlog_entry.model_dump(),
         "evaluation_plan_enabled": enable_evaluation_plan,
+        "runtime_guard_mode": __import__("outer_loop.runtime_guardrails", fromlist=["mode"]).mode(),
     }
     result = graph.invoke(initial_state, config=config)
     return result, config
@@ -330,9 +331,10 @@ def resume_run(graph, config: dict[str, Any], submission: dict[str, Any]) -> dic
         validated = ArtifactSubmission(**submission)
     except ValidationError as exc:
         raise ValueError(f"submission does not match ArtifactSubmission: {exc}") from exc
-    from .runtime_guardrails import mode, validate_builder_submission
+    from .runtime_guardrails import mode, validate_builder_submission, require_pinned_mode
+    snapshot = graph.get_state(config)
+    require_pinned_mode(snapshot.values.get("runtime_guard_mode"))
     if mode() == "strict":
-        snapshot = graph.get_state(config)
         if snapshot.next != ("await_inner_loop",):
             raise ValueError("run is not waiting for the builder")
         state = snapshot.values
@@ -359,6 +361,8 @@ def resume_evaluation_plan(graph, config: dict[str, Any], plan: dict[str, Any]) 
         validated = EvaluationPlan(**plan)
     except ValidationError as exc:
         raise ValueError(f"plan does not match EvaluationPlan: {exc}") from exc
+    from .runtime_guardrails import require_pinned_mode
+    require_pinned_mode(graph.get_state(config).values.get("runtime_guard_mode"))
     _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
@@ -374,6 +378,8 @@ def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any
     if mode() != "strict":
         raise ValueError("external review requires strict runtime mode")
     snapshot = graph.get_state(config)
+    from .runtime_guardrails import require_pinned_mode
+    require_pinned_mode(snapshot.values.get("runtime_guard_mode"))
     if snapshot.next != ("await_external_review",):
         raise ValueError("run is not waiting for an external review")
     state = snapshot.values

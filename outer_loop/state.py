@@ -426,6 +426,7 @@ class OuterLoopState(TypedDict, total=False):
     external_review_receipt: Optional[dict]  # strict-mode reviewer identity/evidence
     evaluation_findings: Optional[list[dict]]  # EvaluationFinding.model_dump(by_alias=True)
 
+    runtime_guard_mode: Optional[str]  # pinned execution-policy mode at run creation
     evaluation_plan_enabled: bool  # set once at start_run() and
                                      # never changed mid-run; on by
                                      # default -- see graph.start_run and
