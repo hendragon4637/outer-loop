@@ -105,3 +105,22 @@ def test_strict_make_target_uses_sandbox_not_host_shell(monkeypatch, tmp_path):
         )
         assert result["exit_code"] == 0
     assert [a[0] for a in called] == [["make", "install"], ["make", "test"]]
+
+
+def test_strict_sandbox_never_inherits_credentials(monkeypatch, tmp_path):
+    monkeypatch.delenv("OUTER_LOOP_SANDBOX_DISABLED", raising=False)
+    original_is_file = Path.is_file
+    monkeypatch.setattr(Path, "is_file", lambda self: True if str(self) == "/usr/bin/bwrap" else original_is_file(self))
+    monkeypatch.setattr(os, "access", lambda path, mode: True if path == "/usr/bin/bwrap" else False)
+    monkeypatch.setenv("OUTER_LOOP_GITHUB_TOKEN", "dont-leak")
+    seen = []
+
+    def fake_group(argv, *, cwd, env, **kwargs):
+        seen.append((argv, env))
+        return subprocess.CompletedProcess(argv, 0, "ok", "")
+
+    monkeypatch.setattr(sandbox, "_run_group", fake_group)
+    sandbox.strict_artifact_run(["make", "test"], cwd=tmp_path, timeout=3)
+    assert len(seen) == 1
+    assert "OUTER_LOOP_GITHUB_TOKEN" not in seen[0][1]
+    assert "dont-leak" not in repr(seen[0][0])

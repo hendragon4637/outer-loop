@@ -763,6 +763,10 @@ def stop_live_artifact(
             )
     except subprocess.TimeoutExpired:
         result = subprocess.CompletedProcess(["make", "stop"], 124, "", "make stop timed out; process group terminated")
+    except sandbox.RuntimeGuardViolation as exc:
+        # Do not run unsandboxed cleanup commands. The process group
+        # below still has to be terminated even when the sandbox refuses.
+        result = subprocess.CompletedProcess(["make", "stop"], 126, "", str(exc))
     ok = result.returncode == 0
     output = (result.stdout + result.stderr).strip()
     reason = "ok" if ok else f"make stop failed (exit {result.returncode})" + (f": {output[-2000:]}" if output else "")
