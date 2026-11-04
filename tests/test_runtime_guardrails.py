@@ -14,9 +14,10 @@ def test_strict_blocks_legacy_model_runners(monkeypatch):
         rg.reject_command(["/usr/bin/promptfoo", "eval"])
 
 
-def test_strict_keeps_deterministic_commands(monkeypatch):
+def test_strict_rejects_unapproved_generic_commands(monkeypatch):
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
-    rg.reject_command(["/usr/bin/python3", "-m", "pytest"])
+    with pytest.raises(rg.RuntimeGuardViolation):
+        rg.reject_command(["/usr/bin/python3", "-m", "pytest"])
 
 
 def test_observe_preserves_historical_invocations(monkeypatch):
@@ -125,3 +126,15 @@ def test_external_review_requires_exact_commit_independent_identity_and_full_fin
     assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1")
     receipt["findings"].append({"acceptance_criterion_id": "c2", "pass": "yes", "reason": "x", "evidence_ref": "test"})
     assert rg.validate_external_review(receipt, expected_commit=sha, criteria=criteria, builder_actor="Builder-1")
+
+
+def test_strict_refuses_generic_command_wrappers(monkeypatch):
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    for argv in (
+        ["/usr/bin/env", "opencode", "run"],
+        ["/bin/bash", "-lc", "opencode run"],
+        ["/usr/bin/python3", "/tmp/wrapper.py"],
+        ["/usr/bin/npx", "promptfoo", "eval"],
+    ):
+        with pytest.raises(rg.RuntimeGuardViolation):
+            rg.reject_command(argv)

@@ -53,9 +53,12 @@ def reject_command(argv: list[str]) -> None:
         return
     if not argv or not isinstance(argv[0], str):
         raise RuntimeGuardViolation("Executable argv is required")
-    name = Path(argv[0]).name.lower()
-    if name in BLOCKED_PROGRAMS or name in {"opencode.exe", "promptfoo.cmd"}:
-        raise RuntimeGuardViolation(f"Legacy Ubuntu executable {name} is forbidden in strict mode")
+    # No generally safe test of a wrapper's argv can prove that it
+    # will not launch an LLM. Deny ALL generic command-executor entrypoints
+    # in strict mode; use an explicitly permissioned deterministic tool.
+    raise RuntimeGuardViolation(
+        "Generic command executors are disabled in strict mode; use a scoped deterministic factory tool"
+    )
 
 
 def reject_unsafe_extra_target(extra: dict[str, str], tool: str) -> None:
@@ -141,6 +144,10 @@ def validate_external_review(
     for key in ("reviewer_session_id", "review_evidence_ref"):
         if not isinstance(receipt.get(key), str) or not receipt[key].strip():
             errors.append(f"{key} required")
+    if isinstance(receipt.get("reviewer_session_id"), str) and (
+        receipt["reviewer_session_id"].strip().casefold() == str(builder_actor).strip().casefold()
+    ):
+        errors.append("reviewer session must differ from builder session")
     findings = receipt.get("findings")
     if not isinstance(findings, list):
         return errors + ["findings must be a list"]
@@ -187,7 +194,9 @@ def validate_builder_submission(
     if method not in PRIMARY:
         errors.append("exactly one primary_method (bmad or matt-pocock-skills) required")
     selected = receipt.get("selected_capabilities")
-    if not isinstance(selected, list) or method not in selected or len(selected) != len(set(selected)):
+    if not isinstance(selected, list) or any(not isinstance(x, str) for x in selected):
+        errors.append("selected_capabilities must be a list of ids")
+    elif method not in selected or len(selected) != len(set(selected)):
         errors.append("selected_capabilities must contain exactly one primary method")
     elif sum(1 for item in selected if item in PRIMARY) != 1:
         errors.append("multiple competing primary methods are forbidden")
