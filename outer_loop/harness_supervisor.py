@@ -128,6 +128,8 @@ def _run_opencode(agent: str, worktree_path: Path, task: str, *, profile: str, t
     per `profile`, and returns its raw stdout. Raises SupervisorError on
     a missing binary, a timeout, or a nonzero exit -- none of these get
     silently retried or worked around here; that's a human decision."""
+    from .runtime_guardrails import reject_legacy_llm
+    reject_legacy_llm("opencode")
     pinned = os.environ.get("OPENCODE_BINARY")
     if pinned and os.path.isfile(pinned) and os.access(pinned, os.X_OK):
         binary = pinned
