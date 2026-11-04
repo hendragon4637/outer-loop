@@ -153,3 +153,18 @@ the user approves the validated result. Keep `observe` production default.
 Graphify/OpenMetadata are deliberately excluded from runtime enforcement:
 their installed/seeded but unintegrated status does not address the
 execution path. Integrate separately after the real dogfooding test.
+
+## Verification at 802fc7f (disposable, strict) — confirmed remaining weaknesses
+
+- **Builder-authored Makefile runs on Ubuntu.** `make install` (precondition and
+  North Star audit environment), `run_make_target`, and the `run/ready/stop`
+  live-artifact lifecycle execute commands from the submitted artifact. Proven: a
+  Makefile `install` ran a fake `opencode` binary in strict. With
+  `OUTER_LOOP_SANDBOX_DISABLED=1` (current AI-device env) nothing confines it.
+  Strict is therefore a guard on factory-initiated LLM launches, not on artifact code.
+- **No reviewer authentication.** One shared MCP token: the same operator can submit
+  the builder receipt and the "independent" review under different labels (proven).
+  `review_evidence_ref` / `client_invocation_ref` are never resolved or verified.
+- **Legacy-shaped inputs fail in strict by design:** scenarios 5, 8, 10, 14, 21
+  (OpenCode/Promptfoo/shortcut submissions), 20, 22 (cloud findings without
+  `evidence_ref`/`session_id`), 26 (`OUTER_LOOP_WORKER_EXTRA_TARGETS` fixtures).
