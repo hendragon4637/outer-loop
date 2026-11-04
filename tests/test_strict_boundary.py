@@ -124,3 +124,37 @@ def test_strict_sandbox_never_inherits_credentials(monkeypatch, tmp_path):
     assert len(seen) == 1
     assert "OUTER_LOOP_GITHUB_TOKEN" not in seen[0][1]
     assert "dont-leak" not in repr(seen[0][0])
+
+
+def test_strict_makefile_precondition_fails_closed_without_sandbox(monkeypatch, tmp_path):
+    from outer_loop import git_ops
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setenv("OUTER_LOOP_SANDBOX_DISABLED", "1")
+    marker = tmp_path.parent / "must-not-be-written-marker"
+    (tmp_path / "Makefile").write_text(
+        f"install:\\n\\t@touch {marker}\\n"
+        f"test:\\n\\t@true\\n"
+    )
+    ok, reason = git_ops.run_makefile_install(tmp_path)
+    assert not ok
+    assert "STRICT_SANDBOX_DISABLED" in reason
+    assert not marker.exists()
+
+
+def test_strict_requires_make_test_even_when_optional_flag_unset(monkeypatch, tmp_path):
+    from outer_loop import nodes, git_ops
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.delenv("OUTER_LOOP_VERIFY_MAKE_TEST", raising=False)
+    monkeypatch.setattr(git_ops, "verify_outer_loop_untampered", lambda *a: None)
+    monkeypatch.setattr(git_ops, "write_and_commit_outer_loop_files", lambda *a, **kw: "a" * 40)
+    monkeypatch.setattr(git_ops, "check_makefile_precondition", lambda *a: (True, "ok"))
+    monkeypatch.setattr(git_ops, "run_makefile_install", lambda *a, **kw: (True, "ok"))
+    monkeypatch.setattr(git_ops, "load_project_env", lambda *a: {})
+    monkeypatch.setattr(git_ops, "run_makefile_test", lambda *a, **kw: (False, "test failed"))
+    res = nodes.check_precondition(
+        {"worktree_path": str(tmp_path), "outer_loop_commit_sha": "a" * 40,
+         "submission": {}, "project_id": "demo"},
+        {"configurable": {"base_dir": str(tmp_path)}},
+    )
+    assert res["precondition_status"] == "failed"
+    assert res["precondition_fail_reason"] == "test failed"
