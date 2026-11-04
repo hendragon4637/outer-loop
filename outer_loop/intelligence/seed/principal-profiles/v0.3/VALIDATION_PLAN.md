@@ -11,7 +11,7 @@
 - [ ] Independent Outer Loop evaluates promoted artifact; FIES records all results.
 
 ## Initial integrated pilots
-1. Software: feature with clear spec, tests, PR, independent review using one of BMAD/Spec Kit.
+1. Software: feature with clear spec, tests, PR, independent review using one of Matt Pocock Skills/BMAD.
 2. UX: short design brief → interactive prototype → Playwright screenshot/a11y audit and human preference check.
 3. Data science: public licensed dataset → reproducible notebook → holdout/MLflow run; no leakage.
 4. Research: 10–20 primary references → claim/citation map → reproduced analysis with qualified critique.

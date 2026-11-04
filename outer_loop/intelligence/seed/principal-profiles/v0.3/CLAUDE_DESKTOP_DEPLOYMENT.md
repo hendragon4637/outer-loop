@@ -3,7 +3,7 @@
 ## Three distinct surfaces
 - **Claude Desktop chat:** use supported Skills uploaded via Customize → Skills and Connectors; remote connectors originate from Anthropic cloud, and local desktop extensions or local MCPs are a separate mechanism. Verify the exact client version and user entitlement before enabling.
 - **Claude Cowork:** Anthropic's knowledge-work-plugins are primarily meant here; some plugin capabilities work in Claude Code. Do not assume every Cowork plugin command appears in regular chat.
-- **Claude Code:** BMAD, Spec Kit, ECC, Matt Pocock, Remotion and many repository skills assume coding-agent filesystem commands/hooks. These must execute in an explicitly installed Claude Code runtime (or another *documented supported* agent). A Principal can coordinate a Claude Code worker without migrating the principal out of Desktop chat.
+- **Claude Code:** BMAD, ECC, Matt Pocock Skills, Remotion and many repository skills assume coding-agent filesystem commands/hooks. These must execute in an explicitly installed Claude Code runtime (or another *documented supported* agent). A Principal can coordinate a Claude Code worker without migrating the principal out of Desktop chat.
 
 Sources: https://support.claude.com/en/articles/11725091-when-to-use-desktop-and-web-connectors ; https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp ; https://support.claude.com/en/articles/12512180-use-skills-in-claude ; https://github.com/anthropics/knowledge-work-plugins
 
