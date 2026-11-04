@@ -92,6 +92,8 @@ def check_workflow_contract(contract: dict[str, Any]) -> dict[str, Any]:
         issues.append("duplicate selected capability")
     elif method in PRIMARY and method not in selected:
         issues.append("primary method must be selected")
+    if isinstance(selected, list) and sum(c in PRIMARY for c in selected if isinstance(c, str)) != 1:
+        issues.append("selected capabilities must contain exactly one primary workflow")
     receipt = contract.get("method_evidence")
     if not isinstance(receipt, dict) or receipt.get("method") != method:
         issues.append("method evidence must identify the selected primary method")
@@ -107,10 +109,18 @@ def check_workflow_contract(contract: dict[str, Any]) -> dict[str, Any]:
             issues.append(f"{stage}: evidence_ref required")
     promoted = stages.get("artifact_promotion") if isinstance(stages.get("artifact_promotion"), dict) else {}
     audit = stages.get("independent_outer_audit") if isinstance(stages.get("independent_outer_audit"), dict) else {}
-    if not promoted.get("artifact_sha256") or promoted.get("artifact_sha256") != audit.get("artifact_sha256"):
+    import re
+    sha = promoted.get("artifact_sha256")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", sha):
+        issues.append("promotion requires a 64-character SHA-256 content hash")
+    if sha != audit.get("artifact_sha256"):
         issues.append("audit must reference the exact promoted artifact hash")
-    if not contract.get("builder_actor") or not audit.get("reviewer_actor") or contract.get("builder_actor") == audit.get("reviewer_actor"):
+    builder = contract.get("builder_actor")
+    reviewer = audit.get("reviewer_actor")
+    if not isinstance(builder, str) or not builder.strip() or not isinstance(reviewer, str) or not reviewer.strip() or builder.strip().casefold() == reviewer.strip().casefold():
         issues.append("audit reviewer must differ from builder actor")
+    if isinstance(receipt, dict) and receipt.get("status") == "approved_method_fallback" and not receipt.get("fallback_approval_ref"):
+        issues.append("approved workflow fallback requires approval reference")
     return {
         "ready": not issues,
         "errors": issues,

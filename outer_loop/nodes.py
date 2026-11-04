@@ -330,7 +330,7 @@ def await_external_review(state: dict, config: RunnableConfig) -> dict:
         {"external_review_receipt.json": git_ops.dump_json(receipt)},
         message="outer-loop: record strict external-review evidence",
     )
-    return {"external_findings": findings}
+    return {"external_findings": findings, "external_review_receipt": receipt}
 
 
 # ---------------------------------------------------------------------------
@@ -346,7 +346,31 @@ def evaluate(state: dict, config: RunnableConfig) -> dict:
     if mode() == "strict":
         if not state.get("external_findings"):
             raise ValueError("strict evaluation requires external-review findings")
-        return _record_findings(worktree_path, state["external_findings"])
+        result = _record_findings(worktree_path, state["external_findings"])
+        if "evaluation_findings" not in result:
+            return result
+        from .intelligence.store import FIESStore
+        base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
+        receipt = state["external_review_receipt"]
+        submitted = state.get("submission") or {}
+        FIESStore(base_dir).record_event(
+            "outer_loop.external_review_completed",
+            {
+                "artifact_commit_sha": submitted["commit_sha"],
+                "builder_session_id": submitted["builder_session_id"],
+                "workflow_receipt": submitted["workflow_receipt"],
+                "reviewer_session_id": receipt["reviewer_session_id"],
+                "review_evidence_ref": receipt["review_evidence_ref"],
+                "findings": [
+                    {"criterion": f["acceptance_criterion_id"], "passed": f["pass"]}
+                    for f in result["evaluation_findings"]
+                ],
+            },
+            project_id=state["project_id"],
+            run_id=f'{state["project_id"]}/run-{state["run_number"]}',
+            artifact_id=submitted["commit_sha"],
+        )
+        return result
     plan = state.get("evaluation_plan")
     acceptance_criteria = state["task_spec"]["acceptance_criteria"]
     # The exact artifact version every finding from this call is about --

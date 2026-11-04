@@ -138,3 +138,13 @@ def test_strict_refuses_generic_command_wrappers(monkeypatch):
     ):
         with pytest.raises(rg.RuntimeGuardViolation):
             rg.reject_command(argv)
+
+
+def test_workflow_contract_rejects_invalid_sha_and_duplicate_roadmaps():
+    contract = valid_contract()
+    contract["stages"]["artifact_promotion"]["artifact_sha256"] = "not-a-sha"
+    contract["stages"]["independent_outer_audit"]["artifact_sha256"] = "not-a-sha"
+    assert not rg.check_workflow_contract(contract)["ready"]
+    contract = valid_contract()
+    contract["selected_capabilities"].append("matt-pocock-skills")
+    assert not rg.check_workflow_contract(contract)["ready"]

@@ -423,6 +423,7 @@ class OuterLoopState(TypedDict, total=False):
     precondition_fail_reason: Optional[str]
 
     external_findings: Optional[list[dict]]  # strict-mode independent client findings
+    external_review_receipt: Optional[dict]  # strict-mode reviewer identity/evidence
     evaluation_findings: Optional[list[dict]]  # EvaluationFinding.model_dump(by_alias=True)
 
     evaluation_plan_enabled: bool  # set once at start_run() and

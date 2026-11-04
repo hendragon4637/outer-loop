@@ -45,6 +45,8 @@ _SUBMISSION_SHAPE = {
     "commit_sha": "str -- HEAD of the worktree after the harness's own commit(s)",
     "inner_loop_gate_status": "'passed' | 'failed'",
     "submitted_at": "str -- ISO 8601",
+    "builder_session_id": "required in strict mode -- distinct approved-client session",
+    "workflow_receipt": "required in strict mode -- one primary workflow, actual skill invocation or approved fallback, verified preflight and client references",
 }
 
 # Backlog-drafting graph (backlog_graph.py) node descriptions/shapes --
