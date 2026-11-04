@@ -55,3 +55,28 @@ def test_role_auth_denies_missing_or_wrong_credential(monkeypatch):
 def test_auth_scopes_are_not_enforced_by_stdio_in_observe(monkeypatch):
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
     assert mcp_roles.require_role("factory-reviewer") is None
+
+
+def test_reviewer_token_is_least_privileged_across_all_mcp_tools(monkeypatch):
+    from mcp.server.auth.middleware import auth_context
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setattr(auth_context, "get_access_token",
+                        lambda: SimpleNamespace(client_id="reviewer", scopes=["outer-loop", "factory-reviewer"]))
+    mcp_roles.authorize_tool("run_submit_external_review")
+    mcp_roles.authorize_tool("northstar_audit_status")
+    for tool in ("run_start", "run_resume", "run_make_target", "promote_candidate", "list_fies_events"):
+        with pytest.raises(RuntimeGuardViolation, match="REVIEWER_SCOPE_DENIED"):
+            mcp_roles.authorize_tool(tool)
+    monkeypatch.setattr(auth_context, "get_access_token",
+                        lambda: SimpleNamespace(client_id="builder", scopes=["outer-loop", "factory-builder"]))
+    with pytest.raises(RuntimeGuardViolation, match="BUILDER_SCOPE_DENIED"):
+        mcp_roles.authorize_tool("run_submit_external_review")
+
+
+def test_stdio_cannot_mutate_protected_review_state(monkeypatch):
+    from mcp.server.auth.middleware import auth_context
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setattr(auth_context, "get_access_token", lambda: None)
+    with pytest.raises(RuntimeGuardViolation, match="STRICT_AUTH_REQUIRED"):
+        mcp_roles.authorize_tool("run_submit_external_review")
+    mcp_roles.authorize_tool("run_status")

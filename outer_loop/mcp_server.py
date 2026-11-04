@@ -101,7 +101,7 @@ from typing import Any, Optional
 import anyio
 import uvicorn
 from mcp.server.auth.provider import AccessToken, TokenVerifier
-from .mcp_roles import require_role, verify_review_actor
+from .mcp_roles import require_role, verify_review_actor, authorize_tool
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 
@@ -287,6 +287,7 @@ def _tool():
     def decorator(fn):
         @functools.wraps(fn)
         async def threaded(*args, **kwargs):
+            authorize_tool(fn.__name__)
             return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
         return mcp.tool()(threaded)
     return decorator

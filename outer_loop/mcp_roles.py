@@ -33,3 +33,39 @@ def verify_review_actor(receipt: dict, authenticated_client: str | None) -> None
         raise RuntimeGuardViolation(
             "Reviewer actor must match authenticated token client_id, not a supplied label"
         )
+
+
+# Reviewer authentication must not grant access to the rest of the factory.
+# Tool names are the Python registered names, not model-generated aliases.
+REVIEWER_ALLOWED_TOOLS = frozenset({
+    "run_submit_external_review",
+    "northstar_audit_submit_findings",
+    "run_status",
+    "northstar_audit_status",
+    "list_projects",
+})
+
+
+def authorize_tool(tool_name: str) -> None:
+    """Central strict-mode per-tool permission gate for HTTP MCP requests.
+
+    In stdio get_access_token() returns None; protected builder/reviewer
+    submission tools still fail closed via require_role(). For HTTP,
+    reviewer credentials cannot invoke unrelated admin/build/write tools.
+    """
+    if mode() != "strict":
+        return
+    from mcp.server.auth.middleware.auth_context import get_access_token
+    token = get_access_token()
+    if token is None:
+        if tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings"}:
+            raise RuntimeGuardViolation("STRICT_AUTH_REQUIRED: protected lifecycle mutation requires HTTP token")
+        return
+    scopes = set(token.scopes)
+    if "factory-reviewer" in scopes:
+        if "factory-builder" in scopes:
+            raise RuntimeGuardViolation("MCP role conflict: builder and reviewer scopes cannot be combined")
+        if tool_name not in REVIEWER_ALLOWED_TOOLS:
+            raise RuntimeGuardViolation(f"REVIEWER_SCOPE_DENIED: {tool_name}")
+    if "factory-builder" in scopes and tool_name in {"run_submit_external_review", "northstar_audit_submit_findings"}:
+        raise RuntimeGuardViolation(f"BUILDER_SCOPE_DENIED: {tool_name}")
