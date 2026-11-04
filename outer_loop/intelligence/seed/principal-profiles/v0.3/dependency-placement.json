@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "contract": "Claude Desktop Principal / human-device LLM / Ubuntu deterministic infrastructure",
+  "notes": "Intent declaration, not installation evidence. Independent runtime preflight and actual smoke probes required before use.",
+  "forbidden_active_llm_hosts": [
+    "ubuntu_ai_device"
+  ],
+  "hosts": {
+    "claude_desktop": "Claude Desktop UI and verified native connector/Skill host on Windows/Mac",
+    "human_device": "Windows/Mac authorized coding or specialist client; provider inference may be remote",
+    "ubuntu_ai_device": "Ubuntu non-LLM infrastructure, deterministic execution, persistent storage",
+    "external_service": "Vendor-hosted service authenticated using supported connector"
+  },
+  "capabilities": [
+    {
+      "id": "factory-mcp",
+      "kind": "mcp_service",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-local-lan-bridge",
+      "readiness_probe": "authenticated-read-only-factory-status",
+      "permission": "read-only-first",
+      "fallback": "block"
+    },
+    {
+      "id": "fies",
+      "kind": "factory_interface",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "factory-mcp",
+      "readiness_probe": "read-only-evidence-query",
+      "permission": "scoped-read",
+      "fallback": "block"
+    },
+    {
+      "id": "playwright",
+      "kind": "mcp_service",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-local-lan-bridge",
+      "readiness_probe": "isolated-local-browser-smoke",
+      "permission": "isolated-browser",
+      "fallback": "block"
+    },
+    {
+      "id": "github",
+      "kind": "api",
+      "installation_host": "external_service",
+      "execution_host": "external_service",
+      "invocation_host": "claude_desktop",
+      "transport": "approved-connector",
+      "readiness_probe": "read-only-repo-lookup",
+      "permission": "read-only-first",
+      "fallback": "block"
+    },
+    {
+      "id": "claude-code",
+      "kind": "cli",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "documented-and-verified-handoff",
+      "readiness_probe": "human-device-execution-and-tool-smoke",
+      "permission": "scoped-worktree",
+      "fallback": "block"
+    },
+    {
+      "id": "spec-kit",
+      "kind": "methodology",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-claude-code-session",
+      "readiness_probe": "compatible-command-available-in-human-device-session",
+      "permission": "workspace-only",
+      "fallback": "approved-manual-spec-method"
+    },
+    {
+      "id": "bmad",
+      "kind": "methodology",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-supported-client",
+      "readiness_probe": "compatible-workflow-available-in-human-device-session",
+      "permission": "workspace-only",
+      "fallback": "approved-method-only"
+    },
+    {
+      "id": "figma",
+      "kind": "desktop_app",
+      "installation_host": "external_service",
+      "execution_host": "external_service",
+      "invocation_host": "claude_desktop",
+      "transport": "approved-figma-connector-or-human-gui",
+      "readiness_probe": "authorized-read-only-design-lookup",
+      "permission": "scoped-design",
+      "fallback": "approved-html-prototype"
+    },
+    {
+      "id": "design-skills",
+      "kind": "skill",
+      "installation_host": "claude_desktop",
+      "execution_host": "claude_desktop",
+      "invocation_host": "claude_desktop",
+      "transport": "supported-native-skill",
+      "readiness_probe": "skill-visible-and-compatible-in-current-session",
+      "permission": "read-only-first",
+      "fallback": "approved-method-only"
+    },
+    {
+      "id": "scientific-skills",
+      "kind": "skill",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-supported-client",
+      "readiness_probe": "skill-available-in-approved-human-device-runtime",
+      "permission": "project-only",
+      "fallback": "documented-scientific-method"
+    },
+    {
+      "id": "data-tools",
+      "kind": "library",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "factory-mcp",
+      "readiness_probe": "isolated-deterministic-data-computation",
+      "permission": "sandboxed-data",
+      "fallback": "block"
+    },
+    {
+      "id": "office-artifacts",
+      "kind": "library",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-supported-client",
+      "readiness_probe": "render-sample-with-approved-client",
+      "permission": "workspace-only",
+      "fallback": "approved-alternative-format"
+    },
+    {
+      "id": "cad-simulation",
+      "kind": "library",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "factory-mcp",
+      "readiness_probe": "sandboxed-non-llm-simulation-smoke",
+      "permission": "isolated-simulation",
+      "fallback": "block"
+    },
+    {
+      "id": "media-rendering",
+      "kind": "library",
+      "installation_host": "ubuntu_ai_device",
+      "execution_host": "ubuntu_ai_device",
+      "invocation_host": "claude_desktop",
+      "transport": "factory-mcp",
+      "readiness_probe": "sandboxed-render-smoke",
+      "permission": "isolated-render",
+      "fallback": "block"
+    },
+    {
+      "id": "browser-research",
+      "kind": "api",
+      "installation_host": "external_service",
+      "execution_host": "external_service",
+      "invocation_host": "claude_desktop",
+      "transport": "approved-search-or-research-connector",
+      "readiness_probe": "read-only-primary-source-lookup",
+      "permission": "read-only",
+      "fallback": "block"
+    }
+  ],
+  "domains": {
+    "software_engineering": [
+      "factory-mcp",
+      "fies",
+      "github",
+      "claude-code",
+      "spec-kit",
+      "bmad",
+      "playwright"
+    ],
+    "ux_product_design": [
+      "factory-mcp",
+      "fies",
+      "figma",
+      "design-skills",
+      "playwright",
+      "bmad"
+    ],
+    "data_science_ml": [
+      "factory-mcp",
+      "fies",
+      "scientific-skills",
+      "data-tools"
+    ],
+    "scientific_research": [
+      "factory-mcp",
+      "fies",
+      "scientific-skills",
+      "browser-research"
+    ],
+    "business_strategy": [
+      "factory-mcp",
+      "fies",
+      "browser-research",
+      "office-artifacts"
+    ],
+    "marketing_content": [
+      "factory-mcp",
+      "fies",
+      "browser-research",
+      "office-artifacts"
+    ],
+    "finance_modeling": [
+      "factory-mcp",
+      "fies",
+      "office-artifacts",
+      "data-tools"
+    ],
+    "education_training": [
+      "factory-mcp",
+      "fies",
+      "office-artifacts",
+      "browser-research"
+    ],
+    "engineering_technical_design": [
+      "factory-mcp",
+      "fies",
+      "cad-simulation",
+      "scientific-skills"
+    ],
+    "legal_policy_research": [
+      "factory-mcp",
+      "fies",
+      "browser-research",
+      "office-artifacts"
+    ],
+    "operations_process_improvement": [
+      "factory-mcp",
+      "fies",
+      "data-tools",
+      "office-artifacts"
+    ],
+    "multimedia_production": [
+      "factory-mcp",
+      "fies",
+      "media-rendering",
+      "claude-code"
+    ]
+  },
+  "conditional_note": "Domain mapping is a catalog, not 'install all'. Principal selects exactly the subset required for the actual task; alternatives must be consciously chosen and verified."
+}
