@@ -370,6 +370,16 @@ def evaluate(state: dict, config: RunnableConfig) -> dict:
             run_id=f'{state["project_id"]}/run-{state["run_number"]}',
             artifact_id=submitted["commit_sha"],
         )
+        if not _gate_passed(result["evaluation_findings"]):
+            # Record WHY it escalated; otherwise escalation.json is just {}.
+            result["escalation"] = {
+                "trigger_reason": "strict_external_review_failed",
+                "context": {
+                    "artifact_commit_sha": submitted["commit_sha"],
+                    "failed_criteria": [f["acceptance_criterion_id"] for f in result["evaluation_findings"] if not f["pass"]],
+                    "review_evidence_ref": receipt["review_evidence_ref"],
+                },
+            }
         return result
     plan = state.get("evaluation_plan")
     acceptance_criteria = state["task_spec"]["acceptance_criteria"]

@@ -407,6 +407,17 @@ def await_cloud_findings(state: dict, config: RunnableConfig) -> dict:
         if crit is not None:
             f.setdefault("persona_id", crit["persona_id"])
         f.setdefault("grading_provider", "cloud-session:browser")
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        from .intelligence.store import FIESStore
+        FIESStore(Path((config.get("configurable") or {}).get("base_dir", "."))).record_event(
+            "outer_loop.northstar_external_review_completed",
+            {"audit_id": state["audit_id"], "source_commit": state["source_commit"],
+             "findings": [{"criterion": f.get("acceptance_criterion_id"), "passed": f.get("pass"),
+                           "session_id": f.get("session_id"), "evidence_ref": f.get("evidence_ref")} for f in findings]},
+            project_id=state["project_id"], run_id=f'{state["project_id"]}/{state["audit_id"]}',
+            artifact_id=state["source_commit"],
+        )
     return {"external_findings": findings}
 
 
@@ -754,6 +765,12 @@ def submit_northstar_findings(graph, config: dict[str, Any], findings: list[dict
         # Gate 1: a verdict-only finding ("unknown" especially) needs no
         # separate `pass`; EvaluationFinding reconciles the two later.
         f.setdefault("pass", f.get("verdict") == "pass")
+        from .runtime_guardrails import mode
+        if mode() == "strict":
+            # Attestations only (shared MCP token): still reject anonymous/unevidenced or non-boolean verdicts.
+            bad = [k for k in ("evidence_ref", "session_id") if not isinstance(f.get(k), str) or not f[k].strip()]
+            if bad or type(f["pass"]) is not bool:
+                raise ValueError(f"strict finding {f.get('acceptance_criterion_id')!r}: needs non-empty {bad or ''} and boolean pass")
     return graph.invoke(Command(resume={"findings": findings}), config=config)
 
 

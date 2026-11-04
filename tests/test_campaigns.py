@@ -11,6 +11,9 @@ from outer_loop.intelligence.campaigns import CampaignStore, DOMAINS, scenario, 
 
 class CampaignTests(unittest.TestCase):
     def setUp(self):
+        # Historical executor tests exercise the legacy command path, which strict refuses by design.
+        import os; self._g = os.environ.get('OUTER_LOOP_RUNTIME_GUARDS'); os.environ['OUTER_LOOP_RUNTIME_GUARDS'] = 'observe'
+        self.addCleanup(lambda: os.environ.pop('OUTER_LOOP_RUNTIME_GUARDS', None) if self._g is None else os.environ.__setitem__('OUTER_LOOP_RUNTIME_GUARDS', self._g))
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.store=CampaignStore(self.tmp.name)
         self.cid=self.store.create('software_engineering',{'system_prompt':'Use evidence'},limit=3)
