@@ -47,6 +47,7 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from . import git_ops, nodes, observability, rails
+from . import runtime_guardrails
 from .state import ArtifactSubmission, BacklogEntry, EvaluationPlan, OuterLoopState
 
 try:
@@ -297,7 +298,7 @@ def start_run(
         "worktree_path": str(worktree_path),
         "backlog_entry": backlog_entry.model_dump(),
         "evaluation_plan_enabled": enable_evaluation_plan,
-        "runtime_guard_mode": __import__("outer_loop.runtime_guardrails", fromlist=["mode"]).mode(),
+        "runtime_guard_mode": runtime_guardrails.mode(),
     }
     result = graph.invoke(initial_state, config=config)
     return result, config

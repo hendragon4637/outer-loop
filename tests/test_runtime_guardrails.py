@@ -148,3 +148,12 @@ def test_workflow_contract_rejects_invalid_sha_and_duplicate_roadmaps():
     contract = valid_contract()
     contract["selected_capabilities"].append("matt-pocock-skills")
     assert not rg.check_workflow_contract(contract)["ready"]
+
+
+def test_pinned_strict_cannot_downgrade(monkeypatch):
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
+    with pytest.raises(rg.RuntimeGuardViolation):
+        rg.require_pinned_mode("strict")
+    rg.require_pinned_mode("observe")
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    rg.require_pinned_mode("strict")

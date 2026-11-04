@@ -1,77 +1,155 @@
-# Runtime adherence guardrails — pilot
+# Runtime adherence guardrails — PR #42 isolated verification (v2)
 
-This is a **scoped pilot**, not a new orchestrator. The deployed factory's
-master branch and sealed benchmark evidence are unchanged by this PR.
+This PR extends the previous **observe-only pilot** with a manual, explicit,
+**approved-client Inner Loop + independent reviewer** route in `strict` mode.
+It does not run a coding LLM on Ubuntu. No extra orchestrator, no new services,
+no changes to historical sealed baseline/evolution records.
 
-## Why
+## Modes
 
-The v0.3 dependency catalog validates claims about *where* capabilities should
-run but does not enforce execution. Legacy code still attempts to start Ubuntu
-OpenCode and Promptfoo, even though current factory policy uses approved
-Claude Desktop/human/cloud LLM clients and Ubuntu only for deterministic tasks.
+- `OUTER_LOOP_RUNTIME_GUARDS=observe` (default): legacy behavior retained
+  for backward compatibility and sealed test replay.
+- `OUTER_LOOP_RUNTIME_GUARDS=strict`: legacy Ubuntu `opencode` and
+  `promptfoo` launch attempts are denied before spawn; general AI-device
+  shell MCP is unavailable, as is arbitrary `plan_executor` shell script
+  evaluation, OpenScience Desktop model chat, extra worker targets and
+  generic campaign command executors. Deterministic dedicated factory
+  tools remain available.
+- Invalid values fail closed. A run begun in strict cannot be resumed in
+  observe mode without an explicitly reviewed migration.
 
-## Configuration
+**DO NOT set strict in the production environment until tested and approved.**
+Some legacy bootstrap/auto APIs intentionally fail in strict. In particular,
+`run_drive`/`run_auto_inner_loop` still depend on the retired OpenCode runner;
+they are not silently rerouted to a potentially untrusted model.
 
-Set `OUTER_LOOP_RUNTIME_GUARDS=strict` **only in an isolated test process**
-after evaluating the current jobs and snapshotting rollback configuration.
-The default is `observe` for compatibility with legacy harness regression
-tests and sealed evaluations.
+## Strict run lifecycle using the existing factory MCP
 
-In strict mode:
-- `harness_supervisor._run_opencode` refuses legacy OpenCode before spawn.
-- `evaluation_runner.run_promptfoo_eval` refuses the legacy Promptfoo path
-  before spawn. This is not a blanket ban on Promptfoo used for offline
-  evaluation in a separate approved runtime.
-- `intelligence.campaigns.Executor.execute` rejects direct OpenCode/Promptfoo
-  command executables. Python wrappers and arbitrary executable scripts are
-  **not** guaranteed to be intercepted.
-- `job_worker.resolve` denies dynamic `OUTER_LOOP_WORKER_EXTRA_TARGETS`
-  entrypoints, but preserves built-in targets for deterministic workloads.
+1. Start a **new isolated** project/run with factory MCP `run_start`.
+   Strict mode is pinned into the run state; the graph pauses at the
+   existing `await_inner_loop` checkpoint.
+2. In a genuinely approved external Claude coding client/session, use
+   the actual selected primary workflow (software: BMAD **or** Matt Pocock).
+   Check tool availability in that client. Produce a verifiable commit and
+   run real tests. Record the actual invoked skill/tool and its smoke probe;
+   an approval-backed method-only fallback must name its approval record.
+3. Call `run_resume(..., submission={...})` using the full submission, e.g.
+   the shape below. Shortcut `harness_used/gate` arguments are **not enough**
+   in strict mode.
 
-The new `check_workflow_contract` function checks declared primary method,
-selected capabilities, method receipt, all six evidence stages, matching
-promoted/audited artifact hash and different builder/reviewer identifiers.
-**It is not yet wired into task promotion or MCP authorization.** It only checks
-receipt shape, not authentic source or the actual invocation of a Claude Skill.
+```json
+{
+  "harness_used": "claude-code",
+  "commit_sha": "FULL_40_CHARACTER_GIT_COMMIT_SHA",
+  "inner_loop_gate_status": "passed",
+  "builder_session_id": "builder-session-unique-id",
+  "workflow_receipt": {
+    "primary_method": "bmad",
+    "selected_capabilities": ["factory-mcp", "bmad"],
+    "method_status": "invoked",
+    "client_invocation_ref": "approved-client-tool-trace-uri",
+    "preflight_evidence_ref": "observed-capability-probe-uri"
+  }
+}
+```
 
-## Critical gaps / separate approval required
+   The commit must equal the actual run worktree HEAD. The factory rejects
+   missing/mismatched workflow evidence and forbids Ubuntu OpenCode.
+4. The precondition runs deterministic checks on Ubuntu, then the graph
+   pauses at **`await_external_review`**, skipping Promptfoo and the
+   potentially LLM-driven evaluation-plan router. Use `run_status` to
+   recover the paused stage after restarting the Claude client.
+5. A **different approved reviewer session** inspects the exact submitted
+   commit, tests the frozen criteria, retains independent evidence, and
+   calls `run_submit_external_review` with:
 
-- `outer_loop/shell_mcp.py` still deliberately supports unrestricted shell
-  commands when enabled, so it can bypass this Python-level guard. **Strict
-  mode is not a machine-wide security boundary**. For real enforcement,
-  restrict/disable full-shell MCP and use a separately permissioned command
-  allowlist; never claim that this PR alone prevents all Ubuntu LLM processes.
-- Existing MCP server and project-specific callers may still require the
-  legacy Promptfoo evaluator; under strict mode those evaluations fail closed.
-  Test task flows and agree on an approved reviewer adapter **before enabling
-  strict mode in production**.
-- Claude Desktop Project instructions cannot force a remote Claude Code Skill
-  to run. Require an invocation receipt from the actual client and verify it
-  independently at the next lifecycle gate.
-- No new Graphify/OpenMetadata ingestion is included. Their seed mappings are
-  not a substitute for verified live services or a trusted workflow guard.
+```json
+{
+  "artifact_commit_sha": "SAME_40_CHARACTER_GIT_COMMIT_SHA",
+  "reviewer_actor": "different-reviewer-session",
+  "reviewer_session_id": "different-reviewer-session",
+  "review_evidence_ref": "review-trace-uri",
+  "findings": [
+    {
+      "acceptance_criterion_id": "ACTUAL_CRITERION_ID",
+      "pass": true,
+      "reason": "measured against fixed acceptance criterion",
+      "evidence_ref": "real-test-artifact-uri"
+    }
+  ]
+}
+```
 
-## Claude Desktop isolated verification
+   Submit **exactly one finding per frozen acceptance criterion**, using
+   the actual IDs from `run_status`. The builder/reviewer session IDs
+   must differ; findings must target the submitted commit. Claims are
+   rejected *before resuming* the LangGraph checkpoint if malformed.
+6. Validated review findings and provenance are recorded under the run's
+   Git-backed `.outer_loop` evidence and into **FIES**. A missing/broken
+   FIES store fails closed in strict mode. A failed criterion escalates for
+   an approved client repair/new run rather than starting an Ubuntu LLM
+   spec-delta translator. All-pass findings continue to existing promotion.
+7. For the **project-level North Star Outer Loop audit**, use the existing
+   `northstar_audit_start`, `northstar_audit_submit_plan`, and
+   `northstar_audit_submit_findings` tools with **all** criteria routed
+   as `use-cloud-browser` when strict. Legacy Promptfoo is never an
+   allowed fallback in strict mode; missing cloud results must not pass.
+   This remains a separate audit of the promoted project version.
 
-1. On the AI device check `git status`, deployed SHA, active jobs, runtime
-   configuration and which MCP clients expose general shell access.
-2. Clone the PR to a disposable location; do not edit production.
-3. Run `python -m pytest -q tests outer_loop/tests` and
-   `python -m pytest -q tests/test_runtime_guardrails.py`.
-4. Exercise both `observe` and `strict` modes with a fake OpenCode binary
-   and fake Promptfoo executable. In strict mode they MUST NOT be invoked.
-5. Check direct campaign command executors, optional methodology fallback,
-   incorrect artifact hashes, same-session "independent" audit and
-   missing-stage receipts.
-6. Test the real supported Claude client Skill invocation path separately.
-7. Verify an existing Inner/Outer Loop project can operate without the legacy
-   Ubuntu LLM subprocesses; report any missing approved reviewer adapter.
-8. Do not merge, restart services or deploy without human approval.
+## What is enforced vs merely attested
 
-Promotion prerequisites: full tests pass, no sealed evidence changes, no
-unreviewed shell bypass falsely called secure, and a verified current-runtime
-alternative for every required LLM-driven stage.
+**Enforced in these code paths:** exact Git commit at builder handoff,
+allowed builder client label, one declared primary workflow, required
+method/preflight refs, complete criterion coverage, separate claimed
+builder/reviewer session IDs, valid pass booleans, no missing review
+evidence refs, strict-mode pipeline routing and FIES-event persistence.
 
-Rollback: unset `OUTER_LOOP_RUNTIME_GUARDS` or set it to `observe` in the
-isolated testing process. After any later approved deployment, revert the
-commit through the established Git rollback procedure.
+**Not independently proven:** real Claude Skill invocation, identity of the
+person behind a provided session ID, cryptographic authenticity of
+`review_evidence_ref`, quality of an external human/LLM finding, or
+external tool permissions. The current shared MCP access does not provide
+a distinct cryptographic reviewer identity. Never claim independent
+auditor security on the basis of differing free-form IDs alone.
+
+**Remaining host boundary:** full AI-device SSH access outside the
+`shell_mcp` process, externally launched processes, privileged admin
+scripts and alternative MCP servers are outside this Python module.
+A real security boundary requires separate OS accounts and host tool
+permissions, not executable-name filtering. The unrestricted shell MCP
+will refuse calls while its own process runs in strict mode, but direct
+SSH via a different client remains a separate approval and host-hardening
+task.
+
+## Tests for Claude Desktop before considering deployment
+
+1. Checkout the latest PR head in a **disposable clone**, separate from
+   `/opt/aipc/meta-outer-loop-system`; do not touch production credentials.
+2. Run `python -m pytest -q tests outer_loop/tests` under unset,
+   `observe` and `strict`, and capture **actual** results. Then run
+   `python -m pytest -q tests/test_runtime_guardrails.py tests/test_shell_mcp.py`.
+3. Run scenarios 3–33 in both modes; expect legacy auto-worker scenarios
+   to be blocked in strict, but **do not count expected refusals as passes**.
+   Diagnose custody scenario 26 separately; never assume its cause.
+4. End-to-end: start an isolated strict run, submit a valid approved-client
+   builder receipt and actual commit; verify the external-review interrupt,
+   rejection of wrong commits, same-session reviewer, missing criterion,
+   fake/empty review refs and malicious `pass` type; then submit a real
+   independent failing review, inspect escalation and FIES.
+5. Repeat on a separate disposable run with passing independent review;
+   confirm promotion and actual artifact hashes. Verify FIES events and
+   `.outer_loop/external_review_receipt.json`.
+6. Run a project-level North Star audit with real external reviewer
+   findings; verify missing cloud criteria never revert to Promptfoo.
+7. Prove `shell_mcp`, `plan_executor`, campaign wrapper commands,
+   `openscience_desktop.send_and_wait`, OpenCode/Promptfoo and
+   unreviewed worker targets cannot execute in strict; test runtime
+   mode downgrade of a pinned strict run.
+8. Review client execution reality, auth boundaries, leaked secrets,
+   rollbacks, old-run migration, CI and user-facing status.
+
+Do not merge, restart services, edit sealed evidence or deploy before
+the user approves the validated result. Keep `observe` production default.
+
+Graphify/OpenMetadata are deliberately excluded from runtime enforcement:
+their installed/seeded but unintegrated status does not address the
+execution path. Integrate separately after the real dogfooding test.
