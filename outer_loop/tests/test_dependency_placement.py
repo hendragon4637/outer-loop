@@ -60,6 +60,31 @@ class DependencyPlacementTests(unittest.TestCase):
         r = preflight(self.manifest, "legal_policy_research", ["media-rendering"], {})
         self.assertFalse(r["ready"])
 
+    def test_no_spec_kit_and_software_workflow_selection(self):
+        ids = {c["id"]: c for c in self.manifest["capabilities"]}
+        self.assertNotIn("spec-kit", ids)
+        for domain, refs in self.manifest["domains"].items():
+            self.assertNotIn("spec-kit", refs, domain)
+        se = self.manifest["domains"]["software_engineering"]
+        for cid in ("matt-pocock-skills", "bmad", "ecc"):
+            self.assertIn(cid, se)
+        self.assertTrue(ids["matt-pocock-skills"]["role"].startswith("primary-workflow"))
+        self.assertTrue(ids["bmad"]["role"].startswith("primary-workflow"))
+        self.assertIn("not-an-orchestrator", ids["ecc"]["role"])
+        self.assertEqual(ids["figma"]["fallback"], "approved-html-prototype")
+        self.assertEqual(ids["figma"]["role"], "optional-design-input")
+
+    def test_optional_capabilities_are_not_required_by_preflight(self):
+        obs = {"observations": [dict(
+            capability_id="factory-mcp", installation_host="ubuntu_ai_device",
+            execution_host="ubuntu_ai_device", invocation_host="claude_desktop",
+            readiness_probe="authenticated-read-only-factory-status", status="pass",
+            evidence="probe-log", verified_by="trusted-probe")]}
+        r = preflight(self.manifest, "software_engineering", ["factory-mcp"], obs)
+        self.assertTrue(r["ready"], r["errors"])
+        r = preflight(self.manifest, "software_engineering", ["spec-kit"], obs)
+        self.assertFalse(r["ready"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,8 +1,8 @@
 {
   "version": "0.3",
   "files": {
-    "CLAUDE_DESKTOP_DEPLOYMENT.md": "c5da3941aebb9a6f643ef4f90408aa7dd4cc061824d36fbf4f3766bcaac7d294",
-    "dependency-placement.json": "607c469baa0475aa36a7ff69158a039d9aa46f36f54eee888950a5a0bd8ed260",
+    "CLAUDE_DESKTOP_DEPLOYMENT.md": "d37ab2284ed759632b727af1c82ba8c7584689dfc0ff04bdd1d8400f882f6a3f",
+    "dependency-placement.json": "d869deea96c949437519fa37e6560173dc4927b6006c018f0fd0450b0c1a2ecc",
     "domains/01-software-engineering.md": "154c9ad6e5a0689a363baad8883911d0ed1abca501eb12f2caf7069a21fa17a7",
     "domains/02-ux-product-design.md": "07254d88f83fb895bd25931ad944f8f1a7c37430e740779dc78f807472fda17e",
     "domains/03-data-science-ml.md": "52a85586bd23023b9e0b8e6dc2efb8102c3cfd0ff6272b01066c54501cdf2174",
@@ -15,11 +15,11 @@
     "domains/10-legal-policy-research.md": "2c4ebfd087a37cc8f46cf0190d49185c42811ac576c3bf4d40b2f8b3093bbe1f",
     "domains/11-operations-process-improvement.md": "e71816f2d7ffa5ce856cddecaae3bd4904cd8d078b7658ca6207edce5b3d97f9",
     "domains/12-multimedia-production.md": "da16c3bd25bbe7ed7369da1284b0233a8b73a970dec12a9c91fe0fb155b3eb98",
-    "METHOD_SELECTION_MATRIX.md": "40bfb47a7a1e06da65ae9d33617f3b5f832ba4e84e00038360b8d8ae7f036b1d",
-    "PRINCIPAL_CORE_OPERATIONS.md": "32476f83a9141f3abaae05715e75ee3d3896f88c672b1c295058454ac8be9936",
+    "METHOD_SELECTION_MATRIX.md": "ee68c891994040805b9c701aacc379bd12947c538e8a942d0c2d70f7a8cc21e1",
+    "PRINCIPAL_CORE_OPERATIONS.md": "1cd67549f0c65e6dfb8125d4b19d27b802a262de67fb6ac412785ab5638a4745",
     "README.md": "80fe9f6b0c550a1d905984056785caf90d859540a7d303dd34b424633d23311b",
     "SOURCES_AND_VERIFICATION.md": "76d030fd110d1bc6330406b484dd90c6be856ed018a49485b2cfb5181f7492f8",
-    "VALIDATION_PLAN.md": "6201dee01294144f770ee47c6ac804f89b99699d71364d08750ad3f33547ac62"
+    "VALIDATION_PLAN.md": "b2345d8e3b67da9e79cad767c76f2da416efc9fa599f58cc7b95363586920a10"
   },
   "domains": 12,
   "scope": "research-backed operating playbooks; no new skill or MCP implementation"

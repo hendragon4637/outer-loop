@@ -68,15 +68,16 @@
       "fallback": "block"
     },
     {
-      "id": "spec-kit",
-      "kind": "methodology",
+      "id": "matt-pocock-skills",
+      "kind": "skill",
       "installation_host": "human_device",
       "execution_host": "human_device",
       "invocation_host": "claude_desktop",
-      "transport": "verified-claude-code-session",
-      "readiness_probe": "compatible-command-available-in-human-device-session",
+      "transport": "verified-supported-client",
+      "readiness_probe": "compatible-skill-available-in-human-device-session",
       "permission": "workspace-only",
-      "fallback": "approved-manual-spec-method"
+      "fallback": "approved-method-only",
+      "role": "primary-workflow-small-spec-driven"
     },
     {
       "id": "bmad",
@@ -87,7 +88,20 @@
       "transport": "verified-supported-client",
       "readiness_probe": "compatible-workflow-available-in-human-device-session",
       "permission": "workspace-only",
-      "fallback": "approved-method-only"
+      "fallback": "approved-method-only",
+      "role": "primary-workflow-complex-or-multidisciplinary"
+    },
+    {
+      "id": "ecc",
+      "kind": "skill",
+      "installation_host": "human_device",
+      "execution_host": "human_device",
+      "invocation_host": "claude_desktop",
+      "transport": "verified-supported-client",
+      "readiness_probe": "compatible-practice-available-in-human-device-session",
+      "permission": "workspace-only",
+      "fallback": "omit-optional-practices",
+      "role": "optional-engineering-practices-not-an-orchestrator"
     },
     {
       "id": "figma",
@@ -98,7 +112,8 @@
       "transport": "approved-figma-connector-or-human-gui",
       "readiness_probe": "authorized-read-only-design-lookup",
       "permission": "scoped-design",
-      "fallback": "approved-html-prototype"
+      "fallback": "approved-html-prototype",
+      "role": "optional-design-input"
     },
     {
       "id": "design-skills",
@@ -184,8 +199,9 @@
       "fies",
       "github",
       "claude-code",
-      "spec-kit",
+      "matt-pocock-skills",
       "bmad",
+      "ecc",
       "playwright"
     ],
     "ux_product_design": [
@@ -257,5 +273,8 @@
       "claude-code"
     ]
   },
-  "conditional_note": "Domain mapping is a catalog, not 'install all'. Principal selects exactly the subset required for the actual task; alternatives must be consciously chosen and verified."
+  "conditional_note": "Domain mapping is a catalog, not 'install all'. Principal selects exactly the subset required for the actual task; alternatives must be consciously chosen and verified.",
+  "workflow_selection": {
+    "software_engineering": "Select exactly one primary workflow: matt-pocock-skills for smaller spec-driven projects, or bmad for complex or multidisciplinary projects. ecc is optional engineering practices only and never a second orchestrator. spec-kit is not part of the catalog (owner decision 2026-11-04). figma is optional; use its approved-html-prototype fallback when no verified Figma access exists."
+  }
 }

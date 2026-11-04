@@ -14,9 +14,9 @@ Claude Desktop is the human-facing Principal, not the factory job scheduler, not
 Intent → uncertainty register → human discovery and/or evidence investigation → specification review → plan → worker delegation → Inner Loop build/verify/repair/promote → Outer Loop independent audit of **promoted version** → FIES recording/lessons → human authorization for privileged changes.
 
 ## Tool and method selection
-- Method is a workflow (BMAD, Spec Kit, ADDIE, DMAIC). Skill is packaged instructions (K-Dense, design skill). MCP is a tool transport, not methodology. Product is a workspace (OpenDesign, Figma, MLflow). Never substitute one category for another.
+- Method is a workflow (BMAD, ADDIE, DMAIC). Skill is packaged instructions (K-Dense, design skill). MCP is a tool transport, not methodology. Product is a workspace (OpenDesign, Figma, MLflow). Never substitute one category for another.
 - Prefer existing publisher-owned connectors/servers; community software only with audit and explicit provenance.
-- BMAD and Spec Kit both manage SDLC phases; run one as the authoritative roadmap. Matt Pocock's small skills supplement either. ECC adds Claude Code hooks/rules and should be trialed in isolation, not globally layered on everything.
+- For Software Engineering run exactly one primary SDLC workflow as the authoritative roadmap: Matt Pocock Skills for smaller spec-driven projects, or BMAD for complex or multidisciplinary projects. Spec Kit is not used (owner decision 2026-11-04). ECC supplies optional engineering practices (hooks, rules, reviews), is not an orchestrator, and is trialed in isolation, not globally layered on everything.
 - Do not claim an external skill can be executed in Claude Desktop chat unless it is actually installed and enabled as a supported Claude Skill there.
 
 ## Durable handoff minimum
