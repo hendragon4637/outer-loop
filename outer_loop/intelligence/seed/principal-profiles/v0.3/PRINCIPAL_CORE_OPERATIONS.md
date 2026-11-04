@@ -30,3 +30,6 @@ Finance/legal/engineering/medical or other regulated high-stakes outputs remain 
 
 ## Pilot maturity
 All twelve profiles are design proposals. Start with software, UX, data science and research. A working profile requires installed dependency checks, read-only smoke test, end-to-end artifact test, independent evaluation, runtime cost observations and documented rollback.
+
+## Runtime placement invariant
+LLM-driven implementation and review must use approved Windows/Mac clients (vendor cloud inference is not an Ubuntu process). Ubuntu performs infrastructure, Git, FIES, browser rendering and deterministic computation only. Ubuntu OpenCode is inactive and must not be selected as an executor. Every necessary dependency must be declared with install/execute/invoke hosts and checked using a real smoke probe before use. An unverified or missing mandatory capability blocks that route; no opportunistic install on Ubuntu. See `dependency-placement.json` for placement and `outer_loop.intelligence.dependency_placement` for contract validation.

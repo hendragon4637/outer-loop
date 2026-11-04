@@ -12,3 +12,6 @@ This is a set of **operating playbooks**, not a list of tools and not a newly in
 **No custom MCP server, new skill package, automation bridge or executable code is bundled.** These Markdown operating playbooks are authored guidance about existing upstream projects. Every installation remains optional and subject to upstream documentation, supported client surface, license/security checks, and live smoke tests.
 
 **v0.3 is not a deployable Claude Desktop profile switcher.** Claude Desktop chat custom Skills, desktop extensions, remote connectors and Claude Code plugins differ. Do not paste Claude Code plugin installation instructions into chat and assume they run.
+
+## Mandatory runtime placement preflight
+Read `dependency-placement.json` and perform a verified host/connection/smoke preflight before invocation, installing or execution. The manifest declares intended placement but is not proof of installation. See `python3 -m outer_loop.intelligence.dependency_placement --help` for the fail-closed contract validator. Run it from the repository checkout, not from a fabricated remote endpoint.

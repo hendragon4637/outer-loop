@@ -11,7 +11,7 @@ Sources: https://support.claude.com/en/articles/11725091-when-to-use-desktop-and
 | Component | Human Windows/Mac | Ubuntu factory | Notes |
 |---|---|---|---|
 | Claude Desktop Principal | yes | no | human-facing goals, decisions, approvals |
-| Claude Code or Cowork specialist | optional, only if available | Claude Code possible if compatible account/runtime | separate from Desktop chat |
+| Claude Code or Cowork specialist | optional, only if available | not an approved Ubuntu LLM runtime; use Windows/Mac clients only | separate from Desktop chat |
 | Playwright MCP/headless browsers | client or bridge | preferred; already user-installed | isolate per probe; verify transport and LAN reachability |
 | GitHub connector | Claude remote service | Git operations/worktrees | least privilege, protected branches |
 | Figma/OpenDesign/Pencil | usually human GUI | render/test where supported | no forced Ubuntu GUI deployment |
@@ -33,3 +33,6 @@ Sources: https://support.claude.com/en/articles/11725091-when-to-use-desktop-and
 - External projects have their own update and supply-chain risks; pin a reviewed release/commit and audit dependencies, not `latest` blindly.
 - OpenDesign's official releases document Windows/macOS desktop binaries; Linux builds may require source setup.
 - The official Blender MCP warns that generated code is executed without guardrails. Treat it as a high-risk experiment inside a VM.
+
+## Current architecture override (2026-11)
+Claude Desktop remains the single Principal. Model-driven specialist sessions including Claude Code, Antigravity or ChatGPT Work (only if actually supported, installed and authorized) run from human Windows/Mac devices. Ubuntu runs persistent infrastructure and deterministic tools; its OpenCode service must not be used for LLM work. Do not treat method names in the Markdown as installed commands or as a license to provision the Ubuntu device. Verify exact application/client surface and invocation path per `dependency-placement.json`. No implicit client-to-client automation is claimed.

@@ -17,3 +17,6 @@
 
 ## No-framework rule
 A domain methodology is guidance, not an excuse to install every library or start every phase. Route a small task directly to its existing minimal tool and retain the same acceptance and evidence gates. All methods can be skipped when disproportional to scope, with reason recorded.
+
+## Runtime decision rule
+Every selected methodology must resolve a compatible, actually available human-device LLM client or an explicitly non-LLM Ubuntu runtime according to `dependency-placement.json`. `installed` without matching host, transport and successful smoke evidence is not `verified`. Do not install on Ubuntu to satisfy a human-device-only dependency; pause or use an approved documented alternative.
