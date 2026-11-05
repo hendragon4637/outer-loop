@@ -85,8 +85,8 @@ def test_wrong_domain_and_two_primary_workflows_refused(tmp_path):
                     command="/bmad", command_discovery_ref="ui:1", rationale="bad")
     with pytest.raises(act.ActivationRefused, match="preflight"):
         act.propose(base, "demo", "task-1", domain="ux_product_design",
-                    primary_method="bmad", selected_capabilities=["bmad"],
-                    observations=_obs(["bmad"]),
+                    primary_method="matt-pocock-skills", selected_capabilities=["matt-pocock-skills"],
+                    observations=_obs(["matt-pocock-skills"]),
                     command="/bmad", command_discovery_ref="ui:1", rationale="wrong domain")
 
 
@@ -119,6 +119,19 @@ def test_disabled_by_default_preserves_old_calls(tmp_path, monkeypatch):
     base, _ = _seed(tmp_path)
     monkeypatch.delenv("OUTER_LOOP_REQUIRE_PLAYBOOK_ACTIVATION", raising=False)
     assert act.require(base, "demo", "task-1") is None
+
+
+def test_pack_manifest_integrity_checked_before_proposal(tmp_path, monkeypatch):
+    base, _ = _seed(tmp_path)
+    pack = tmp_path / "pack"
+    pack.mkdir()
+    (pack / "PRINCIPAL_CORE_OPERATIONS.md").write_text("changed")
+    (pack / "MANIFEST.json").write_text(json.dumps({
+        "files": {"PRINCIPAL_CORE_OPERATIONS.md": "0" * 64}
+    }))
+    monkeypatch.setattr(placement, "DEFAULT_MANIFEST", pack / "MANIFEST.json")
+    with pytest.raises(act.ActivationRefused, match="PLAYBOOK_PACK_INTEGRITY_FAILED"):
+        _proposal(base)
 
 
 def test_identifier_traversal_rejected(tmp_path):
