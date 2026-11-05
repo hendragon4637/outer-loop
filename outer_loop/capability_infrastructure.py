@@ -27,7 +27,10 @@ def _entry(cid):
 def probe(cid):
  e=_entry(cid); s=e["readiness"]; r={"capability_id":cid,"installed":False,"operational":False,"verified":False,"available_to_principal":False,"enabled_for_playbook":False,"experimental":e["declared_status"]=="experimental"}
  try:
-  if s["kind"] in ("builtin","external_mcp"): r.update(installed=True,operational=True,detail="external tools/list required" if s["kind"]=="external_mcp" else "builtin")
+  if s["kind"]=="builtin": r.update(installed=True,operational=True,detail="builtin")
+  elif s["kind"]=="external_mcp":
+   verified=os.environ.get("OUTER_LOOP_PLAYWRIGHT_MCP_VERIFIED")=="1"
+   r.update(installed=True,operational=verified,detail="external tools/list verified" if verified else "external tools/list evidence required")
   elif s["kind"]=="cli":
    p=subprocess.run([e["interface"]["command"],*s.get("args",[])],capture_output=True,text=True,timeout=30,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"}); r.update(installed=Path(e["interface"]["command"]).is_file(),operational=p.returncode==0,detail=(p.stdout or p.stderr)[:300])
   elif s["kind"]=="python_import":
@@ -35,7 +38,9 @@ def probe(cid):
   elif s["kind"]=="http":
    with urllib.request.urlopen(s["url"],timeout=5) as q: r.update(installed=True,operational=q.status<500,detail=f"HTTP {q.status}")
  except Exception as x: r["detail"]=f"{type(x).__name__}: {x}"
- r["verified"]=bool(r["operational"] and e["license_verified"]); r["available_to_principal"]=r["operational"]; r["enabled_for_playbook"]=r["verified"] and e["activation"] in ("read_only","builder_only","builder_write_reviewer_read")
+ r["verified"]=bool(r["operational"] and e["license_verified"]); r["available_to_principal"]=r["operational"]
+ enabled={x.strip() for x in os.environ.get("OUTER_LOOP_ENABLED_CAPABILITIES","").split(",") if x.strip()}
+ r["enabled_for_playbook"]=cid in enabled
  return r
 def _safe(base,pid,rel):
  if not _ID.fullmatch(pid): raise CapabilityError("invalid project")
