@@ -71,7 +71,7 @@ def test_reviewer_token_is_least_privileged_across_all_mcp_tools(monkeypatch):
                         lambda: SimpleNamespace(client_id="reviewer", scopes=["outer-loop", "factory-reviewer"]))
     mcp_roles.authorize_tool("run_submit_external_review")
     mcp_roles.authorize_tool("northstar_audit_status")
-    for tool in ("run_start", "run_resume", "run_make_target", "promote_candidate", "list_fies_events"):
+    for tool in ("run_start", "run_resume", "run_make_target", "promote_candidate", "list_fies_events", "capability_execute"):
         with pytest.raises(RuntimeGuardViolation, match="REVIEWER_SCOPE_DENIED"):
             mcp_roles.authorize_tool(tool)
     monkeypatch.setattr(auth_context, "get_access_token",

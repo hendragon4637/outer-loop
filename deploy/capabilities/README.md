@@ -12,6 +12,21 @@ credentials, records content-addressed output, and appends a canonical FIES even
 Strict HTTP mode requires the builder role for execution; reviewer credentials
 are read-only.
 
+Every adapter execution fails closed unless both a user systemd manager and
+Bubblewrap are available. The production call path creates a transient user unit
+with `MemoryMax`, `MemorySwapMax=0`, `CPUQuota`, `TasksMax`,
+`NoNewPrivileges`, and `RuntimeMaxSec`; inside it, Bubblewrap provides a
+read-only project mount, an empty temporary root, separate user/PID/IPC/UTS/
+cgroup namespaces, no network namespace access, and a minimal environment.
+There is no unsandboxed fallback. These controls were verified with live memory
+exhaustion, timeout, host-sentinel, write, network, and credential tests; merely
+inspecting the command string is not accepted as evidence.
+
+The four MCP tools were verified with a simulated MCP SDK client using separate
+test-only builder and reviewer tokens. Actual Claude Desktop client compatibility
+remains unverified until that client is available; no simulation is represented
+as Claude Desktop evidence.
+
 ## Install and rollback
 
 Run `deploy/capabilities/install-v1.sh`. Tools are isolated under
