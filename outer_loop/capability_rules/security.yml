@@ -1,0 +1,11 @@
+rules:
+  - id: factory.python.eval
+    languages: [python]
+    message: Avoid eval on untrusted input.
+    severity: ERROR
+    pattern: eval(...)
+  - id: factory.python.shell-true
+    languages: [python]
+    message: shell=True expands command-injection risk.
+    severity: ERROR
+    pattern: subprocess.$FUNC(..., shell=True, ...)

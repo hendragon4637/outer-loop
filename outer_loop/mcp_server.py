@@ -140,6 +140,7 @@ from . import promoter as promoter_mod
 from . import references as references_mod
 from . import review as review_mod
 from . import status as status_mod
+from . import capability_infrastructure as capabilities_mod
 
 # ---------------------------------------------------------------------------
 # Configuration -- fixed at process start, from the environment only.
@@ -703,6 +704,34 @@ def list_projects() -> dict:
     if not root.exists():
         return {"projects": []}
     return {"projects": sorted(p.name for p in root.iterdir() if p.is_dir())}
+
+
+@_tool()
+def capability_list(domain: Optional[str] = None, live_probe: bool = False) -> dict:
+    """Discover declared deterministic capabilities; optionally run bounded readiness probes."""
+    entries = capabilities_mod.list_capabilities(domain)
+    return {"registry_id": capabilities_mod.load_registry()["registry_id"],
+            "capabilities": [{**entry, "live_status": capabilities_mod.probe(entry["id"])} if live_probe else entry for entry in entries]}
+
+
+@_tool()
+def capability_status(capability_id: str) -> dict:
+    """Run one bounded readiness probe; installed is not treated as operational."""
+    return capabilities_mod.probe(capability_id)
+
+
+@_tool()
+def capability_execute(project_id: str, capability_id: str, operation: str, relative_path: str, options: Optional[dict] = None) -> dict:
+    """Execute only an allowlisted deterministic adapter against a project path and register its output in FIES."""
+    require_role("factory-builder")
+    _project_workspace(project_id)
+    return capabilities_mod.execute(BASE_DIR, project_id, capability_id, operation, relative_path, options)
+
+
+@_tool()
+def capability_artifact_lineage(artifact_sha256: str) -> dict:
+    """Read content-addressed artifact metadata and its canonical FIES registration events."""
+    return capabilities_mod.lineage(BASE_DIR, artifact_sha256)
 
 
 @_tool()
