@@ -384,8 +384,20 @@ def _strict_bwrap_command(worktree: Path, argv: Sequence[str]) -> list[str]:
         "--tmpfs", "/",
         "--ro-bind", "/usr", "/usr",
     ]
+    # Ubuntu merged-/usr systems expose /bin, /lib and /lib64 as
+    # symlinks into /usr. Preserve those absolute ELF loader paths inside
+    # the empty root; skipping the symlinks makes even /usr/bin/make fail.
+    # Resolve only trusted OS paths and refuse links outside /usr.
     for source in ("/bin", "/lib", "/lib64"):
-        if Path(source).exists() and not Path(source).is_symlink():
+        path = Path(source)
+        if not path.exists():
+            continue
+        if path.is_symlink():
+            resolved = path.resolve(strict=True)
+            if not resolved.is_relative_to(Path("/usr")):
+                raise RuntimeGuardViolation("STRICT_SANDBOX_UNSAFE_SYSTEM_LINK")
+            command.extend(["--symlink", str(resolved), source])
+        else:
             command.extend(["--ro-bind", source, source])
     command.extend(["--dir", "/tmp", "--dev", "/dev", "--proc", "/proc"])
     # Create *only* the parent directories of the single writable worktree.
