@@ -33,7 +33,14 @@ def test_strict_sandbox_does_not_use_parent_secrets(monkeypatch, tmp_path):
     assert "--clearenv" in command
     assert "--bind" in command
     assert "--ro-bind" in command
-    assert "/home" not in command
+    # A worktree may legitimately be under /home. Only its single
+    # resolved path may be bound; never expose the parent home directory.
+    mounts = [(command[i + 1], command[i + 2])
+              for i, arg in enumerate(command[:-2]) if arg in ("--bind", "--ro-bind")]
+    writable = [pair for i, pair in enumerate(mounts) if pair[0] == str(tmp_path.resolve())]
+    assert writable == [(str(tmp_path.resolve()), str(tmp_path.resolve()))]
+    assert ("/home", "/home") not in mounts
+    assert ("/home/aipc", "/home/aipc") not in mounts
     assert "OUTER_LOOP_GITHUB_TOKEN" not in " ".join(command)
 
 
