@@ -29,7 +29,16 @@ class WorkerExecutorTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.dir = Path(self.tmp.name)
+        self._guards_before = os.environ.get("OUTER_LOOP_RUNTIME_GUARDS")
+        os.environ["OUTER_LOOP_RUNTIME_GUARDS"] = "observe"
+        self.addCleanup(self._restore_guard_mode)
         self.stub = self.dir / 'stub.py'; self.stub.write_text(STUB); self.stub.chmod(0o755)
+
+    def _restore_guard_mode(self):
+        if self._guards_before is None:
+            os.environ.pop("OUTER_LOOP_RUNTIME_GUARDS", None)
+        else:
+            os.environ["OUTER_LOOP_RUNTIME_GUARDS"] = self._guards_before
 
     def spec(self, **extra):
         return {'type': 'command', 'argv': [sys.executable, str(self.stub)], 'cwd': str(self.dir), **extra}

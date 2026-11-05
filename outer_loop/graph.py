@@ -47,6 +47,7 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from . import git_ops, nodes, observability, rails
+from . import runtime_guardrails
 from .state import ArtifactSubmission, BacklogEntry, EvaluationPlan, OuterLoopState
 
 try:
@@ -112,6 +113,7 @@ def build_graph(checkpointer):
     graph.add_node("await_inner_loop", nodes.await_inner_loop)
     graph.add_node("check_precondition", nodes.check_precondition)
     graph.add_node("await_evaluation_plan", nodes.await_evaluation_plan)
+    graph.add_node("await_external_review", nodes.await_external_review)
     graph.add_node("evaluate", nodes.evaluate)
     graph.add_node("translate_spec_delta", nodes.translate_spec_delta)
     graph.add_node("promote", nodes.promote)
@@ -138,12 +140,14 @@ def build_graph(checkpointer):
         nodes.route_after_precondition,
         {
             "await_evaluation_plan": "await_evaluation_plan",
+            "await_external_review": "await_external_review",
             "evaluate": "evaluate",
             "translate_spec_delta": "translate_spec_delta",
             "escalate": "escalate",
         },
     )
     graph.add_edge("await_evaluation_plan", "evaluate")
+    graph.add_edge("await_external_review", "evaluate")
     graph.add_conditional_edges(
         "evaluate",
         nodes.route_after_evaluation,
@@ -294,6 +298,7 @@ def start_run(
         "worktree_path": str(worktree_path),
         "backlog_entry": backlog_entry.model_dump(),
         "evaluation_plan_enabled": enable_evaluation_plan,
+        "runtime_guard_mode": runtime_guardrails.mode(),
     }
     result = graph.invoke(initial_state, config=config)
     return result, config
@@ -327,6 +332,19 @@ def resume_run(graph, config: dict[str, Any], submission: dict[str, Any]) -> dic
         validated = ArtifactSubmission(**submission)
     except ValidationError as exc:
         raise ValueError(f"submission does not match ArtifactSubmission: {exc}") from exc
+    from .runtime_guardrails import mode, validate_builder_submission, require_pinned_mode
+    snapshot = graph.get_state(config)
+    require_pinned_mode(snapshot.values.get("runtime_guard_mode"))
+    if mode() == "strict":
+        if snapshot.next != ("await_inner_loop",):
+            raise ValueError("run is not waiting for the builder")
+        state = snapshot.values
+        errors = validate_builder_submission(
+            validated.model_dump(),
+            expected_commit=git_ops.get_commit_sha(Path(state["worktree_path"])),
+        )
+        if errors:
+            raise ValueError("strict builder submission rejected: " + "; ".join(errors))
     _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
@@ -344,8 +362,39 @@ def resume_evaluation_plan(graph, config: dict[str, Any], plan: dict[str, Any]) 
         validated = EvaluationPlan(**plan)
     except ValidationError as exc:
         raise ValueError(f"plan does not match EvaluationPlan: {exc}") from exc
+    from .runtime_guardrails import require_pinned_mode
+    require_pinned_mode(graph.get_state(config).values.get("runtime_guard_mode"))
     _touch_run_lock(config)
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
+
+
+def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
+    """Validate an approved-client review receipt before resuming a strict run.
+
+    A distinct session and evidence references are required. The MCP identity
+    and evidence refs still require independent authentication at the tool
+    boundary. No false claim of cryptographic reviewer independence.
+    """
+    from .runtime_guardrails import mode, validate_external_review
+    if mode() != "strict":
+        raise ValueError("external review requires strict runtime mode")
+    snapshot = graph.get_state(config)
+    from .runtime_guardrails import require_pinned_mode
+    require_pinned_mode(snapshot.values.get("runtime_guard_mode"))
+    if snapshot.next != ("await_external_review",):
+        raise ValueError("run is not waiting for an external review")
+    state = snapshot.values
+    submitted = state.get("submission") or {}
+    errors = validate_external_review(
+        receipt,
+        expected_commit=submitted.get("commit_sha", ""),
+        criteria=state["task_spec"]["acceptance_criteria"],
+        builder_actor=submitted.get("builder_session_id") or submitted.get("harness_used", ""),
+    )
+    if errors:
+        raise ValueError("external review rejected: " + "; ".join(errors))
+    _touch_run_lock(config)
+    return graph.invoke(Command(resume=receipt), config=config)
 
 
 def is_paused(result: dict[str, Any]) -> bool:

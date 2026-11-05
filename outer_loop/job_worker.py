@@ -56,6 +56,8 @@ def _extra_targets() -> dict[str, str]:
 
 
 def resolve(tool: str, base_dir: Path) -> Callable[..., Any]:
+    from .runtime_guardrails import reject_unsafe_extra_target
+    reject_unsafe_extra_target(_extra_targets(), tool)
     extra = _extra_targets().get(tool)
     if extra:
         mod_name, attr = extra.split(":", 1)

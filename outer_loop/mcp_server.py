@@ -101,6 +101,7 @@ from typing import Any, Optional
 import anyio
 import uvicorn
 from mcp.server.auth.provider import AccessToken, TokenVerifier
+from .mcp_roles import require_role, verify_review_actor, authorize_tool
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 
@@ -128,6 +129,7 @@ from . import harness_supervisor
 from . import northstar_graph as northstar_graph_mod
 from . import policy as policy_mod
 from . import rails as rails_mod
+from . import sandbox
 from . import flags as flags_mod
 from . import audit_sampler as audit_sampler_mod
 from . import authority as authority_mod
@@ -144,6 +146,7 @@ from . import status as status_mod
 
 _BASE_DIR_ENV = "OUTER_LOOP_MCP_BASE_DIR"
 _TOKEN_ENV = "OUTER_LOOP_MCP_TOKEN"
+_REVIEWER_TOKEN_ENV = "OUTER_LOOP_MCP_REVIEWER_TOKEN"
 _HOST_ENV = "OUTER_LOOP_MCP_HOST"
 _PORT_ENV = "OUTER_LOOP_MCP_PORT"
 _TRANSPORT_ENV = "OUTER_LOOP_MCP_TRANSPORT"  # "http" (default) or "stdio"
@@ -184,9 +187,12 @@ _CFG = _build_config()
 BASE_DIR: Path = _CFG["base_dir"]
 TRANSPORT: str = _CFG["transport"]
 _TOKEN: Optional[str] = _CFG["token"]
+_REVIEWER_TOKEN: Optional[str] = os.environ.get(_REVIEWER_TOKEN_ENV)
 HOST: str = _CFG["host"]
 PORT: int = _CFG["port"]
 
+if TRANSPORT == "http" and _REVIEWER_TOKEN and _TOKEN and secrets.compare_digest(_REVIEWER_TOKEN, _TOKEN):
+    raise RuntimeError("Builder and reviewer MCP tokens must be distinct")
 if TRANSPORT == "http" and not _TOKEN:
     raise RuntimeError(
         f"{_TOKEN_ENV} must be set when {_TRANSPORT_ENV}=http (the default) -- "
@@ -203,8 +209,10 @@ class _StaticBearerVerifier(TokenVerifier):
     why the full OAuth path FastMCP also supports isn't used here."""
 
     async def verify_token(self, token: str) -> Optional[AccessToken]:
+        if _REVIEWER_TOKEN and secrets.compare_digest(token, _REVIEWER_TOKEN):
+            return AccessToken(token=token, client_id="factory-independent-reviewer", scopes=["outer-loop", "factory-reviewer"])
         if _TOKEN and secrets.compare_digest(token, _TOKEN):
-            return AccessToken(token=token, client_id="outer-loop-operator", scopes=["outer-loop"])
+            return AccessToken(token=token, client_id="factory-builder", scopes=["outer-loop", "factory-builder"])
         return None
 
 
@@ -280,6 +288,7 @@ def _tool():
     def decorator(fn):
         @functools.wraps(fn)
         async def threaded(*args, **kwargs):
+            authorize_tool(fn.__name__)
             return await anyio.to_thread.run_sync(functools.partial(fn, *args, **kwargs))
         return mcp.tool()(threaded)
     return decorator
@@ -858,6 +867,9 @@ def northstar_audit_submit_findings(project_id: str, audit_id: str, findings: li
     method="use-cloud-browser" entry (see state.EvaluationPlanCriterion.
     method and northstar_graph.await_cloud_findings) -- otherwise an
     audit never pauses here at all, and this call has nothing to resume."""
+    reviewer_identity = require_role("factory-reviewer")
+    if reviewer_identity is not None:
+        findings = [{**f, "session_id": reviewer_identity} for f in findings]
     ng = _get_northstar_graph()
     config = _northstar_config(project_id, audit_id)
     try:
@@ -1023,6 +1035,7 @@ def run_resume(
     submitted_at is always filled in automatically."""
     from datetime import datetime, timezone
 
+    authenticated_builder = require_role("factory-builder")
     g = _get_run_graph()
     config = _run_config(project_id, run_number)
 
@@ -1038,6 +1051,10 @@ def run_resume(
             "inner_loop_gate_status": gate,
         }
     submission = dict(submission)
+    if authenticated_builder is not None:
+        # Bind claimed builder actor to the authenticated MCP principal.
+        # This identifies the credential, NOT a unique Claude chat session.
+        submission["builder_session_id"] = authenticated_builder
     submission.setdefault("submitted_at", datetime.now(timezone.utc).isoformat())
 
     try:
@@ -1047,7 +1064,31 @@ def run_resume(
 
     state = g.get_state(config).values
     if graph_mod.is_paused(result):
-        return {"phase": "retry", "task_spec": graph_mod.pending_task_spec(result)}
+        pending = graph_mod.pending_interrupt(result)
+        return {"phase": (pending or {}).get("stage", "retry"), "pending": pending, "task_spec": graph_mod.pending_task_spec(result)}
+    if state.get("outcome") == "escalated":
+        return {"phase": "escalated", "escalation": state.get("escalation")}
+    return {"phase": "finished", "outcome": state.get("outcome")}
+
+
+@_tool()
+def run_submit_external_review(project_id: str, run_number: int, receipt: dict) -> dict:
+    """Strict mode only: submit an independent approved-client review.
+
+    Required: artifact_commit_sha, reviewer_actor, reviewer_session_id,
+    review_evidence_ref, findings (one per frozen criterion). Each finding
+    needs acceptance_criterion_id, pass (bool), reason and evidence_ref.
+    The caller must verify the external review actually happened; supplied
+    IDs are NOT cryptographically authenticated by this MCP server.
+    """
+    authenticated = require_role("factory-reviewer")
+    verify_review_actor(receipt, authenticated)
+    g = _get_run_graph()
+    config = _run_config(project_id, run_number)
+    result = graph_mod.resume_external_review(g, config, dict(receipt))
+    state = g.get_state(config).values
+    if graph_mod.is_paused(result):
+        return {"phase": "retry", "pending": graph_mod.pending_interrupt(result)}
     if state.get("outcome") == "escalated":
         return {"phase": "escalated", "escalation": state.get("escalation")}
     return {"phase": "finished", "outcome": state.get("outcome")}
@@ -2349,9 +2390,13 @@ def run_make_target(
     # install / test run to completion, synchronously.
     try:
         # Process-group termination on timeout (SIGTERM then SIGKILL).
-        result = rails_mod.run_with_deadline(
-            ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
-        )
+        from .runtime_guardrails import mode
+        if mode() == "strict":
+            result = sandbox.strict_artifact_run(["make", target], cwd=root, timeout=timeout_seconds)
+        else:
+            result = rails_mod.run_with_deadline(
+                ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
+            )
     except subprocess.TimeoutExpired:
         return {"target": target, "exit_code": 124, "stdout": "", "stderr": f"make {target} timed out after {timeout_seconds}s; process group terminated"}
     return {

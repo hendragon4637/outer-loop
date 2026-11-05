@@ -108,6 +108,8 @@ def run_promptfoo_eval(worktree_path: Path, env: Optional[dict[str, str]] = None
     down the whole process tree), so this is the one place API keys/etc.
     for the evaluated project actually need to be injected -- nothing
     about the disposable worktree itself needs to carry them."""
+    from .runtime_guardrails import reject_legacy_llm
+    reject_legacy_llm("promptfoo")
     config_path = worktree_path / OUTER_LOOP_DIR / "promptfoo.config.yaml"
     result_path = worktree_path / OUTER_LOOP_DIR / "_eval_result.json"
     cmd = [

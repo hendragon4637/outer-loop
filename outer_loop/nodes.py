@@ -209,7 +209,8 @@ def check_precondition(state: dict, config: RunnableConfig) -> dict:
         base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
         project_env = git_ops.load_project_env(base_dir, state["project_id"])
         ok, reason = git_ops.run_makefile_install(worktree_path, env=project_env)
-    if ok and os.environ.get("OUTER_LOOP_VERIFY_MAKE_TEST") == "1":
+    from .runtime_guardrails import mode
+    if ok and (mode() == "strict" or os.environ.get("OUTER_LOOP_VERIFY_MAKE_TEST") == "1"):
         # Evidence gate (Level 7 plan, Gate 0): the judge never sees a
         # build that does not pass its own `make test`. Opt-in because it
         # changes what counts as a runnable submission; turn it on once the
@@ -244,7 +245,11 @@ def route_after_precondition(state: dict) -> str:
     if state.get("escalation"):
         return "escalate"
     if state["precondition_status"] != "passed":
-        return "translate_spec_delta"
+        from .runtime_guardrails import mode
+        return "escalate" if mode() == "strict" else "translate_spec_delta"
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return "await_external_review"
     return "await_evaluation_plan" if state.get("evaluation_plan_enabled") else "evaluate"
 
 
@@ -289,6 +294,47 @@ def await_evaluation_plan(state: dict, config: RunnableConfig) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Strict-mode approved-client review handoff (no Ubuntu LLM process)
+# ---------------------------------------------------------------------------
+
+def await_external_review(state: dict, config: RunnableConfig) -> dict:
+    """Pause for a distinct human/cloud-client auditor, not legacy Promptfoo.
+
+    The reviewer must inspect the *submitted* artifact SHA and the frozen
+    criteria. No side effects precede interrupt(), so resumes are safe.
+    Session and evidence IDs are attestations, NOT independently authenticated.
+    """
+    from .runtime_guardrails import mode
+    if mode() != "strict":
+        raise ValueError("external review stage requires strict runtime mode")
+    submitted = state.get("submission") or {}
+    receipt = interrupt({
+        "stage": "await_external_review",
+        "project_id": state["project_id"],
+        "run_number": state["run_number"],
+        "artifact_commit_sha": submitted.get("commit_sha"),
+        "builder_actor": submitted.get("builder_session_id") or submitted.get("harness_used"),
+        "acceptance_criteria": state["task_spec"]["acceptance_criteria"],
+        "worktree_path": state["worktree_path"],
+    })
+    findings = list(receipt["findings"])
+    by_id = {c["id"]: c for c in state["task_spec"]["acceptance_criteria"]}
+    for finding in findings:
+        criterion = by_id[finding["acceptance_criterion_id"]]
+        finding["persona_id"] = criterion["persona_id"]
+        finding["commit_sha"] = submitted["commit_sha"]
+        finding["grading_provider"] = "approved-client:external-review"
+        finding["statement"] = criterion["statement"]
+    worktree_path = Path(state["worktree_path"])
+    git_ops.write_and_commit_outer_loop_files(
+        worktree_path,
+        {"external_review_receipt.json": git_ops.dump_json(receipt)},
+        message="outer-loop: record strict external-review evidence",
+    )
+    return {"external_findings": findings, "external_review_receipt": receipt}
+
+
+# ---------------------------------------------------------------------------
 # Evaluation (agentic -- spawned harness, via promptfoo agent-rubric --
 # or, once an evaluation_plan exists, a router: each criterion resolves
 # via the cheapest method its plan entry names, and only what's left over
@@ -297,6 +343,45 @@ def await_evaluation_plan(state: dict, config: RunnableConfig) -> dict:
 
 def evaluate(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        if not state.get("external_findings"):
+            raise ValueError("strict evaluation requires external-review findings")
+        result = _record_findings(worktree_path, state["external_findings"])
+        if "evaluation_findings" not in result:
+            return result
+        from .intelligence.store import FIESStore
+        base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
+        receipt = state["external_review_receipt"]
+        submitted = state.get("submission") or {}
+        FIESStore(base_dir).record_event(
+            "outer_loop.external_review_completed",
+            {
+                "artifact_commit_sha": submitted["commit_sha"],
+                "builder_session_id": submitted["builder_session_id"],
+                "workflow_receipt": submitted["workflow_receipt"],
+                "reviewer_session_id": receipt["reviewer_session_id"],
+                "review_evidence_ref": receipt["review_evidence_ref"],
+                "findings": [
+                    {"criterion": f["acceptance_criterion_id"], "passed": f["pass"]}
+                    for f in result["evaluation_findings"]
+                ],
+            },
+            project_id=state["project_id"],
+            run_id=f'{state["project_id"]}/run-{state["run_number"]}',
+            artifact_id=submitted["commit_sha"],
+        )
+        if not _gate_passed(result["evaluation_findings"]):
+            # Record WHY it escalated; otherwise escalation.json is just {}.
+            result["escalation"] = {
+                "trigger_reason": "strict_external_review_failed",
+                "context": {
+                    "artifact_commit_sha": submitted["commit_sha"],
+                    "failed_criteria": [f["acceptance_criterion_id"] for f in result["evaluation_findings"] if not f["pass"]],
+                    "review_evidence_ref": receipt["review_evidence_ref"],
+                },
+            }
+        return result
     plan = state.get("evaluation_plan")
     acceptance_criteria = state["task_spec"]["acceptance_criteria"]
     # The exact artifact version every finding from this call is about --
@@ -481,7 +566,10 @@ def _gate_passed(findings: list[dict]) -> bool:
 def route_after_evaluation(state: dict) -> str:
     if state.get("escalation"):
         return "escalate"
-    return "promote" if _gate_passed(state["evaluation_findings"]) else "translate_spec_delta"
+    if _gate_passed(state["evaluation_findings"]):
+        return "promote"
+    from .runtime_guardrails import mode
+    return "escalate" if mode() == "strict" else "translate_spec_delta"
 
 
 # ---------------------------------------------------------------------------
@@ -489,6 +577,9 @@ def route_after_evaluation(state: dict) -> str:
 # ---------------------------------------------------------------------------
 
 def translate_spec_delta(state: dict, config: RunnableConfig) -> dict:
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        return {"escalation": {"trigger_reason": "strict_manual_repair_required", "context": {"stage": "translate_spec_delta"}}}
     current_spec = state["task_spec"]
 
     if state.get("precondition_status") == "failed" and not state.get("escalation"):

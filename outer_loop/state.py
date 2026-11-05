@@ -215,6 +215,8 @@ class ArtifactSubmission(BaseModel):
     commit_sha: str
     inner_loop_gate_status: Literal["passed", "failed"]
     submitted_at: str
+    builder_session_id: Optional[str] = None
+    workflow_receipt: Optional[dict[str, Any]] = None
 
 
 class EvaluationFinding(BaseModel):
@@ -420,8 +422,11 @@ class OuterLoopState(TypedDict, total=False):
     precondition_status: Optional[str]   # "passed" | "failed"
     precondition_fail_reason: Optional[str]
 
+    external_findings: Optional[list[dict]]  # strict-mode independent client findings
+    external_review_receipt: Optional[dict]  # strict-mode reviewer identity/evidence
     evaluation_findings: Optional[list[dict]]  # EvaluationFinding.model_dump(by_alias=True)
 
+    runtime_guard_mode: Optional[str]  # pinned execution-policy mode at run creation
     evaluation_plan_enabled: bool  # set once at start_run() and
                                      # never changed mid-run; on by
                                      # default -- see graph.start_run and

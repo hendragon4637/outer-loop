@@ -45,6 +45,9 @@ def run(command: str, timeout: int = 120, as_root: bool = False, cwd: Optional[s
         human_confirmed: bool = False, approved_by: str = "") -> dict:
     if not flags.enabled("OUTER_LOOP_SHELL_MCP"):
         raise ValueError("SHELL_MCP_OFF: the AI-device shell is switched off (OUTER_LOOP_SHELL_MCP=0)")
+    from .runtime_guardrails import mode, RuntimeGuardViolation
+    if mode() == "strict":
+        raise RuntimeGuardViolation("strict mode disables unrestricted AI-device shell MCP; use scoped deterministic tools")
     base = _base()
     if as_root:
         human_controls.require(base, "shell_run_root", human_confirmed=human_confirmed, approved_by=approved_by, detail=command)
