@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+import hashlib
+import hmac
+import os
+import json
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+USER = os.environ["PORTAL_USER"]
+PASSWORD_SHA256 = os.environ["PORTAL_PASSWORD_SHA256"]
+PORT = int(os.environ.get("PORT", "8080"))
+
+class Handler(BaseHTTPRequestHandler):
+    def _authorized(self):
+        import base64
+        header = self.headers.get("Authorization", "")
+        if not header.startswith("Basic "):
+            return False
+        try:
+            user, password = base64.b64decode(header[6:]).decode().split(":", 1)
+        except Exception:
+            return False
+        return hmac.compare_digest(user, USER) and hmac.compare_digest(
+            hashlib.sha256(password.encode()).hexdigest(), PASSWORD_SHA256)
+
+    def do_GET(self):
+        if self.path == "/health":
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok"); return
+        if not self._authorized():
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="AI Factory Portal"')
+            self.end_headers(); return
+        if self.path == "/artifact":
+            record = Path(os.environ["ARTIFACT_RECORD"])
+            try:
+                data = record.read_bytes()
+            except OSError:
+                self.send_response(404); self.end_headers(); return
+            self.send_response(200); self.send_header("Content-Type","application/json")
+            self.send_header("Content-Length",str(len(data))); self.send_header("Cache-Control","no-store")
+            self.end_headers(); self.wfile.write(data); return
+        host = os.environ.get("PUBLIC_HOST", self.headers.get("Host", "192.168.1.14").split(":")[0])
+        links = [
+            ("Factory chat", f"http://{host}:3030"),
+            ("Factory operations", f"http://{host}:3100"),
+            ("Project portal", f"http://{host}:80"),
+            ("Artifact evidence", "/artifact"),
+            ("OpenMetadata", f"http://{host}:8585"),
+            ("Disposable app", f"http://{host}:8099"),
+            ("Search", f"http://{host}:8080"),
+        ]
+        cards = "".join(f'<a href="{url}" rel="noreferrer"><strong>{name}</strong><span>{url}</span></a>' for name,url in links)
+        body = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>AI Factory Portal</title><style>
+body{{font:16px system-ui;background:#111827;color:#f9fafb;margin:0;padding:3rem}}main{{max-width:900px;margin:auto}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}}a{{display:flex;flex-direction:column;
+padding:1.2rem;border:1px solid #374151;border-radius:.8rem;color:#f9fafb;text-decoration:none;background:#1f2937}}
+span{{color:#9ca3af;font-size:.8rem;margin-top:.5rem}}.note{{color:#d1d5db}}</style></head>
+<body><main><h1>AI Factory</h1><p class="note">Navigation only. Each administrative service keeps its own authentication.</p>
+<div class="grid">{cards}</div><p class="note">Canonical source: Git/Gitea · binaries: MinIO · evidence: FIES · data governance: OpenMetadata.</p>
+</main></body></html>"""
+        data = body.encode()
+        self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
+        self.send_header("Content-Length",str(len(data))); self.send_header("Cache-Control","no-store")
+        self.send_header("X-Frame-Options","DENY"); self.send_header("X-Content-Type-Options","nosniff")
+        self.end_headers(); self.wfile.write(data)
+
+ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"), PORT), Handler).serve_forever()
