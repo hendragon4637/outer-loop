@@ -1,0 +1,29 @@
+[Unit]
+Description=AI Factory private navigation portal
+After=network.target
+
+[Service]
+Type=simple
+Environment=BIND_HOST=127.0.0.1
+Environment=PORT=8098
+Environment=PUBLIC_HOST=192.168.1.14
+Environment=ARTIFACT_RECORD=/opt/aipc/human-portal/runtime/artifact.json
+EnvironmentFile=/opt/aipc/human-portal/runtime/portal.env
+ExecStart=/usr/bin/python3 /opt/aipc/human-portal/portal.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+MemoryMax=96M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=default.target

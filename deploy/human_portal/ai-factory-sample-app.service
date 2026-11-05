@@ -1,0 +1,30 @@
+[Unit]
+Description=AI Factory disposable independent sample application
+After=network.target
+
+[Service]
+Type=simple
+Environment=BIND_HOST=127.0.0.1
+Environment=PORT=8099
+Environment=APP_VERSION=v1
+Environment=DATA_PATH=/opt/aipc/human-portal/runtime/sample-data/state.json
+WorkingDirectory=/opt/aipc/human-portal/runtime/sample-data
+ExecStart=/usr/bin/python3 /opt/aipc/human-portal/sample_app.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/aipc/human-portal/runtime/sample-data
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+MemoryMax=96M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=default.target

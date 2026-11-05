@@ -1,4 +1,4 @@
-# AI Factory Bridge — Task 008: Human Control Portal, Independent Apps, Artifact Catalog Pilot
+# AI Factory Bridge — Task 008 (historical prompt; superseded by the owner-approved unified runbook): Human Control Portal, Independent Apps, Artifact Catalog Pilot
 
 **START ONLY AFTER Task 007 is finished or reconciled.** This is a reusable copy/paste prompt for the existing Work-mode AI Device Bridge session, not a scheduled/background operation.
 

@@ -1,8 +1,8 @@
 # AI Device Human Portal, Artifact Catalog, and Independent Application Hosting — v1
 
-Status: **design + pilot specification**. No AI-device changes are authorized or claimed by this PR.
+Status: **implemented private pilot + contract**. Deployment remains operator-controlled and no consequential user application is authorized by this PR.
 Prerequisite: complete and report Bridge Task 007 (capability infrastructure).
-Baseline: merged GitHub master `79951aa31b48361333f3468e60b5373948273fa8`. Reconcile newer master / Task 007 before integration.
+Integrated baseline: Task 007 merge `ebfd5ddc59073987f8a5e1d640ec6d92c2537bc9`.
 
 ## Purpose and ownership
 
@@ -138,3 +138,20 @@ Deliver a factual report with installed/reused/deferred components, exact versio
 - OCI artifacts/ORAS: https://oras.land/
 
 These are upstream project/documentation pointers, not version pins, audit findings or confirmation that every feature exists in the local installation.
+
+## Implemented pilot outcome (2026-11-05)
+
+The minimal adopted path is two loopback-only user systemd services: an
+authenticated navigation portal and a disposable sample application. Humans use
+the existing SSH trust boundary for local forwarding. No Docker socket, new LAN
+listener, reverse proxy, public route or embedded credential is introduced.
+The sample app has a separate writable data directory and enforced 96 MiB memory,
+zero-swap, 50% CPU and 64-task caps. Upgrade, rollback and data restoration were
+verified. Coolify, ResourceSpace, Guacamole, Homepage and Cockpit were deferred:
+existing services plus SSH cover the demonstrated need without their additional
+privilege, storage or resource cost.
+
+Artifact contract validation is never authorization. It returns an explicit
+`unverified` status until `reconcile_deployment_handoff` receives canonical
+digests, FIES references and two distinct authenticated approval actors from
+trusted adapters. No mutating MCP deployment tool was added.
