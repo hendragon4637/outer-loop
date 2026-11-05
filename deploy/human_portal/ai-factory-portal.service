@@ -6,7 +6,6 @@ After=network.target
 Type=simple
 Environment=BIND_HOST=127.0.0.1
 Environment=PORT=8098
-Environment=PUBLIC_HOST=192.168.1.14
 Environment=ARTIFACT_RECORD=/opt/aipc/human-portal/runtime/artifact.json
 EnvironmentFile=/opt/aipc/human-portal/runtime/portal.env
 ExecStart=/usr/bin/python3 /opt/aipc/human-portal/portal.py

@@ -25,4 +25,4 @@ Never add -v; runtime/sample-data is the recovery fixture.
 Install the two user systemd units and keep both listeners on loopback. Humans
 reach the portal through an authenticated SSH local forward, for example ports
 8098/8099. The units enforce memory, swap, CPU and task caps. Runtime data and
-portal credentials live outside Git at /opt/aipc/human-portal/runtime.
+portal credentials live outside Git at /opt/aipc/human-portal/runtime. Portal links derive their host from the browser request, so localhost SSH forwarding works; forward each linked port that the operator intends to use.
