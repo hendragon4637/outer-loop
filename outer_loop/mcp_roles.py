@@ -43,6 +43,9 @@ REVIEWER_ALLOWED_TOOLS = frozenset({
     "run_status",
     "northstar_audit_status",
     "list_projects",
+    "capability_list",
+    "capability_status",
+    "capability_artifact_lineage",
 })
 
 
@@ -56,7 +59,7 @@ def authorize_tool(tool_name: str) -> None:
     from mcp.server.auth.middleware.auth_context import get_access_token
     token = get_access_token()
     if token is None:
-        if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings"}:
+        if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings", "capability_execute"}:
             raise RuntimeGuardViolation("STRICT_AUTH_REQUIRED: protected lifecycle mutation requires HTTP token")
         return
     scopes = set(token.scopes)
