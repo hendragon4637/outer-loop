@@ -60,10 +60,28 @@ def _sources(base_dir: Path, project_id: str, task_spec_id: str) -> dict[str, st
     path = Path(base_dir) / "workspace" / _id(project_id) / ".outer_loop" / "backlog" / (_id(task_spec_id) + ".json")
     if not path.is_file():
         raise ActivationRefused(f"backlog task not found: {project_id}/{task_spec_id}")
+    # Verify the authority pack before source-binding task approval.
+    manifest_path = placement.DEFAULT_MANIFEST
+    pack_root = manifest_path.parent.resolve()
+    try:
+        manifest_bytes = manifest_path.read_bytes()
+        files = json.loads(manifest_bytes)["files"]
+        if not isinstance(files, dict) or not files:
+            raise ValueError("empty pack manifest")
+        for relative_name, expected_digest in files.items():
+            if not isinstance(relative_name, str) or not isinstance(expected_digest, str):
+                raise ValueError("invalid manifest entry")
+            candidate = (pack_root / relative_name).resolve(strict=True)
+            if not candidate.is_relative_to(pack_root) or not candidate.is_file():
+                raise ValueError("manifest path outside pack")
+            if _hash_bytes(candidate.read_bytes()) != expected_digest:
+                raise ValueError("manifest hash mismatch: " + relative_name)
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
+        raise ActivationRefused("PLAYBOOK_PACK_INTEGRITY_FAILED") from exc
     return {
         "task_sha256": _hash_bytes(path.read_bytes()),
-        "manifest_sha256": _hash_bytes(placement.DEFAULT_MANIFEST.read_bytes()),
-        "core_playbook_sha256": _hash_bytes((placement.DEFAULT_MANIFEST.parent / "PRINCIPAL_CORE_OPERATIONS.md").read_bytes()),
+        "manifest_sha256": _hash_bytes(manifest_bytes),
+        "core_playbook_sha256": _hash_bytes((pack_root / "PRINCIPAL_CORE_OPERATIONS.md").read_bytes()),
     }
 
 
