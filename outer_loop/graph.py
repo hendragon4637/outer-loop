@@ -47,7 +47,7 @@ from langgraph.types import Command
 from pydantic import ValidationError
 
 from . import git_ops, nodes, observability, rails
-from . import runtime_guardrails
+from . import playbook_activation, runtime_guardrails
 from .state import ArtifactSubmission, BacklogEntry, EvaluationPlan, OuterLoopState
 
 try:
@@ -260,6 +260,9 @@ def start_run(
             f"no backlog entry '{task_spec_id}' for project {project_id!r} at {backlog_path} "
             f"-- draft one first via backlog_graph.start_backlog_draft(...)"
         )
+    # Human-guided activation is checked BEFORE run admission or worktree creation.
+    # Default off preserves the sealed benchmark and historical run behavior.
+    playbook_activation.require(base_dir, project_id, task_spec_id)
     try:
         backlog_entry = BacklogEntry(**json.loads(backlog_path.read_text()))
     except (ValidationError, TypeError, json.JSONDecodeError) as exc:

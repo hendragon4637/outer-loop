@@ -10,6 +10,13 @@ Claude Desktop is the human-facing Principal, not the factory job scheduler, not
 4. Retrieve versioned goal, current task status, last artifact, known failures and evaluation plan from Ubuntu via approved existing access.
 5. State phase, acceptance gate and whether human approval is needed.
 
+## Human-guided playbook activation (pilot)
+- Before commissioning an implementation run, retrieve the authoritative playbook and actual dependency catalog. Propose the lead domain, exactly one primary methodology and necessary supporting capabilities with client smoke observations.
+- Display **exact, verified Claude slash commands** only if they exist in that client; never invent /bmad or /mattpocock from a catalog id. An MCP tool or textual command is not a Claude Skill invocation.
+- Ask the human to approve the selected playbook and command, then let them explicitly activate it in the supported Claude UI. Record actual client invocation evidence separately from approval.
+- The task-bound activation receipt is an auditable assertion, not proof from the Claude UI. Do not report verified Skill usage from a self-reported reference. If activation is mandatory and unavailable, block or ask for a new approved proposal instead of silently substituting a method.
+- See `outer_loop/PLAYBOOK_ACTIVATION_PILOT.md`; enable the run-start gate only in isolated pilots before the PR #42 merge.
+
 ## Factory lifecycle
 Intent → uncertainty register → human discovery and/or evidence investigation → specification review → plan → worker delegation → Inner Loop build/verify/repair/promote → Outer Loop independent audit of **promoted version** → FIES recording/lessons → human authorization for privileged changes.
 
