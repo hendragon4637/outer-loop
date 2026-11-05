@@ -24,6 +24,8 @@ from .intelligence import dependency_placement as placement
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$")
 _METHODS = frozenset({"bmad", "matt-pocock-skills"})
 _ENABLED = "OUTER_LOOP_REQUIRE_PLAYBOOK_ACTIVATION"
+# The authority-pack manifest is distinct from the capability catalog.
+PRINCIPAL_PACK_MANIFEST = placement.DEFAULT_MANIFEST.with_name("MANIFEST.json")
 
 
 class ActivationRefused(ValueError):
@@ -56,32 +58,52 @@ def _canonical(obj: Any) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
-def _sources(base_dir: Path, project_id: str, task_spec_id: str) -> dict[str, str]:
-    path = Path(base_dir) / "workspace" / _id(project_id) / ".outer_loop" / "backlog" / (_id(task_spec_id) + ".json")
-    if not path.is_file():
-        raise ActivationRefused(f"backlog task not found: {project_id}/{task_spec_id}")
-    # Verify the authority pack before source-binding task approval.
-    manifest_path = placement.DEFAULT_MANIFEST
-    pack_root = manifest_path.parent.resolve()
+def _validated_pack() -> tuple[bytes, Path, dict[str, bytes]]:
+    """Return validated authority-pack bytes without following pack symlinks."""
+    manifest_path = PRINCIPAL_PACK_MANIFEST
     try:
+        if manifest_path.is_symlink():
+            raise ValueError("pack manifest must not be a symlink")
+        pack_root = manifest_path.parent.resolve(strict=True)
         manifest_bytes = manifest_path.read_bytes()
         files = json.loads(manifest_bytes)["files"]
         if not isinstance(files, dict) or not files:
             raise ValueError("empty pack manifest")
+        validated: dict[str, bytes] = {}
         for relative_name, expected_digest in files.items():
             if not isinstance(relative_name, str) or not isinstance(expected_digest, str):
                 raise ValueError("invalid manifest entry")
-            candidate = (pack_root / relative_name).resolve(strict=True)
+            relative = Path(relative_name)
+            if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+                raise ValueError("manifest path outside pack")
+            current = pack_root
+            for part in relative.parts:
+                current = current / part
+                if current.is_symlink():
+                    raise ValueError("manifest symlink forbidden")
+            candidate = (pack_root / relative).resolve(strict=True)
             if not candidate.is_relative_to(pack_root) or not candidate.is_file():
                 raise ValueError("manifest path outside pack")
-            if _hash_bytes(candidate.read_bytes()) != expected_digest:
+            content = candidate.read_bytes()
+            if not re.fullmatch(r"[0-9a-f]{64}", expected_digest) or _hash_bytes(content) != expected_digest:
                 raise ValueError("manifest hash mismatch: " + relative_name)
+            validated[relative_name] = content
+        if "PRINCIPAL_CORE_OPERATIONS.md" not in validated:
+            raise ValueError("principal core missing from manifest")
+        return manifest_bytes, pack_root, validated
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         raise ActivationRefused("PLAYBOOK_PACK_INTEGRITY_FAILED") from exc
+
+
+def _sources(base_dir: Path, project_id: str, task_spec_id: str) -> dict[str, str]:
+    path = Path(base_dir) / "workspace" / _id(project_id) / ".outer_loop" / "backlog" / (_id(task_spec_id) + ".json")
+    if not path.is_file():
+        raise ActivationRefused(f"backlog task not found: {project_id}/{task_spec_id}")
+    manifest_bytes, _pack_root, validated = _validated_pack()
     return {
         "task_sha256": _hash_bytes(path.read_bytes()),
         "manifest_sha256": _hash_bytes(manifest_bytes),
-        "core_playbook_sha256": _hash_bytes((pack_root / "PRINCIPAL_CORE_OPERATIONS.md").read_bytes()),
+        "core_playbook_sha256": _hash_bytes(validated["PRINCIPAL_CORE_OPERATIONS.md"]),
     }
 
 

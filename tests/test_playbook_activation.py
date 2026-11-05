@@ -1,4 +1,5 @@
 """Human-guided playbook activation v1 — no live Claude or device required."""
+import hashlib
 import json
 
 import pytest
@@ -121,15 +122,65 @@ def test_disabled_by_default_preserves_old_calls(tmp_path, monkeypatch):
     assert act.require(base, "demo", "task-1") is None
 
 
-def test_pack_manifest_integrity_checked_before_proposal(tmp_path, monkeypatch):
-    base, _ = _seed(tmp_path)
+def _test_pack(tmp_path, entries):
     pack = tmp_path / "pack"
     pack.mkdir()
-    (pack / "PRINCIPAL_CORE_OPERATIONS.md").write_text("changed")
-    (pack / "MANIFEST.json").write_text(json.dumps({
-        "files": {"PRINCIPAL_CORE_OPERATIONS.md": "0" * 64}
-    }))
-    monkeypatch.setattr(placement, "DEFAULT_MANIFEST", pack / "MANIFEST.json")
+    for name, content in entries.items():
+        path = pack / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+    files = {name: hashlib.sha256(content).hexdigest() for name, content in entries.items()}
+    (pack / "MANIFEST.json").write_text(json.dumps({"files": files}))
+    return pack
+
+
+def test_valid_pack_manifest_binds_proposal_sources(tmp_path, monkeypatch):
+    base, _ = _seed(tmp_path)
+    pack = _test_pack(tmp_path, {
+        "PRINCIPAL_CORE_OPERATIONS.md": b"trusted core",
+        "domains/software.md": b"trusted domain",
+    })
+    monkeypatch.setattr(act, "PRINCIPAL_PACK_MANIFEST", pack / "MANIFEST.json")
+    proposal = _proposal(base)
+    assert proposal["sources"]["core_playbook_sha256"] == hashlib.sha256(b"trusted core").hexdigest()
+    assert proposal["sources"]["manifest_sha256"] == hashlib.sha256(
+        (pack / "MANIFEST.json").read_bytes()
+    ).hexdigest()
+
+
+def test_pack_manifest_integrity_checked_before_proposal(tmp_path, monkeypatch):
+    base, _ = _seed(tmp_path)
+    pack = _test_pack(tmp_path, {"PRINCIPAL_CORE_OPERATIONS.md": b"changed"})
+    manifest = json.loads((pack / "MANIFEST.json").read_text())
+    manifest["files"]["PRINCIPAL_CORE_OPERATIONS.md"] = "0" * 64
+    (pack / "MANIFEST.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(act, "PRINCIPAL_PACK_MANIFEST", pack / "MANIFEST.json")
+    with pytest.raises(act.ActivationRefused, match="PLAYBOOK_PACK_INTEGRITY_FAILED"):
+        _proposal(base)
+
+
+@pytest.mark.parametrize("relative_name", ["../outside", "/tmp/outside"])
+def test_pack_manifest_path_traversal_rejected(tmp_path, monkeypatch, relative_name):
+    base, _ = _seed(tmp_path)
+    pack = _test_pack(tmp_path, {"PRINCIPAL_CORE_OPERATIONS.md": b"trusted core"})
+    manifest = json.loads((pack / "MANIFEST.json").read_text())
+    manifest["files"][relative_name] = hashlib.sha256(b"outside").hexdigest()
+    (pack / "MANIFEST.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(act, "PRINCIPAL_PACK_MANIFEST", pack / "MANIFEST.json")
+    with pytest.raises(act.ActivationRefused, match="PLAYBOOK_PACK_INTEGRITY_FAILED"):
+        _proposal(base)
+
+
+def test_pack_manifest_symlink_rejected(tmp_path, monkeypatch):
+    base, _ = _seed(tmp_path)
+    outside = tmp_path / "outside"
+    outside.write_bytes(b"outside")
+    pack = _test_pack(tmp_path, {"PRINCIPAL_CORE_OPERATIONS.md": b"trusted core"})
+    (pack / "linked").symlink_to(outside)
+    manifest = json.loads((pack / "MANIFEST.json").read_text())
+    manifest["files"]["linked"] = hashlib.sha256(outside.read_bytes()).hexdigest()
+    (pack / "MANIFEST.json").write_text(json.dumps(manifest))
+    monkeypatch.setattr(act, "PRINCIPAL_PACK_MANIFEST", pack / "MANIFEST.json")
     with pytest.raises(act.ActivationRefused, match="PLAYBOOK_PACK_INTEGRITY_FAILED"):
         _proposal(base)
 
