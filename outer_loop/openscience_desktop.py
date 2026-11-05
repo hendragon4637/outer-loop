@@ -59,6 +59,9 @@ class OpenScienceDesktopClient:
     def send_and_wait(self, session_id: str, prompt: str, *, model: str | None = None) -> CommandResult:
         if not session_id.strip() or not prompt.strip():
             raise ValueError("Session ID and prompt are required")
+        from .runtime_guardrails import mode, RuntimeGuardViolation
+        if mode() == "strict":
+            raise RuntimeGuardViolation("Open Science Desktop LLM sessions on Ubuntu are disabled in strict mode")
         args = ["session", "send", session_id, prompt, "--wait", "--json"]
         if model:
             if any(c.isspace() for c in model) or "/" not in model:

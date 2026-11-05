@@ -172,6 +172,8 @@ class Executor:
                 'scenario_id':s['scenario_id'],'execution_kind':'fixture'}
         if spec['type']!='command':raise ValueError('executor not permitted')
         argv=spec['argv'];timeout=min(600,max(1,int(spec.get('timeout_seconds',timeout))))
+        from ..runtime_guardrails import reject_command
+        reject_command(argv)
         # Administrator must secure the OS process and command executable. Scenario never becomes argv.
         # Minimal environment; only variable NAMES listed in spec['env_allow'] are passed through from the runner.
         env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'}

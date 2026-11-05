@@ -104,6 +104,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 from . import rails
+from .runtime_guardrails import RuntimeGuardViolation
 
 WORKTREE_WRITE = "worktree_write"
 ARTIFACT_RUNTIME = "artifact_runtime"
@@ -356,3 +357,74 @@ def sandboxed_popen(
     return subprocess.Popen(
         list(cmd), cwd=cwd, env=env, stdout=stdout, stderr=stderr, start_new_session=start_new_session, stdin=subprocess.DEVNULL
     )
+
+
+# Strict trust boundary: unlike the legacy systemd-run scope wrapper, this
+# path NEVER falls back to a host subprocess when isolation is unavailable.
+# Bubblewrap is required to support user namespaces and mount isolation.
+# This intentionally has no network and does not pass project secrets.
+def _strict_bwrap_command(worktree: Path, argv: Sequence[str]) -> list[str]:
+    from .runtime_guardrails import RuntimeGuardViolation
+    if os.environ.get("OUTER_LOOP_SANDBOX_DISABLED") == "1":
+        raise RuntimeGuardViolation("STRICT_SANDBOX_DISABLED: cannot execute artifact scripts")
+    # A trusted absolute binary path; never resolve from caller-controlled PATH.
+    binary = "/usr/bin/bwrap"
+    if not Path(binary).is_file() or not os.access(binary, os.X_OK):
+        raise RuntimeGuardViolation("STRICT_SANDBOX_UNAVAILABLE: bubblewrap (bwrap) is required")
+    worktree = Path(worktree).resolve(strict=True)
+    if not worktree.is_dir():
+        raise RuntimeGuardViolation("STRICT_SANDBOX_INVALID_WORKTREE")
+    # Construct the empty filesystem and explicitly expose only system
+    # executables, the single worktree, ephemeral temp, and kernel devices.
+    # No /home, host /opt, GitHub token, SSH agent or host /etc is mounted.
+    command = [
+        binary, "--die-with-parent", "--new-session",
+        "--unshare-user", "--unshare-pid", "--unshare-net",
+        "--unshare-ipc", "--unshare-uts", "--unshare-cgroup",
+        "--tmpfs", "/",
+        "--ro-bind", "/usr", "/usr",
+    ]
+    # Ubuntu merged-/usr systems expose /bin, /lib and /lib64 as
+    # symlinks into /usr. Preserve those absolute ELF loader paths inside
+    # the empty root; skipping the symlinks makes even /usr/bin/make fail.
+    # Resolve only trusted OS paths and refuse links outside /usr.
+    for source in ("/bin", "/lib", "/lib64"):
+        path = Path(source)
+        if not path.exists():
+            continue
+        if path.is_symlink():
+            resolved = path.resolve(strict=True)
+            if not resolved.is_relative_to(Path("/usr")):
+                raise RuntimeGuardViolation("STRICT_SANDBOX_UNSAFE_SYSTEM_LINK")
+            command.extend(["--symlink", str(resolved), source])
+        else:
+            command.extend(["--ro-bind", source, source])
+    command.extend(["--dir", "/tmp", "--dev", "/dev", "--proc", "/proc"])
+    # Create *only* the parent directories of the single writable worktree.
+    for ancestor in reversed(worktree.parents):
+        if str(ancestor) != "/":
+            command.extend(["--dir", str(ancestor)])
+    command.extend([
+        "--bind", str(worktree), str(worktree),
+        "--chdir", str(worktree),
+        "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "HOME", "/tmp", "--setenv", "LANG", "C.UTF-8",
+        "--", *argv,
+    ])
+    return command
+
+
+def strict_artifact_run(
+    argv: Sequence[str], *, cwd: Path, timeout: float,
+) -> subprocess.CompletedProcess:
+    """Isolated deterministic artifact command; no inherited credentials."""
+    command = _strict_bwrap_command(cwd, argv)
+    return _run_group(command, cwd=Path(cwd), env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+                      capture_output=True, text=True, timeout=timeout, check=False)
+
+
+def strict_artifact_popen(argv: Sequence[str], *, cwd: Path) -> subprocess.Popen:
+    command = _strict_bwrap_command(cwd, argv)
+    return subprocess.Popen(command, cwd=Path(cwd), env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, start_new_session=True)

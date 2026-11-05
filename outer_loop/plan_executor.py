@@ -80,6 +80,9 @@ def _run_script(
         # a fabricated verdict.
         return None
 
+    from .runtime_guardrails import mode, RuntimeGuardViolation
+    if mode() == "strict":
+        raise RuntimeGuardViolation("strict mode forbids evaluation-plan shell=True scripts; use approved deterministic tools")
     result = subprocess.run(
         script, shell=True, cwd=worktree_path, capture_output=True, text=True,
     )

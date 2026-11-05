@@ -33,6 +33,7 @@ _NODE_DESCRIPTIONS: dict[str, str] = {
     "await_inner_loop": "paused -- waiting for the harness to work the task spec and for the operator to submit it",
     "check_precondition": "checking the Makefile/AGENTS.md contract and .outer_loop/ integrity",
     "await_evaluation_plan": "paused (on by default as of v3; --disable-evaluation-plan opts out) -- waiting for a harness/human to investigate the artifact and submit an evaluation plan",
+    "await_external_review": "paused in strict mode -- waiting for a separate approved-client reviewer to submit frozen-criterion findings",
     "evaluate": "running evaluation against the artifact -- agent-rubric per criterion, or routed via a compiled plan if one exists",
     "translate_spec_delta": "turning a failure into the next task-spec version",
     "promote": "merging the run branch into master",
@@ -44,6 +45,8 @@ _SUBMISSION_SHAPE = {
     "commit_sha": "str -- HEAD of the worktree after the harness's own commit(s)",
     "inner_loop_gate_status": "'passed' | 'failed'",
     "submitted_at": "str -- ISO 8601",
+    "builder_session_id": "required in strict mode -- distinct approved-client session",
+    "workflow_receipt": "required in strict mode -- one primary workflow, actual skill invocation or approved fallback, verified preflight and client references",
 }
 
 # Backlog-drafting graph (backlog_graph.py) node descriptions/shapes --
@@ -131,6 +134,19 @@ def get_status(graph, config: dict[str, Any]) -> dict[str, Any]:
         status["next_action"] = {
             "how": "outer_loop.resume_evaluation_plan(graph, config, plan)",
             "plan_shape": _EVALUATION_PLAN_SHAPE,
+        }
+        return status
+
+    if current_node == "await_external_review":
+        submitted = values.get("submission") or {}
+        status["phase"] = "awaiting_external_review"
+        status["outcome"] = None
+        status["escalation"] = None
+        status["next_action"] = {
+            "how": "run_submit_external_review(project_id, run_number, receipt)",
+            "artifact_commit_sha": submitted.get("commit_sha"),
+            "acceptance_criteria": (values.get("task_spec") or {}).get("acceptance_criteria"),
+            "requirements": "independent reviewer session, matching artifact SHA and per-criterion evidence",
         }
         return status
 

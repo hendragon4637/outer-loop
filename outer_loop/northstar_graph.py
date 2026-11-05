@@ -186,6 +186,9 @@ def prepare_audit_environment(state: dict, config: RunnableConfig) -> dict:
         base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
         project_env = git_ops.load_project_env(base_dir, state["project_id"])
         ok, reason = git_ops.run_makefile_install(audit_worktree_path, env=project_env)
+    from .runtime_guardrails import mode
+    if ok and mode() == "strict":
+        ok, reason = git_ops.run_makefile_test(audit_worktree_path, env=project_env)
     if ok:
         # Same "run once, deterministically, right after install"
         # treatment as a run's own check_precondition -- see git_ops.
@@ -407,6 +410,17 @@ def await_cloud_findings(state: dict, config: RunnableConfig) -> dict:
         if crit is not None:
             f.setdefault("persona_id", crit["persona_id"])
         f.setdefault("grading_provider", "cloud-session:browser")
+    from .runtime_guardrails import mode
+    if mode() == "strict":
+        from .intelligence.store import FIESStore
+        FIESStore(Path((config.get("configurable") or {}).get("base_dir", "."))).record_event(
+            "outer_loop.northstar_external_review_completed",
+            {"audit_id": state["audit_id"], "source_commit": state["source_commit"],
+             "findings": [{"criterion": f.get("acceptance_criterion_id"), "passed": f.get("pass"),
+                           "session_id": f.get("session_id"), "evidence_ref": f.get("evidence_ref")} for f in findings]},
+            project_id=state["project_id"], run_id=f'{state["project_id"]}/{state["audit_id"]}',
+            artifact_id=state["source_commit"],
+        )
     return {"external_findings": findings}
 
 
@@ -473,6 +487,19 @@ def evaluate_northstar(state: dict, config: RunnableConfig) -> dict:
     project_env = git_ops.load_project_env(base_dir, state["project_id"])
 
     plan_by_check_id = {c["check_id"]: c for c in plan.get("criteria", [])}
+    from .runtime_guardrails import mode
+    if mode() == "strict" and any(
+        plan_by_check_id.get(c["id"], {}).get("method") != "use-cloud-browser"
+        for c in acceptance_criteria
+    ):
+        git_ops.write_and_commit_outer_loop_files(
+            workspace_path,
+            {f"audits/{audit_id}/error.json": git_ops.dump_json({
+                "stage": "evaluate_northstar", "detail": "strict mode requires independent external findings for all criteria"
+            })},
+            message=f"outer-loop: north-star audit {audit_id} requires external reviewer",
+        )
+        return {"evaluation_findings": None}
     external_findings_by_id = {
         f["acceptance_criterion_id"]: f for f in (state.get("external_findings") or [])
     }
@@ -741,6 +768,14 @@ def submit_northstar_findings(graph, config: dict[str, Any], findings: list[dict
         # Gate 1: a verdict-only finding ("unknown" especially) needs no
         # separate `pass`; EvaluationFinding reconciles the two later.
         f.setdefault("pass", f.get("verdict") == "pass")
+        from .runtime_guardrails import mode
+        if mode() == "strict":
+            # Attestations only (shared MCP token): still reject anonymous/unevidenced or non-boolean verdicts.
+            bad = [k for k in ("evidence_ref", "session_id") if not isinstance(f.get(k), str) or not f[k].strip()]
+            if type(f["pass"]) is not bool:
+                bad.append("boolean pass")
+            if bad:
+                raise ValueError(f"strict finding {f.get('acceptance_criterion_id')!r}: missing/invalid {bad}")
     return graph.invoke(Command(resume={"findings": findings}), config=config)
 
 

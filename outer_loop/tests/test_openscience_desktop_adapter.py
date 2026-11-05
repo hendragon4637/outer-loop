@@ -5,6 +5,12 @@ import pytest
 from outer_loop.openscience_desktop import OpenScienceDesktopClient, OpenScienceDesktopError
 
 
+@pytest.fixture(autouse=True)
+def _observe_mode(monkeypatch):
+    # Adapter mechanics tests; strict-mode refusal is covered in tests/test_runtime_guardrails.py.
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
+
+
 def test_send_uses_argv_and_wait_json():
     client = OpenScienceDesktopClient(executable="/usr/bin/osd")
     with patch("outer_loop.openscience_desktop.subprocess.run") as run:
