@@ -55,7 +55,7 @@ def validate_artifact(record: dict[str, Any]) -> dict[str, Any]:
     _require(isinstance(ident, str) and _ID.fullmatch(ident) is not None,
              "invalid artifact_id")
     kind = record.get("kind")
-    _require(kind in _KINDS, "unsupported artifact kind")
+    _require(isinstance(kind, str) and kind in _KINDS, "unsupported artifact kind")
     digest = record.get("sha256")
     _require(isinstance(digest, str) and _SHA256.fullmatch(digest) is not None,
              "invalid artifact digest")
@@ -65,7 +65,7 @@ def validate_artifact(record: dict[str, Any]) -> dict[str, Any]:
     _require(source.get("sha256") == digest, "source and artifact digests differ")
     _require(isinstance(record.get("title"), str) and 0 < len(record["title"].strip()) <= 240,
              "title is required")
-    _require(record.get("reuse_status") in _REUSE, "invalid reuse status")
+    _require(isinstance(record.get("reuse_status"), str) and record["reuse_status"] in _REUSE, "invalid reuse status")
     _require(record.get("license") is None or (
         isinstance(record.get("license"), str) and 0 < len(record["license"]) <= 120),
         "invalid license")
@@ -103,7 +103,7 @@ def validate_deployment_handoff(handoff: dict[str, Any],
     item = validate_artifact(artifact)
     _require(isinstance(handoff, dict) and handoff.get("schema_version") == 1,
              "unsupported deployment handoff")
-    _require(handoff.get("action") in _DEPLOY_ACTIONS, "invalid action")
+    _require(isinstance(handoff.get("action"), str) and handoff["action"] in _DEPLOY_ACTIONS, "invalid action")
     _require(handoff.get("artifact_id") == item["artifact_id"], "artifact mismatch")
     _require(handoff.get("artifact_sha256") == item["sha256"], "digest mismatch")
     _require(item["kind"] == "application", "only applications can be deployed")
@@ -116,7 +116,7 @@ def validate_deployment_handoff(handoff: dict[str, Any],
     target = handoff.get("target")
     _require(isinstance(target, str) and _ID.fullmatch(target) is not None,
              "target must be a configured identifier, never a shell command or URL")
-    _require(handoff.get("executor") in {"external-operator", "approved-deployment-platform"},
+    _require(isinstance(handoff.get("executor"), str) and handoff["executor"] in {"external-operator", "approved-deployment-platform"},
              "deployment must be handed to a separate approved executor")
     _require(isinstance(handoff.get("rollback_ref"), str) and
              bool(handoff["rollback_ref"].strip()) and
