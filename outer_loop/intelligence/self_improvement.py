@@ -89,7 +89,7 @@ def _approved_node_tool_dir() -> Path:
         home = Path.home().resolve()
         nvm_root = home / ".nvm" / "versions" / "node"
         if (candidate.name != "bin" or candidate.parent.parent != nvm_root or
-                not re.fullmatch(r"v\\d+\\.\\d+\\.\\d+", candidate.parent.name)):
+                not re.fullmatch(r"v\d+\.\d+\.\d+", candidate.parent.name)):
             raise RuntimeError("self-improvement Node tools must use an approved versioned NVM bin directory")
     if not candidate.is_dir() or candidate.is_symlink():
         raise RuntimeError("self-improvement Node tool directory is unavailable")
@@ -113,7 +113,7 @@ def _verified_tool(name: str, tool_dir: Path) -> Path:
     install_root = tool_dir.parent.resolve()
     if (not raw.is_file() or not resolved.is_file() or
             not os.access(raw, os.X_OK) or
-            resolved != install_root and install_root not in resolved.parents or
+            (resolved != install_root and install_root not in resolved.parents) or
             resolved.stat().st_uid not in (0, os.geteuid()) or
             resolved.stat().st_mode & 0o022):
         raise RuntimeError(f"self-improvement check dependency is unsafe: {name}")
