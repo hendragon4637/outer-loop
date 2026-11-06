@@ -13,13 +13,19 @@ After=network-online.target
 [Service]
 Type=simple
 Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
-# same opencode build the SSH MCP launcher (mcp-ssh.sh) pins; adjust to your node version
+# Node tools remain discoverable for deterministic repository digests; strict runtime guards deny legacy LLM executors before spawn.
 Environment=PATH=/home/aipc/.nvm/versions/node/v22.22.1/bin:/usr/local/bin:/usr/bin:/bin
+Environment=OUTER_LOOP_RUNTIME_GUARDS=strict
 # load the same .env the MCP server uses (provider keys, rails limits, L7 flags)
 EnvironmentFile=-/opt/aipc/meta-outer-loop-system/.env
 ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.job_worker --concurrency 2
 Restart=always
 RestartSec=5
+NoNewPrivileges=true
+MemoryMax=1G
+MemorySwapMax=0
+CPUQuota=200%
+TasksMax=256
 # a graceful stop lets a running job finish its current step; its lease then expires and the reaper resolves it
 KillSignal=SIGTERM
 TimeoutStopSec=60
