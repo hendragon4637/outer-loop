@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import tempfile
 import urllib.request
@@ -17,6 +18,7 @@ REGISTRY = Path(__file__).resolve().parent / "registries" / "capabilities.v1.jso
 PREFIX = Path(os.environ.get("OUTER_LOOP_CAPABILITY_PREFIX", "/opt/aipc/factory-capabilities/v1"))
 WORKER = Path(__file__).resolve().parents[1] / "deploy" / "capabilities" / "capability_worker.py"
 RULES = Path(__file__).resolve().parent / "capability_rules" / "security.yml"
+CA_BUNDLE = Path("/etc/ssl/certs/ca-certificates.crt")
 _ID = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,95}$")
 OPS = {
     "markitdown": {"convert"}, "security-suite": {"scan"},
@@ -193,6 +195,18 @@ def _parents(path: Path) -> list[str]:
     return values
 
 
+def _trusted_ca_bundle() -> Path | None:
+    """Return the single public trust bundle only when its host metadata is safe."""
+    try:
+        metadata = CA_BUNDLE.lstat()
+    except FileNotFoundError:
+        return None
+    if (CA_BUNDLE.is_symlink() or not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != 0 or
+            metadata.st_mode & (stat.S_IWGRP | stat.S_IWOTH)):
+        raise CapabilityError("unsafe host CA bundle")
+    return CA_BUNDLE
+
+
 def _bwrap_command(source: Path, worker_args: list[str]) -> list[str]:
     bwrap = Path("/usr/bin/bwrap")
     python_link = PREFIX / "venv/bin/python"
@@ -203,6 +217,11 @@ def _bwrap_command(source: Path, worker_args: list[str]) -> list[str]:
         python_target = (python_link.parent / python_target).resolve()
     python_root = python_target.parents[1]
     mounts = [PREFIX.resolve(), WORKER.resolve(), RULES.resolve(), python_root]
+    ca_bundle = _trusted_ca_bundle()
+    if ca_bundle is not None:
+        # Semgrep initializes its TLS library even for local rules. Mount only
+        # the public trust bundle; --unshare-net below continues to deny I/O.
+        mounts.append(ca_bundle)
     command = [str(bwrap), "--die-with-parent", "--new-session", "--unshare-user",
                "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts",
                "--unshare-cgroup", "--tmpfs", "/", "--ro-bind", "/usr", "/usr"]

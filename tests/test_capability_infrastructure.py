@@ -73,6 +73,32 @@ def test_deployed_command_has_real_limits_and_mount_boundary(tmp_path):
         assert required in text
     assert str(source.resolve()) in sandbox
 
+    ca_bundle = Path("/etc/ssl/certs/ca-certificates.crt")
+    if ca_bundle.is_file():
+        index = sandbox.index(str(ca_bundle))
+        assert sandbox[index - 1:index + 2] == [
+            "--ro-bind", str(ca_bundle), str(ca_bundle)
+        ]
+        etc_mounts = [sandbox[i + 1] for i, item in enumerate(sandbox[:-2])
+                      if item == "--ro-bind" and sandbox[i + 1].startswith("/etc")]
+        assert etc_mounts == [str(ca_bundle)]
+    assert "--unshare-net" in sandbox
+
+
+def test_ca_bundle_symlink_and_writable_file_fail_closed(tmp_path, monkeypatch):
+    target = tmp_path / "bundle"
+    target.write_text("public certificates")
+    link = tmp_path / "bundle-link"
+    link.symlink_to(target)
+    monkeypatch.setattr(c, "CA_BUNDLE", link)
+    with pytest.raises(c.CapabilityError, match="unsafe host CA bundle"):
+        c._trusted_ca_bundle()
+
+    target.chmod(0o666)
+    monkeypatch.setattr(c, "CA_BUNDLE", target)
+    with pytest.raises(c.CapabilityError, match="unsafe host CA bundle"):
+        c._trusted_ca_bundle()
+
 
 @pytest.mark.skipif(not live(), reason="live Bubblewrap/user systemd unavailable")
 def test_live_mount_network_credential_and_write_containment(tmp_path, monkeypatch):
@@ -83,9 +109,12 @@ def test_live_mount_network_credential_and_write_containment(tmp_path, monkeypat
     worker.write_text("""import json, os, socket, sys
 from pathlib import Path
 source=Path(sys.argv[3]); sentinel=source.parents[3]/'host-secret'
-result={'source':source.read_text(),'sentinel':sentinel.exists(),'credential':'TEST_SECRET' in os.environ}
+ca=Path('/etc/ssl/certs/ca-certificates.crt')
+result={'source':source.read_text(),'sentinel':sentinel.exists(),'credential':'TEST_SECRET' in os.environ,'ca':ca.is_file()}
 try: (source.parent/'write-attempt').write_text('x'); result['write']=True
 except OSError: result['write']=False
+try: ca.write_text('x'); result['ca_write']=True
+except OSError: result['ca_write']=False
 try: socket.create_connection(('1.1.1.1',53),timeout=.5); result['network']=True
 except OSError: result['network']=False
 print(json.dumps(result))
@@ -94,7 +123,8 @@ print(json.dumps(result))
     monkeypatch.setenv("TEST_SECRET", "must-not-cross")
     proc = c._run_isolated(source, ["test", "test", str(source), "{}"], memory_mb=96, timeout=10)
     assert proc.returncode == 0, proc.stderr.decode()
-    assert json.loads(proc.stdout) == {"source":"hello","sentinel":False,"credential":False,"write":False,"network":False}
+    assert json.loads(proc.stdout) == {"source":"hello","sentinel":False,"credential":False,
+                                      "ca":True,"write":False,"ca_write":False,"network":False}
     assert not (source.parent / "write-attempt").exists()
 
 
