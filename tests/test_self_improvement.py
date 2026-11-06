@@ -133,6 +133,7 @@ def test_approved_versioned_nvm_node_dir(monkeypatch, tmp_path):
     import pytest
     version_bin = tmp_path / ".nvm" / "versions" / "node" / "v22.2.0" / "bin"
     version_bin.mkdir(parents=True)
+    version_bin.chmod(0o700)
     node = version_bin / "node"
     node.write_text("node executable")
     node.chmod(0o700)
