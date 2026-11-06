@@ -68,26 +68,62 @@ def _check_argv(check: str) -> tuple[str, ...]:
     return (str(raw), "-m", module)
 
 
-def _verified_tool(name: str) -> Path:
-    """Resolve one fixed check dependency without exposing its containing PATH."""
-    value = shutil.which(name)
-    if value is None:
-        raise RuntimeError(f"self-improvement check dependency is unavailable: {name}")
-    raw = Path(value)
-    if raw.name != name or not raw.is_absolute() or not raw.is_file() or not os.access(raw, os.X_OK):
-        raise RuntimeError(f"self-improvement check dependency is unsafe: {name}")
+def _approved_node_tool_dir() -> Path:
+    """Select one approved Node installation, never an arbitrary PATH directory.
+
+    An administrator may pin an explicit installation directory via
+    OUTER_LOOP_SI_NODE_BIN_DIR. Without that setting only the current user's
+    versioned NVM installation is accepted; a PATH-shadow executable elsewhere
+    fails closed. This is an execution-path trust policy, not a binary digest pin.
+    """
+    configured = os.environ.get("OUTER_LOOP_SI_NODE_BIN_DIR")
+    if configured:
+        candidate = Path(configured)
+        if not candidate.is_absolute() or candidate.is_symlink():
+            raise RuntimeError("self-improvement Node tool directory must be an absolute real directory")
+    else:
+        discovered = shutil.which("node")
+        if not discovered:
+            raise RuntimeError("self-improvement Node tool directory is unavailable")
+        candidate = Path(discovered).parent
+        home = Path.home().resolve()
+        nvm_root = home / ".nvm" / "versions" / "node"
+        if (candidate.name != "bin" or candidate.parent.parent != nvm_root or
+                not re.fullmatch(r"v\\d+\\.\\d+\\.\\d+", candidate.parent.name)):
+            raise RuntimeError("self-improvement Node tools must use an approved versioned NVM bin directory")
+    if not candidate.is_dir() or candidate.is_symlink():
+        raise RuntimeError("self-improvement Node tool directory is unavailable")
+    meta = candidate.stat()
+    if meta.st_uid not in (0, os.geteuid()) or meta.st_mode & 0o022:
+        raise RuntimeError("self-improvement Node tool directory ownership/mode is unsafe")
+    return candidate
+
+
+def _verified_tool(name: str, tool_dir: Path) -> Path:
+    """Use a fixed named executable in the approved directory, never PATH search."""
+    if name not in {"node", "repomix"}:
+        raise RuntimeError("self-improvement check dependency is not allowlisted")
+    raw = tool_dir / name
     try:
         resolved = raw.resolve(strict=True)
-    except OSError as exc:
+    except (OSError, RuntimeError) as exc:
         raise RuntimeError(f"self-improvement check dependency is unavailable: {name}") from exc
-    if not resolved.is_file() or not os.access(resolved, os.X_OK):
+    # Repomix is commonly an NVM npm symlink into ../lib/node_modules.
+    # Keep the target within the same versioned node installation.
+    install_root = tool_dir.parent.resolve()
+    if (not raw.is_file() or not resolved.is_file() or
+            not os.access(raw, os.X_OK) or
+            resolved != install_root and install_root not in resolved.parents or
+            resolved.stat().st_uid not in (0, os.geteuid()) or
+            resolved.stat().st_mode & 0o022):
         raise RuntimeError(f"self-improvement check dependency is unsafe: {name}")
     return raw
 
 
 def _check_tool_dir() -> tempfile.TemporaryDirectory[str]:
     """Expose only repomix and node to frozen tests, never the full NVM bin dir."""
-    tools = {name: _verified_tool(name) for name in ("repomix", "node")}
+    approved = _approved_node_tool_dir()
+    tools = {name: _verified_tool(name, approved) for name in ("repomix", "node")}
     temporary = tempfile.TemporaryDirectory(prefix="factory-si-check-")
     root = Path(temporary.name)
     root.chmod(0o700)
