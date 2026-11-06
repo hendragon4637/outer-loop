@@ -121,12 +121,25 @@ def test_unapproved_path_shadowing_rejected(monkeypatch, tmp_path):
     import pytest
     shadow = tmp_path / "shadow"
     shadow.mkdir()
-    (shadow / "node").write_text("#!/bin/sh\\nexit 0\\n")
+    (shadow / "node").write_text("#!/bin/sh\nexit 0\n")
     (shadow / "node").chmod(0o700)
     monkeypatch.delenv("OUTER_LOOP_SI_NODE_BIN_DIR", raising=False)
     monkeypatch.setattr(module.shutil, "which", lambda _: str(shadow / "node"))
     with pytest.raises(RuntimeError, match="approved versioned NVM"):
         module._approved_node_tool_dir()
+
+
+def test_approved_versioned_nvm_node_dir(monkeypatch, tmp_path):
+    import pytest
+    version_bin = tmp_path / ".nvm" / "versions" / "node" / "v22.2.0" / "bin"
+    version_bin.mkdir(parents=True)
+    node = version_bin / "node"
+    node.write_text("node executable")
+    node.chmod(0o700)
+    monkeypatch.delenv("OUTER_LOOP_SI_NODE_BIN_DIR", raising=False)
+    monkeypatch.setattr(module.Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(module.shutil, "which", lambda _: str(node))
+    assert module._approved_node_tool_dir() == version_bin
 
 
 def test_untrusted_tool_directory_mode_rejected(monkeypatch, tmp_path):
@@ -144,7 +157,7 @@ def test_approved_tools_reject_writable_binary(monkeypatch, tmp_path):
     tool_dir = tmp_path / "bin"
     tool_dir.mkdir(mode=0o700)
     node = tool_dir / "node"
-    node.write_text("#!/bin/sh\\nexit 0\\n")
+    node.write_text("#!/bin/sh\nexit 0\n")
     node.chmod(0o777)
     with pytest.raises(RuntimeError, match="unsafe"):
         module._verified_tool("node", tool_dir)
@@ -155,7 +168,7 @@ def test_explicit_approved_tool_dir_has_no_path_search(monkeypatch, tmp_path):
     tool_dir.mkdir(mode=0o700)
     for name in ("node", "repomix"):
         path = tool_dir / name
-        path.write_text("#!/bin/sh\\nexit 0\\n")
+        path.write_text("#!/bin/sh\nexit 0\n")
         path.chmod(0o700)
     monkeypatch.setenv("OUTER_LOOP_SI_NODE_BIN_DIR", str(tool_dir))
     monkeypatch.setattr(module.shutil, "which", lambda _: "/tmp/untrusted/node")
