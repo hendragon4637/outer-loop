@@ -56,6 +56,67 @@ def test_check_allowlist_rejects_arbitrary_commands(tmp_path):
         manager.run_check(mission["mission_id"], "bash -c rm")
 
 
+def test_check_uses_verified_current_interpreter():
+    argv = module._check_argv("pytest")
+    assert Path(argv[0]).is_absolute()
+    assert Path(argv[0]) == Path(module.sys.executable)
+    assert Path(argv[0]).resolve() == Path(module.sys.executable).resolve()
+    assert argv[1:] == ("-m", "pytest")
+    assert not any(name in " ".join(argv).lower() for name in ("opencode", "promptfoo"))
+
+
+def test_check_rejects_missing_interpreter(monkeypatch, tmp_path):
+    monkeypatch.setattr(module.sys, "executable", str(tmp_path / "missing-python"))
+    import pytest
+    with pytest.raises(RuntimeError, match="unavailable"):
+        module._check_argv("compileall")
+
+
+def test_check_rejects_non_python_executable(monkeypatch):
+    monkeypatch.setattr(module.sys, "executable", "/bin/sh")
+    import pytest
+    with pytest.raises(RuntimeError, match="Python binary"):
+        module._check_argv("pytest")
+
+
+def test_check_keeps_sanitized_environment(tmp_path, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *a, **kw: captured.update(kw) or subprocess.CompletedProcess(a[0], 0, "", ""),
+    )
+    module._run(("/usr/bin/true",), cwd=tmp_path)
+    assert captured["shell"] is False
+    assert captured["env"] == {
+        "PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(tmp_path),
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0",
+    }
+
+
+def test_check_tool_dir_exposes_only_verified_dependencies(monkeypatch, tmp_path):
+    repomix = tmp_path / "repomix"
+    node = tmp_path / "node"
+    repomix.write_text("#!/bin/sh\nexit 0\n")
+    node.write_text("#!/bin/sh\nexit 0\n")
+    repomix.chmod(0o700)
+    node.chmod(0o700)
+    monkeypatch.setattr(module.shutil, "which", lambda name: str({"repomix": repomix, "node": node}[name]))
+    with module._check_tool_dir() as value:
+        entries = sorted(Path(value).iterdir())
+        assert [entry.name for entry in entries] == ["node", "repomix"]
+        assert all(entry.is_symlink() for entry in entries)
+        assert not any(entry.name in {"opencode", "promptfoo", "npm", "npx"} for entry in entries)
+    assert not Path(value).exists()
+
+
+def test_check_tool_dir_fails_closed_when_dependency_missing(monkeypatch):
+    monkeypatch.setattr(module.shutil, "which", lambda _name: None)
+    import pytest
+    with pytest.raises(RuntimeError, match="unavailable"):
+        module._check_tool_dir()
+
+
 def test_mission_id_cannot_escape(tmp_path):
     manager = SelfImprovementManager(tmp_path / "factory")
     import pytest

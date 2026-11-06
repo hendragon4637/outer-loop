@@ -6,8 +6,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
 import subprocess
+import sys
+import tempfile
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,8 +28,8 @@ PROTECTED_PREFIXES = (
 )
 PROTECTED_NAMES = {"pyproject.toml", "requirements.txt", "outer_loop/requirements.txt"}
 ALLOWED_CHECKS = {
-    "pytest": ("python", "-m", "pytest"),
-    "compileall": ("python", "-m", "compileall"),
+    "pytest": "pytest",
+    "compileall": "compileall",
 }
 
 
@@ -33,11 +37,63 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _run(argv: Sequence[str], *, cwd: Path, timeout: int = 300) -> subprocess.CompletedProcess:
+def _run(argv: Sequence[str], *, cwd: Path, timeout: int = 300,
+         tool_dir: Path | None = None) -> subprocess.CompletedProcess:
+    path = "/usr/local/bin:/usr/bin:/bin"
+    if tool_dir is not None:
+        path = f"{tool_dir}:{path}"
     return subprocess.run(list(argv), cwd=str(cwd), shell=False, capture_output=True,
                           text=True, timeout=timeout,
-                          env={"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(cwd),
+                          env={"PATH": path, "HOME": str(cwd),
                                "GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0"})
+
+
+def _check_argv(check: str) -> tuple[str, ...]:
+    """Build an allowlisted check command with this process's verified interpreter."""
+    module = ALLOWED_CHECKS[check]
+    raw = Path(sys.executable)
+    if not raw.is_absolute():
+        raise RuntimeError("self-improvement check interpreter must be an absolute path")
+    try:
+        interpreter = raw.resolve(strict=True)
+    except OSError as exc:
+        raise RuntimeError("self-improvement check interpreter is unavailable") from exc
+    if (not raw.is_file() or not os.access(raw, os.X_OK) or
+            not interpreter.is_file() or not os.access(interpreter, os.X_OK) or
+            not raw.name.startswith("python") or not interpreter.name.startswith("python")):
+        raise RuntimeError("self-improvement check interpreter is not an executable Python binary")
+    # Execute through the original absolute path so a virtual environment's
+    # adjacent pyvenv.cfg remains effective; resolution above only validates
+    # the target and prevents a dangling or non-Python interpreter link.
+    return (str(raw), "-m", module)
+
+
+def _verified_tool(name: str) -> Path:
+    """Resolve one fixed check dependency without exposing its containing PATH."""
+    value = shutil.which(name)
+    if value is None:
+        raise RuntimeError(f"self-improvement check dependency is unavailable: {name}")
+    raw = Path(value)
+    if raw.name != name or not raw.is_absolute() or not raw.is_file() or not os.access(raw, os.X_OK):
+        raise RuntimeError(f"self-improvement check dependency is unsafe: {name}")
+    try:
+        resolved = raw.resolve(strict=True)
+    except OSError as exc:
+        raise RuntimeError(f"self-improvement check dependency is unavailable: {name}") from exc
+    if not resolved.is_file() or not os.access(resolved, os.X_OK):
+        raise RuntimeError(f"self-improvement check dependency is unsafe: {name}")
+    return raw
+
+
+def _check_tool_dir() -> tempfile.TemporaryDirectory[str]:
+    """Expose only repomix and node to frozen tests, never the full NVM bin dir."""
+    tools = {name: _verified_tool(name) for name in ("repomix", "node")}
+    temporary = tempfile.TemporaryDirectory(prefix="factory-si-check-")
+    root = Path(temporary.name)
+    root.chmod(0o700)
+    for name, source in tools.items():
+        (root / name).symlink_to(source)
+    return temporary
 
 
 def _git(repo: Path, *args: str, timeout: int = 120) -> str:
@@ -127,9 +183,14 @@ class SelfImprovementManager:
         wt = Path(m["worktree"]).resolve()
         if not wt.is_dir() or self.worktrees not in wt.parents:
             raise RuntimeError("mission worktree is missing or outside isolation root")
-        argv = (*ALLOWED_CHECKS[check], ".") if check == "compileall" else (*ALLOWED_CHECKS[check], "-q")
+        check_argv = _check_argv(check)
+        argv = (*check_argv, ".") if check == "compileall" else (*check_argv, "-q")
         try:
-            p = _run(argv, cwd=wt, timeout=timeout)
+            if check == "pytest":
+                with _check_tool_dir() as tool_dir:
+                    p = _run(argv, cwd=wt, timeout=timeout, tool_dir=Path(tool_dir))
+            else:
+                p = _run(argv, cwd=wt, timeout=timeout)
             result = {"check": check, "argv": list(argv), "returncode": p.returncode,
                       "passed": p.returncode == 0, "stdout": p.stdout[-12000:],
                       "stderr": p.stderr[-12000:], "completed_at": _now()}
