@@ -101,7 +101,7 @@ def test_check_tool_dir_exposes_only_verified_dependencies(monkeypatch, tmp_path
     node.write_text("#!/bin/sh\nexit 0\n")
     repomix.chmod(0o700)
     node.chmod(0o700)
-    monkeypatch.setattr(module.shutil, "which", lambda name: str({"repomix": repomix, "node": node}[name]))
+    monkeypatch.setattr(module, "_approved_node_tool_dir", lambda: tmp_path)
     with module._check_tool_dir() as value:
         entries = sorted(Path(value).iterdir())
         assert [entry.name for entry in entries] == ["node", "repomix"]
@@ -110,11 +110,58 @@ def test_check_tool_dir_exposes_only_verified_dependencies(monkeypatch, tmp_path
     assert not Path(value).exists()
 
 
-def test_check_tool_dir_fails_closed_when_dependency_missing(monkeypatch):
-    monkeypatch.setattr(module.shutil, "which", lambda _name: None)
+def test_check_tool_dir_fails_closed_when_dependency_missing(monkeypatch, tmp_path):
+    monkeypatch.setattr(module, "_approved_node_tool_dir", lambda: tmp_path)
     import pytest
     with pytest.raises(RuntimeError, match="unavailable"):
         module._check_tool_dir()
+
+
+def test_unapproved_path_shadowing_rejected(monkeypatch, tmp_path):
+    import pytest
+    shadow = tmp_path / "shadow"
+    shadow.mkdir()
+    (shadow / "node").write_text("#!/bin/sh\\nexit 0\\n")
+    (shadow / "node").chmod(0o700)
+    monkeypatch.delenv("OUTER_LOOP_SI_NODE_BIN_DIR", raising=False)
+    monkeypatch.setattr(module.shutil, "which", lambda _: str(shadow / "node"))
+    with pytest.raises(RuntimeError, match="approved versioned NVM"):
+        module._approved_node_tool_dir()
+
+
+def test_untrusted_tool_directory_mode_rejected(monkeypatch, tmp_path):
+    import pytest
+    tool_dir = tmp_path / "nvm-bin"
+    tool_dir.mkdir()
+    tool_dir.chmod(0o777)
+    monkeypatch.setenv("OUTER_LOOP_SI_NODE_BIN_DIR", str(tool_dir))
+    with pytest.raises(RuntimeError, match="ownership/mode"):
+        module._approved_node_tool_dir()
+
+
+def test_approved_tools_reject_writable_binary(monkeypatch, tmp_path):
+    import pytest
+    tool_dir = tmp_path / "bin"
+    tool_dir.mkdir(mode=0o700)
+    node = tool_dir / "node"
+    node.write_text("#!/bin/sh\\nexit 0\\n")
+    node.chmod(0o777)
+    with pytest.raises(RuntimeError, match="unsafe"):
+        module._verified_tool("node", tool_dir)
+
+
+def test_explicit_approved_tool_dir_has_no_path_search(monkeypatch, tmp_path):
+    tool_dir = tmp_path / "bin"
+    tool_dir.mkdir(mode=0o700)
+    for name in ("node", "repomix"):
+        path = tool_dir / name
+        path.write_text("#!/bin/sh\\nexit 0\\n")
+        path.chmod(0o700)
+    monkeypatch.setenv("OUTER_LOOP_SI_NODE_BIN_DIR", str(tool_dir))
+    monkeypatch.setattr(module.shutil, "which", lambda _: "/tmp/untrusted/node")
+    assert module._approved_node_tool_dir() == tool_dir
+    with module._check_tool_dir() as location:
+        assert sorted(p.name for p in Path(location).iterdir()) == ["node", "repomix"]
 
 
 def test_mission_id_cannot_escape(tmp_path):
