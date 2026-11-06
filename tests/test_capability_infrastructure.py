@@ -73,6 +73,14 @@ def test_deployed_command_has_real_limits_and_mount_boundary(tmp_path):
         assert required in text
     assert str(source.resolve()) in sandbox
 
+    ca_bundle = Path("/etc/ssl/certs/ca-certificates.crt")
+    if ca_bundle.is_file():
+        index = sandbox.index(str(ca_bundle))
+        assert sandbox[index - 1:index + 2] == [
+            "--ro-bind", str(ca_bundle), str(ca_bundle)
+        ]
+    assert "--unshare-net" in sandbox
+
 
 @pytest.mark.skipif(not live(), reason="live Bubblewrap/user systemd unavailable")
 def test_live_mount_network_credential_and_write_containment(tmp_path, monkeypatch):

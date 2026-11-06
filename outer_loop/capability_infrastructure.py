@@ -203,6 +203,11 @@ def _bwrap_command(source: Path, worker_args: list[str]) -> list[str]:
         python_target = (python_link.parent / python_target).resolve()
     python_root = python_target.parents[1]
     mounts = [PREFIX.resolve(), WORKER.resolve(), RULES.resolve(), python_root]
+    ca_bundle = Path("/etc/ssl/certs/ca-certificates.crt")
+    if ca_bundle.is_file():
+        # Semgrep initializes its TLS library even for local rules. Mount only
+        # the public trust bundle; --unshare-net below continues to deny I/O.
+        mounts.append(ca_bundle)
     command = [str(bwrap), "--die-with-parent", "--new-session", "--unshare-user",
                "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-uts",
                "--unshare-cgroup", "--tmpfs", "/", "--ro-bind", "/usr", "/usr"]
