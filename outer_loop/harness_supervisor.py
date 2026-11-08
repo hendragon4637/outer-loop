@@ -798,3 +798,32 @@ def run_bootstrap_cycle(
     if note:
         cycle["note"] = note
     return cycle
+
+
+# Public legacy entry points must refuse before touching factory state.
+def _retired_entrypoint(fn):
+    def refuse(*args, **kwargs):
+        from .runtime_guardrails import reject_legacy_llm
+        reject_legacy_llm("opencode")
+        raise SupervisorError("Retired local-agent orchestration is unavailable")
+
+    refuse.__name__ = fn.__name__
+    refuse.__qualname__ = fn.__qualname__
+    refuse.__doc__ = (
+        "RETIRED: this compatibility entry point always refuses before "
+        "reading or mutating factory state."
+    )
+    return refuse
+
+
+for _retired_name in (
+    "run_inner_loop_auto",
+    "run_eval_plan_auto",
+    "run_northstar_eval_plan_auto",
+    "run_elicitation_auto",
+    "drive_run_to_outcome",
+    "run_audit_only",
+    "run_from_backlog_entry",
+    "run_bootstrap_cycle",
+):
+    globals()[_retired_name] = _retired_entrypoint(globals()[_retired_name])

@@ -39,6 +39,32 @@ def test_old_launchers_never_discover_or_spawn(monkeypatch, tmp_path, mode):
 
 
 @pytest.mark.parametrize("mode", ["observe", "strict"])
+def test_direct_supervisor_entrypoints_fail_before_state_access(monkeypatch, tmp_path, mode):
+    from outer_loop import harness_supervisor
+
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", mode)
+
+    def forbidden(*a, **kw):
+        raise AssertionError("retired supervisor touched factory state")
+
+    monkeypatch.setattr(harness_supervisor.graph_mod, "init_project", forbidden)
+    monkeypatch.setattr(harness_supervisor.git_ops, "create_readonly_worktree", forbidden)
+    calls = [
+        ("run_inner_loop_auto", (tmp_path, "p", 1)),
+        ("run_eval_plan_auto", (tmp_path, "p", 1)),
+        ("run_northstar_eval_plan_auto", (tmp_path, "p", "a")),
+        ("run_elicitation_auto", (tmp_path, "d")),
+        ("drive_run_to_outcome", (tmp_path, "p", 1)),
+        ("run_audit_only", (tmp_path, "p")),
+        ("run_from_backlog_entry", (tmp_path, "p", "t")),
+        ("run_bootstrap_cycle", (tmp_path, "p")),
+    ]
+    for name, args in calls:
+        with pytest.raises(guards.RuntimeGuardViolation, match="retired"):
+            getattr(harness_supervisor, name)(*args)
+
+
+@pytest.mark.parametrize("mode", ["observe", "strict"])
 def test_queued_legacy_worker_jobs_fail_before_resolution(monkeypatch, tmp_path, mode):
     from outer_loop import job_worker
 
