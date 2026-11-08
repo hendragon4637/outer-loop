@@ -71,7 +71,7 @@ def test_mcp_legacy_routes_fail_before_enqueue(monkeypatch, tmp_path, mode):
     ]
     for name, kwargs in calls:
         with pytest.raises(guards.RuntimeGuardViolation, match="retired"):
-            getattr(mcp_server, name)(**kwargs)
+            getattr(mcp_server, name).__wrapped__(**kwargs)
 
 
 def test_historical_evaluation_json_remains_parseable():
