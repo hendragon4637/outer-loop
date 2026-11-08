@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll immutable FIES evidence for safe external projections
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+RandomizedDelaySec=10s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
