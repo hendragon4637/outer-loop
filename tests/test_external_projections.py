@@ -69,8 +69,9 @@ def test_enqueue_is_idempotent_and_allowlisted(tmp_path):
     store, outbox = FIESStore(tmp_path), ProjectionStore(tmp_path)
     event(store)
     store.record_event("private.prompt", {"secret": "x"})
-    assert enqueue_from_fies(tmp_path, outbox, plane_enabled=True) == 2
+    # The allowlisted event was enqueued post-commit; backfill is idempotent.
     assert enqueue_from_fies(tmp_path, outbox, plane_enabled=True) == 0
+    assert outbox.db.execute("SELECT count(*) FROM deliveries").fetchone()[0] == 2
 
 
 def test_gotify_delivery_and_restart_dedup(tmp_path, server):
@@ -132,3 +133,10 @@ def test_secret_file_requires_owner_only_permissions(tmp_path, monkeypatch):
         _secret(str(p))
     p.chmod(0o600)
     assert _secret(str(p)) == "secret"
+
+
+def test_fies_commit_survives_projection_outbox_failure(tmp_path, monkeypatch):
+    from outer_loop.integrations import projections
+    monkeypatch.setattr(projections.ProjectionStore, "enqueue", lambda *a, **k: (_ for _ in ()).throw(OSError("down")))
+    stored = FIESStore(tmp_path).record_event("campaign.status", {"status": "running"})
+    assert FIESStore(tmp_path).list_events(event_type="campaign.status")[0]["event_id"] == stored["event_id"]

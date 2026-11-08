@@ -14,7 +14,6 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ReadWritePaths=/opt/aipc/meta-outer-loop-system/outer-loop-home/integrations
-ReadOnlyPaths=/opt/aipc/meta-outer-loop-system/outer-loop-home/intelligence
 MemoryMax=192M
 MemorySwapMax=0
 CPUQuota=50%

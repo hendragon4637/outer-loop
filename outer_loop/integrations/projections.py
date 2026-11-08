@@ -254,8 +254,9 @@ def run_once(base_dir: str | Path) -> dict[str, Any]:
     gotify_token = _secret(os.getenv("FACTORY_GOTIFY_TOKEN_FILE"))
     plane_token = _secret(os.getenv("FACTORY_PLANE_TOKEN_FILE"))
     plane_enabled = bool(plane_token and os.getenv("FACTORY_PLANE_WORKSPACE") and os.getenv("FACTORY_PLANE_PROJECT_ID"))
-    queued = enqueue_from_fies(base_dir, outbox, plane_enabled=plane_enabled)
-    result = {"queued": queued, "gotify_delivered": 0, "plane_delivered": 0}
+    # New events are appended to this separate outbox by FIESStore only after
+    # its immutable event commit. The delivery worker never opens FIES.
+    result = {"queued": 0, "gotify_delivered": 0, "plane_delivered": 0}
     if gotify_token and os.getenv("FACTORY_GOTIFY_URL"):
         result["gotify_delivered"] = deliver_gotify(outbox, GotifyClient(os.environ["FACTORY_GOTIFY_URL"], gotify_token))
     if plane_enabled:
