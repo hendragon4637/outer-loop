@@ -481,7 +481,7 @@ the audit's evaluation pass against the disposable audit worktree."""
         if "promptfoo" in str(exc):
             raise _fail(RuntimeError(
                 f"{exc} -- the local agentic evaluator has been retired. "
-                "Use deterministic capability evaluation or an approved external review.""
+                "Use deterministic capability evaluation or an approved external review."
             ))
         raise _fail(exc)
     state = ng.get_state(config).values
