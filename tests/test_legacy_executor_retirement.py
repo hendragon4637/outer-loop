@@ -109,3 +109,10 @@ def test_deterministic_factories_remain_addressable():
     from outer_loop import plan_executor, capability_infrastructure
     assert callable(plan_executor.resolve_via_plan)
     assert callable(capability_infrastructure.list_capabilities)
+
+
+def test_cli_module_compiles_and_imports():
+    import py_compile
+    from outer_loop import cli
+    py_compile.compile(cli.__file__, doraise=True)
+    assert cli.app is not None
