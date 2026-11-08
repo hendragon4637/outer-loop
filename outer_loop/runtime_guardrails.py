@@ -1,9 +1,8 @@
-"""Opt-in runtime execution guardrails for the existing factory.
+"""Runtime execution guardrails for the existing factory.
 
-OUTER_LOOP_RUNTIME_GUARDS=strict blocks legacy Ubuntu LLM launch paths.
-Default 'observe' retains compatibility with historically sealed harness
-scenarios. In strict mode the known OpenCode and Promptfoo launch points are
-blocked BEFORE binary discovery or subprocess creation.
+Retired Ubuntu LLM executors are denied unconditionally, including in observe
+mode, before binary lookup or subprocess creation. Strict mode additionally
+disables generic command execution and arbitrary worker entrypoints.
 
 This module is not an OS sandbox: arbitrary shell MCPs, Python wrappers and
 external Claude client tools remain outside this guard. Control those at their
@@ -39,11 +38,11 @@ def mode() -> str:
 
 
 def reject_legacy_llm(program: str) -> None:
-    """Prevent the two known Ubuntu model-execution paths in strict mode."""
-    if mode() == "strict" and program in BLOCKED_PROGRAMS:
+    """Permanently retire the two Ubuntu model-execution paths in ALL modes."""
+    if program.lower() in BLOCKED_PROGRAMS:
         raise RuntimeGuardViolation(
-            f"Legacy Ubuntu {program} execution is disabled in strict mode. "
-            "Use a verified approved Claude client and an evidence-backed handoff."
+            f"Legacy Ubuntu {program} execution is retired and cannot be enabled by runtime mode. "
+            "Use an approved external Claude client and an evidence-backed handoff."
         )
 
 
