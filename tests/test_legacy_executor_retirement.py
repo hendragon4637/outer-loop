@@ -82,4 +82,4 @@ def test_historical_evaluation_json_remains_parseable():
 def test_deterministic_factories_remain_addressable():
     from outer_loop import plan_executor, capability_infrastructure
     assert callable(plan_executor.resolve_via_plan)
-    assert callable(capability_infrastructure.capability_list)
+    assert callable(capability_infrastructure.list_capabilities)
