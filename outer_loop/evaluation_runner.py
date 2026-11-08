@@ -100,75 +100,14 @@ OPENCODE_WORKTREE_CONFIG = {
 
 
 def run_promptfoo_eval(worktree_path: Path, env: Optional[dict[str, str]] = None) -> list[dict]:
-    """`env`, if given, is merged over this process's own environment
-    before spawning `promptfoo` -- see git_ops.load_project_env for
-    where a project's own secrets come from. promptfoo itself, and
-    whatever coding-agent SDK it spawns per agent-rubric assertion,
-    inherit this same merged environment (subprocess env is inherited
-    down the whole process tree), so this is the one place API keys/etc.
-    for the evaluated project actually need to be injected -- nothing
-    about the disposable worktree itself needs to carry them."""
+    """Retired evaluator entrypoint; cannot launch Promptfoo in any mode.
+
+    Historical results remain parseable by _parse_promptfoo_output. Use a
+    frozen deterministic evaluation plan or an approved external reviewer.
+    """
     from .runtime_guardrails import reject_legacy_llm
     reject_legacy_llm("promptfoo")
-    config_path = worktree_path / OUTER_LOOP_DIR / "promptfoo.config.yaml"
-    result_path = worktree_path / OUTER_LOOP_DIR / "_eval_result.json"
-    cmd = [
-        "promptfoo", "eval",
-        "-c", str(config_path),
-        "-o", str(result_path),
-        "--no-cache",
-        "--max-concurrency", "1",
-        "--verbose",
-    ]
-    # promptfoo (an external process) must write its -o result into
-    # .outer_loop/, which the tamper guard otherwise keeps read-only --
-    # lift the guard around the run itself. Keys reach promptfoo through
-    # inherited os.environ (populated from .env at package import), plus
-    # debug logging for grading diagnosis.
-    opencode_json = worktree_path / "opencode.json"
-    managed = not opencode_json.exists()
-    # Unique tag for this eval's spawned servers (see _sweep_eval_servers).
-    # Inherited through promptfoo into every `opencode serve` it starts.
-    eval_id = uuid.uuid4().hex
-    # Grading-tolerance defaults (ms): agent-rubric grades routinely run
-    # minutes; promptfoo's own defaults would cut them off mid-reasoning.
-    # Layered under os.environ so shell exports win; project `env` wins
-    # over both. Nothing here mutates this process's own environment.
-    eval_env = {
-        "PROMPTFOO_EVAL_TIMEOUT_MS": "1800000",  # 30 min per step/grade
-        "PROMPTFOO_MAX_EVAL_TIME_MS": "7200000",  # 2 h whole-run ceiling
-        "PROMPTFOO_SCHEDULER_QUEUE_TIMEOUT_MS": "0",  # disable queue timeout
-        **os.environ,
-        **(env or {}),
-        "LOG_LEVEL": "debug",
-        _EVAL_ID_ENV_VAR: eval_id,
-    }
-    try:
-        if managed:
-            opencode_json.write_text(json.dumps(OPENCODE_WORKTREE_CONFIG, indent=2) + "\n")
-        with _writable_outer_loop_dir(worktree_path):
-            proc = subprocess.run(
-                cmd,
-                cwd=worktree_path,
-                check=False,
-                env=eval_env,
-            )
-    finally:
-        if managed and opencode_json.exists():
-            opencode_json.unlink()
-        _sweep_eval_servers(eval_id)
-    # promptfoo exits 0 on all-pass, 100 when tests fail -- both mean a
-    # valid result file to parse (failures route to spec-delta, not crash).
-    # Anything else (1 = operational error) still raises.
-    if proc.returncode not in (0, 100):
-        raise subprocess.CalledProcessError(proc.returncode, proc.args)
-    if not result_path.exists():
-        raise FileNotFoundError(
-            f"promptfoo exited {proc.returncode} but wrote no result file "
-            f"at {result_path}"
-        )
-    raw = json.loads(result_path.read_text())
-    return _parse_promptfoo_output(raw)
+    raise RuntimeError("Retired Promptfoo evaluator is unavailable")
 
 
 def _parse_promptfoo_output(raw: dict) -> list[dict]:
