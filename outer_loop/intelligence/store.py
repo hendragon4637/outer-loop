@@ -115,7 +115,19 @@ class FIESStore:
         with self._connect() as c:
             c.execute("""INSERT INTO events VALUES(?,?,?,?,?,?,?,?,?)""",
                       tuple(row[k] for k in ("event_id", "event_type", "occurred_at", "project_id", "run_id", "goal_version", "artifact_id", "payload_json", "payload_sha256")))
-        return {**row, "payload": payload}
+        event = {**row, "payload": payload}
+        # External delivery is never part of the FIES transaction. Append only
+        # safe, allowlisted metadata to the separate outbox after commit; any
+        # projection failure is deliberately nonblocking.
+        try:
+            from ..integrations.projections import ALLOWLIST, ProjectionStore
+            if event_type in ALLOWLIST:
+                outbox = ProjectionStore(self.base_dir)
+                outbox.enqueue("gotify", event)
+                outbox.enqueue("plane", event)
+        except Exception:
+            pass
+        return event
 
     def list_events(self, *, event_type: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
         if limit < 1 or limit > 10000:
