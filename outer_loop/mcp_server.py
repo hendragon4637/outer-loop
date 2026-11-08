@@ -798,12 +798,7 @@ def _retired_legacy_endpoint(name: str) -> None:
 
 @_tool()
 def draft_elicit_auto(draft_id: str, task: Optional[str] = None, timeout: float = 1800.0) -> dict:
-    """Unattended counterpart to draft_elicit: spawns opencode's
-    elicitation-auto agent against a disposable checkout of master
-    instead of a human drafting persona/task-spec output by hand, then
-    submits it automatically. Only reachable while the session is paused
-    at await_elicitation -- see harness_supervisor.run_elicitation_auto's
-    own docstring for why await_north_star isn't handled here."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("draft_elicit_auto")
     kwargs = {"task": task} if task is not None else {}
     try:
@@ -938,16 +933,7 @@ def _job_northstar_eval_plan_auto(*, project_id: str, audit_id: str, timeout: fl
 def northstar_audit_auto_eval_plan(
     project_id: str, audit_id: str, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """Unattended counterpart to northstar_audit_submit_plan: spawns
-    the eval-plan agent against the audit's disposable checkout, then
-    submits the compiled plan and runs the audit's evaluation pass
-    automatically.
-
-    Runs as a background job (see the "Background jobs" section above) --
-    this can take minutes and this server's own response window can't.
-    Returns {"job_id", "status": "started"} immediately; poll
-    job_status(job_id) for the {"audit_id", "evaluation_findings"} this
-    used to return directly, or the error if the harness call failed."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("northstar_audit_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1273,16 +1259,7 @@ def _job_run_eval_plan_auto(*, project_id: str, run_number: int, timeout: float,
 def run_auto_inner_loop(
     project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """Unattended counterpart to run_resume: spawns a coding-agent
-    harness against the run's worktree instead of you doing it by hand,
-    then submits its result automatically. Only reachable while the run
-    is paused at await_inner_loop.
-
-    Runs as a background job (see "Background jobs" above) -- a real
-    coding pass routinely takes longer than this server's own response
-    window. Returns {"job_id", "status": "started"} immediately; poll
-    job_status(job_id) for the {"phase", ...} this used to return
-    directly, or the error if the harness call failed/was blocked."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_auto_inner_loop")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1295,15 +1272,7 @@ def run_auto_inner_loop(
 def run_auto_eval_plan(
     project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """Unattended counterpart to run_submit_evaluation_plan: spawns a
-    read-only investigating harness against the run's worktree, then
-    submits the compiled plan automatically. Only reachable while the run
-    is paused at await_evaluation_plan.
-
-    Runs as a background job, same as run_auto_inner_loop above -- see
-    "Background jobs". Returns {"job_id", "status": "started"}
-    immediately; poll job_status(job_id) for the {"phase", ...} this
-    used to return directly."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1314,17 +1283,7 @@ def run_auto_eval_plan(
 
 @_tool()
 def run_drive(project_id: str, run_number: int, max_retries: int = 3, timeout: float = 1800.0) -> dict:
-    """Drives an already-started run all the way to a terminal outcome
-    (promoted/escalated), calling run_auto_inner_loop/run_auto_eval_plan
-    automatically across however many retry cycles the run needs.
-
-    Runs as a background job (see "Background jobs" above) -- this can
-    chain several harness calls and take a long time in total. Returns
-    {"job_id", "status": "started"} immediately; poll job_status(job_id)
-    for the {"status": "finished", ...} / {"status": "stopped", "reason":
-    ...} this used to return directly -- either way the run itself is
-    left exactly where it's paused once the job finishes, safe to
-    inspect via run_status or continue by hand."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_drive")
     return _start_job(
         "run_drive", harness_supervisor.drive_run_to_outcome,
@@ -2101,17 +2060,7 @@ def golden_capture_from_review_audit(
 
 @_tool()
 def golden_run(project_id: str, scope: str = "run", case_id: Optional[list[str]] = None) -> dict:
-    """Shadow-mode replay of every (or case_id-selected) GoldenCase on
-    file for a project, against the real evaluator (evaluation_runner.
-    run_promptfoo_eval) -- see golden_runner.replay_golden_set's own
-    docstring. Nothing written into any run/audit state: each case's own
-    source_commit is checked out into a disposable worktree, scored,
-    then removed. scope is "run" (golden/) or "audit" (golden/
-    northstar/). Scored only on verdict_agree, not reasoning -- see
-    golden_runner.py's "what replay does NOT score" note. Feed the
-    returned report, before and after a policy/retrieval/prompt change,
-    into calibration_diff as --before/--after (or its before/after
-    arguments here) to get an accept/reject decision."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("golden_run")
     try:
         return golden_runner_mod.replay_golden_set(
@@ -2795,38 +2744,7 @@ def bootstrap_run_cycle(
     run_audit_probability: float = 0.3,
     disable_evaluation_plan: bool = False,
 ) -> dict:
-    """One full unattended "forward cycle": invent (project_id doesn't
-    exist yet -- north_star, a full structured NorthStar dict, is
-    required) or reuse (project_id already exists -- north_star, if
-    given, is ignored, not overwritten) -> automated elicitation -> drive
-    the run to a terminal outcome -> if promoted, optionally drive a
-    north-star audit to real findings. This cycle never reviews anything
-    it produces, including any audit it triggers -- that's a separate
-    "audit-first cycle", see bootstrap_run_audit below.
-
-    The trailing audit leg is optional because a real audit can take a
-    while and this cycle can't review it anyway: leave run_audit unset to
-    let it be decided randomly (random.random() < run_audit_probability,
-    default probability 0.3 -- audits are relatively expensive, so most
-    forward cycles skip it), or pass True/False to force the decision.
-    The decision actually made is always echoed back as "audit_decided".
-
-    Returns a dict with `status`:
-      - "audited": real findings (or a real error.json) now on disk --
-        see "audit_id"/"audit" (status.list_audits_for_project's entry).
-      - "run_promoted_no_audit": the run was promoted but the audit leg
-        was skipped this cycle (the random draw, or a forced run_audit=False).
-      - "run_not_promoted": nothing landed on master this cycle, so the
-        audit decision was never even made.
-    See harness_supervisor.run_bootstrap_cycle's own docstring for the
-    full shape.
-
-    Runs as a background job (see "Background jobs" above) -- elicitation
-    + a full inner-loop-to-promotion pass + optionally a north-star audit
-    is easily minutes of real work, well past this server's own response
-    window. Returns {"job_id", "status": "started"} immediately; poll
-    job_status(job_id) for the `status`-keyed result above, or the error
-    if elicitation/the run/the audit leg raised one."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_cycle")
     return _start_job(
         "bootstrap_run_cycle", harness_supervisor.run_bootstrap_cycle,
@@ -2838,24 +2756,7 @@ def bootstrap_run_cycle(
 
 @_tool()
 def bootstrap_run_audit(project_id: str, timeout: float = 1800.0) -> dict:
-    """Triggers one fresh north-star audit for project_id and drives it
-    to real findings (or a real error.json) on disk, then stops. This is
-    the "audit-first cycle" entry point: call this, then review the
-    result yourself immediately (findings_review_audit) while it's fresh,
-    then let that review inform the next bootstrap_run_cycle call for
-    this project. Never records a FindingReview itself -- see harness_
-    supervisor.run_audit_only's own docstring for why reviewing only ever
-    belongs to the caller's own audit-first cycle, on the audit it itself
-    just triggered by calling this, never automatically here or inside
-    bootstrap_run_cycle's own optional audit leg. This is what keeps the
-    two-cycle scheduled-automation design (this tool vs. bootstrap_run_
-    cycle) from chaining into an infinite loop.
-
-    Runs as a background job (see "Background jobs" above) -- a real
-    audit (a fresh eval-plan compile plus a full evaluate_northstar pass)
-    can take a while. Returns {"job_id", "status": "started"}
-    immediately; poll job_status(job_id) for the {"status": "audited",
-    "audit_id", "audit"} this used to return directly."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_audit")
     return _start_job(
         "bootstrap_run_audit", harness_supervisor.run_audit_only,
@@ -2873,29 +2774,7 @@ def bootstrap_run_from_backlog(
     run_audit_probability: float = 0.3,
     disable_evaluation_plan: bool = False,
 ) -> dict:
-    """The run+audit half of bootstrap_run_cycle, for a caller who
-    already has a drafted, run-ready backlog entry and doesn't want
-    opencode's elicitation-auto involved at all. Drive the elicitation
-    yourself first -- draft_start, then draft_elicit (or draft_elicit_auto
-    if you do want the opencode agent) -- to get a real task_spec_id on
-    project_id's backlog, then call this to drive the run to a terminal
-    outcome and, if promoted, optionally a trailing north-star audit.
-    Same run_audit/run_audit_probability/disable_evaluation_plan meaning
-    as bootstrap_run_cycle's own, and the same three `status` values
-    ("audited" / "run_promoted_no_audit" / "run_not_promoted") -- see
-    that tool's docstring and harness_supervisor.run_from_backlog_entry's
-    own for the full shape.
-
-    This is the entry point a scheduled "forward cycle" session should
-    use once it has done its own elicitation live (via draft_start/
-    draft_elicit) instead of going through bootstrap_run_cycle's baked-in
-    opencode elicitation leg -- see run_from_backlog_entry's docstring
-    for why elicitation is genuinely swappable now.
-
-    Runs as a background job (see "Background jobs" above) -- same
-    reasoning as bootstrap_run_cycle's own. Returns {"job_id", "status":
-    "started"} immediately; poll job_status(job_id) for the `status`-keyed
-    result above, or the error if the run/audit leg raised one."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_from_backlog")
     return _start_job(
         "bootstrap_run_from_backlog", harness_supervisor.run_from_backlog_entry,
