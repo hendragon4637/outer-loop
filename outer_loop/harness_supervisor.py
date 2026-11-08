@@ -124,64 +124,14 @@ def _opencode_env() -> dict[str, str]:
 
 
 def _run_opencode(agent: str, worktree_path: Path, task: str, *, profile: str, timeout: float) -> str:
-    """Runs opencode non-interactively against worktree_path, sandboxed
-    per `profile`, and returns its raw stdout. Raises SupervisorError on
-    a missing binary, a timeout, or a nonzero exit -- none of these get
-    silently retried or worked around here; that's a human decision."""
+    """Retired legacy launcher; retained only for historical call compatibility.
+
+    Never discovers binaries, reads credentials, or starts a subprocess.
+    External approved clients must submit real work through normal factory APIs.
+    """
     from .runtime_guardrails import reject_legacy_llm
     reject_legacy_llm("opencode")
-    pinned = os.environ.get("OPENCODE_BINARY")
-    if pinned and os.path.isfile(pinned) and os.access(pinned, os.X_OK):
-        binary = pinned
-    else:
-        binary = shutil.which("opencode")
-    if binary is None:
-        raise SupervisorError(
-            "opencode not found: OPENCODE_BINARY is unset or not executable and "
-            "no opencode binary on PATH -- see opencode/README.md"
-        )
-    # Gate 0: every unattended harness spawn passes the PAUSE rail and the
-    # data-routing check first. Worktrees are always
-    # <base_dir>/worktrees/<project_id>/<label>.
-    wt = Path(worktree_path).resolve()
-    base_dir, project_id = wt.parents[2], wt.parents[1].name
-    try:
-        rails.require_not_paused(base_dir, f"spawning opencode agent {agent!r}")
-        data_routing.enforce(base_dir, project_id, agent, _OPENCODE_CONFIG)
-    except (rails.RailsRefusal, data_routing.DataRoutingRefusal) as exc:
-        raise SupervisorError(str(exc)) from exc
-    started = time.monotonic()
-    try:
-        # Hard wall clock: sandboxed_run already passes `timeout` to
-        # subprocess.run, which raises TimeoutExpired (and kills only the
-        # direct child); surface it as a SupervisorError like every other
-        # harness failure instead of letting a raw TimeoutExpired escape.
-        # active_run registers the confined child's process group so the
-        # manager's kill_run can actually terminate it (review C2).
-        with rails.active_run(base_dir, project_id):
-            result = sandbox.sandboxed_run(
-                [binary, "run", "--agent", agent, "--dir", str(worktree_path), "--format", "json", task],
-                cwd=_OPENCODE_DIR,
-                profile=profile,
-                timeout=timeout,
-                env=sandbox.scrub_env(_opencode_env()),
-            )
-    except subprocess.TimeoutExpired as exc:
-        raise SupervisorError(f"opencode --agent {agent} timed out after {timeout:g}s") from exc
-    finally:
-        try:
-            rails.charge(base_dir, harness_seconds=time.monotonic() - started)
-        except OSError:
-            pass
-    if result.returncode != 0:
-        raise SupervisorError(
-            f"opencode --agent {agent} exited {result.returncode}:\n"
-            f"{(result.stdout or '')[-2000:]}\n{(result.stderr or '')[-2000:]}"
-        )
-    return result.stdout or ""
-
-
-_FENCED_JSON_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL)
+    raise SupervisorError("Retired OpenCode execution is unavailable")
 
 
 def _iter_top_level_json_values(buf: str):
@@ -848,3 +798,32 @@ def run_bootstrap_cycle(
     if note:
         cycle["note"] = note
     return cycle
+
+
+# Public legacy entry points must refuse before touching factory state.
+def _retired_entrypoint(fn):
+    def refuse(*args, **kwargs):
+        from .runtime_guardrails import reject_legacy_llm
+        reject_legacy_llm("opencode")
+        raise SupervisorError("Retired local-agent orchestration is unavailable")
+
+    refuse.__name__ = fn.__name__
+    refuse.__qualname__ = fn.__qualname__
+    refuse.__doc__ = (
+        "RETIRED: this compatibility entry point always refuses before "
+        "reading or mutating factory state."
+    )
+    return refuse
+
+
+for _retired_name in (
+    "run_inner_loop_auto",
+    "run_eval_plan_auto",
+    "run_northstar_eval_plan_auto",
+    "run_elicitation_auto",
+    "drive_run_to_outcome",
+    "run_audit_only",
+    "run_from_backlog_entry",
+    "run_bootstrap_cycle",
+):
+    globals()[_retired_name] = _retired_entrypoint(globals()[_retired_name])

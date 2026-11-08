@@ -480,8 +480,8 @@ the audit's evaluation pass against the disposable audit worktree."""
     except FileNotFoundError as exc:
         if "promptfoo" in str(exc):
             raise _fail(RuntimeError(
-                f"{exc} -- at least one criterion in this plan still routes to a full agentic pass, "
-                "which shells out to `promptfoo`; install it with `npm install -g promptfoo`"
+                f"{exc} -- the local agentic evaluator has been retired. "
+                "Use deterministic capability evaluation or an approved external review.""
             ))
         raise _fail(exc)
     state = ng.get_state(config).values
@@ -865,9 +865,8 @@ def run_resume(
     except FileNotFoundError as exc:
         if "promptfoo" in str(exc):
             raise _fail(RuntimeError(
-                f"{exc} -- evaluation shells out to the `promptfoo` CLI; "
-                "install it with `npm install -g promptfoo`, or pass a "
-                "custom evaluation_runner via the Python API instead of this CLI"
+                f"{exc} -- the local evaluator is retired. "
+                "Use the supported external-review or deterministic evaluation workflow."
             ))
         raise _fail(exc)
 
@@ -918,10 +917,8 @@ def run_submit_evaluation_plan(
     except FileNotFoundError as exc:
         if "promptfoo" in str(exc):
             raise _fail(RuntimeError(
-                f"{exc} -- at least one criterion in this plan still routes to a full "
-                "agentic pass, which shells out to `promptfoo`; install it with "
-                "`npm install -g promptfoo`, or pass a custom evaluation_runner via "
-                "the Python API instead of this CLI"
+                f"{exc} -- agentic evaluation on the AI device is retired. "
+                "Use deterministic capabilities or approved external-client review."
             ))
         raise _fail(exc)
 
