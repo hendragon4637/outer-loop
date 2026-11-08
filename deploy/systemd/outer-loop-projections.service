@@ -1,0 +1,20 @@
+[Unit]
+Description=AI Factory safe external projections
+After=network-online.target outer-loop-worker.service
+
+[Service]
+Type=oneshot
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+Environment=FACTORY_GOTIFY_URL=http://127.0.0.1:8092
+Environment=FACTORY_GOTIFY_TOKEN_FILE=/home/aipc/.config/outer-loop-integrations/gotify.token
+Environment=FACTORY_PLANE_URL=http://127.0.0.1
+EnvironmentFile=-/home/aipc/.config/outer-loop-integrations/plane.env
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.projection_worker
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/aipc/meta-outer-loop-system/outer-loop-home/integrations
+MemoryMax=192M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=32
