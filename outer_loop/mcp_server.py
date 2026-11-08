@@ -787,6 +787,15 @@ def draft_elicit(draft_id: str, task_spec_draft: dict, new_personas: Optional[li
     return {"draft_id": draft_id, "backlog_entry": result["backlog_entry"]}
 
 
+def _retired_legacy_endpoint(name: str) -> None:
+    """Fail before job enqueue or project mutation for retired automation routes."""
+    from .runtime_guardrails import RuntimeGuardViolation
+    raise RuntimeGuardViolation(
+        f"{name} is a retired local-agent/Promptfoo route. "
+        "Use explicit Claude Desktop submissions and deterministic evaluation instead."
+    )
+
+
 @_tool()
 def draft_elicit_auto(draft_id: str, task: Optional[str] = None, timeout: float = 1800.0) -> dict:
     """Unattended counterpart to draft_elicit: spawns opencode's
@@ -795,6 +804,7 @@ def draft_elicit_auto(draft_id: str, task: Optional[str] = None, timeout: float 
     submits it automatically. Only reachable while the session is paused
     at await_elicitation -- see harness_supervisor.run_elicitation_auto's
     own docstring for why await_north_star isn't handled here."""
+    _retired_legacy_endpoint("draft_elicit_auto")
     kwargs = {"task": task} if task is not None else {}
     try:
         result = harness_supervisor.run_elicitation_auto(BASE_DIR, draft_id, timeout=timeout, **kwargs)
@@ -938,6 +948,7 @@ def northstar_audit_auto_eval_plan(
     Returns {"job_id", "status": "started"} immediately; poll
     job_status(job_id) for the {"audit_id", "evaluation_findings"} this
     used to return directly, or the error if the harness call failed."""
+    _retired_legacy_endpoint("northstar_audit_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
         "northstar_audit_auto_eval_plan", _job_northstar_eval_plan_auto,
@@ -1272,6 +1283,7 @@ def run_auto_inner_loop(
     window. Returns {"job_id", "status": "started"} immediately; poll
     job_status(job_id) for the {"phase", ...} this used to return
     directly, or the error if the harness call failed/was blocked."""
+    _retired_legacy_endpoint("run_auto_inner_loop")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
         "run_auto_inner_loop", _job_run_inner_loop_auto,
@@ -1292,6 +1304,7 @@ def run_auto_eval_plan(
     "Background jobs". Returns {"job_id", "status": "started"}
     immediately; poll job_status(job_id) for the {"phase", ...} this
     used to return directly."""
+    _retired_legacy_endpoint("run_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
         "run_auto_eval_plan", _job_run_eval_plan_auto,
@@ -1312,6 +1325,7 @@ def run_drive(project_id: str, run_number: int, max_retries: int = 3, timeout: f
     ...} this used to return directly -- either way the run itself is
     left exactly where it's paused once the job finishes, safe to
     inspect via run_status or continue by hand."""
+    _retired_legacy_endpoint("run_drive")
     return _start_job(
         "run_drive", harness_supervisor.drive_run_to_outcome,
         base_dir=BASE_DIR, project_id=project_id, run_number=run_number, max_retries=max_retries, timeout=timeout,
@@ -2098,6 +2112,7 @@ def golden_run(project_id: str, scope: str = "run", case_id: Optional[list[str]]
     returned report, before and after a policy/retrieval/prompt change,
     into calibration_diff as --before/--after (or its before/after
     arguments here) to get an accept/reject decision."""
+    _retired_legacy_endpoint("golden_run")
     try:
         return golden_runner_mod.replay_golden_set(
             BASE_DIR, project_id, evaluation_runner_mod.run_promptfoo_eval,
@@ -2812,6 +2827,7 @@ def bootstrap_run_cycle(
     window. Returns {"job_id", "status": "started"} immediately; poll
     job_status(job_id) for the `status`-keyed result above, or the error
     if elicitation/the run/the audit leg raised one."""
+    _retired_legacy_endpoint("bootstrap_run_cycle")
     return _start_job(
         "bootstrap_run_cycle", harness_supervisor.run_bootstrap_cycle,
         base_dir=BASE_DIR, project_id=project_id, north_star=north_star, max_retries=max_retries, timeout=timeout,
@@ -2840,6 +2856,7 @@ def bootstrap_run_audit(project_id: str, timeout: float = 1800.0) -> dict:
     can take a while. Returns {"job_id", "status": "started"}
     immediately; poll job_status(job_id) for the {"status": "audited",
     "audit_id", "audit"} this used to return directly."""
+    _retired_legacy_endpoint("bootstrap_run_audit")
     return _start_job(
         "bootstrap_run_audit", harness_supervisor.run_audit_only,
         base_dir=BASE_DIR, project_id=project_id, timeout=timeout,
@@ -2879,6 +2896,7 @@ def bootstrap_run_from_backlog(
     reasoning as bootstrap_run_cycle's own. Returns {"job_id", "status":
     "started"} immediately; poll job_status(job_id) for the `status`-keyed
     result above, or the error if the run/audit leg raised one."""
+    _retired_legacy_endpoint("bootstrap_run_from_backlog")
     return _start_job(
         "bootstrap_run_from_backlog", harness_supervisor.run_from_backlog_entry,
         base_dir=BASE_DIR, project_id=project_id, task_spec_id=task_spec_id, max_retries=max_retries,
