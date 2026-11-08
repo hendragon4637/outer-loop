@@ -56,6 +56,14 @@ def _extra_targets() -> dict[str, str]:
 
 
 def resolve(tool: str, base_dir: Path) -> Callable[..., Any]:
+    # Durable jobs created before retirement must remain readable, but their
+    # legacy executors can never be resumed, even in observe mode.
+    if tool in _TARGETS:
+        from .runtime_guardrails import RuntimeGuardViolation
+        raise RuntimeGuardViolation(
+            f"Retired legacy-agent job {tool!r} cannot be executed; "
+            "use approved client/manual factory stages instead"
+        )
     from .runtime_guardrails import reject_unsafe_extra_target
     reject_unsafe_extra_target(_extra_targets(), tool)
     extra = _extra_targets().get(tool)
