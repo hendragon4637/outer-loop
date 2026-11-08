@@ -17,7 +17,6 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from ..intelligence.store import FIESStore
 
 ALLOWLIST = {
     "capability.artifact_registered": ("Artifact registered", 2),
@@ -168,11 +167,31 @@ class PlaneClient:
         return str(result["id"])
 
 
+def _read_allowlisted_fies_events(base_dir: str | Path, limit: int = 10000) -> list[dict[str, Any]]:
+    """Read existing evidence through SQLite read-only mode.
+
+    Do not instantiate FIESStore here: its initialization and WAL pragma are
+    intentionally write-capable. Projection must never mutate FIES, even as a
+    side effect of opening the database.
+    """
+    db_path = (Path(base_dir) / "intelligence" / "fies.sqlite3").resolve()
+    uri = f"file:{urllib.parse.quote(str(db_path), safe='/')}?mode=ro"
+    conn = sqlite3.connect(uri, uri=True, timeout=5)
+    conn.row_factory = sqlite3.Row
+    try:
+        marks = ",".join("?" for _ in ALLOWLIST)
+        rows = conn.execute(
+            f"SELECT * FROM events WHERE event_type IN ({marks}) ORDER BY occurred_at DESC LIMIT ?",
+            (*ALLOWLIST.keys(), limit),
+        ).fetchall()
+        return [{**dict(row), "payload": json.loads(row["payload_json"])} for row in rows]
+    finally:
+        conn.close()
+
+
 def enqueue_from_fies(base_dir: str | Path, outbox: ProjectionStore, *, plane_enabled: bool) -> int:
     count = 0
-    for event in FIESStore(base_dir).list_events(limit=10000):
-        if event["event_type"] not in ALLOWLIST:
-            continue
+    for event in _read_allowlisted_fies_events(base_dir):
         count += outbox.enqueue("gotify", event)
         if plane_enabled:
             count += outbox.enqueue("plane", event)

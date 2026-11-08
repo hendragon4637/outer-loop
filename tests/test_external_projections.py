@@ -56,6 +56,15 @@ def test_projection_redacts_unapproved_payload(tmp_path):
     assert safe["payload_sha256"] == raw["payload_sha256"]
 
 
+def test_fies_reader_is_read_only(tmp_path):
+    store, outbox = FIESStore(tmp_path), ProjectionStore(tmp_path)
+    event(store)
+    db = tmp_path / "intelligence" / "fies.sqlite3"
+    before = db.stat().st_mtime_ns
+    enqueue_from_fies(tmp_path, outbox, plane_enabled=False)
+    assert db.stat().st_mtime_ns == before
+
+
 def test_enqueue_is_idempotent_and_allowlisted(tmp_path):
     store, outbox = FIESStore(tmp_path), ProjectionStore(tmp_path)
     event(store)
