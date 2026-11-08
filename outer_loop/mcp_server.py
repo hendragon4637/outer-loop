@@ -798,7 +798,10 @@ def _retired_legacy_endpoint(name: str) -> None:
 
 @_tool()
 def draft_elicit_auto(draft_id: str, task: Optional[str] = None, timeout: float = 1800.0) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("draft_elicit_auto")
     kwargs = {"task": task} if task is not None else {}
     try:
@@ -933,7 +936,10 @@ def _job_northstar_eval_plan_auto(*, project_id: str, audit_id: str, timeout: fl
 def northstar_audit_auto_eval_plan(
     project_id: str, audit_id: str, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("northstar_audit_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1259,7 +1265,10 @@ def _job_run_eval_plan_auto(*, project_id: str, run_number: int, timeout: float,
 def run_auto_inner_loop(
     project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_auto_inner_loop")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1272,7 +1281,10 @@ def run_auto_inner_loop(
 def run_auto_eval_plan(
     project_id: str, run_number: int, task: Optional[str] = None, timeout: float = 1800.0
 ) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_auto_eval_plan")
     kwargs = {"task": task} if task is not None else {}
     return _start_job(
@@ -1283,7 +1295,10 @@ def run_auto_eval_plan(
 
 @_tool()
 def run_drive(project_id: str, run_number: int, max_retries: int = 3, timeout: float = 1800.0) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("run_drive")
     return _start_job(
         "run_drive", harness_supervisor.drive_run_to_outcome,
@@ -2060,7 +2075,10 @@ def golden_capture_from_review_audit(
 
 @_tool()
 def golden_run(project_id: str, scope: str = "run", case_id: Optional[list[str]] = None) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("golden_run")
     try:
         return golden_runner_mod.replay_golden_set(
@@ -2744,7 +2762,10 @@ def bootstrap_run_cycle(
     run_audit_probability: float = 0.3,
     disable_evaluation_plan: bool = False,
 ) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_cycle")
     return _start_job(
         "bootstrap_run_cycle", harness_supervisor.run_bootstrap_cycle,
@@ -2756,7 +2777,10 @@ def bootstrap_run_cycle(
 
 @_tool()
 def bootstrap_run_audit(project_id: str, timeout: float = 1800.0) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_audit")
     return _start_job(
         "bootstrap_run_audit", harness_supervisor.run_audit_only,
@@ -2774,7 +2798,10 @@ def bootstrap_run_from_backlog(
     run_audit_probability: float = 0.3,
     disable_evaluation_plan: bool = False,
 ) -> dict:
-    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.\n\n    Use the explicit approved-client submission and deterministic capability\n    workflows. Existing archived job records remain available for inspection."""
+    """RETIRED: this endpoint cannot execute local AI/Promptfoo stages.
+
+    Use the explicit approved-client submission and deterministic capability
+    workflows. Existing archived job records remain available for inspection."""
     _retired_legacy_endpoint("bootstrap_run_from_backlog")
     return _start_job(
         "bootstrap_run_from_backlog", harness_supervisor.run_from_backlog_entry,
