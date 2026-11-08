@@ -20,11 +20,15 @@ def test_strict_rejects_unapproved_generic_commands(monkeypatch):
         rg.reject_command(["/usr/bin/python3", "-m", "pytest"])
 
 
-def test_observe_preserves_historical_invocations(monkeypatch):
-    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
-    rg.reject_legacy_llm("opencode")
-    rg.reject_legacy_llm("promptfoo")
-    rg.reject_command(["/usr/bin/opencode", "run"])
+@pytest.mark.parametrize("setting", ["observe", "strict", "broken", None])
+def test_legacy_retired_in_every_runtime_mode(monkeypatch, setting):
+    if setting is None:
+        monkeypatch.delenv("OUTER_LOOP_RUNTIME_GUARDS", raising=False)
+    else:
+        monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", setting)
+    for program in ("opencode", "promptfoo", "OpenCode", "PROMPTFOO"):
+        with pytest.raises(rg.RuntimeGuardViolation, match="retired"):
+            rg.reject_legacy_llm(program)
 
 
 def test_unknown_mode_fails_closed(monkeypatch):
