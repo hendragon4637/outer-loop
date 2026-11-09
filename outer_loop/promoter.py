@@ -53,7 +53,7 @@ _ZERO_TESTS = re.compile(
 
 
 class PromotionRefused(Exception):
-    """``code`` is stable: PAUSED, LOCKED, BREAKER_OPEN, SENSOR, VERIFY_FAILED, VERIFY_REQUIRED, MASTER_MOVED, FETCH."""
+    """``code`` is stable: PAUSED, LOCKED, BREAKER_OPEN, SENSOR, VERIFY_FAILED, VERIFY_REQUIRED, MASTER_MOVED, FETCH, FROZEN_REVIEW."""
 
     def __init__(self, code: str, message: str, **detail: Any):
         super().__init__(f"[{code}] {message}")
@@ -189,6 +189,14 @@ def promote(base_dir: Path, project_id: str, branch_name: str, *, source: str = 
             rec.update(status="noop", message="candidate is already contained in master")
             _log(base_dir, rec)
             return rec
+        # FR-001: additive, opt-in guard. Refusal here is a policy refusal, not a failed run, so
+        # `outcome` stays unset (same as FETCH) and does not count toward the circuit breaker.
+        from . import frozen_review as _fr
+        if _fr.gate_mode() == "enforce":
+            try:
+                rec["frozen_review"] = _fr.enforce_promotion_gate(base_dir, project_id, head, repo_path=ws)
+            except _fr.FrozenReviewError as exc:
+                raise PromotionRefused("FROZEN_REVIEW", str(exc)) from exc
         findings = sense_diff(ws, base, head)
         rec["sensors"] = findings
         blockers = sensors_block(findings)

@@ -41,6 +41,9 @@ NS_OWNER = "outer-loop-owner-authorization@v1"
 EV_CANDIDATE = "frozen_review.candidate_registered"
 EV_REVIEW = "frozen_review.review_recorded"
 EV_OWNER = "frozen_review.owner_decision_recorded"
+SCOPE_PROMOTION = "protected_promotion"
+GATE_ENV = "OUTER_LOOP_FROZEN_REVIEW_GATE"
+EVENT_SCAN_LIMIT = 10000
 MAX_TEXT = 256 * 1024
 MAX_SIGNATURE = 16 * 1024
 MAX_AGE = timedelta(days=7)
@@ -291,6 +294,8 @@ def _db(base_dir) -> sqlite3.Connection:
 def _load_request(base_dir, request_id: Any) -> dict[str, Any]:
     if not isinstance(request_id, str) or not re.fullmatch(r"[0-9a-f]{64}", request_id):
         raise FrozenReviewError("UNKNOWN_REQUEST", "request_id missing or malformed")
+    if not (_layout(base_dir)["state"] / "frozen_review.sqlite3").is_file():
+        raise FrozenReviewError("UNKNOWN_REQUEST", "no such frozen review request")
     conn = _db(base_dir)
     try:
         row = conn.execute("SELECT * FROM requests WHERE request_id=?", (request_id,)).fetchone()
@@ -375,14 +380,22 @@ def _write_evidence(base_dir, doc: dict[str, Any]) -> str:
     return digest
 
 
+def _scan(store: FIESStore, event_type: str) -> list[dict[str, Any]]:
+    """All events of one type. Fails closed if the scan window could hide evidence."""
+    rows = store.list_events(event_type=event_type, limit=EVENT_SCAN_LIMIT)
+    if len(rows) >= EVENT_SCAN_LIMIT:
+        raise FrozenReviewError("EVENT_SCAN_LIMIT", f"{event_type} events may exceed the scan window")
+    return rows
+
+
 def _events_for(store: FIESStore, event_type: str, request_id: str) -> list[dict[str, Any]]:
-    rows = [e for e in store.list_events(event_type=event_type, limit=10000)
+    rows = [e for e in _scan(store, event_type)
             if isinstance(e.get("payload"), dict) and e["payload"].get("request_id") == request_id]
     return sorted(rows, key=lambda e: (e["occurred_at"], e["event_id"]))
 
 
 def _find_by_statement(store: FIESStore, event_type: str, stmt_sha: str) -> dict[str, Any] | None:
-    for e in store.list_events(event_type=event_type, limit=10000):
+    for e in _scan(store, event_type):
         if isinstance(e.get("payload"), dict) and e["payload"].get("statement_sha256") == stmt_sha:
             return e
     return None
@@ -402,6 +415,8 @@ def _parse_statement(text: Any, expected_type: str) -> dict[str, Any]:
         raise FrozenReviewError("BAD_STATEMENT", "wrong schema or statement type")
     if not isinstance(obj.get("nonce"), str) or len(obj["nonce"]) < 16:
         raise FrozenReviewError("BAD_STATEMENT", "nonce of at least 16 characters required")
+    if expected_type == "owner_authorization" and obj.get("scope") != SCOPE_PROMOTION:
+        raise FrozenReviewError("BAD_SCOPE", f"owner statement scope must be {SCOPE_PROMOTION}")
     return obj
 
 
@@ -694,7 +709,8 @@ def derive_state(base_dir, request_id: str) -> dict[str, Any]:
         state = f"independently_reviewed_{review['verdict']}"
     else:
         state = "candidate_local"
-    return {"request_id": request_id, "state": state, "artifact_commit_sha": cand["artifact_commit_sha"],
+    return {"request_id": request_id, "state": state, "trust_registry_sha256": _registry_hash(_layout(base_dir)),
+            "artifact_commit_sha": cand["artifact_commit_sha"],
             "artifact_sha256": cand["artifact_sha256"], "criteria_sha256": cand["criteria_sha256"],
             "review": review, "owner_decision": owner, "anomalies": anomalies}
 
@@ -730,3 +746,64 @@ def trust_summary(base_dir) -> dict[str, Any]:
     rp = lay["trust"] / "revoked_fingerprints"
     out["revoked_provisioned"] = rp.is_file()
     return out
+
+
+# ------------------------------------------------------------ promotion gate
+def gate_mode() -> str:
+    """'off' (default; no behaviour change) or 'enforce'. Any other value fails closed."""
+    value = os.environ.get(GATE_ENV, "off").strip().lower()
+    if value not in ("off", "enforce"):
+        raise FrozenReviewError("GATE_MODE_INVALID", f"{GATE_ENV} must be 'off' or 'enforce'")
+    return value
+
+
+def _task_spec_criteria(repo: Path, commit: str) -> dict[str, str]:
+    try:
+        spec = json.loads(_git(repo, "show", f"{commit}:.outer_loop/task_spec.json"))
+        items = spec["acceptance_criteria"]
+        return {c["id"]: c["statement"] for c in items}
+    except (FrozenReviewError, ValueError, KeyError, TypeError) as exc:
+        raise FrozenReviewError("CRITERIA_SOURCE_MISSING",
+                                "frozen task_spec acceptance criteria unreadable at the promoted commit") from exc
+
+
+def enforce_promotion_gate(base_dir, project_id: str, commit_sha: str, *, repo_path) -> dict[str, Any] | None:
+    """Additive guard for every code path that merges a candidate into master.
+
+    No-op when OUTER_LOOP_FROZEN_REVIEW_GATE is unset/'off'. When 'enforce', the exact commit
+    must have an owner_authorized request whose chain re-verifies, with no anomalies, whose
+    frozen artifact hash still equals the live tree hash and whose recorded criteria still
+    equal the commit's own frozen task_spec. It only ever adds a refusal; it never relaxes
+    rails, sensors, verification or strict-mode checks.
+    """
+    if gate_mode() == "off":
+        return None
+    if not isinstance(commit_sha, str) or not _HEX40.fullmatch(commit_sha):
+        raise FrozenReviewError("BAD_COMMIT", "promotion commit must be a full lowercase 40-hex SHA")
+    repo = Path(repo_path).expanduser().resolve()
+    store = FIESStore(base_dir)
+    cands = [e for e in _scan(store, EV_CANDIDATE)
+             if isinstance(e.get("payload"), dict) and e["payload"].get("project_id") == project_id
+             and e["payload"].get("artifact_commit_sha") == commit_sha]
+    if not cands:
+        raise FrozenReviewError("NO_REVIEW_EVIDENCE", "no frozen review request exists for this exact commit")
+    failures: list[str] = []
+    for e in sorted(cands, key=lambda x: (x["occurred_at"], x["event_id"]), reverse=True):
+        cand = e["payload"]
+        try:
+            st = derive_state(base_dir, cand["request_id"])
+            if st["anomalies"]:
+                raise FrozenReviewError("ANOMALIES_PRESENT", "evidence chain has invalid or extra events")
+            assert_promotable(base_dir, cand["request_id"], artifact_commit_sha=commit_sha,
+                              artifact_sha256=cand["artifact_sha256"])
+            _, live, _ = _compute_artifact(repo, commit_sha)
+            if live != cand["artifact_sha256"]:
+                raise FrozenReviewError("STALE_ARTIFACT_HASH", "live tree differs from the authorized hash")
+            if _task_spec_criteria(repo, commit_sha) != {c["id"]: c["statement"] for c in cand["criteria"]}:
+                raise FrozenReviewError("CRITERIA_MISMATCH", "frozen task_spec differs from the reviewed criteria")
+            return {"request_id": cand["request_id"], "artifact_commit_sha": commit_sha,
+                    "artifact_sha256": cand["artifact_sha256"], "criteria_sha256": cand["criteria_sha256"],
+                    "review_event_id": st["review"]["event_id"], "owner_event_id": st["owner_decision"]["event_id"]}
+        except FrozenReviewError as exc:
+            failures.append(f"{cand.get('request_id', '?')[:12]}:{exc.code}")
+    raise FrozenReviewError("PROMOTION_BLOCKED", "; ".join(failures))

@@ -61,7 +61,7 @@ def cmd_owner_statement(a):
     st = {"schema": SCHEMA, "type": "owner_authorization", "request_id": review["request_id"],
           "project_id": review["project_id"], "artifact_commit_sha": review["commit_sha"],
           "artifact_sha256": review["artifact_sha256"], "criteria_sha256": review["criteria_sha256"],
-          "review_statement_sha256": review["statement_sha256"], "decision": a.decision,
+          "scope": "protected_promotion", "review_statement_sha256": review["statement_sha256"], "decision": a.decision,
           "owner_principal": a.owner_principal, "issued_at": now(), "nonce": uuid.uuid4().hex}
     write_exact(a.out, canonical(st))
     print(f"wrote {a.out}. Sign it with a DIFFERENT key than the reviewer key:\n"

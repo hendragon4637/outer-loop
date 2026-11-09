@@ -53,3 +53,17 @@ Conclusion: on this host no secret can be hidden from the Principal, and no on-h
    `trust/revoked_fingerprints`: empty file. Compare `ssh-keygen -lf <pub>` on your machine with `frozen_review_status` output.
 3. Review the PR yourself. Run the canary: Claude registers a THROWAWAY artifact (not one of the five candidates); you sign a review with `statement` then `ssh-keygen -Y sign -n outer-loop-frozen-review@v1`; Claude relays it; confirm `independently_reviewed_pass`; export the bundle and run `verify` on your machine; confirm a builder-side self-review attempt is rejected.
 4. Only then are the five frozen candidates reviewed through this workflow.
+
+## 6. Promotion gate (added in the second commit)
+See `docs/FR-001_security_review.md`. Opt-in via `OUTER_LOOP_FROZEN_REVIEW_GATE=enforce`; default off. Enabling it in production is a separate owner decision and is NOT part of this PR's deployment.
+
+## 7. Non-production canary plan (after an authorized deployment)
+Use a disposable base directory and a throwaway repository, never the five frozen candidates or Lane U data.
+1. Provision disposable reviewer and owner keys on YOUR machine; place only the public keys in that disposable `trust/`.
+2. Claude registers a throwaway commit with its frozen `.outer_loop/task_spec.json`; Claude exports the review packet.
+3. In your own clone verify `git ls-tree -r -z --full-tree <commit> | sha256sum`; review; build and sign the statement on your machine; Claude relays it.
+4. Confirm `independently_reviewed_pass`; sign the owner statement with the other key; relay.
+5. Export the bundle; run `frozen_review_offline.py verify` with YOUR public keys; expect `VERIFIED against your keys`.
+6. Negative checks (each must reject): builder self-review; reviewer key used for the owner decision; modified statement; replay; stale commit.
+7. With `OUTER_LOOP_FROZEN_REVIEW_GATE=enforce` in the disposable environment only, confirm promotion is refused without the chain and allowed with it.
+Only after you accept the canary are real candidate reviews attempted.
