@@ -374,7 +374,7 @@ EXTRA_CSS = (":root{--lk:#0b5cad}@media(prefers-color-scheme:dark){:root{--lk:#7
              ".tabs>input:checked+label{background:var(--hd);font-weight:600}.tabs>input:focus-visible+label{outline:2px solid var(--fg)}"
              ".panel{display:none}#w-all:checked~.p-all,#w-7:checked~.p-7{display:block}"
              ".st-computed{color:var(--ok)}.st-unavailable,.st-insufficient_evidence{color:var(--wn)}.st-undefined_zero_denominator{color:var(--bad)}"
-             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw th,.tw td{padding:4px 4px}.tw th{white-space:nowrap}.toc summary{font-weight:600}.hint{display:none;font-size:13px;color:var(--mut);margin:.5em 0 .1em}@media(max-width:600px){.hint{display:block}}.tw th:first-child,.tw td:first-child{position:sticky;left:0;background:var(--bg);box-shadow:1px 0 0 var(--bd)}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
+             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw th,.tw td{padding:4px 4px}.tw th{white-space:nowrap}.tw2{overflow-x:auto;max-width:100%}.tw2 svg{max-width:none}.toc summary{font-weight:600}.hint{display:none;font-size:13px;color:var(--mut);margin:.5em 0 .1em}@media(max-width:600px){.hint{display:block}}.tw th:first-child,.tw td:first-child{position:sticky;left:0;background:var(--bg);box-shadow:1px 0 0 var(--bd)}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
 CATS = (("productivity", "Throughput and lead time"), ("quality", "Quality of results"), ("autonomy", "Autonomy and intervention"), ("efficiency", "Efficiency and resources"),
         ("self_improvement", "Self-improvement and playbook evolution"), ("evidence", "Evidence coverage"))
 
@@ -442,7 +442,7 @@ def _blank(v) -> str:
 
 def delta_bars(exps, title: str) -> str:
     """One slot per generation row (labelled with generation + short experiment id). Rows without a measured delta get a 'no score' slot, never silently dropped."""
-    pts = [(_gen_label(v, None), v["delta"] if isinstance(v.get("delta"), (int, float)) else None) for v in exps]
+    pts = [(_gen_label(v, None).replace("unlabeled generation", "unlabeled"), v["delta"] if isinstance(v.get("delta"), (int, float)) else None) for v in exps]
     if not any(d is not None for _, d in pts):
         return ""
     top = max(max((abs(d) for _, d in pts if d is not None), default=0.1), 0.1)
@@ -458,8 +458,8 @@ def delta_bars(exps, title: str) -> str:
         y = mid - bh if d >= 0 else mid
         ty = y - 4 if d >= 0 else y + max(bh, 1) + 13
         bs.append(f"<g><rect x={i * w + 8} y={y} width={w - 24} height={max(bh, 1)} fill=currentColor opacity=.55 /><text x={i * w + 4} y={ty}>{d:+.3f}</text>{lab}</g>")
-    return (f"<p class=cap>{_e(title)}</p><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 60} {h + 70}\" width={min(len(pts) * w + 60, 900)} height={h + 70}>"
-            f"<title>{_e(title)}</title><line x1=0 y1={mid} x2={len(pts) * w + 8} y2={mid} stroke=currentColor opacity=.4 />{''.join(bs)}</svg>")
+    return (f"<p class=cap>{_e(title)}</p><div class=tw2><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
+            f"<title>{_e(title)}</title><line x1=0 y1={mid} x2={len(pts) * w + 8} y2={mid} stroke=currentColor opacity=.4 />{''.join(bs)}</svg></div>")
 
 
 def _pct(x: dict):

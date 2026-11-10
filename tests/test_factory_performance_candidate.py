@@ -35,5 +35,5 @@ def test_delta_bars_keeps_every_generation_and_labels_duplicates():
             {"generation": "gen-006", "experiment_id": "bbbbbbbb22", "delta": None},
             {"generation": None, "experiment_id": "cccccccc33", "delta": -0.05}]
     svg = fp.delta_bars(exps, "t")
-    assert "gen-006 [aaaaaaaa]" in svg and "gen-006 [bbbbbbbb]" in svg and "unlabeled generation [cccccccc]" in svg
+    assert "gen-006 [aaaaaaaa]" in svg and "gen-006 [bbbbbbbb]" in svg and "unlabeled [cccccccc]" in svg
     assert svg.count("no score") == 1
