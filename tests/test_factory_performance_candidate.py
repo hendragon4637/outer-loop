@@ -56,3 +56,8 @@ def test_scroll_containers_are_keyboard_focusable_regions():
     from outer_loop.intelligence import factory_performance as fp
     assert "tabindex=0 role=region aria-label='Scrollable chart'" in fp.delta_bars([{"generation": "g", "experiment_id": "aaaaaaaa", "delta": 0.1}], "t")
     assert 'class="tw" tabindex="0" role="region"' in fp._hint_wide_tables('<div class="tw"><table></table></div>')
+
+
+def test_header_wrap_only_on_wide_screens():
+    src = __import__("inspect").getsource(__import__("outer_loop.intelligence.factory_performance", fromlist=["x"]))
+    assert ".tw th{white-space:nowrap}@media(min-width:601px){.tw th{white-space:normal}}" in src
