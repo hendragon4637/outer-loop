@@ -8,6 +8,7 @@ OUT=${PERF_OUT:-$HOME_DIR/performance-dashboard}
 VENV=${VENV:-$REPO/.venv}
 PY=${PY:-$VENV/bin/python}
 UVPY=${UVPY:-$HOME/.local/share/uv/python}
+mkdir -p "$OUT"; exec 9>"$OUT/.refresh.lock"; flock -n 9 || { echo "another refresh is running" >&2; exit 0; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 mkdir "$work/snap" "$work/out"; chmod 0777 "$work/out"
 "$PY" - "$HOME_DIR/intelligence/fies.sqlite3" "$work/snap/fies.sqlite3" <<'PYEOF'
@@ -25,20 +26,25 @@ bwrap --unshare-all --die-with-parent --new-session --clearenv \
   --ro-bind "$REPO/outer_loop" /work/outer_loop --ro-bind "$work/snap" /data --bind "$work/out" /out \
   --chdir /work "$PY" -m outer_loop.intelligence.factory_performance --db /data/fies.sqlite3 --out /out/index.html --json /out/kpi.json
 # refuse to publish anything that looks like a path or credential
-if grep -qE '(/home/|/opt/|/tmp/|/Users/|/root/|ghp_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{12,}|BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{20,})' "$work/out/index.html" "$work/out/kpi.json"; then
-  echo "leak scan failed; keeping previous release" >&2; exit 3; fi
-sha=$(sha256sum "$work/out/index.html" | cut -c1-12)
+[ -s "$work/out/index.html" ] && [ -s "$work/out/kpi.json" ] || { echo "empty output; keeping previous release" >&2; exit 4; }
+rc=0; grep -qE '(/home/|/opt/|/tmp/|/Users/|/root/|ghp_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{12,}|BEGIN [A-Z ]*PRIVATE KEY|sk-[A-Za-z0-9]{20,})' "$work/out/index.html" "$work/out/kpi.json" || rc=$?
+[ "$rc" -eq 1 ] || { echo "leak scan hit or error (rc=$rc); keeping previous release" >&2; exit 3; }
+sha=$(cat "$work/out/index.html" "$work/out/kpi.json" | sha256sum | cut -c1-12)
 rel="$OUT/releases/$sha"
 if [ ! -d "$rel" ]; then
-  mkdir -p "$rel"; install -m 0644 "$work/out/index.html" "$work/out/kpi.json" "$rel/"
-  "$PY" - "$rel" "$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)" <<'PYEOF'
+  tmprel="$OUT/releases/.tmp-$sha-$$"; mkdir -p "$tmprel"; install -m 0644 "$work/out/index.html" "$work/out/kpi.json" "$tmprel/"
+  "$PY" - "$tmprel" "$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)" <<'PYEOF'
 import hashlib, json, sys, datetime, pathlib
 r = pathlib.Path(sys.argv[1]); k = json.loads((r / "kpi.json").read_text())["all"]
 h = lambda n: hashlib.sha256((r / n).read_bytes()).hexdigest()
 (r / "manifest.json").write_text(json.dumps({"status": "DEPLOYED", "deployed_checkout_sha": sys.argv[2], "as_of": k["as_of"], "fies_events_used": k["integrity"]["used_events"],
     "generated_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "index_html_sha256": h("index.html"), "kpi_json_sha256": h("kpi.json")}, indent=1) + "\n")
 PYEOF
+  sync; mv -T "$tmprel" "$rel"
 fi
+touch "$rel"
 ln -sfn "$rel" "$OUT/current.tmp" && mv -T "$OUT/current.tmp" "$OUT/current"
-ls -1dt "$OUT"/releases/*/ | tail -n +6 | xargs -r rm -rf
+cur=$(readlink -f "$OUT/current")
+ls -1dt "$OUT"/releases/*/ | sed "s#/\$##" | tail -n +6 | grep -vxF "$cur" | xargs -r rm -rf
+rm -rf "$OUT"/releases/.tmp-* 2>/dev/null || true
 echo "published $sha"
