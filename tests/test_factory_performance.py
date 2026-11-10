@@ -202,6 +202,13 @@ def test_render_is_static_escaped_and_honest(tmp_path):
     assert not re.search(r"<(script|iframe|img|link)\b", h, re.I) and "http://" not in h and "https://" not in h
 
 
+def test_render_has_required_sections():
+    a = fp.compute(data())
+    h = fp.render(a, fp.compute(data(), window_days=7), [])
+    for t in ("Executive overview", "Playbook and domain evidence", "Metric definitions and limitations", "Reliability and security blockers", "Artifact explorer", "Evidence coverage"):
+        assert t in h
+
+
 def test_cli_roundtrip(tmp_path):
     db = tmp_path / "f.sqlite3"
     c = sqlite3.connect(db)
