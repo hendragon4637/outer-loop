@@ -1,0 +1,10 @@
+{
+  "name": "artifact-probe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic offline layout probe for browser-rendered artifacts (AQ-003). Not wired into any factory service.",
+  "dependencies": {
+    "axe-core": "4.10.2",
+    "playwright-core": "1.52.0"
+  }
+}

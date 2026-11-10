@@ -110,6 +110,7 @@ from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
 from . import calibration_diff as calibration_diff_mod
 from . import evaluation_runner as evaluation_runner_mod
+from . import worktree_policy
 from . import git_ops
 from . import playbook_activation as activation_mod
 from . import golden as golden_mod
@@ -2420,12 +2421,13 @@ def list_worktree_files(project_id: str, kind: str, path: str = "", run_number: 
     _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
+    worktree_policy.check_read(root, path, target)
     if not target.is_dir():
         raise ValueError(f"{path!r} is not a directory under this target")
-    entries = [
+    entries = worktree_policy.filter_entries([
         {"name": child.name, "type": "dir" if child.is_dir() else "file", "size": (child.stat().st_size if child.is_file() else None)}
         for child in sorted(target.iterdir())
-    ]
+    ])
     return {"path": path, "entries": entries}
 
 
@@ -2462,6 +2464,7 @@ def read_worktree_file(
     _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
+    worktree_policy.check_read(root, path, target)
     if not target.is_file():
         raise ValueError(f"{path!r} is not a file under this target")
     data = target.read_bytes()
