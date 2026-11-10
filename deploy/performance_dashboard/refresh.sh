@@ -45,6 +45,6 @@ fi
 touch "$rel"
 ln -sfn "$rel" "$OUT/current.tmp" && mv -T "$OUT/current.tmp" "$OUT/current"
 cur=$(readlink -f "$OUT/current")
-ls -1dt "$OUT"/releases/*/ | sed "s#/\$##" | tail -n +6 | grep -vxF "$cur" | xargs -r rm -rf
+ls -1dt "$OUT"/releases/*/ | sed "s#/\$##" | tail -n +6 | { grep -vxF "$cur" || true; } | xargs -r rm -rf
 rm -rf "$OUT"/releases/.tmp-* 2>/dev/null || true
 echo "published $sha"
