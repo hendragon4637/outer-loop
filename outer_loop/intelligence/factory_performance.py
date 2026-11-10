@@ -369,11 +369,12 @@ def compute(data: dict, *, as_of=None, window_days=None, tz: str = "Asia/Jakarta
 
 
 # ---------------------------------------------------------------------- render
-EXTRA_CSS = (".kpi small{color:var(--fg);font-size:13px}.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
+EXTRA_CSS = (":root{--lk:#0b5cad}@media(prefers-color-scheme:dark){:root{--lk:#79b8ff}}"
+             ".kpi small{color:var(--fg);font-size:13px}.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
              ".tabs>input:checked+label{background:var(--hd);font-weight:600}.tabs>input:focus-visible+label{outline:2px solid var(--fg)}"
              ".panel{display:none}#w-all:checked~.p-all,#w-7:checked~.p-7{display:block}"
              ".st-computed{color:var(--ok)}.st-unavailable,.st-insufficient_evidence{color:var(--wn)}.st-undefined_zero_denominator{color:var(--bad)}"
-             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
+             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw table{font-size:13px}.tw th,.tw td{padding:4px 6px}.toc summary{font-weight:600}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
 CATS = (("productivity", "Throughput and lead time"), ("quality", "Quality of results"), ("autonomy", "Autonomy and intervention"), ("efficiency", "Efficiency and resources"),
         ("self_improvement", "Self-improvement and playbook evolution"), ("evidence", "Evidence coverage"))
 
@@ -420,6 +421,14 @@ EVIDENCE_LABELS = {"objective_verified": "Objective checks passed", "objective_v
 
 def _ev(v) -> str:
     return EVIDENCE_LABELS.get(v, str(v).replace("_", " ")) if v else UNAVAILABLE
+
+
+def _gen_label(v: dict, latest) -> str:
+    """Generation plus short experiment id, so unlabeled or duplicate-generation rows are distinguishable; newest labeled generation is marked."""
+    g = v.get("generation")
+    base = str(g) if g not in (None, "") else "unlabeled generation"
+    eid = str(v.get("experiment_id") or "")[:8]
+    return f"{base} [{eid}]" + (" (latest)" if latest and g == latest else "") if eid else base + (" (latest)" if latest and g == latest else "")
 
 
 def _blank(v) -> str:
@@ -475,7 +484,8 @@ def _panel(r: dict, label: str, pre: str = "a", suffix: str = "") -> str:
             f"Experiments approved by the owner: {_e(show(g['exp_approved']))}.</p>")
     if g["independent_accepted"]["value"] == 0:
         head += "<p>Local promotion and same-session results are not independent validation.</p>"
-    exps = "".join(f"<tr><td>{_e(_blank(v['generation']))}</td><td>{_e(_blank(v['domain']))}</td><td>{_e(v['status'])}</td><td>{_e(v['baseline'] if v['baseline'] is not None else UNAVAILABLE)}</td>"
+    latest_gen = max((str(v['generation']) for v in r["experiments"] if v.get('generation')), default=None)
+    exps = "".join(f"<tr><td>{_e(_gen_label(v, latest_gen))}</td><td>{_e(_blank(v['domain']))}</td><td>{_e(v['status'])}</td><td>{_e(v['baseline'] if v['baseline'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['candidate'] if v['candidate'] is not None else UNAVAILABLE)}</td><td>{_e(v['delta'] if v['delta'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['pairs'] if v['pairs'] is not None else UNAVAILABLE)}</td><td>{_e(v['sign_p'] if v['sign_p'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(_ev(v['evidence_level']))}</td><td>{'yes' if v['independent'] is True else 'no/unknown'}</td><td>{'yes' if v['approved'] else 'no'}</td></tr>" for v in r["experiments"])
@@ -497,7 +507,7 @@ def _panel(r: dict, label: str, pre: str = "a", suffix: str = "") -> str:
              ("playbook", "Playbook and domain evidence", "<p class=mut>Playbook effectiveness is shown in the self-improvement table above; it stays Insufficient evidence until matched before/after outcomes are recorded. Domain results are in the domain comparison table.</p>"),
              ("projects", "Projects", proj_t), ("artifacts", "Artifact explorer (registered artifacts)", art_t),
              ("integrity", "Data integrity of this slice", "<p class=mut>Events dropped before any metric, with the reason.</p>" + integ)]
-    toc = f"<nav class=toc aria-label=\"Sections in {_e(label)}\">" + " ".join(f"<a href=\"#{pre}-{i}\">{_e(t)}</a>" for i, t, _ in secs) + "</nav>"
+    toc = f"<details class=toc><summary>Sections in {_e(label)}</summary><nav aria-label=\"Sections in {_e(label)}\" class=jump>" + " ".join(f"<a href=\"#{pre}-{i}\">{_e(t)}</a>" for i, t, _ in secs) + "</nav></details>"
     return toc + "".join(f"<section><h2 id=\"{pre}-{i}\">{_e(t)}{suffix}</h2>{h}</section>" for i, t, h in secs)
 
 
@@ -513,7 +523,7 @@ def render(all_t: dict, last7: dict, blockers: list[dict]) -> str:
         "<a class=skip href=#main>Skip to content</a>"
         "<header><h1>AI Factory performance</h1><p>Is the factory effective, efficient, reliable, autonomous and improving, and what evidence says so?</p></header>"
         '<nav class=jump aria-label="Page"><a href="#verdict">Verdict</a> <a href="#how">How to read this page</a> <a href="#window">Time window</a> <a href="#blockers">Blockers</a> <a href="#limits">Definitions</a></nav>'
-        f"<main id=main><div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span></div>"
+        f"<main id=main><div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span><span><b>Source:</b> read-only FIES snapshot as of the time above; candidate view, not deployed. Not evidence of self-improvement.</span></div>"
         f"{_verdict(all_t, blockers)}"
         "<details id=how class=warn><summary><b>How to read this page</b></summary><p>Only recorded FIES events are used. Nothing is estimated, backfilled or illustrative. Unavailable means never instrumented. "
         "Undefined means a rate has no denominator, which is different from zero. Local promotion and same-session results are never counted as independent acceptance. "
