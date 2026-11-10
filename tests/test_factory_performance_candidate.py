@@ -42,5 +42,17 @@ def test_delta_bars_keeps_every_generation_and_labels_duplicates():
 def test_delta_chart_has_phone_swipe_hint_gated_to_narrow_screens():
     from outer_loop.intelligence import factory_performance as fp
     svg = fp.delta_bars([{"generation": "gen-1", "experiment_id": "aaaaaaaa11", "delta": 0.1}], "t")
-    assert "Swipe the chart sideways" in svg and svg.index("class=hint") < svg.index("<div class=tw2>")
+    assert "Swipe the chart sideways" in svg and svg.index("class=hint") < svg.index("<div class=tw2")
     assert ".hint{display:none" in __import__("inspect").getsource(fp)
+
+
+def test_page_does_not_claim_candidate_or_undeployed_status():
+    import pathlib
+    src = pathlib.Path(__import__("outer_loop.intelligence.factory_performance", fromlist=["x"]).__file__).read_text()
+    assert "candidate view" not in src and "not deployed" not in src
+
+
+def test_scroll_containers_are_keyboard_focusable_regions():
+    from outer_loop.intelligence import factory_performance as fp
+    assert "tabindex=0 role=region aria-label='Scrollable chart'" in fp.delta_bars([{"generation": "g", "experiment_id": "aaaaaaaa", "delta": 0.1}], "t")
+    assert 'class="tw" tabindex="0" role="region"' in fp._hint_wide_tables('<div class="tw"><table></table></div>')

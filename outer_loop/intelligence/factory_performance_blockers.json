@@ -1,58 +1,66 @@
 [
- {
-  "id": "fr-001-review",
-  "title": "FR-001 independent-review gate is deployed (master c6416e4) but switched off; no reviewer or owner signing keys and no independent review exist",
-  "status": "deployed, not enforced",
-  "owner_action": "Yes: create reviewer and owner keys on your machine, run the canary, then decide on enforcement",
-  "as_of": "2026-11-10",
-  "source": "Principal read-only check: frozen_review_status shows no signers; gate env var absent"
- },
- {
-  "id": "run-make-target-unconfined",
-  "title": "run_make_target is not OS-confined (OUTER_LOOP_SANDBOX_DISABLED flag present in deployed .env)",
-  "status": "open",
-  "owner_action": "Yes: review PR #62 (draft, unreviewed) which makes it fail closed, then decide whether to merge",
-  "as_of": "2026-11-10",
-  "source": "Principal read-only observation; PR #62 branch cc92f42b"
- },
- {
-  "id": "worktree-secret-filter",
-  "title": "read_worktree_file and list_worktree_files have no secret or holdout filter",
-  "status": "open",
-  "owner_action": "Yes: same review of PR #62 (contains a filter, not deployed)",
-  "as_of": "2026-11-10",
-  "source": "Principal inspection of the deployed code"
- },
- {
-  "id": "github-pat-rotation",
-  "title": "GitHub PAT exposure: rotation deferred by owner",
-  "status": "open (owner-controlled)",
-  "owner_action": "Yes: rotate when you are ready",
-  "as_of": "2026-11-10",
-  "source": "Owner decision recorded in Project Knowledge"
- },
- {
-  "id": "vault-sealed",
-  "title": "Vault is sealed at boot and aipc-docker.service has failed since Nov 4 (containers are running)",
-  "status": "open",
-  "owner_action": "Yes: unseal Vault",
-  "as_of": "2026-11-10",
-  "source": "Principal systemd observation"
- },
- {
-  "id": "subagent-server-identity",
-  "title": "Plugin subagents have no distinct server-side identity (tool lists are client-side only)",
-  "status": "open",
-  "owner_action": "No: needs a design you authorize first (Lane E)",
-  "as_of": "2026-11-10",
-  "source": "Plugin registry metadata"
- },
- {
-  "id": "github-no-protection",
-  "title": "GitHub cannot enforce branch protection or required review on this private repo (plan limit); no CI workflows exist",
-  "status": "open",
-  "owner_action": "Optional: upgrade the plan or make the repo public",
-  "as_of": "2026-11-10",
-  "source": "GitHub REST: 403 upgrade required; 0 workflows"
- }
+  {
+    "id": "fr-001-review",
+    "title": "FR-001 independent-review gate is deployed (master c6416e4) but switched off; no reviewer or owner signing keys and no independent review exist",
+    "status": "deployed, not enforced",
+    "owner_action": "Yes: create reviewer and owner keys on your machine, run the canary, then decide on enforcement",
+    "as_of": "2026-11-10",
+    "source": "Principal read-only check: frozen_review_status shows no signers; gate env var absent"
+  },
+  {
+    "id": "run-make-target-unconfined",
+    "title": "run_make_target is not OS-confined (OUTER_LOOP_SANDBOX_DISABLED=1 is present in the deployed .env)",
+    "status": "open",
+    "owner_action": "Yes: PR #67 (draft, unmerged) makes it fail closed but is incompatible with the current flag value (install/test would be denied); decide on the flag first",
+    "as_of": "2026-11-10",
+    "source": "Principal observation 2026-11-10 22:30: flag present; #67 compatibility matrix in AQ-004 report"
+  },
+  {
+    "id": "worktree-secret-filter",
+    "title": "Worktree readers deny protected paths (.env, .git/config, escapes; deployed in master 07db09d) but have no content-level secret or holdout filter",
+    "status": "partially mitigated; open",
+    "owner_action": "Yes: authorize a content-level filter design (Lane E)",
+    "as_of": "2026-11-10",
+    "source": "Fresh MCP session after the 22:11 cutover: .env and .git/config return PATH_DENIED; content filtering not implemented"
+  },
+  {
+    "id": "github-pat-rotation",
+    "title": "GitHub PAT exposure: rotation deferred by owner",
+    "status": "open (owner-controlled)",
+    "owner_action": "Yes: rotate when you are ready",
+    "as_of": "2026-11-10",
+    "source": "Owner decision recorded in Project Knowledge"
+  },
+  {
+    "id": "vault-sealed",
+    "title": "aipc-docker.service has failed since Nov 4 (containers are running); Vault was reachable and unsealed at 22:30",
+    "status": "open",
+    "owner_action": "Yes: decide whether to repair aipc-docker.service (the earlier sealed-at-boot state was not present at 22:30)",
+    "as_of": "2026-11-10",
+    "source": "systemd is-failed aipc-docker.service; Vault seal-status sealed=false"
+  },
+  {
+    "id": "subagent-server-identity",
+    "title": "Plugin subagents have no distinct server-side identity (tool lists are client-side only)",
+    "status": "open",
+    "owner_action": "No: needs a design you authorize first (Lane E)",
+    "as_of": "2026-11-10",
+    "source": "Plugin registry metadata"
+  },
+  {
+    "id": "github-no-protection",
+    "title": "GitHub cannot enforce branch protection or required review on this private repo (plan limit); no CI workflows exist",
+    "status": "open",
+    "owner_action": "Optional: upgrade the plan or make the repo public",
+    "as_of": "2026-11-10",
+    "source": "GitHub REST: 403 upgrade required; 0 workflows"
+  },
+  {
+    "id": "opencode-autorestart",
+    "title": "opencode-server.service (retired OpenCode component) is in an auto-restart loop",
+    "status": "open",
+    "owner_action": "Yes: decide whether to disable the unit (Principal must not launch or change OpenCode)",
+    "as_of": "2026-11-10",
+    "source": "systemctl --user: activating (auto-restart), observed before and after the 22:11 cutover"
+  }
 ]

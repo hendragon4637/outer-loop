@@ -433,7 +433,7 @@ def _gen_label(v: dict, latest) -> str:
 
 def _hint_wide_tables(h: str) -> str:
     """Phones: say that wide tables scroll sideways (no script on this page, so the hint is CSS-gated to narrow screens)."""
-    return h.replace('<div class="tw">', '<p class=hint>Wide tables scroll sideways; the first column stays in view.</p><div class="tw">')
+    return h.replace('<div class="tw">', '<p class=hint>Wide tables scroll sideways; the first column stays in view.</p><div class="tw" tabindex="0" role="region" aria-label="Scrollable table">')
 
 
 def _blank(v) -> str:
@@ -458,7 +458,7 @@ def delta_bars(exps, title: str) -> str:
         y = mid - bh if d >= 0 else mid
         ty = y - 4 if d >= 0 else y + max(bh, 1) + 13
         bs.append(f"<g><rect x={i * w + 8} y={y} width={w - 24} height={max(bh, 1)} fill=currentColor opacity=.55 /><text x={i * w + 4} y={ty}>{d:+.3f}</text>{lab}</g>")
-    return (f"<p class=cap>{_e(title)}</p><p class=hint>Swipe the chart sideways to see every generation.</p><div class=tw2><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
+    return (f"<p class=cap>{_e(title)}</p><p class=hint>Swipe the chart sideways to see every generation.</p><div class=tw2 tabindex=0 role=region aria-label='Scrollable chart'><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
             f"<title>{_e(title)}</title><line x1=0 y1={mid} x2={len(pts) * w + 8} y2={mid} stroke=currentColor opacity=.4 />{''.join(bs)}</svg></div>")
 
 
@@ -534,7 +534,7 @@ def render(all_t: dict, last7: dict, blockers: list[dict]) -> str:
         "<a class=skip href=#main>Skip to content</a>"
         "<header><h1>AI Factory performance</h1><p>Is the factory effective, efficient, reliable, autonomous and improving, and what evidence says so?</p></header>"
         '<nav class=jump aria-label="Page"><a href="#verdict">Verdict</a> <a href="#how">How to read this page</a> <a href="#window">Time window</a> <a href="#blockers">Blockers</a> <a href="#limits">Definitions</a></nav>'
-        f"<main id=main><div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span><span><b>Source:</b> read-only FIES snapshot as of the time above; candidate view, not deployed. Not evidence of self-improvement.</span></div>"
+        f"<main id=main><div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span><span><b>Source:</b> read-only FIES snapshot as of the time above. Not evidence of self-improvement.</span></div>"
         f"{_verdict(all_t, blockers)}"
         "<details id=how class=warn><summary><b>How to read this page</b></summary><p>Only recorded FIES events are used. Nothing is estimated, backfilled or illustrative. Unavailable means never instrumented. "
         "Undefined means a rate has no denominator, which is different from zero. Local promotion and same-session results are never counted as independent acceptance. "
