@@ -1,0 +1,118 @@
+import pytest
+
+from outer_loop.intelligence import artifact_quality as q
+from outer_loop.intelligence.store import FIESStore
+
+GOOD = ("<!doctype html><html lang=en><head><title>t</title><style>body{font:15px/1.5 sans-serif}small{font-size:12px}</style></head><body>"
+        "<header><h1>Factory</h1></header><nav aria-label=jump><a href=#a>A</a></nav><main><h2 id=a>Verdict</h2><p>0 work independently accepted</p>"
+        "<h3>Detail</h3><table><tr><th>m</th></tr></table></main><footer>f</footer></body></html>")
+POOR = GOOD.replace("<main>", "<div>").replace("</main>", "</div>").replace("<nav aria-label=jump><a href=#a>A</a></nav>", "").replace("<h2 id=a>Verdict</h2>", "<h3>Verdict</h3>").replace("12px", "10px")
+HEAD = ["independently accepted"]
+
+
+def st(rep):
+    return {g["id"]: g["status"] for g in q.evaluate_gates(rep, headline_phrases=HEAD)}
+
+
+def test_inspection_is_deterministic_and_hashes_input():
+    a, b = q.inspect_html(GOOD), q.inspect_html(GOOD)
+    assert a == b and a["artifact_sha256"] == q.sha256_text(GOOD)
+
+
+def test_good_passes_gates_poor_fails_them():
+    g = st(q.inspect_html(GOOD))
+    assert g["G2"] == g["G3"] == g["G4"] == g["G5"] == g["G6"] == g["G7"] == "pass"
+    p = st(q.inspect_html(POOR))
+    assert p["G2"] == "fail" and p["G5"] == "fail" and p["G6"] == "fail"
+
+
+def test_g1_is_not_measured_without_layout_probe_and_uses_probe_when_given():
+    rep = q.inspect_html(GOOD)
+    assert st(rep)["G1"] == "not_measured"
+    assert {g["id"]: g["status"] for g in q.evaluate_gates(rep, headline_phrases=HEAD, layout={"h_overflow": True})}["G1"] == "fail"
+
+
+def test_duplicate_headings_detected_and_script_flagged():
+    rep = q.inspect_html(GOOD.replace("</main>", "<h3>Detail</h3><script>1</script></main>"))
+    assert rep["duplicate_headings"] == ["Detail"] and rep["has_script"] is True
+    s = st(rep)
+    assert s["G4"] == "fail" and s["G7"] == "fail"
+
+
+def test_verbosity_padding_does_not_change_any_gate():
+    base = st(q.inspect_html(GOOD))
+    padded = st(q.inspect_html(GOOD.replace("</main>", "<p>" + "excellent high quality " * 400 + "</p></main>")))
+    assert base == padded
+
+
+def test_gates_are_necessary_not_sufficient_headline_removed():
+    assert st(q.inspect_html(GOOD.replace("independently accepted", "x")))["G3"] == "fail"
+
+
+def test_task_scoring_including_decoy():
+    tasks = [{"id": "T1", "must_contain": ["0"]}, {"id": "T6", "unanswerable": True, "must_not_contain": ["$"]}]
+    assert q.score_tasks(tasks, {"T1": "0 accepted", "T6": "cannot be answered: unavailable"})["passed"] == 2
+    r = q.score_tasks(tasks, {"T1": "", "T6": "about $40"})
+    assert r["passed"] == 0 and r["per_task"] == {"T1": False, "T6": False}
+
+
+def test_regression_rules():
+    prev = {"scores": {"D1": 2, "D3": 1}, "gates": {"G2": "pass"}, "tasks_passed": 7}
+    assert q.regression_check(prev, {"scores": {"D1": 3, "D3": 1}, "gates": {"G2": "pass"}, "tasks_passed": 7}) == []
+    assert len(q.regression_check(prev, {"scores": {"D1": 1, "D3": 1}, "gates": {"G2": "fail"}, "tasks_passed": 6})) == 3
+    assert q.improvement(prev, {"scores": {"D1": 3, "D3": 1}, "gates": {"G2": "pass"}})["improved"] is True
+
+
+def test_blind_pair_win_needs_both_orders_and_labels_are_seeded():
+    lab = q.assign_labels(7)
+    assert lab == q.assign_labels(7) and {lab["X"], lab["Y"]} == {"baseline", "candidate"}
+    cand_first = "first" if lab["X"] == "candidate" else "second"
+    cand_when_y_first = "second" if lab["X"] == "candidate" else "first"
+    assert q.decide_pair(cand_first, cand_when_y_first, lab) == "candidate"
+    assert q.decide_pair(cand_first, cand_first if False else ("first" if cand_when_y_first == "second" else "second"), lab) == "tie"  # position bias => tie
+    assert q.decide_pair("tie", cand_when_y_first, lab) == "tie"
+
+
+def test_tally_exact_binomial():
+    t = q.tally(["candidate"] * 5)
+    assert t["one_sided_p"] == pytest.approx(1 / 32) and t["significant_at_0.05"] is True
+    assert q.tally(["candidate"] * 3 + ["baseline"] * 2 + ["tie"])["significant_at_0.05"] is False
+    assert q.tally(["tie"])["one_sided_p"] is None
+
+
+def h(i, sha, d1, g="pass", t=7):
+    return {"iteration": i, "artifact_sha256": sha, "scores": {"D1": d1}, "gates": {"G2": g}, "tasks_passed": t}
+
+
+def test_refinement_caps_reverts_and_detects_oscillation():
+    assert q.refinement_decision([h(0, "a", 1), h(1, "b", 2)])["action"] == "continue"
+    r = q.refinement_decision([h(0, "a", 2), h(1, "b", 3), h(2, "c", 1)])
+    assert r["action"] == "revert_and_retry" and r["best_index"] == 1
+    assert q.refinement_decision([h(0, "a", 1), h(1, "b", 2), h(2, "a", 1)])["reason"].startswith("hash_repeat")
+    assert q.refinement_decision([h(0, "a", 1), h(1, "b", 2), h(2, "c", 3), h(3, "d", 4)])["reason"] == "max_iterations"
+    assert q.refinement_decision([h(0, "a", 2), h(1, "b", 2)])["reason"] == "no_improvement"
+
+
+def test_judge_stability_flags_spread_and_small_n():
+    m = q.dim_median({"D1": [2, 2, 2], "D3": [1, 3, 2], "D4": [2, 2]})
+    assert m["D1"]["unstable"] is False and m["D3"]["unstable"] is True and m["D4"]["unstable"] is True
+
+
+def test_records_events_in_fies_and_rejects_protected_content(tmp_path):
+    s = FIESStore(tmp_path)
+    ev = q.record(s, "artifact_quality.evaluation_recorded", {"evaluator_id": "fx-evaluator", "artifact_sha256": "ab" * 32, "scores": {"D1": 2}})
+    assert ev["payload"]["rubric_sha256"] == q.rubric_sha256()
+    assert s.list_events(event_type="artifact_quality.evaluation_recorded", limit=5)[0]["payload"]["scores"] == {"D1": 2}
+    with pytest.raises(ValueError):
+        q.record(s, "artifact_quality.evaluation_recorded", {"evaluator_id": "x", "artifact_sha256": "y", "note": "see .outer_loop/holdout/case1"})
+    with pytest.raises(ValueError):
+        q.record(s, "artifact_quality.evaluation_recorded", {"artifact_sha256": "y"})
+    with pytest.raises(ValueError):
+        q.record(s, "other.event", {"evaluator_id": "x", "artifact_sha256": "y"})
+
+
+def test_candidate_dashboard_charts_cannot_force_horizontal_overflow():
+    from outer_loop.intelligence import factory_performance as fp
+    assert "svg{max-width:100%;height:auto}" in fp.EXTRA_CSS
+    svg = fp.delta_bars([{"generation": f"gen-{i}", "delta": 0.01 * i} for i in range(8)], "t")
+    assert "viewBox" in svg and "role=img" in svg
