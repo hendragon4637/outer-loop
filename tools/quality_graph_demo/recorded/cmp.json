@@ -1,0 +1,4 @@
+{"R1i1":{"order_xy":"second","order_yx":"first","labels":{"X":"baseline","Y":"candidate"}},
+ "R2i1":{"order_xy":"first","order_yx":"second","labels":{"X":"baseline","Y":"candidate"}},
+ "R3i1":{"order_xy":"tie","order_yx":"tie","labels":{"X":"baseline","Y":"candidate"}},
+ "R3i2":{"order_xy":"first","order_yx":"second","labels":{"X":"candidate","Y":"baseline"}}}

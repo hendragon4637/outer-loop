@@ -1,0 +1,957 @@
+{
+ "probe_version": "0.1.0",
+ "node": "v22.22.1",
+ "artifacts": {
+  "B0": {
+   "sha256": "85c4a850021a1a891ec9c6c78536d56e040a55f344ec3085d835ca76a78f0bef",
+   "bytes": 2300,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 700,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": true,
+     "h_overflow_offenders": [
+      "table",
+      "thead",
+      "tr",
+      "th",
+      "th",
+      "th",
+      "th",
+      "tbody"
+     ],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 700,
+      "inner": 390,
+      "scrolled_x": 310
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    }
+   }
+  },
+  "C1": {
+   "sha256": "9b2c3cf9db4de9c75bc911c2ba053ba427494446d17a5d79d2ad806b5b62e9fc",
+   "bytes": 2300,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 700,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": true,
+     "h_overflow_offenders": [
+      "table",
+      "thead",
+      "tr",
+      "th",
+      "th",
+      "th",
+      "th",
+      "tbody"
+     ],
+     "text_nodes": 59,
+     "min_font_px": 13,
+     "tiny_text_nodes": 0,
+     "small_text_nodes": 0,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 700,
+      "inner": 390,
+      "scrolled_x": 310
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 13,
+     "tiny_text_nodes": 0,
+     "small_text_nodes": 0,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    }
+   }
+  },
+  "N": {
+   "sha256": "60b915adda2986954b40525a9ee360d851c0711d4a37517880b70f8d73d245a5",
+   "bytes": 2412,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 700,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [
+      {
+       "el": "div.cut",
+       "text": "Annual billing includes priority onboard",
+       "client": 180,
+       "scroll": 735
+      }
+     ],
+     "clipped_count": 1,
+     "ellipsis_truncated": 0,
+     "h_overflow": true,
+     "h_overflow_offenders": [
+      "table",
+      "thead",
+      "tr",
+      "th",
+      "th",
+      "th",
+      "th",
+      "tbody"
+     ],
+     "text_nodes": 60,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Start",
+      "first_name_dom": "Start",
+      "names": [
+       "Start"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 700,
+      "inner": 390,
+      "scrolled_x": 310
+     },
+     "page_clip": false,
+     "clipped_total": 1,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [
+      {
+       "el": "div.cut",
+       "text": "Annual billing includes priority onboard",
+       "client": 180,
+       "scroll": 735
+      }
+     ],
+     "clipped_count": 1,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 60,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Start",
+      "first_name_dom": "Start",
+      "names": [
+       "Start"
+      ]
+     },
+     "small_targets": 15,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 1,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    }
+   }
+  },
+  "B1": {
+   "sha256": "fd668d4701c82ac767cc7fb84a4881b6467ac4356323f18b737dc218d0ea5792",
+   "bytes": 2367,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 700,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": true,
+     "h_overflow_offenders": [
+      "table",
+      "thead",
+      "tr",
+      "th",
+      "th",
+      "th",
+      "th",
+      "tbody"
+     ],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 700,
+      "inner": 390,
+      "scrolled_x": 310
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    }
+   }
+  },
+  "C1b": {
+   "sha256": "5fff7c42709aee29aea2589bde61efcd7d83619ff6c800fb2bea49ecd07c792a",
+   "bytes": 2372,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 700,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": true,
+     "h_overflow_offenders": [
+      "table",
+      "thead",
+      "tr",
+      "th",
+      "th",
+      "th",
+      "th",
+      "tbody"
+     ],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 700,
+      "inner": 390,
+      "scrolled_x": 310
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 10,
+     "tiny_text_nodes": 12,
+     "small_text_nodes": 12,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [
+      {
+       "id": "color-contrast",
+       "impact": "serious",
+       "nodes": 4
+      }
+     ],
+     "contrast_nodes": 4,
+     "interactions": []
+    }
+   }
+  },
+  "C2b": {
+   "sha256": "4352e428965b107fd2ee8fbbe34abb93d3326834d7da834a15122e181a7cf75f",
+   "bytes": 2450,
+   "views": {
+    "390": {
+     "viewport": {
+      "w": 390,
+      "h": 900
+     },
+     "document": {
+      "w": 390,
+      "h": 900
+     },
+     "scroll_containers_x": [
+      {
+       "el": "div.tw",
+       "client": 358,
+       "scroll": 684
+      }
+     ],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 13,
+     "tiny_text_nodes": 0,
+     "small_text_nodes": 0,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 390,
+      "inner": 390,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [],
+     "contrast_nodes": 0,
+     "interactions": [
+      {
+       "kind": "scroll_container",
+       "target": "div.tw",
+       "found": true,
+       "before": 0,
+       "after": 326,
+       "reaches_end": true,
+       "confirmed_scrollable": true
+      }
+     ]
+    },
+    "1280": {
+     "viewport": {
+      "w": 1280,
+      "h": 900
+     },
+     "document": {
+      "w": 1280,
+      "h": 900
+     },
+     "scroll_containers_x": [],
+     "clipped_elements": [],
+     "clipped_count": 0,
+     "ellipsis_truncated": 0,
+     "h_overflow": false,
+     "h_overflow_offenders": [],
+     "text_nodes": 59,
+     "min_font_px": 13,
+     "tiny_text_nodes": 0,
+     "small_text_nodes": 0,
+     "headings": {
+      "h1": 1,
+      "h2": 3,
+      "h3": 0,
+      "outline": [
+       "H1:Plans for every team",
+       "H2:Compare plans",
+       "H2:Frequently asked",
+       "H2:Support"
+      ]
+     },
+     "h1_text": "Plans for every team",
+     "title": "Brightwave Pricing",
+     "buttons": {
+      "count": 1,
+      "unnamed": 0,
+      "first_name": "Get started",
+      "first_name_dom": "Get started",
+      "names": [
+       "Get started"
+      ]
+     },
+     "small_targets": 16,
+     "nav": [
+      {
+       "el": "nav",
+       "links": 3,
+       "overflows_x": false,
+       "wraps_lines": 1
+      }
+     ],
+     "nav_toggles": 0,
+     "default_blue_links": 0,
+     "external_requests_blocked": [],
+     "external_requests_blocked_count": 0,
+     "page_scroll": {
+      "doc_w": 1280,
+      "inner": 1280,
+      "scrolled_x": 0
+     },
+     "page_clip": false,
+     "clipped_total": 0,
+     "axe": [],
+     "contrast_nodes": 0,
+     "interactions": []
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,160 @@
+{
+ "all_event_types": [
+  "artifact_quality.refinement_decision"
+ ],
+ "decision_events": 3,
+ "rows": [
+  {
+   "action": "pass_provisional",
+   "artifact_id": "demo-fd668d4701c8",
+   "contract": "artifact-quality/1",
+   "event_keys": [
+    "artifact_id",
+    "event_id",
+    "event_type",
+    "goal_version",
+    "occurred_at",
+    "payload",
+    "payload_json",
+    "payload_sha256",
+    "project_id",
+    "run_id"
+   ],
+   "history": [
+    {
+     "gates_fail": [
+      "U4",
+      "U6",
+      "U7",
+      "U8"
+     ],
+     "iteration": 0,
+     "name": "B1",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    },
+    {
+     "gates_fail": [
+      "U4",
+      "U8"
+     ],
+     "iteration": 1,
+     "name": "C1b",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    },
+    {
+     "gates_fail": [],
+     "iteration": 2,
+     "name": "C2b",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    }
+   ],
+   "idempotency_key": "56ab34a3477a",
+   "independent_review": "not done; FR-001 stays external",
+   "pair": "candidate",
+   "reason": "no regression, improved, blinded pair won in both orders (internal, not independent)",
+   "rubric_sha256": "204e5e24b0f4",
+   "run_id": "aq004-demo/run-3"
+  },
+  {
+   "action": "reject",
+   "artifact_id": "demo-85c4a850021a",
+   "contract": "artifact-quality/1",
+   "event_keys": [
+    "artifact_id",
+    "event_id",
+    "event_type",
+    "goal_version",
+    "occurred_at",
+    "payload",
+    "payload_json",
+    "payload_sha256",
+    "project_id",
+    "run_id"
+   ],
+   "history": [
+    {
+     "gates_fail": [
+      "U4",
+      "U8"
+     ],
+     "iteration": 0,
+     "name": "B0",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    },
+    {
+     "gates_fail": [
+      "U4",
+      "U8"
+     ],
+     "iteration": 1,
+     "name": "N",
+     "sha_matches_probe": true,
+     "tasks_passed": 2
+    }
+   ],
+   "idempotency_key": "dfb8c64fa1df",
+   "independent_review": "not done; FR-001 stays external",
+   "pair": "baseline",
+   "reason": "regression: ['clean_classes dropped 1->0', 'tasks_passed 3->2']",
+   "rubric_sha256": "204e5e24b0f4",
+   "run_id": "aq004-demo/run-2"
+  },
+  {
+   "action": "pass_provisional",
+   "artifact_id": "demo-85c4a850021a",
+   "contract": "artifact-quality/1",
+   "event_keys": [
+    "artifact_id",
+    "event_id",
+    "event_type",
+    "goal_version",
+    "occurred_at",
+    "payload",
+    "payload_json",
+    "payload_sha256",
+    "project_id",
+    "run_id"
+   ],
+   "history": [
+    {
+     "gates_fail": [
+      "U4",
+      "U8"
+     ],
+     "iteration": 0,
+     "name": "B0",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    },
+    {
+     "gates_fail": [
+      "U8"
+     ],
+     "iteration": 1,
+     "name": "C1",
+     "sha_matches_probe": true,
+     "tasks_passed": 3
+    }
+   ],
+   "idempotency_key": "6d327284659c",
+   "independent_review": "not done; FR-001 stays external",
+   "pair": "candidate",
+   "reason": "no regression, improved, blinded pair won in both orders (internal, not independent)",
+   "rubric_sha256": "204e5e24b0f4",
+   "run_id": "aq004-demo/run-1"
+  }
+ ],
+ "shadow_evidence_files": [
+  "R1_0_baseline_B0.json",
+  "R1_1_candidate_C1.json",
+  "R2_0_baseline_B0.json",
+  "R2_1_candidate_N.json",
+  "R3_0_baseline_B1.json",
+  "R3_1_candidate_C1b.json",
+  "R3_2_candidate_C2b.json"
+ ]
+}
