@@ -110,6 +110,7 @@ from . import backlog_graph as backlog_graph_mod
 from . import calibration as calibration_mod
 from . import calibration_diff as calibration_diff_mod
 from . import evaluation_runner as evaluation_runner_mod
+from . import exec_policy
 from . import git_ops
 from . import playbook_activation as activation_mod
 from . import golden as golden_mod
@@ -2420,12 +2421,13 @@ def list_worktree_files(project_id: str, kind: str, path: str = "", run_number: 
     _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
+    exec_policy.check_read(root, path, target)
     if not target.is_dir():
         raise ValueError(f"{path!r} is not a directory under this target")
-    entries = [
+    entries = exec_policy.filter_entries([
         {"name": child.name, "type": "dir" if child.is_dir() else "file", "size": (child.stat().st_size if child.is_file() else None)}
         for child in sorted(target.iterdir())
-    ]
+    ])
     return {"path": path, "entries": entries}
 
 
@@ -2462,6 +2464,7 @@ def read_worktree_file(
     _calibration_guard(project_id, kind, path)
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     target = _safe_join(root, path)
+    exec_policy.check_read(root, path, target)
     if not target.is_file():
         raise ValueError(f"{path!r} is not a file under this target")
     data = target.read_bytes()
@@ -2516,6 +2519,7 @@ def run_make_target(
     project used to get capped at 60s no matter what)."""
     if target not in _ALLOWED_MAKE_TARGETS:
         raise ValueError(f"target must be one of {sorted(_ALLOWED_MAKE_TARGETS)}, got {target!r}")
+    exec_policy.require_confined_make(target)  # fail closed: never run project code unconfined
     root = _resolve_target(kind, project_id, run_number=run_number, audit_id=audit_id)
     project_env = git_ops.load_project_env(BASE_DIR, project_id)
 
@@ -2546,13 +2550,7 @@ def run_make_target(
     # install / test run to completion, synchronously.
     try:
         # Process-group termination on timeout (SIGTERM then SIGKILL).
-        from .runtime_guardrails import mode
-        if mode() == "strict":
-            result = sandbox.strict_artifact_run(["make", target], cwd=root, timeout=timeout_seconds)
-        else:
-            result = rails_mod.run_with_deadline(
-                ["make", target], cwd=root, env={**os.environ, **project_env}, timeout_s=timeout_seconds,
-            )
+        result = sandbox.strict_artifact_run(["make", target], cwd=root, timeout=timeout_seconds)
     except subprocess.TimeoutExpired:
         return {"target": target, "exit_code": 124, "stdout": "", "stderr": f"make {target} timed out after {timeout_seconds}s; process group terminated"}
     return {
