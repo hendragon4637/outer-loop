@@ -1,0 +1,589 @@
+{
+ "S1": {
+  "sha256": "1a49017de3380743e50033fdc49397f36cbe1ff72c0d0c148d4a5b6a21c0196b",
+  "path": "/opt/aipc/openworker/ui-mocks/redesign.html",
+  "set": "heldout_single",
+  "bytes": 65514,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 6863,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 42,
+    "text_nodes": 249,
+    "h1": "Ops Coworker",
+    "h2_count": 4,
+    "first_button": "Agent session",
+    "title": "OpenCoworker — UI redesign mockups",
+    "axe": [
+     {
+      "id": "aria-toggle-field-name",
+      "impact": "serious",
+      "nodes": 2
+     },
+     {
+      "id": "button-name",
+      "impact": "critical",
+      "nodes": 3
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 2
+     },
+     {
+      "id": "select-name",
+      "impact": "critical",
+      "nodes": 2
+     }
+    ],
+    "axe_color_contrast_nodes": 2,
+    "tiles": [
+     "S1_390_t1.png",
+     "S1_390_t2.png"
+    ],
+    "tiles_total_needed": 5
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 14053,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 42,
+    "text_nodes": 249,
+    "h1": "Ops Coworker",
+    "h2_count": 4,
+    "first_button": "Agent session",
+    "title": "OpenCoworker — UI redesign mockups",
+    "axe": [
+     {
+      "id": "aria-toggle-field-name",
+      "impact": "serious",
+      "nodes": 2
+     },
+     {
+      "id": "button-name",
+      "impact": "critical",
+      "nodes": 3
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 3
+     },
+     {
+      "id": "select-name",
+      "impact": "critical",
+      "nodes": 2
+     }
+    ],
+    "axe_color_contrast_nodes": 3,
+    "tiles": [
+     "S1_1280_t1.png",
+     "S1_1280_t2.png",
+     "S1_1280_t3.png",
+     "S1_1280_t4.png",
+     "S1_1280_t5.png"
+    ],
+    "tiles_total_needed": 8
+   }
+  }
+ },
+ "S2": {
+  "sha256": "d8c351860fb65aa84be4f1d84f350fa2e2580eb7bf9fd10f16f668285a92cf36",
+  "path": "/opt/aipc/openworker/ui-mocks/connectors-redesign.html",
+  "set": "heldout_single",
+  "bytes": 36343,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 3932,
+    "tiny_text_nodes": 16,
+    "clipped_text_elements": 0,
+    "small_targets": 63,
+    "text_nodes": 245,
+    "h1": null,
+    "h2_count": 5,
+    "first_button": "Connectors",
+    "title": "OpenCoworker — Connectors redesign (v2, quiet)",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 5
+     }
+    ],
+    "axe_color_contrast_nodes": 5,
+    "tiles": [
+     "S2_390_t1.png",
+     "S2_390_t2.png"
+    ],
+    "tiles_total_needed": 3
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 3727,
+    "tiny_text_nodes": 16,
+    "clipped_text_elements": 0,
+    "small_targets": 65,
+    "text_nodes": 245,
+    "h1": null,
+    "h2_count": 5,
+    "first_button": "Connectors",
+    "title": "OpenCoworker — Connectors redesign (v2, quiet)",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 5
+     }
+    ],
+    "axe_color_contrast_nodes": 5,
+    "tiles": [
+     "S2_1280_t1.png",
+     "S2_1280_t2.png",
+     "S2_1280_t3.png"
+    ],
+    "tiles_total_needed": 3
+   }
+  }
+ },
+ "S3": {
+  "sha256": "e7f4ac94650d09d3c2e0c98ee55393b4a4158d758387db8f15b475eaf4a9c1cb",
+  "path": "/opt/aipc/openworker/ui-mocks/voice-input-settings.html",
+  "set": "heldout_single",
+  "bytes": 12424,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 1148,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 1,
+    "text_nodes": 76,
+    "h1": "Voice input",
+    "h2_count": 0,
+    "first_button": "☼Appearance",
+    "title": "§37 — Voice input setup lives in Settings",
+    "axe": [
+     {
+      "id": "aria-required-children",
+      "impact": "critical",
+      "nodes": 1
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 8
+     },
+     {
+      "id": "link-in-text-block",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 8,
+    "tiles": [
+     "S3_390_t1.png"
+    ],
+    "tiles_total_needed": 1
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 900,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 76,
+    "h1": "Voice input",
+    "h2_count": 0,
+    "first_button": "☼Appearance",
+    "title": "§37 — Voice input setup lives in Settings",
+    "axe": [
+     {
+      "id": "aria-required-children",
+      "impact": "critical",
+      "nodes": 1
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 8
+     },
+     {
+      "id": "link-in-text-block",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 8,
+    "tiles": [
+     "S3_1280_t1.png"
+    ],
+    "tiles_total_needed": 1
+   }
+  }
+ },
+ "S4": {
+  "sha256": "b069f3c24f4650579d00fb59f35968e6e6c0749968bdd36d24aa524ee5dcde2f",
+  "path": "/opt/aipc/verify-gen7-e9d3ac4/outer_loop_directory_structure_1.html",
+  "set": "heldout_single",
+  "bytes": 17268,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 1471,
+    "tiny_text_nodes": 79,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 113,
+    "h1": "outer_loop — project directory structure",
+    "h2_count": 0,
+    "first_button": null,
+    "title": "outer_loop — project directory structure",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "S4_390_t1.png"
+    ],
+    "tiles_total_needed": 1
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 1409,
+    "tiny_text_nodes": 79,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 113,
+    "h1": "outer_loop — project directory structure",
+    "h2_count": 0,
+    "first_button": null,
+    "title": "outer_loop — project directory structure",
+    "axe": [],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "S4_1280_t1.png"
+    ],
+    "tiles_total_needed": 1
+   }
+  }
+ },
+ "S5": {
+  "sha256": "a587d770c6955e60362aba6bc7ee0dcf996fa11ef0c455d1a9e496e863e38c4e",
+  "path": "/opt/aipc/open-design/templates/kami-deck.html",
+  "set": "heldout_single",
+  "bytes": 20193,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 900,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 67,
+    "h1": "Good contentdeserves good paper.",
+    "h2_count": 4,
+    "first_button": "‹",
+    "title": "kami · deck template",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 1,
+    "tiles": [
+     "S5_390_t1.png"
+    ],
+    "tiles_total_needed": 1
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 900,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 67,
+    "h1": "Good contentdeserves good paper.",
+    "h2_count": 4,
+    "first_button": "‹",
+    "title": "kami · deck template",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 1,
+    "tiles": [
+     "S5_1280_t1.png"
+    ],
+    "tiles_total_needed": 1
+   }
+  }
+ },
+ "P1pre": {
+  "sha256": "94062555b98c6336c9da21fa0a4ca0fe70c005214037ef789d448b746a42b46f",
+  "path": "/home/aipc/aq002/val/p1_pre.html",
+  "set": "fix_pair_pre",
+  "bytes": 40722,
+  "views": {
+   "390": {
+    "h_overflow": true,
+    "scrollWidth": 758,
+    "innerWidth": 390,
+    "page_height": 8150,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 5,
+    "text_nodes": 774,
+    "h1": "Principal Evolution (synthetic; experimental only)",
+    "h2_count": 14,
+    "first_button": null,
+    "title": "Principal Evolution (synthetic; experimental only)",
+    "axe": [],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "P1pre_390_t1.png",
+     "P1pre_390_t2.png"
+    ],
+    "tiles_total_needed": 6
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 3384,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 5,
+    "text_nodes": 774,
+    "h1": "Principal Evolution (synthetic; experimental only)",
+    "h2_count": 14,
+    "first_button": null,
+    "title": "Principal Evolution (synthetic; experimental only)",
+    "axe": [],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "P1pre_1280_t1.png",
+     "P1pre_1280_t2.png"
+    ],
+    "tiles_total_needed": 2
+   }
+  }
+ },
+ "P1post": {
+  "sha256": "2f142ddeb70c0f5c31889b5d944de144643f66d896d53e5ea90f938809eef756",
+  "path": "/home/aipc/aq002/val/p1_post.html",
+  "set": "fix_pair_post",
+  "bytes": 41043,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 8182,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 5,
+    "text_nodes": 774,
+    "h1": "Principal Evolution (synthetic; experimental only)",
+    "h2_count": 14,
+    "first_button": null,
+    "title": "Principal Evolution (synthetic; experimental only)",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "P1post_390_t1.png",
+     "P1post_390_t2.png"
+    ],
+    "tiles_total_needed": 6
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 3416,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 5,
+    "text_nodes": 774,
+    "h1": "Principal Evolution (synthetic; experimental only)",
+    "h2_count": 14,
+    "first_button": null,
+    "title": "Principal Evolution (synthetic; experimental only)",
+    "axe": [],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "P1post_1280_t1.png",
+     "P1post_1280_t2.png"
+    ],
+    "tiles_total_needed": 2
+   }
+  }
+ },
+ "DB": {
+  "sha256": "482f6c2404c3cd23192fbdf163a3ea74a74728141f23e12b7df27a7e68fad6c7",
+  "path": "/home/aipc/aq001/out/basefresh.html",
+  "set": "dashboard_baseline",
+  "bytes": 57922,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 9737,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 2,
+    "text_nodes": 1395,
+    "h1": "AI Factory performance",
+    "h2_count": 2,
+    "first_button": null,
+    "title": "AI Factory performance",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 3
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "DB_390_t1.png",
+     "DB_390_t2.png"
+    ],
+    "tiles_total_needed": 7
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 6846,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 2,
+    "text_nodes": 1395,
+    "h1": "AI Factory performance",
+    "h2_count": 2,
+    "first_button": null,
+    "title": "AI Factory performance",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "DB_1280_t1.png",
+     "DB_1280_t2.png",
+     "DB_1280_t3.png",
+     "DB_1280_t4.png"
+    ],
+    "tiles_total_needed": 4
+   }
+  }
+ },
+ "DC": {
+  "sha256": "5f8d962f637bf8453054af050ab6f6a27980735d5424226ed72a007ef2ae2571",
+  "path": "/home/aipc/aq001/out/cand2.html",
+  "set": "dashboard_candidate2",
+  "bytes": 66644,
+  "views": {
+   "390": {
+    "h_overflow": false,
+    "scrollWidth": 390,
+    "innerWidth": 390,
+    "page_height": 12994,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 20,
+    "text_nodes": 1496,
+    "h1": "AI Factory performance",
+    "h2_count": 29,
+    "first_button": null,
+    "title": "AI Factory performance",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 3
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "DC_390_t1.png",
+     "DC_390_t2.png"
+    ],
+    "tiles_total_needed": 9
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 7944,
+    "tiny_text_nodes": 0,
+    "clipped_text_elements": 0,
+    "small_targets": 21,
+    "text_nodes": 1496,
+    "h1": "AI Factory performance",
+    "h2_count": 29,
+    "first_button": null,
+    "title": "AI Factory performance",
+    "axe": [
+     {
+      "id": "scrollable-region-focusable",
+      "impact": "serious",
+      "nodes": 1
+     }
+    ],
+    "axe_color_contrast_nodes": 0,
+    "tiles": [
+     "DC_1280_t1.png",
+     "DC_1280_t2.png",
+     "DC_1280_t3.png",
+     "DC_1280_t4.png",
+     "DC_1280_t5.png"
+    ],
+    "tiles_total_needed": 5
+   }
+  }
+ }
+}

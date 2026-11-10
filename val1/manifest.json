@@ -1,0 +1,11 @@
+{"artifacts":[
+ {"id":"S1","path":"/opt/aipc/openworker/ui-mocks/redesign.html","set":"heldout_single"},
+ {"id":"S2","path":"/opt/aipc/openworker/ui-mocks/connectors-redesign.html","set":"heldout_single"},
+ {"id":"S3","path":"/opt/aipc/openworker/ui-mocks/voice-input-settings.html","set":"heldout_single"},
+ {"id":"S4","path":"/opt/aipc/verify-gen7-e9d3ac4/outer_loop_directory_structure_1.html","set":"heldout_single"},
+ {"id":"S5","path":"/opt/aipc/open-design/templates/kami-deck.html","set":"heldout_single"},
+ {"id":"P1pre","path":"/home/aipc/aq002/val/p1_pre.html","set":"fix_pair_pre"},
+ {"id":"P1post","path":"/home/aipc/aq002/val/p1_post.html","set":"fix_pair_post"},
+ {"id":"DB","path":"/home/aipc/aq001/out/basefresh.html","set":"dashboard_baseline"},
+ {"id":"DC","path":"/home/aipc/aq001/out/cand2.html","set":"dashboard_candidate2"}
+]}

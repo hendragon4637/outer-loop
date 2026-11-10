@@ -1,0 +1,71 @@
+{
+ "resumed_next": [
+  "await_comparison"
+ ],
+ "s1_pass": "pass_provisional",
+ "s1_reason": "no regression, improved, blinded pair won in both orders (internal, not independent)",
+ "s2": [
+  "reject",
+  "regression: ['gate W2 pass->fail']"
+ ],
+ "s3_actions": [
+  "escalate"
+ ],
+ "s3_reason": "stop: no_improvement",
+ "s5_actions": [
+  "revise",
+  "revise",
+  "escalate"
+ ],
+ "s5_reason": "stop: max_iterations",
+ "s4": "escalate",
+ "subprocess_calls_during_quality_graph": 0,
+ "lifecycle_state_after_restart": "promoted",
+ "fies_events": [
+  {
+   "type": "outer_loop.external_review_completed",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  },
+  {
+   "type": "artifact_quality.refinement_decision",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  },
+  {
+   "type": "artifact_quality.refinement_decision",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  },
+  {
+   "type": "artifact_quality.refinement_decision",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  },
+  {
+   "type": "artifact_quality.refinement_decision",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  },
+  {
+   "type": "artifact_quality.refinement_decision",
+   "project": "aq002demo",
+   "run": "aq002demo/run-1",
+   "artifact": "6cbd4df63762544c7565569246eae27fae364e16"
+  }
+ ],
+ "checkpoint_threads": [
+  "aq002demo/quality-1-1",
+  "aq002demo/quality-1-2",
+  "aq002demo/quality-1-3",
+  "aq002demo/quality-1-4",
+  "aq002demo/quality-1-5",
+  "aq002demo/run-1"
+ ],
+ "lifecycle_outcome_phaseA": "promoted"
+}
