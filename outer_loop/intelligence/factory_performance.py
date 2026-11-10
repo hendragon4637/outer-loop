@@ -458,7 +458,7 @@ def delta_bars(exps, title: str) -> str:
         y = mid - bh if d >= 0 else mid
         ty = y - 4 if d >= 0 else y + max(bh, 1) + 13
         bs.append(f"<g><rect x={i * w + 8} y={y} width={w - 24} height={max(bh, 1)} fill=currentColor opacity=.55 /><text x={i * w + 4} y={ty}>{d:+.3f}</text>{lab}</g>")
-    return (f"<p class=cap>{_e(title)}</p><div class=tw2><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
+    return (f"<p class=cap>{_e(title)}</p><p class=hint>Swipe the chart sideways to see every generation.</p><div class=tw2><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
             f"<title>{_e(title)}</title><line x1=0 y1={mid} x2={len(pts) * w + 8} y2={mid} stroke=currentColor opacity=.4 />{''.join(bs)}</svg></div>")
 
 

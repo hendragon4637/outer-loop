@@ -37,3 +37,10 @@ def test_delta_bars_keeps_every_generation_and_labels_duplicates():
     svg = fp.delta_bars(exps, "t")
     assert "gen-006 [aaaaaaaa]" in svg and "gen-006 [bbbbbbbb]" in svg and "unlabeled [cccccccc]" in svg
     assert svg.count("no score") == 1
+
+
+def test_delta_chart_has_phone_swipe_hint_gated_to_narrow_screens():
+    from outer_loop.intelligence import factory_performance as fp
+    svg = fp.delta_bars([{"generation": "gen-1", "experiment_id": "aaaaaaaa11", "delta": 0.1}], "t")
+    assert "Swipe the chart sideways" in svg and svg.index("class=hint") < svg.index("<div class=tw2>")
+    assert ".hint{display:none" in __import__("inspect").getsource(fp)
