@@ -166,3 +166,41 @@ def test_quality_event_joins_lifecycle_identity(tmp_path):
     g.invoke(Command(resume={"defects": []}), cfg)  # escalate, still recorded
     row = store._connect().execute("select run_id, artifact_id from events where event_type='artifact_quality.refinement_decision'").fetchone()
     assert tuple(row) == ("p/run-1", "c0ffee")
+
+
+def test_record_provenance_cannot_be_overridden(tmp_path):
+    store = FIESStore(tmp_path)
+    ev = q.record(store, "artifact_quality.refinement_decision", {"contract": "forged", "rubric_version": "forged", "rubric_sha256": "forged"})
+    assert ev["payload"]["contract"] == q.CONTRACT_VERSION and ev["payload"]["rubric_sha256"] == q.rubric_sha256()
+
+
+def test_final_iteration_winner_passes_but_non_winner_escalates():
+    hist = [h(0, "a", 1), h(1, "b", 2), h(2, "c", 3), h(3, "d", 4)]
+    assert q.refinement_decision(hist)["final_is_best"] is True
+    hist2 = [h(0, "a", 1), h(1, "b", 2), h(2, "c", 3), h(3, "d", 3)]
+    assert q.refinement_decision(hist2)["final_is_best"] is False
+
+
+def _graph_run(tmp_path, thread, cmp_, run_id="p/run-9"):
+    from langgraph.checkpoint.memory import MemorySaver
+    from langgraph.types import Command
+    from outer_loop.quality_graph import build_quality_graph
+    store = FIESStore(tmp_path); cfg = {"configurable": {"thread_id": thread}}; g = build_quality_graph(MemorySaver(), store)
+    g.invoke({"project_id": "p", "run_id": run_id, "artifact_ref": "abc", "profile": "html_dashboard", "headline_phrases": HEAD, "tasks_sha256": "x"}, cfg)
+    g.invoke(Command(resume={"html": POOR, "scores": {"D1": 1}, "tasks_passed": 3, "layout": {"h_overflow": False}}), cfg)
+    g.invoke(Command(resume={"defects": [{"id": "d1", "evidence": "e"}]}), cfg)
+    g.invoke(Command(resume={"html": GOOD, "scores": {"D1": 3}, "tasks_passed": 5, "layout": {"h_overflow": False}}), cfg)
+    return g.invoke(Command(resume=cmp_), cfg), store
+
+
+def test_malformed_comparison_escalates_instead_of_raising(tmp_path):
+    out, store = _graph_run(tmp_path, "m", {"order_xy": "first"})
+    assert out["decision"]["action"] == "escalate" and "malformed comparison" in out["decision"]["reason"]
+    assert store._connect().execute("select count(*) from events where event_type='artifact_quality.refinement_decision'").fetchone()[0] == 1
+
+
+def test_persist_is_idempotent_for_identical_decision(tmp_path):
+    good = {"order_xy": "first", "order_yx": "second", "labels": {"X": "candidate", "Y": "baseline"}}
+    _graph_run(tmp_path, "r1", good)
+    _, store = _graph_run(tmp_path, "r2", good)  # replay of the same run identity, fresh checkpointer
+    assert store._connect().execute("select count(*) from events where event_type='artifact_quality.refinement_decision'").fetchone()[0] == 1

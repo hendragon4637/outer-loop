@@ -289,7 +289,7 @@ def refinement_decision(history: list[dict], *, max_iterations: int = MAX_ITERAT
             return {"action": "stop", "reason": "max_iterations", "best_index": best, "rejected": reasons}
         return {"action": "revert_and_retry", "reason": "regression", "best_index": best, "rejected": reasons}
     if len(history) - 1 >= max_iterations:
-        return {"action": "stop", "reason": "max_iterations", "best_index": best}
+        return {"action": "stop", "reason": "max_iterations", "best_index": best, "final_is_best": best == len(history) - 1}
     if best != len(history) - 1 and not improvement(history[best], cur)["improved"]:
         return {"action": "stop", "reason": "no_improvement", "best_index": best}
     return {"action": "continue", "reason": "improving", "best_index": best}
@@ -306,7 +306,8 @@ def assert_no_protected(payload: Any) -> None:
 def record(store, event_type: str, payload: dict, *, project_id: str | None = None, run_id: str | None = None, artifact_id: str | None = None) -> dict:
     if event_type not in EVENT_TYPES:
         raise ValueError(f"unknown event type {event_type}")
-    body = {"contract": CONTRACT_VERSION, "rubric_version": RUBRIC_VERSION, "rubric_sha256": rubric_sha256(), **payload}
+    # provenance keys are set last so a caller payload can never override them
+    body = {**payload, "contract": CONTRACT_VERSION, "rubric_version": RUBRIC_VERSION, "rubric_sha256": rubric_sha256()}
     for k in ("evaluator_id", "artifact_sha256"):
         if k not in body and event_type != "artifact_quality.refinement_decision":
             raise ValueError(f"payload requires {k}")
@@ -321,7 +322,8 @@ def main(argv=None) -> int:
     ap.add_argument("html")
     ap.add_argument("--headline", action="append", default=[])
     a = ap.parse_args(argv)
-    rep = inspect_html(open(a.html, encoding="utf-8").read())
+    from pathlib import Path
+    rep = inspect_html(Path(a.html).read_text(encoding="utf-8"))
     out = {k: v for k, v in rep.items() if k != "text"}
     out["gates"] = evaluate_gates(rep, headline_phrases=a.headline)
     sys.stdout.write(json.dumps(out, indent=1, sort_keys=True) + "\n")

@@ -9,6 +9,8 @@ the loop resumable.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -71,9 +73,15 @@ def build_quality_graph(checkpointer, store=None):
         if s.get("decision", {}).get("action") == "escalate":
             return {}
         rule = q.refinement_decision(s["history"], max_iterations=s["max_iterations"])
-        pair = q.decide_pair(s["comparison"]["order_xy"], s["comparison"]["order_yx"], s["comparison"]["labels"])
+        try:
+            pair = q.decide_pair(s["comparison"]["order_xy"], s["comparison"]["order_yx"], s["comparison"]["labels"])
+        except (KeyError, TypeError, ValueError, AttributeError) as e:
+            return {"decision": {"action": "escalate", "reason": f"malformed comparison: {type(e).__name__}", "rule": rule, "pair": None,
+                                 "iteration": s["iteration"], "independent_review": "not done; FR-001 stays external"}}
         if rule["action"] == "revert_and_retry":
             action, reason = "reject", f"regression: {rule.get('rejected')}"
+        elif rule["action"] == "stop" and rule["reason"] == "max_iterations" and rule.get("final_is_best") and pair == "candidate":
+            action, reason = "pass_provisional", "cap reached on the final iteration; final candidate is best and won the blinded pair in both orders (internal, not independent)"
         elif rule["action"] == "stop":
             action, reason = "escalate", f"stop: {rule['reason']}"
         elif pair == "candidate" and rule["best_index"] == len(s["history"]) - 1:
@@ -87,8 +95,13 @@ def build_quality_graph(checkpointer, store=None):
 
     def persist(s: QualityState) -> dict:
         if store is not None:
+            hist = [{k: h[k] for k in ("iteration", "artifact_sha256", "gates", "tasks_passed")} for h in s["history"]]
+            key = hashlib.sha256(json.dumps([s.get("run_id"), s.get("artifact_ref"), s["decision"].get("action"), s["decision"].get("iteration"), hist],
+                                            sort_keys=True, default=str).encode()).hexdigest()
+            if any(e["payload"].get("idempotency_key") == key for e in store.list_events(event_type="artifact_quality.refinement_decision", limit=1000)):
+                return {}  # replay/retry after a crash: identical decision already recorded
             q.record(store, "artifact_quality.refinement_decision",
-                     {"decision": s["decision"], "playbook_ref": s.get("playbook_ref", "none"), "tasks_sha256": s.get("tasks_sha256"), "artifact_ref": s.get("artifact_ref"),
+                     {"idempotency_key": key, "decision": s["decision"], "playbook_ref": s.get("playbook_ref", "none"), "tasks_sha256": s.get("tasks_sha256"), "artifact_ref": s.get("artifact_ref"),
                       "history": [{k: h[k] for k in ("iteration", "artifact_sha256", "gates", "tasks_passed")} for h in s["history"]]},
                      project_id=s.get("project_id"), run_id=s.get("run_id"), artifact_id=s.get("artifact_ref") or s["history"][-1]["artifact_sha256"][:16])
         return {}
