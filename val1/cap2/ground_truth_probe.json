@@ -1,0 +1,132 @@
+{
+ "S1b": {
+  "sha256": "eea3b0306f874817a5366f283247f8d0247010587c69d867ea4d8ccc72d80a25",
+  "path": "/home/aipc/aq002/val/amend/S1b.html",
+  "set": "heldout_single",
+  "bytes": 65520,
+  "views": {
+   "390": {
+    "h_overflow": true,
+    "scrollWidth": 530,
+    "innerWidth": 390,
+    "page_height": 900,
+    "tiny_text_nodes": 17,
+    "clipped_text_elements": 3,
+    "small_targets": 3,
+    "text_nodes": 249,
+    "h1": "Ops Coworker",
+    "h2_count": 4,
+    "first_button": "Agent session",
+    "title": "OpenCoworker — UI redesign mockups",
+    "axe": [
+     {
+      "id": "button-name",
+      "impact": "critical",
+      "nodes": 3
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 7
+     }
+    ],
+    "axe_color_contrast_nodes": 7,
+    "tiles": [
+     "S1b_390_t1.png"
+    ],
+    "tiles_total_needed": 1
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 900,
+    "tiny_text_nodes": 17,
+    "clipped_text_elements": 0,
+    "small_targets": 2,
+    "text_nodes": 249,
+    "h1": "Ops Coworker",
+    "h2_count": 4,
+    "first_button": "Agent session",
+    "title": "OpenCoworker — UI redesign mockups",
+    "axe": [
+     {
+      "id": "button-name",
+      "impact": "critical",
+      "nodes": 3
+     },
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 13
+     }
+    ],
+    "axe_color_contrast_nodes": 13,
+    "tiles": [
+     "S1b_1280_t1.png"
+    ],
+    "tiles_total_needed": 1
+   }
+  }
+ },
+ "S2b": {
+  "sha256": "1dc85aa9cf84218b8b9a38b74039daf162a6d0f359aa950960fcff2f0bf9b95e",
+  "path": "/home/aipc/aq002/val/amend/S2b.html",
+  "set": "heldout_single",
+  "bytes": 36349,
+  "views": {
+   "390": {
+    "h_overflow": true,
+    "scrollWidth": 532,
+    "innerWidth": 390,
+    "page_height": 900,
+    "tiny_text_nodes": 20,
+    "clipped_text_elements": 0,
+    "small_targets": 0,
+    "text_nodes": 245,
+    "h1": null,
+    "h2_count": 5,
+    "first_button": "Connectors",
+    "title": "OpenCoworker — Connectors redesign (v2, quiet)",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 2
+     }
+    ],
+    "axe_color_contrast_nodes": 2,
+    "tiles": [
+     "S2b_390_t1.png"
+    ],
+    "tiles_total_needed": 1
+   },
+   "1280": {
+    "h_overflow": false,
+    "scrollWidth": 1280,
+    "innerWidth": 1280,
+    "page_height": 900,
+    "tiny_text_nodes": 20,
+    "clipped_text_elements": 0,
+    "small_targets": 2,
+    "text_nodes": 245,
+    "h1": null,
+    "h2_count": 5,
+    "first_button": "Connectors",
+    "title": "OpenCoworker — Connectors redesign (v2, quiet)",
+    "axe": [
+     {
+      "id": "color-contrast",
+      "impact": "serious",
+      "nodes": 3
+     }
+    ],
+    "axe_color_contrast_nodes": 3,
+    "tiles": [
+     "S2b_1280_t1.png"
+    ],
+    "tiles_total_needed": 1
+   }
+  }
+ }
+}
