@@ -116,3 +116,48 @@ def test_candidate_dashboard_charts_cannot_force_horizontal_overflow():
     assert "svg{max-width:100%;height:auto}" in fp.EXTRA_CSS
     svg = fp.delta_bars([{"generation": f"gen-{i}", "delta": 0.01 * i} for i in range(8)], "t")
     assert "viewBox" in svg and "role=img" in svg
+
+
+# ---------------------------------------------------------------- profiles and quality graph
+WIDGET = ('<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>w</title>'
+          '<style>body{font:16px sans-serif}:focus-visible{outline:3px solid #fb0}</style></head><body><main><h1>W</h1>'
+          '<label for="q">Q</label><input id="q"><button id="b">Go</button></main><script>1</script></body></html>')
+
+
+def _fails(html, profile):
+    return [g["id"] for g in q.evaluate_profile(q.inspect_html(html), profile, layout={"h_overflow": False}) if g["status"] == "fail"]
+
+
+def test_widget_profile_allows_script_and_flags_universal_defects():
+    assert _fails(WIDGET, "interactive_widget") == []
+    assert "G7" in _fails(WIDGET, "html_dashboard") and "G5" in _fails(WIDGET, "html_dashboard")  # dashboard-only gates
+    assert _fails(WIDGET.replace('<label for="q">Q</label>', ""), "interactive_widget") == ["U6"]
+    assert _fails(WIDGET.replace(' lang="en"', ""), "interactive_widget") == ["U1"]
+    assert _fails(WIDGET.replace("outline:3px solid #fb0", "outline:none"), "interactive_widget") == ["U7"]
+    assert _fails(WIDGET.replace("<main>", "<div>").replace("</main>", "</div>"), "interactive_widget") == ["W2"]
+    with pytest.raises(ValueError):
+        q.evaluate_profile(q.inspect_html(WIDGET), "nope")
+
+
+def test_quality_graph_escalates_without_critique_and_passes_with_blind_win(tmp_path):
+    from langgraph.checkpoint.memory import MemorySaver
+    from langgraph.types import Command
+    from outer_loop.quality_graph import build_quality_graph
+    store = FIESStore(tmp_path)
+    cfg = {"configurable": {"thread_id": "t1"}}
+    g = build_quality_graph(MemorySaver(), store)
+    base_html, cand_html = POOR, GOOD
+    g.invoke({"project_id": "p", "profile": "html_dashboard", "headline_phrases": HEAD, "tasks_sha256": "x"}, cfg)
+    g.invoke(Command(resume={"html": base_html, "scores": {"D1": 1}, "tasks_passed": 3, "layout": {"h_overflow": False}}), cfg)
+    g.invoke(Command(resume={"defects": [{"id": "d1", "evidence": "no landmarks"}], "playbook_ref": "none"}), cfg)
+    g.invoke(Command(resume={"html": cand_html, "scores": {"D1": 3}, "tasks_passed": 5, "layout": {"h_overflow": False}}), cfg)
+    out = g.invoke(Command(resume={"order_xy": "first", "order_yx": "second", "labels": {"X": "candidate", "Y": "baseline"}}), cfg)
+    assert out["decision"]["action"] == "pass_provisional" and "not independent" in out["decision"]["reason"]
+    n = store._connect().execute("select count(*) from events where event_type='artifact_quality.refinement_decision'").fetchone()[0]
+    assert n == 1
+    # missing critique escalates, never loops
+    cfg2 = {"configurable": {"thread_id": "t2"}}
+    g.invoke({"project_id": "p", "profile": "html_dashboard", "headline_phrases": HEAD}, cfg2)
+    g.invoke(Command(resume={"html": base_html, "scores": {}, "tasks_passed": 0}), cfg2)
+    out2 = g.invoke(Command(resume={"defects": []}), cfg2)
+    assert out2["decision"]["action"] == "escalate"

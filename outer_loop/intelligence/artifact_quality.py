@@ -50,10 +50,33 @@ class _P(HTMLParser):
         self._h: list[Any] | None = None
         self.ids = 0
         self.anchors = 0
+        self.lang = ""
+        self.viewport = False
+        self.title: list[str] = []
+        self._in_title = False
+        self.label_for: set[str] = set()
+        self.controls: list[dict] = []
+        self._btn: dict | None = None
 
     def handle_starttag(self, tag, attrs):
         self.tags[tag] = self.tags.get(tag, 0) + 1
         d = dict(attrs)
+        if tag == "html":
+            self.lang = (d.get("lang") or "").strip()
+        if tag == "meta" and (d.get("name") or "").lower() == "viewport":
+            self.viewport = True
+        if tag == "title":
+            self._in_title = True
+        if tag == "label" and d.get("for"):
+            self.label_for.add(d["for"])
+        named = bool((d.get("aria-label") or "").strip() or d.get("aria-labelledby") or (d.get("title") or "").strip())
+        itype = (d.get("type") or "text").lower()
+        if tag in ("select", "textarea") or (tag == "input" and itype not in ("hidden", "submit", "button", "reset", "image")):
+            self.controls.append({"tag": tag, "id": d.get("id"), "named": named})
+        if tag == "input" and itype in ("submit", "button", "reset"):
+            self.controls.append({"tag": "input", "id": d.get("id"), "named": named or bool((d.get("value") or "").strip())})
+        if tag == "button":
+            self._btn = {"tag": "button", "id": d.get("id"), "named": named, "text": []}
         if "id" in d:
             self.ids += 1
         if tag == "a" and (d.get("href") or "").startswith("#"):
@@ -72,6 +95,12 @@ class _P(HTMLParser):
             self.style.append(d["style"])
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+        if tag == "button" and self._btn is not None:
+            self._btn["named"] = self._btn["named"] or bool("".join(self._btn.pop("text")).strip())
+            self.controls.append(self._btn)
+            self._btn = None
         if tag == "style":
             self._in_style = False
         if tag in ("script", "style", "title") and self._skip:
@@ -81,6 +110,10 @@ class _P(HTMLParser):
             self._h = None
 
     def handle_data(self, data):
+        if self._in_title:
+            self.title.append(data)
+        if self._btn is not None:
+            self._btn["text"].append(data)
         if self._in_style:
             self.style.append(data)
         if self._skip:
@@ -110,6 +143,9 @@ def inspect_html(html: str) -> dict:
         "min_font_px": min(sizes) if sizes else None, "anchors": p.anchors, "ids": p.ids,
         "tables": p.tags.get("table", 0), "details": p.tags.get("details", 0), "svg": p.tags.get("svg", 0),
         "has_script": p.tags.get("script", 0) > 0, "text_chars": len(text), "text": text,
+        "lang": p.lang, "has_viewport_meta": p.viewport, "title": "".join(p.title).strip(), "h1_count": sum(1 for a, _ in outline if a == 1),
+        "unnamed_controls": sum(1 for c in p.controls if not (c["named"] or (c.get("id") and c["id"] in p.label_for))),
+        "focus_outline_suppressed": bool(re.search(r"outline\s*:\s*(none|0)\b", css)) and not re.search(r":focus(-visible)?\s*\{[^}]*outline\s*:\s*[^;}]*[1-9]", css),
     }
 
 
@@ -131,6 +167,43 @@ def evaluate_gates(report: dict, *, headline_phrases: list[str], layout: dict | 
     g.append({"id": "G5", "name": "main and nav landmarks present", "status": "pass" if lm["main"] >= 1 and lm["nav"] >= 1 else "fail", "evidence": f"main={lm['main']} nav={lm['nav']}"})
     g.append({"id": "G6", "name": "no skipped heading levels", "status": "pass" if report["heading_level_skips"] == 0 else "fail", "evidence": f"skips={report['heading_level_skips']}"})
     g.append({"id": "G7", "name": "no script in artifact", "status": "fail" if report["has_script"] else "pass", "evidence": f"has_script={report['has_script']}"})
+    return g
+
+
+PROFILES = {"html_dashboard": "universal + dashboard gates (G3 headline, G4 unique headings, G5 main+nav, G7 no script)",
+            "interactive_widget": "universal + widget gates (W1 one h1, W2 main landmark); script and repeated headings are allowed"}
+
+
+def evaluate_profile(report: dict, profile: str, *, headline_phrases: list[str] | None = None, layout: dict | None = None) -> list[dict]:
+    """Artifact-type profile = universal gates U1-U8 (any HTML UI) + type-specific gates. The profile is chosen by artifact
+    type BEFORE evaluation, never by looking at which gate an artifact fails."""
+    if profile not in PROFILES:
+        raise ValueError(f"unknown profile {profile}")
+
+    def gate(i, name, ok, ev):
+        return {"id": i, "name": name, "status": "pass" if ok else "fail", "evidence": ev}
+    mf = report["min_font_px"]
+    g = [gate("U1", "html lang attribute", bool(report["lang"]), f"lang={report['lang']!r}"),
+         gate("U2", "non-empty title", bool(report["title"]), f"title={report['title'][:40]!r}"),
+         gate("U3", "viewport meta", report["has_viewport_meta"], str(report["has_viewport_meta"])),
+         {"id": "U4", "name": f"min font >= {MIN_FONT_PX:g}px", "status": "not_measured" if mf is None else ("pass" if mf >= MIN_FONT_PX else "fail"), "evidence": f"min_font_px={mf}"},
+         gate("U5", "no skipped heading levels", report["heading_level_skips"] == 0, f"skips={report['heading_level_skips']}"),
+         gate("U6", "every form control has an accessible name", report["unnamed_controls"] == 0, f"unnamed={report['unnamed_controls']}"),
+         gate("U7", "focus outline not suppressed", not report["focus_outline_suppressed"], str(report["focus_outline_suppressed"]))]
+    if layout is not None and "h_overflow" in layout:
+        g.append(gate("U8", "no horizontal page overflow", not layout["h_overflow"], f"h_overflow={layout['h_overflow']}"))
+    else:
+        g.append({"id": "U8", "name": "no horizontal page overflow", "status": "not_measured", "evidence": "no layout probe supplied"})
+    if profile == "html_dashboard":
+        low = report["text"].lower()
+        miss = [h for h in (headline_phrases or []) if h.lower() not in low]
+        g += [gate("G3", "headline answer present in text", not miss, f"missing={miss}"),
+              gate("G4", "no duplicated heading text", not report["duplicate_headings"], f"duplicates={len(report['duplicate_headings'])}"),
+              gate("G5", "main and nav landmarks present", report["landmarks"]["main"] >= 1 and report["landmarks"]["nav"] >= 1, f"main={report['landmarks']['main']} nav={report['landmarks']['nav']}"),
+              gate("G7", "no script in artifact", not report["has_script"], f"has_script={report['has_script']}")]
+    else:
+        g += [gate("W1", "exactly one h1", report["h1_count"] == 1, f"h1={report['h1_count']}"),
+              gate("W2", "main landmark present", report["landmarks"]["main"] >= 1, f"main={report['landmarks']['main']}")]
     return g
 
 

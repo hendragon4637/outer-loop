@@ -369,7 +369,7 @@ def compute(data: dict, *, as_of=None, window_days=None, tz: str = "Asia/Jakarta
 
 
 # ---------------------------------------------------------------------- render
-EXTRA_CSS = (".tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
+EXTRA_CSS = (".kpi small{color:var(--fg);font-size:13px}.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
              ".tabs>input:checked+label{background:var(--hd);font-weight:600}.tabs>input:focus-visible+label{outline:2px solid var(--fg)}"
              ".panel{display:none}#w-all:checked~.p-all,#w-7:checked~.p-7{display:block}"
              ".st-computed{color:var(--ok)}.st-unavailable,.st-insufficient_evidence{color:var(--wn)}.st-undefined_zero_denominator{color:var(--bad)}"
@@ -411,7 +411,7 @@ def bars(items, title: str) -> str:
     bs = "".join(f"<g><rect x={i * w + 4} y={h - int(c / top * (h - 20))} width={w - 10} height={int(c / top * (h - 20))} fill=currentColor opacity=.55 />"
                  f"<text x={i * w + 4} y={h - int(c / top * (h - 20)) - 3}>{c}</text><text x={i * w + 2} y={h + 12} transform=\"rotate(35 {i * w + 2} {h + 12})\">{_e(d[5:])}</text></g>"
                  for i, (d, c) in enumerate(items))
-    return f"<svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(items) * w + 10} {h + 40}\" width=\"{min(len(items) * w + 10, 900)}\" height={h + 40}><title>{_e(title)}</title>{bs}</svg>"
+    return f"<p class=cap>{_e(title)}</p><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(items) * w + 10} {h + 40}\" width=\"{min(len(items) * w + 10, 900)}\" height={h + 40}><title>{_e(title)}</title>{bs}</svg>"
 
 
 EVIDENCE_LABELS = {"objective_verified": "Objective checks passed", "objective_verified_non_independent": "Objective checks, not independent",
@@ -474,7 +474,7 @@ def _panel(r: dict, label: str, pre: str = "a", suffix: str = "") -> str:
             f"Independently accepted artifacts: <b>{_e(g['independent_accepted']['value'])}</b>. Independent acceptance rate: <b>{_e(show(g['independent_acceptance']))}</b>. "
             f"Experiments approved by the owner: {_e(show(g['exp_approved']))}.</p>")
     if g["independent_accepted"]["value"] == 0:
-        head += "<p><b>The recorded evidence does not demonstrate independently accepted work.</b> Local promotion and same-session results are not independent validation.</p>"
+        head += "<p>Local promotion and same-session results are not independent validation.</p>"
     exps = "".join(f"<tr><td>{_e(_blank(v['generation']))}</td><td>{_e(_blank(v['domain']))}</td><td>{_e(v['status'])}</td><td>{_e(v['baseline'] if v['baseline'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['candidate'] if v['candidate'] is not None else UNAVAILABLE)}</td><td>{_e(v['delta'] if v['delta'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['pairs'] if v['pairs'] is not None else UNAVAILABLE)}</td><td>{_e(v['sign_p'] if v['sign_p'] is not None else UNAVAILABLE)}</td>"
