@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sales analytics filters</title>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#ffffff; --text:#1a1f29; --muted:#454e60; --border:#6b7488;
+  --line:#d3d8e1; --accent:#1d4ed8; --on-accent:#ffffff; --note-bg:#eef3ff; --note-line:#1d4ed8;
+  --warn-bg:#fff6e0; --warn-line:#8a5a00;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12161d; --panel:#1b212b; --text:#e8ecf3; --muted:#b9c2d1; --border:#8b96ab;
+    --line:#364052; --accent:#8ab4ff; --on-accent:#0b1220; --note-bg:#1a2438; --note-line:#8ab4ff;
+    --warn-bg:#2b2410; --warn-line:#f0c060;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+h2{font-size:1.1rem;margin:0 0 8px}
+p{margin:0 0 8px}
+.lede,.hint{color:var(--muted)}
+.skip{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--on-accent);padding:8px 12px}
+.skip:focus{left:8px;top:8px;z-index:5}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;margin:16px 0}
+.filters{display:grid;grid-template-columns:1fr;gap:12px;align-items:end}
+@media (min-width:768px){.filters{grid-template-columns:1fr 1fr}}
+@media (min-width:1100px){.filters{grid-template-columns:1fr 1fr 1.3fr auto}}
+label{display:block;font-weight:600;margin-bottom:4px}
+select,button{font:inherit;min-height:44px;border-radius:6px}
+select{width:100%;padding:8px;background:var(--panel);color:var(--text);border:2px solid var(--border)}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.check input{width:24px;height:24px;margin:0;accent-color:var(--accent)}
+.check label{margin:0;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+button{padding:8px 16px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);font-weight:600;cursor:pointer}
+button.secondary{background:transparent;color:var(--text);border-color:var(--border)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.applied{margin:0;font-weight:600}
+.note{background:var(--note-bg);border-left:4px solid var(--note-line);padding:8px 12px;border-radius:4px;margin:12px 0 0}
+#empty{background:var(--warn-bg);border-left:4px solid var(--warn-line);padding:12px;border-radius:4px}
+#empty .actions{margin-top:8px}
+table{width:100%;border-collapse:collapse}
+caption{text-align:left;color:var(--muted);padding-bottom:6px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums}
+#status{min-height:1.5em;margin:0;padding:8px 12px;border:1px dashed var(--border);border-radius:6px}
+</style>
+</head>
+<body>
+<a class="skip" href="#results-h">Skip to results</a>
+<main>
+  <h1>Sales revenue</h1>
+  <p class="lede">Prototype with sample rows. Filters apply as soon as you change them. Each filter changes only itself; only the Reset button changes more than one.</p>
+
+  <section aria-labelledby="filters-h">
+    <h2 id="filters-h">Filters</h2>
+    <div class="filters">
+      <div>
+        <label for="region">Region</label>
+        <select id="region" data-testid="filter-region" autocomplete="off">
+          <option>All regions</option><option>North</option><option>South</option><option>East</option>
+        </select>
+      </div>
+      <div>
+        <label for="period">Period</label>
+        <select id="period" data-testid="filter-period" autocomplete="off">
+          <option>Last 7 days</option><option>Last 30 days</option><option>This quarter</option>
+        </select>
+      </div>
+      <div class="check">
+        <input type="checkbox" id="compare" data-testid="compare-toggle" autocomplete="off">
+        <label for="compare">Compare to previous period</label>
+      </div>
+      <div class="actions">
+        <button type="button" id="reset" class="secondary" data-testid="reset-filters">Reset filters</button>
+        <button type="button" id="undo" class="secondary" data-testid="undo-reset" hidden>Undo reset</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="applied-h">
+    <h2 id="applied-h">Applied filters</h2>
+    <p class="applied" id="applied" data-testid="applied-filters"></p>
+    <p class="note" id="cmp" data-testid="comparison-label" hidden></p>
+  </section>
+
+  <section aria-labelledby="results-h">
+    <h2 id="results-h" tabindex="-1">Results</h2>
+    <p class="hint" id="count"></p>
+    <table id="tbl">
+      <caption>Revenue by region and period for the applied filters</caption>
+      <thead><tr><th scope="col">Region</th><th scope="col">Period</th><th scope="col" class="num">Revenue</th></tr></thead>
+      <tbody data-testid="results-table" id="rows"></tbody>
+    </table>
+    <div id="empty" data-testid="empty-state" hidden>
+      <p id="empty-text"></p>
+      <div class="actions" id="empty-actions"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="status-h">
+    <h2 id="status-h">Status</h2>
+    <p id="status" data-testid="status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </section>
+</main>
+<script>
+(function(){
+  var ALL = 'All regions';
+  var DATA = [
+    {region:'North',period:'Last 7 days',revenue:120},
+    {region:'North',period:'Last 30 days',revenue:510},
+    {region:'North',period:'This quarter',revenue:1400},
+    {region:'South',period:'Last 7 days',revenue:80},
+    {region:'South',period:'Last 30 days',revenue:340},
+    {region:'South',period:'This quarter',revenue:990},
+    {region:'East',period:'Last 30 days',revenue:270},
+    {region:'East',period:'This quarter',revenue:760}
+  ];
+  var PERIODS = ['Last 7 days','Last 30 days','This quarter'];
+  var DEFAULTS = {region:ALL, period:'Last 30 days', compare:false};
+  // What "previous period" means for each period, stated in the label.
+  var PREVIOUS = {
+    'Last 7 days':'the 7 days before them',
+    'Last 30 days':'the 30 days before them',
+    'This quarter':'the quarter before this one'
+  };
+  function q(id){ return document.querySelector('[data-testid="'+id+'"]'); }
+  var elRegion=q('filter-region'), elPeriod=q('filter-period'), elCmp=q('compare-toggle'),
+      elReset=q('reset-filters'), elUndo=q('undo-reset'), elApplied=q('applied-filters'),
+      elLabel=q('comparison-label'), elRows=q('results-table'), elEmpty=q('empty-state'),
+      elStatus=q('status'), elCount=document.getElementById('count'),
+      elTbl=document.getElementById('tbl'), elEmptyText=document.getElementById('empty-text'),
+      elEmptyActions=document.getElementById('empty-actions');
+  var undoSnapshot = null;
+
+  // The controls are the single source of truth; state is always read back from them.
+  function read(){ return {region:elRegion.value, period:elPeriod.value, compare:elCmp.checked}; }
+  function write(s){ elRegion.value=s.region; elPeriod.value=s.period; elCmp.checked=s.compare; }
+  function match(s){
+    return DATA.filter(function(r){ return (s.region===ALL || r.region===s.region) && r.period===s.period; });
+  }
+  function total(rs){ return rs.reduce(function(a,r){ return a+r.revenue; },0); }
+  function plural(n){ return n+(n===1?' row':' rows'); }
+  function onOff(b){ return b?'on':'off'; }
+  function figure(rs){ return rs.length ? 'revenue '+total(rs)+' across '+plural(rs.length) : 'no rows'; }
+  function resultSentence(rs, s){
+    return rs.length ? plural(rs.length)+' shown, total revenue '+total(rs)+'.'
+                     : 'No rows match '+s.region+' and '+s.period+'.';
+  }
+  function labelText(s, rs){
+    return 'Comparing '+s.region+', '+s.period+' ('+figure(rs)+') with '+s.region+', the previous period, which is '+
+      PREVIOUS[s.period]+'. Previous-period figures are not in this sample data, so no change or percentage is calculated.';
+  }
+  function say(msg){ elStatus.textContent = msg; }
+
+  function render(){
+    var s = read(), rs = match(s);
+    elApplied.textContent = 'Region: '+s.region+' · Period: '+s.period+' · Compare to previous period: '+onOff(s.compare);
+    if (s.compare){ elLabel.textContent = labelText(s, rs); elLabel.hidden = false; }
+    else { elLabel.textContent = ''; elLabel.hidden = true; }
+    elRows.textContent = '';
+    rs.forEach(function(r){
+      var tr = document.createElement('tr');
+      [r.region, r.period, String(r.revenue)].forEach(function(v,i){
+        var td = document.createElement('td'); if (i===2) td.className='num'; td.textContent=v; tr.appendChild(td);
+      });
+      elRows.appendChild(tr);
+    });
+    elTbl.hidden = rs.length===0;
+    elCount.textContent = rs.length ? plural(rs.length)+' · total revenue '+total(rs) : '';
+    elEmpty.hidden = rs.length!==0;
+    elEmptyActions.textContent = '';
+    if (!rs.length){
+      elEmptyText.textContent = 'No sales rows for '+s.region+' in '+s.period+'. The sample data has no '+s.region+
+        ' sales for that period, so there is nothing to show or compare. Nothing was changed. Pick another period, or reset the filters.';
+      PERIODS.forEach(function(p){
+        if (p!==s.period && match({region:s.region,period:p}).length){
+          var b = document.createElement('button'); b.type='button'; b.className='secondary';
+          b.textContent = 'Show '+p+' for '+s.region;
+          b.addEventListener('click', function(){
+            var from = read();
+            undoSnapshot = null; elUndo.hidden = true;
+            elPeriod.value = p; render();
+            var n = read(), r2 = match(n);
+            say('Period changed from '+from.period+' to '+p+'. Region ('+n.region+') and compare ('+onOff(n.compare)+') unchanged. '+resultSentence(r2,n));
+            elPeriod.focus(); // the clicked button is gone; return focus to the control that changed
+          });
+          elEmptyActions.appendChild(b);
+        }
+      });
+    }
+  }
+
+  function userChange(label, before, after){
+    undoSnapshot = null; elUndo.hidden = true;
+    render();
+    var rs = match(after), msg;
+    if (label==='Region') msg = 'Region changed from '+before.region+' to '+after.region+'. Period ('+after.period+') and compare ('+onOff(after.compare)+') unchanged. ';
+    else if (label==='Period') msg = 'Period changed from '+before.period+' to '+after.period+'. Region ('+after.region+') and compare ('+onOff(after.compare)+') unchanged. ';
+    else msg = 'Compare to previous period turned '+onOff(after.compare)+'. Region ('+after.region+') and period ('+after.period+') unchanged. ';
+    msg += resultSentence(rs, after);
+    if (after.compare) msg += ' '+labelText(after, rs);
+    say(msg);
+  }
+
+  var last = DEFAULTS;
+  function wire(el, label){
+    el.addEventListener('change', function(){
+      var before = last, after = read();
+      last = after;
+      userChange(label, before, after);
+    });
+  }
+  wire(elRegion,'Region'); wire(elPeriod,'Period'); wire(elCmp,'Compare');
+
+  function describe(s){ return 'Region '+s.region+', Period '+s.period+', Compare '+onOff(s.compare); }
+  elReset.addEventListener('click', function(){
+    var cur = read(), changed = [];
+    if (cur.region!==DEFAULTS.region) changed.push('Region '+cur.region+' to '+DEFAULTS.region);
+    if (cur.period!==DEFAULTS.period) changed.push('Period '+cur.period+' to '+DEFAULTS.period);
+    if (cur.compare!==DEFAULTS.compare) changed.push('Compare '+onOff(cur.compare)+' to '+onOff(DEFAULTS.compare));
+    if (!changed.length){
+      say('Reset did nothing: filters were already at their defaults ('+describe(DEFAULTS)+').');
+      return;
+    }
+    undoSnapshot = cur;
+    write(DEFAULTS); last = read(); render();
+    elUndo.hidden = false;
+    say('Filters reset. Changed: '+changed.join('; ')+'. '+resultSentence(match(last), last)+' Use Undo reset to restore '+describe(cur)+'.');
+  });
+  elUndo.addEventListener('click', function(){
+    if (!undoSnapshot) return;
+    var restored = undoSnapshot; undoSnapshot = null;
+    write(restored); last = read(); render();
+    elUndo.hidden = true;
+    say('Reset undone. Restored: '+describe(restored)+'. '+resultSentence(match(restored), restored));
+    elReset.focus(); // the Undo button just disappeared; keep focus on a nearby control
+  });
+
+  write(DEFAULTS); last = read(); render();
+  say('Loaded with default filters ('+describe(last)+'). '+resultSentence(match(last), last));
+})();
+</script>
+</body>
+</html>
