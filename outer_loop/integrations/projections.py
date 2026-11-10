@@ -24,6 +24,9 @@ ALLOWLIST = {
     "playbook_activation.activated": ("Playbook activated", 5),
     "campaign.status": ("Campaign status changed", 3),
     "campaign.iteration_failed": ("Campaign blocked", 8),
+    "frozen_review.candidate_registered": ("Frozen candidate registered", 2),
+    "frozen_review.review_recorded": ("Independent review recorded", 5),
+    "frozen_review.owner_decision_recorded": ("Owner decision recorded", 5),
 }
 SAFE_FIELDS = {
     "artifact_sha256", "artifact_id", "campaign_id", "generation", "run_id",

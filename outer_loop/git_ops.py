@@ -366,12 +366,23 @@ def promote_run(base_dir: Path, project_id: str, branch_name: str) -> str:
     (which stays checked out on master; the branch lives in its own
     worktree). Leaves the worktree/branch in place afterward."""
     workspace_path = base_dir / "workspace" / project_id
+    # FR-001: additive, opt-in guard (OUTER_LOOP_FROZEN_REVIEW_GATE=enforce). It can only add a
+    # refusal; it never relaxes any existing promotion check.
+    from . import frozen_review as _fr
+    merge_target = branch_name
+    if _fr.gate_mode() == "enforce":
+        # Gate one resolved SHA and merge exactly that SHA: merging the mutable branch name would let the
+        # branch move between the check and the merge. Refuse (fail closed) if it moved.
+        merge_target = _run_git(["rev-parse", branch_name], cwd=workspace_path)
+        _fr.enforce_promotion_gate(base_dir, project_id, merge_target, repo_path=workspace_path)
+        if _run_git(["rev-parse", branch_name], cwd=workspace_path) != merge_target:
+            raise _fr.FrozenReviewError("BRANCH_MOVED", "branch changed after the FR-001 gate; nothing was merged")
     # The workspace's .outer_loop/ is left read-only by
     # write_and_commit_outer_loop_files (soft tamper guard) -- but a merge
     # that brings in the run's .outer_loop/ files needs to write there,
     # so temporarily lift the guard around the merge itself.
     with _writable_outer_loop_dir(workspace_path):
-        _run_git(["merge", "--no-ff", branch_name, "-m", f"promote: {branch_name}"], cwd=workspace_path)
+        _run_git(["merge", "--no-ff", merge_target, "-m", f"promote: {branch_name}"], cwd=workspace_path)
     sha = get_commit_sha(workspace_path)
     _maybe_push(workspace_path)
     return sha
@@ -440,10 +451,19 @@ def promote_from_github(base_dir: Path, project_id: str, branch_name: str) -> st
     fetched commit, mirroring promote_run's own "leaves the branch in
     place afterward" posture -- nothing here deletes anything on GitHub."""
     workspace_path = base_dir / "workspace" / project_id
-    fetch_github_branch(base_dir, project_id, branch_name)
+    # FR-001: additive, opt-in guard. The mode is validated BEFORE any network activity so a
+    # misconfiguration fails closed early. When enforcing, merge exactly the gated SHA (not
+    # FETCH_HEAD), so a concurrent fetch cannot swap the commit between the check and the merge.
+    from . import frozen_review as _fr
+    gate = _fr.gate_mode()
+    fetched_sha = fetch_github_branch(base_dir, project_id, branch_name)
+    merge_target = "FETCH_HEAD"
+    if gate == "enforce":
+        _fr.enforce_promotion_gate(base_dir, project_id, fetched_sha, repo_path=workspace_path)
+        merge_target = fetched_sha
     with _writable_outer_loop_dir(workspace_path):
         _run_git(
-            ["merge", "--no-ff", "FETCH_HEAD", "-m", f"promote (from github): {branch_name}"],
+            ["merge", "--no-ff", merge_target, "-m", f"promote (from github): {branch_name}"],
             cwd=workspace_path,
         )
     sha = get_commit_sha(workspace_path)

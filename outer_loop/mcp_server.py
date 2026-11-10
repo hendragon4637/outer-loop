@@ -1205,6 +1205,72 @@ def run_submit_external_review(project_id: str, run_number: int, receipt: dict) 
     return {"phase": "finished", "outcome": state.get("outcome")}
 
 
+def _frozen_roots() -> list[Path]:
+    raw = os.environ.get("OUTER_LOOP_FROZEN_REVIEW_REPO_ROOTS", "")
+    return [Path(part) for part in raw.split(os.pathsep) if part.strip()]
+
+
+@_tool()
+def frozen_review_register(project_id: str, run_id: str, repo_path: str, commit_sha: str, criteria: list,
+                           builder_client_id: str, builder_session_id: str,
+                           contributor_client_ids: list | None = None,
+                           builder_key_fingerprints: list | None = None,
+                           prior_evidence_refs: list | None = None) -> dict:
+    """FR-001, builder/Principal: freeze an EXISTING commit for independent review.
+
+    Hashes the commit's Git tree and the acceptance criteria read-only (no checkout,
+    no rebuild) and appends a candidate_local FIES event. This is not a review and
+    grants no approval. Historical candidates are registered as candidate_local only.
+    """
+    registered_by = require_role("factory-builder") or "unauthenticated-principal"
+    from . import frozen_review as fr
+    return fr.register_request(
+        BASE_DIR, project_id=project_id, run_id=run_id, repo_path=repo_path, commit_sha=commit_sha,
+        criteria=criteria, builder_client_id=builder_client_id, builder_session_id=builder_session_id,
+        registered_by=registered_by, contributor_client_ids=contributor_client_ids or (),
+        builder_key_fingerprints=builder_key_fingerprints or (), prior_evidence_refs=prior_evidence_refs or (),
+        allowed_roots=_frozen_roots())
+
+
+@_tool()
+def frozen_review_packet(request_id: str) -> dict:
+    """FR-001, read-only: the review packet (request, criteria, tree manifest) a human reviews offline."""
+    from . import frozen_review as fr
+    return fr.build_review_packet(BASE_DIR, request_id, allowed_roots=_frozen_roots())
+
+
+@_tool()
+def frozen_review_submit(statement: str, signature: str) -> dict:
+    """FR-001: record a reviewer-signed review. Identity is taken ONLY from the SSH signature.
+
+    The statement must be canonical JSON signed on the reviewer's own machine with the
+    namespace outer-loop-frozen-review@v1. The caller (including the Principal) can relay
+    a signed statement but cannot create one; any claimed principal/session is verified
+    against the signature and never trusted.
+    """
+    from . import frozen_review as fr
+    return fr.submit_review(BASE_DIR, statement, signature, allowed_roots=_frozen_roots())
+
+
+@_tool()
+def frozen_review_authorize(statement: str, signature: str) -> dict:
+    """FR-001: record the owner's separately signed decision (namespace outer-loop-owner-authorization@v1)."""
+    from . import frozen_review as fr
+    return fr.submit_owner_decision(BASE_DIR, statement, signature, allowed_roots=_frozen_roots())
+
+
+@_tool()
+def frozen_review_status(request_id: str = "", include_bundle: bool = False) -> dict:
+    """FR-001, read-only: state derived from re-verified FIES events; with no request_id, the trust summary."""
+    from . import frozen_review as fr
+    if not request_id:
+        return fr.trust_summary(BASE_DIR)
+    out = fr.derive_state(BASE_DIR, request_id)
+    if include_bundle:
+        out["bundle"] = fr.export_evidence_bundle(BASE_DIR, request_id)
+    return out
+
+
 @_tool()
 def run_submit_evaluation_plan(project_id: str, run_number: int, plan: dict) -> dict:
     """Submit a compiled evaluation plan at await_evaluation_plan --
