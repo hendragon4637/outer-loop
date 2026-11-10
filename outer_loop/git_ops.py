@@ -369,15 +369,20 @@ def promote_run(base_dir: Path, project_id: str, branch_name: str) -> str:
     # FR-001: additive, opt-in guard (OUTER_LOOP_FROZEN_REVIEW_GATE=enforce). It can only add a
     # refusal; it never relaxes any existing promotion check.
     from . import frozen_review as _fr
+    merge_target = branch_name
     if _fr.gate_mode() == "enforce":
-        _fr.enforce_promotion_gate(base_dir, project_id, _run_git(["rev-parse", branch_name], cwd=workspace_path),
-                                   repo_path=workspace_path)
+        # Gate one resolved SHA and merge exactly that SHA: merging the mutable branch name would let the
+        # branch move between the check and the merge. Refuse (fail closed) if it moved.
+        merge_target = _run_git(["rev-parse", branch_name], cwd=workspace_path)
+        _fr.enforce_promotion_gate(base_dir, project_id, merge_target, repo_path=workspace_path)
+        if _run_git(["rev-parse", branch_name], cwd=workspace_path) != merge_target:
+            raise _fr.FrozenReviewError("BRANCH_MOVED", "branch changed after the FR-001 gate; nothing was merged")
     # The workspace's .outer_loop/ is left read-only by
     # write_and_commit_outer_loop_files (soft tamper guard) -- but a merge
     # that brings in the run's .outer_loop/ files needs to write there,
     # so temporarily lift the guard around the merge itself.
     with _writable_outer_loop_dir(workspace_path):
-        _run_git(["merge", "--no-ff", branch_name, "-m", f"promote: {branch_name}"], cwd=workspace_path)
+        _run_git(["merge", "--no-ff", merge_target, "-m", f"promote: {branch_name}"], cwd=workspace_path)
     sha = get_commit_sha(workspace_path)
     _maybe_push(workspace_path)
     return sha

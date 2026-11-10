@@ -844,3 +844,33 @@ def test_inventory_of_git_merge_sites_is_unchanged():
     sites = sorted(f"{p.name}:{line.strip()[:40]}" for p in root.glob("*.py") if p.name != "frozen_review.py"
                    for line in p.read_text().splitlines() if '"merge"' in line)
     assert len(sites) == 4, sites  # git_ops x2 (gated), promoter x2 (verify-worktree merge, gated ff to master)
+
+
+def _move_branch_after_gate(g, monkeypatch):
+    """Advance `feat` with an UNREVIEWED commit right after the gate passes (check-to-merge race)."""
+    real, moved = fr.enforce_promotion_gate, {}
+
+    def gate_then_move(*a, **k):
+        out = real(*a, **k)
+        _g(g.ws, "checkout", "-q", "feat")
+        (g.ws / "unreviewed.py").write_text("evil\n")
+        _g(g.ws, "add", "-A")
+        _g(g.ws, "commit", "-q", "-m", "unreviewed")
+        moved["sha"] = _g(g.ws, "rev-parse", "HEAD")
+        _g(g.ws, "checkout", "-q", "master")
+        return out
+
+    monkeypatch.setattr(fr, "enforce_promotion_gate", gate_then_move)
+    return moved
+
+
+def test_promote_run_refuses_and_merges_nothing_if_branch_moves_after_gate(g, monkeypatch):
+    # F1: the gate validated g.tip; the branch then moved. promote_run must not merge the new commit.
+    _enforce(monkeypatch)
+    _chain(g, g.greq, g.tip)
+    moved = _move_branch_after_gate(g, monkeypatch)
+    before = _master(g)
+    rejects("BRANCH_MOVED", git_ops.promote_run, g.base, "p1", "feat")
+    assert _master(g) == before
+    assert moved["sha"] not in _g(g.ws, "rev-list", "master").split()
+    assert not (g.ws / "unreviewed.py").exists()
