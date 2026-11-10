@@ -1,0 +1,9 @@
+{
+ "status": "DEPLOYED",
+ "deployed_checkout_sha": "8dbdf164472c19bf3858ec244f5c3eb22d00bc0d",
+ "as_of": "2026-11-09T12:40:33.353243+00:00",
+ "fies_events_used": 230,
+ "generated_at_utc": "2026-11-10T15:28:07+00:00",
+ "index_html_sha256": "a5729da353616edf1ecb6bb0061ff319e25478d38e66e82a0985e95eb3403452",
+ "kpi_json_sha256": "e026e8f1eb9c36940c277047ce91634576f6b61b7d39043092e5085f6a531df4"
+}
