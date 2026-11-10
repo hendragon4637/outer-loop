@@ -27,3 +27,13 @@ def test_wide_table_hint_sticky_first_column_and_independence_label():
     assert "position:sticky" in fp.EXTRA_CSS and ".hint{display:none" in fp.EXTRA_CSS
     assert "<p class=hint>" in fp._hint_wide_tables('<div class="tw"><table></table></div>')
     assert "Independent evaluation flag (not acceptance)" in __import__("inspect").getsource(fp)
+
+
+def test_delta_bars_keeps_every_generation_and_labels_duplicates():
+    from outer_loop.intelligence import factory_performance as fp
+    exps = [{"generation": "gen-006", "experiment_id": "aaaaaaaa11", "delta": 0.1},
+            {"generation": "gen-006", "experiment_id": "bbbbbbbb22", "delta": None},
+            {"generation": None, "experiment_id": "cccccccc33", "delta": -0.05}]
+    svg = fp.delta_bars(exps, "t")
+    assert "gen-006 [aaaaaaaa]" in svg and "gen-006 [bbbbbbbb]" in svg and "unlabeled generation [cccccccc]" in svg
+    assert svg.count("no score") == 1
