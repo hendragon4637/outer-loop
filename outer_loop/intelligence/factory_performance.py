@@ -369,12 +369,13 @@ def compute(data: dict, *, as_of=None, window_days=None, tz: str = "Asia/Jakarta
 
 
 # ---------------------------------------------------------------------- render
-EXTRA_CSS = (".tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
+EXTRA_CSS = (":root{--lk:#0b5cad}@media(prefers-color-scheme:dark){:root{--lk:#79b8ff}}"
+             ".kpi small{color:var(--fg);font-size:13px}.tabs>input{position:absolute;opacity:0}.tabs>label{display:inline-block;padding:.4em .9em;border:1px solid var(--bd);border-radius:6px;margin:0 .4em .6em 0;cursor:pointer}"
              ".tabs>input:checked+label{background:var(--hd);font-weight:600}.tabs>input:focus-visible+label{outline:2px solid var(--fg)}"
              ".panel{display:none}#w-all:checked~.p-all,#w-7:checked~.p-7{display:block}"
              ".st-computed{color:var(--ok)}.st-unavailable,.st-insufficient_evidence{color:var(--wn)}.st-undefined_zero_denominator{color:var(--bad)}"
-             "td.v{white-space:nowrap}svg text{font:11px sans-serif;fill:currentColor}")
-CATS = (("productivity", "Quality and throughput (productivity)"), ("quality", "Quality"), ("autonomy", "Autonomy and intervention"), ("efficiency", "Efficiency and resources"),
+             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw th,.tw td{padding:4px 4px}.tw th{white-space:nowrap}@media(min-width:601px){.tw th{white-space:normal}}.tw2{overflow-x:auto;max-width:100%}.tw2 svg{max-width:none}.toc summary{font-weight:600}.hint{display:none;font-size:13px;color:var(--mut);margin:.5em 0 .1em}@media(max-width:600px){.hint{display:block}}.tw th:first-child,.tw td:first-child{position:sticky;left:0;background:var(--bg);box-shadow:1px 0 0 var(--bd)}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
+CATS = (("productivity", "Throughput and lead time"), ("quality", "Quality of results"), ("autonomy", "Autonomy and intervention"), ("efficiency", "Efficiency and resources"),
         ("self_improvement", "Self-improvement and playbook evolution"), ("evidence", "Evidence coverage"))
 
 
@@ -400,8 +401,8 @@ def _rows(ms) -> str:
         why = "".join(f"<p><b>{k}:</b> {_e(x[f])}</p>" for k, f in (("Definition", "definition"), ("Source", "source"), ("Inclusion", "inclusion"), ("Note", "note")) if x[f])
         refs = f"<p><b>Event refs:</b> <small>{_e(', '.join(r[:8] for r in x['refs']))}{' ...' if x['n'] and x['n'] > len(x['refs']) else ''}</small></p>" if x["refs"] else ""
         out.append(f"<tr><th scope=row>{_e(x['label'])}</th><td class=v>{_e(show(x))}</td><td class=\"st-{x['status']}\">{_e(x['status'].replace('_', ' '))}</td>"
-                   f"<td><details><summary>how computed</summary>{why}{refs}</details></td></tr>")
-    return "<table><thead><tr><th scope=col>Metric</th><th scope=col>Value</th><th scope=col>Status</th><th scope=col>Basis</th></tr></thead><tbody>" + "".join(out) + "</tbody></table>"
+                   f"<td><details><summary>definition and sources</summary>{why}{refs}</details></td></tr>")
+    return "<table><thead><tr><th scope=col>Metric</th><th scope=col>Value</th><th scope=col>Status</th><th scope=col>How computed</th></tr></thead><tbody>" + "".join(out) + "</tbody></table>"
 
 
 def bars(items, title: str) -> str:
@@ -411,10 +412,80 @@ def bars(items, title: str) -> str:
     bs = "".join(f"<g><rect x={i * w + 4} y={h - int(c / top * (h - 20))} width={w - 10} height={int(c / top * (h - 20))} fill=currentColor opacity=.55 />"
                  f"<text x={i * w + 4} y={h - int(c / top * (h - 20)) - 3}>{c}</text><text x={i * w + 2} y={h + 12} transform=\"rotate(35 {i * w + 2} {h + 12})\">{_e(d[5:])}</text></g>"
                  for i, (d, c) in enumerate(items))
-    return f"<svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(items) * w + 10} {h + 40}\" width=\"{min(len(items) * w + 10, 900)}\" height={h + 40}><title>{_e(title)}</title>{bs}</svg>"
+    return f"<p class=cap>{_e(title)}</p><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(items) * w + 10} {h + 40}\" width=\"{min(len(items) * w + 10, 900)}\" height={h + 40}><title>{_e(title)}</title>{bs}</svg>"
 
 
-def _panel(r: dict, label: str) -> str:
+EVIDENCE_LABELS = {"objective_verified": "Objective checks passed", "objective_verified_non_independent": "Objective checks, not independent",
+                   "provisional_single_session": "Provisional, one session"}
+
+
+def _ev(v) -> str:
+    return EVIDENCE_LABELS.get(v, str(v).replace("_", " ")) if v else UNAVAILABLE
+
+
+def _gen_label(v: dict, latest) -> str:
+    """Generation plus short experiment id, so unlabeled or duplicate-generation rows are distinguishable; newest labeled generation is marked."""
+    g = v.get("generation")
+    base = str(g) if g not in (None, "") else "unlabeled generation"
+    eid = str(v.get("experiment_id") or "")[:8]
+    return f"{base} [{eid}]" + (" (latest)" if latest and g == latest else "") if eid else base + (" (latest)" if latest and g == latest else "")
+
+
+def _hint_wide_tables(h: str) -> str:
+    """Phones: say that wide tables scroll sideways (no script on this page, so the hint is CSS-gated to narrow screens)."""
+    return h.replace('<div class="tw">', '<p class=hint>Wide tables scroll sideways; the first column stays in view.</p><div class="tw" tabindex="0" role="region" aria-label="Scrollable table">')
+
+
+def _blank(v) -> str:
+    return str(v) if v not in (None, "") else "(not recorded)"
+
+
+def delta_bars(exps, title: str) -> str:
+    """One slot per generation row (labelled with generation + short experiment id). Rows without a measured delta get a 'no score' slot, never silently dropped."""
+    pts = [(_gen_label(v, None).replace("unlabeled generation", "unlabeled"), v["delta"] if isinstance(v.get("delta"), (int, float)) else None) for v in exps]
+    if not any(d is not None for _, d in pts):
+        return ""
+    top = max(max((abs(d) for _, d in pts if d is not None), default=0.1), 0.1)
+    w, h, mid = 72, 150, 75
+    bs = []
+    for i, (g, d) in enumerate(pts):
+        lx, ly = i * w + 8, h + 14
+        lab = f"<text x={lx} y={ly} transform=\"rotate(30 {lx} {ly})\">{_e(g)}</text>"
+        if d is None:
+            bs.append(f"<g><text x={i * w + 4} y={mid - 4}>no score</text>{lab}</g>")
+            continue
+        bh = int(abs(d) / top * (mid - 20))
+        y = mid - bh if d >= 0 else mid
+        ty = y - 4 if d >= 0 else y + max(bh, 1) + 13
+        bs.append(f"<g><rect x={i * w + 8} y={y} width={w - 24} height={max(bh, 1)} fill=currentColor opacity=.55 /><text x={i * w + 4} y={ty}>{d:+.3f}</text>{lab}</g>")
+    return (f"<p class=cap>{_e(title)}</p><p class=hint>Swipe the chart sideways to see every generation.</p><div class=tw2 tabindex=0 role=region aria-label='Scrollable chart'><svg role=img aria-label=\"{_e(title)}\" viewBox=\"0 0 {len(pts) * w + 130} {h + 70}\" width={len(pts) * w + 130} height={h + 70}>"
+            f"<title>{_e(title)}</title><line x1=0 y1={mid} x2={len(pts) * w + 8} y2={mid} stroke=currentColor opacity=.4 />{''.join(bs)}</svg></div>")
+
+
+def _pct(x: dict):
+    if x["status"] == COMPUTED and x["unit"] == "ratio":
+        return f"{x['value'] * 100:.1f}%", f"{x['numerator']} of {x['denominator']}"
+    return show(x), ""
+
+
+def _verdict(r: dict, blockers: list[dict]) -> str:
+    g = {x["id"]: x for x in r["metrics"]}
+    acc = g["independent_accepted"]["value"]
+    open_n = sum(1 for b in blockers if str(b["status"]).startswith(("open", "blocked", "deployed")))
+    own_n = sum(1 for b in blockers if str(b.get("owner_action", "")).startswith("Yes"))
+    lead = ("<b>The recorded evidence does not demonstrate independently accepted work.</b> Runs are being submitted, but no result has passed independent review, so the page cannot show the factory improving."
+            if acc == 0 else f"<b>{_e(acc)} independently accepted artifact(s) are recorded.</b> See the evidence below for how far that supports the factory working.")
+    sub, sub_s = _pct(g["run_completion"])
+    ea = g["exp_approved"]
+    cards = (f"<div class=kpi><b>{_e(g['runs_started']['value'])}</b><small>runs started</small></div>"
+             f"<div class=kpi><b>{_e(sub)}</b><small>submitted ({_e(sub_s)})</small></div>"
+             f"<div class=kpi><b>{_e(acc)}</b><small>independently accepted; rate {_e(show(g['independent_acceptance']))}</small></div>"
+             f"<div class=kpi><b>{_e(str(ea['numerator']) + ' of ' + str(ea['denominator'])) if ea['status'] == COMPUTED else _e(show(ea))}</b><small>experiments approved by the owner</small></div>"
+             f"<div class=kpi><b>{open_n} open</b><small>{own_n} need owner action (see blockers)</small></div>")
+    return f"<section id=verdict aria-labelledby=vh><h2 id=vh>Verdict</h2><p class=lead>{lead}</p><div class=kpis>{cards}</div></section>"
+
+
+def _panel(r: dict, label: str, pre: str = "a", suffix: str = "") -> str:
     by_cat = defaultdict(list)
     for x in r["metrics"]:
         by_cat[x["category"]].append(x)
@@ -423,14 +494,15 @@ def _panel(r: dict, label: str) -> str:
             f"Independently accepted artifacts: <b>{_e(g['independent_accepted']['value'])}</b>. Independent acceptance rate: <b>{_e(show(g['independent_acceptance']))}</b>. "
             f"Experiments approved by the owner: {_e(show(g['exp_approved']))}.</p>")
     if g["independent_accepted"]["value"] == 0:
-        head += "<p><b>The recorded evidence does not demonstrate independently accepted work.</b> Local promotion and same-session results are not independent validation.</p>"
-    secs = "".join(f"<h3>{_e(t)}</h3>{_rows(by_cat[c])}" for c, t in CATS if by_cat[c])
-    exps = "".join(f"<tr><td>{_e(v['generation'])}</td><td>{_e(v['domain'])}</td><td>{_e(v['status'])}</td><td>{_e(v['baseline'] if v['baseline'] is not None else UNAVAILABLE)}</td>"
+        head += "<p>Local promotion and same-session results are not independent validation.</p>"
+    latest_gen = max((str(v['generation']) for v in r["experiments"] if v.get('generation')), default=None)
+    exps = "".join(f"<tr><td>{_e(_gen_label(v, latest_gen))}</td><td>{_e(_blank(v['domain']))}</td><td>{_e(v['status'])}</td><td>{_e(v['baseline'] if v['baseline'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['candidate'] if v['candidate'] is not None else UNAVAILABLE)}</td><td>{_e(v['delta'] if v['delta'] is not None else UNAVAILABLE)}</td>"
                    f"<td>{_e(v['pairs'] if v['pairs'] is not None else UNAVAILABLE)}</td><td>{_e(v['sign_p'] if v['sign_p'] is not None else UNAVAILABLE)}</td>"
-                   f"<td>{_e(v['evidence_level'] or UNAVAILABLE)}</td><td>{'yes' if v['independent'] is True else 'no/unknown'}</td><td>{'yes' if v['approved'] else 'no'}</td></tr>" for v in r["experiments"])
-    exp_t = ("<table><thead><tr><th scope=col>Gen</th><th scope=col>Domain</th><th scope=col>Status</th><th scope=col>Baseline</th><th scope=col>Candidate</th><th scope=col>Delta</th>"
-             "<th scope=col>Pairs</th><th scope=col>Sign-test p</th><th scope=col>Evidence</th><th scope=col>Independent</th><th scope=col>Approved</th></tr></thead><tbody>" + exps + "</tbody></table>") if exps else "<p>No experiment in this window.</p>"
+                   f"<td>{_e(_ev(v['evidence_level']))}</td><td>{'yes' if v['independent'] is True else 'no/unknown'}</td><td>{'yes' if v['approved'] else 'no'}</td></tr>" for v in r["experiments"])
+    exp_t = (delta_bars(r["experiments"], "Candidate minus baseline score, per generation (not pooled; scores near 1.0 saturate)")
+             + "<table><thead><tr><th scope=col>Gen</th><th scope=col>Domain</th><th scope=col>Status</th><th scope=col>Baseline</th><th scope=col>Candidate</th><th scope=col>Delta</th>"
+             "<th scope=col>Pairs</th><th scope=col>Sign-test p</th><th scope=col>Evidence</th><th scope=col>Independent evaluation flag (not acceptance)</th><th scope=col>Approved</th></tr></thead><tbody>" + exps + "</tbody></table>") if exps else "<p>No experiment in this window.</p>"
     dom = "".join(f"<tr><th scope=row>{_e(d)}</th><td>{v['results']}</td><td>{v['pass']}</td></tr>" for d, v in r["tables"]["domains"].items())
     dom_t = ("<table><thead><tr><th scope=col>Domain</th><th scope=col>Terminal results</th><th scope=col>Passing</th></tr></thead><tbody>" + dom + "</tbody></table>") if dom else "<p>No domain-tagged result.</p>"
     art = "".join(f"<tr><td>{_e((a['event_id'] or '')[:8])}</td><td>{_e(a['at'] or UNAVAILABLE)}</td><td>{_e(a['kind'])}</td><td>{_e(a['producer'])}</td><td>{_e(a['size_bytes'])}</td><td><small>{_e(a['sha256'])}</small></td></tr>"
@@ -440,33 +512,42 @@ def _panel(r: dict, label: str) -> str:
     proj_t = ("<table><thead><tr><th scope=col>Project</th><th scope=col>Runs</th><th scope=col>Plan outcomes</th></tr></thead><tbody>" + proj + "</tbody></table>") if proj else "<p>No project run in this window.</p>"
     ig = r["integrity"]
     integ = "<table><tbody>" + "".join(f"<tr><th scope=row>{_e(k)}</th><td>{_e(v)}</td></tr>" for k, v in sorted(ig.items()) if k != "delta_inconsistent_names") + "</tbody></table>"
-    return ("<h3>Executive overview</h3>" + head + bars(r["series"]["runs_started_per_day"], f"Runs started per day ({r['tz']})") + secs + "<h3>Domain comparison</h3>" + dom_t + "<h3>Experiments, one row per generation (never pooled)</h3>" + exp_t
-            + "<h3>Playbook and domain evidence</h3><p class=mut>Playbook effectiveness is shown in the self-improvement table above; it stays Insufficient evidence until matched before/after outcomes are recorded. Domain results are in the domain comparison table.</p>"
-            + "<h3>Projects</h3>" + proj_t + "<h3>Artifact explorer (registered artifacts)</h3>" + art_t + "<h3>Data integrity of this slice</h3><p class=mut>Events dropped before any metric, with the reason.</p>" + integ)
+    secs = [("overview", "Executive overview", head + bars(r["series"]["runs_started_per_day"], f"Runs started per day ({r['tz']})"))]
+    secs += [(c, t, _rows(by_cat[c])) for c, t in CATS if by_cat[c]]
+    secs += [("domains", "Domain comparison", dom_t), ("experiments", "Experiments, one row per generation (never pooled)", exp_t),
+             ("playbook", "Playbook and domain evidence", "<p class=mut>Playbook effectiveness is shown in the self-improvement table above; it stays Insufficient evidence until matched before/after outcomes are recorded. Domain results are in the domain comparison table.</p>"),
+             ("projects", "Projects", proj_t), ("artifacts", "Artifact explorer (registered artifacts)", art_t),
+             ("integrity", "Data integrity of this slice", "<p class=mut>Events dropped before any metric, with the reason.</p>" + integ)]
+    toc = f"<details class=toc><summary>Sections in {_e(label)}</summary><nav aria-label=\"Sections in {_e(label)}\" class=jump>" + " ".join(f"<a href=\"#{pre}-{i}\">{_e(t)}</a>" for i, t, _ in secs) + "</nav></details>"
+    return toc + "".join(f"<section><h2 id=\"{pre}-{i}\">{_e(t)}{suffix}</h2>{h}</section>" for i, t, h in secs)
 
 
 def render(all_t: dict, last7: dict, blockers: list[dict]) -> str:
-    b = "".join(f"<tr><th scope=row>{_e(x['title'])}</th><td>{_e(x['status'])}</td><td>{_e(x['as_of'])}</td><td>{_e(x['source'])}</td></tr>" for x in blockers)
-    b_t = (f"<table><thead><tr><th scope=col>Item</th><th scope=col>Status</th><th scope=col>As of</th><th scope=col>Source</th></tr></thead><tbody>{b}</tbody></table>"
+    bl = sorted(blockers, key=lambda x: 0 if str(x.get("owner_action", "")).startswith("Yes") else 1)
+    b = "".join(f"<tr><th scope=row>{_e(x['title'])}</th><td>{_e(x['status'])}</td><td>{_e(x.get('owner_action', 'Not recorded'))}</td><td>{_e(x['as_of'])}</td><td>{_e(x['source'])}</td></tr>" for x in bl)
+    b_t = (f"<table><thead><tr><th scope=col>Item</th><th scope=col>Status</th><th scope=col>Needs owner action</th><th scope=col>As of</th><th scope=col>Source</th></tr></thead><tbody>{b}</tbody></table>"
            if b else "<p>No blocker list supplied.</p>")
-    return wrap_tables(
+    return _hint_wide_tables(wrap_tables(
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
         f"<title>AI Factory performance</title><style>{CSS}{EXTRA_CSS}</style></head><body>"
+        "<a class=skip href=#main>Skip to content</a>"
         "<header><h1>AI Factory performance</h1><p>Is the factory effective, efficient, reliable, autonomous and improving, and what evidence says so?</p></header>"
-        f"<div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span></div>"
-        "<div class=warn><b>Read first.</b> Only recorded FIES events are used. Nothing is estimated, backfilled or illustrative. Unavailable means never instrumented. "
+        '<nav class=jump aria-label="Page"><a href="#verdict">Verdict</a> <a href="#how">How to read this page</a> <a href="#window">Time window</a> <a href="#blockers">Blockers</a> <a href="#limits">Definitions</a></nav>'
+        f"<main id=main><div class=ribbon role=status><span><b>As of:</b> {_e(all_t['as_of'] or UNAVAILABLE)}</span><span><b>Day buckets:</b> {_e(all_t['tz'])}</span><span><b>Schema:</b> {SCHEMA}</span><span><b>Source:</b> read-only FIES snapshot as of the time above. Not evidence of self-improvement.</span></div>"
+        f"{_verdict(all_t, blockers)}"
+        "<details id=how class=warn><summary><b>How to read this page</b></summary><p>Only recorded FIES events are used. Nothing is estimated, backfilled or illustrative. Unavailable means never instrumented. "
         "Undefined means a rate has no denominator, which is different from zero. Local promotion and same-session results are never counted as independent acceptance. "
-        "Plane and Gotify are not sources. Disposable plugin demonstrations are excluded. The page runs no script and calls no service; filters are the two time-window tabs plus per-project, per-domain and per-generation tables.</div>"
-        '<div class=tabs><input type=radio name=w id=w-all checked><label for=w-all>All recorded time</label><input type=radio name=w id=w-7><label for=w-7>Last 7 days</label>'
-        f'<div class="panel p-all">{_panel(all_t, "All recorded time")}</div><div class="panel p-7">{_panel(last7, "Last 7 days")}</div></div>'
-        f"<h2>Reliability and security blockers (declared, not measured)</h2><p class=mut>Entered by the Principal from observation on the stated date. They are not computed from FIES and can go stale.</p>{b_t}"
-        "<h2>Metric definitions and limitations</h2><ul><li>Every metric row has a <b>how computed</b> panel with its definition, source fields, inclusion rule and event references.</li>"
+        "Plane and Gotify are not sources. Disposable plugin demonstrations are excluded. The page runs no script and calls no service; filters are the two time-window tabs plus per-project, per-domain and per-generation tables.</p></details>"
+        '<section id=window aria-label="Time window"><div class=tabs><input type=radio name=w id=w-all checked><label for=w-all>All recorded time</label><input type=radio name=w id=w-7><label for=w-7>Last 7 days</label>'
+        f'<div class="panel p-all">{_panel(all_t, "All recorded time", "a", "")}</div><div class="panel p-7">{_panel(last7, "Last 7 days", "w7", " (last 7 days)")}</div></div></section>'
+        f"<section id=blockers><h2>Reliability and security blockers (declared, not measured)</h2><p class=mut>Entered by the Principal from observation on the stated date. They are not computed from FIES and can go stale; items that need your action are listed first.</p>{b_t}</section>"
+        "<section id=limits><h2>Metric definitions and limitations</h2><ul><li>Every metric row has a <b>definition and sources</b> panel with its definition, source fields, inclusion rule and event references.</li>"
         "<li><b>Computed</b>: measured from recorded events. <b>Unavailable</b>: never instrumented. <b>Insufficient evidence</b>: records exist but cannot support the claim. <b>Undefined</b>: a rate with no denominator, not zero.</li>"
         "<li>Local promotion is the factory's own outcome. It is not independent acceptance and is never added to it.</li>"
         "<li>Rates over few events carry wide intervals. Generations are never pooled. Scores near 1.0 saturate.</li>"
-        "<li>Lead time is the span between recorded events. It is not human effort or waiting time.</li></ul>"
-        "<footer><p class=mut>Generated by outer_loop.intelligence.factory_performance from a read-only FIES snapshot. Output is deterministic for a given snapshot and as-of time.</p></footer></body></html>\n")
+        "<li>Lead time is the span between recorded events. It is not human effort or waiting time.</li></ul></section></main>"
+        "<footer><p class=mut>Generated by outer_loop.intelligence.factory_performance from a read-only FIES snapshot. Output is deterministic for a given snapshot and as-of time.</p></footer></body></html>\n"))
 
 
 def build(db_path, *, as_of=None, tz: str = "Asia/Jakarta"):
