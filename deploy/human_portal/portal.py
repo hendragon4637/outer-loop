@@ -9,6 +9,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 USER = os.environ["PORTAL_USER"]
 PASSWORD_SHA256 = os.environ["PORTAL_PASSWORD_SHA256"]
 PORT = int(os.environ.get("PORT", "8080"))
+# Factory performance dashboard: static files from a release directory, served read-only behind the same Basic Auth.
+PERF_DIR = Path(os.environ.get("PERF_DASHBOARD_DIR", "/opt/aipc/meta-outer-loop-system/outer-loop-home/performance-dashboard/current"))
+HTML_CT = "text/html; charset=utf-8"
+PERF_FILES = {"/performance/": ("index.html", HTML_CT), "/performance/index.html": ("index.html", HTML_CT),
+              "/performance/kpi.json": ("kpi.json", "application/json"), "/performance/manifest.json": ("manifest.json", "application/json")}
 
 class Handler(BaseHTTPRequestHandler):
     def _authorized(self):
@@ -30,6 +35,20 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(401)
             self.send_header("WWW-Authenticate", 'Basic realm="AI Factory Portal"')
             self.end_headers(); return
+        route = self.path.split("?", 1)[0]
+        if route == "/performance":
+            self.send_response(301); self.send_header("Location", "/performance/"); self.end_headers(); return
+        if route in PERF_FILES:
+            name, ctype = PERF_FILES[route]
+            try:
+                data = (PERF_DIR / name).read_bytes()
+            except OSError:
+                self.send_response(404); self.end_headers(); return
+            self.send_response(200); self.send_header("Content-Type", ctype); self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store"); self.send_header("X-Frame-Options", "DENY")
+            self.send_header("X-Content-Type-Options", "nosniff"); self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'")
+            self.end_headers(); self.wfile.write(data); return
         if self.path == "/artifact":
             record = Path(os.environ["ARTIFACT_RECORD"])
             try:
@@ -45,6 +64,7 @@ class Handler(BaseHTTPRequestHandler):
             ("Factory operations", f"http://{host}:3100"),
             ("Project portal", f"http://{host}:80"),
             ("Artifact evidence", "/artifact"),
+            ("Factory performance", "/performance/"),
             ("OpenMetadata", f"http://{host}:8585"),
             ("Disposable app", f"http://{host}:8099"),
             ("Search", f"http://{host}:8080"),
@@ -65,4 +85,5 @@ span{{color:#9ca3af;font-size:.8rem;margin-top:.5rem}}.note{{color:#d1d5db}}</st
         self.send_header("X-Frame-Options","DENY"); self.send_header("X-Content-Type-Options","nosniff")
         self.end_headers(); self.wfile.write(data)
 
-ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"), PORT), Handler).serve_forever()
+if __name__ == "__main__":
+    ThreadingHTTPServer((os.environ.get("BIND_HOST", "127.0.0.1"), PORT), Handler).serve_forever()

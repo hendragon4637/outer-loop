@@ -1,0 +1,11 @@
+[Unit]
+Description=Regenerate the AI Factory performance dashboard (read-only, confined)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/aipc/meta-outer-loop-system/deploy/performance_dashboard/refresh.sh
+MemoryMax=512M
+MemorySwapMax=0
+CPUQuota=50%
+TasksMax=128
+TimeoutStartSec=120
