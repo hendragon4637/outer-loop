@@ -154,3 +154,15 @@ def test_quality_graph_escalates_without_critique_and_passes_with_blind_win(tmp_
     g.invoke(Command(resume={"html": base_html, "scores": {}, "tasks_passed": 0}), cfg2)
     out2 = g.invoke(Command(resume={"defects": []}), cfg2)
     assert out2["decision"]["action"] == "escalate"
+
+
+def test_quality_event_joins_lifecycle_identity(tmp_path):
+    from langgraph.checkpoint.memory import MemorySaver
+    from langgraph.types import Command
+    from outer_loop.quality_graph import build_quality_graph
+    store = FIESStore(tmp_path); cfg = {"configurable": {"thread_id": "t"}}; g = build_quality_graph(MemorySaver(), store)
+    g.invoke({"project_id": "p", "run_id": "p/run-1", "artifact_ref": "c0ffee", "profile": "interactive_widget"}, cfg)
+    g.invoke(Command(resume={"html": WIDGET, "scores": {}, "tasks_passed": 0, "layout": {"h_overflow": False}}), cfg)
+    g.invoke(Command(resume={"defects": []}), cfg)  # escalate, still recorded
+    row = store._connect().execute("select run_id, artifact_id from events where event_type='artifact_quality.refinement_decision'").fetchone()
+    assert tuple(row) == ("p/run-1", "c0ffee")

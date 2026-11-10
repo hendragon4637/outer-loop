@@ -19,7 +19,8 @@ from .intelligence import artifact_quality as q
 
 class QualityState(TypedDict, total=False):
     project_id: str
-    run_id: str
+    run_id: str          # use the lifecycle thread id (<project>/run-<n>) so FIES events join with outer_loop.* events
+    artifact_ref: str    # lifecycle artifact identity (git commit sha of the run); recorded as the FIES artifact_id
     profile: str
     headline_phrases: list
     playbook_ref: str
@@ -87,9 +88,9 @@ def build_quality_graph(checkpointer, store=None):
     def persist(s: QualityState) -> dict:
         if store is not None:
             q.record(store, "artifact_quality.refinement_decision",
-                     {"decision": s["decision"], "playbook_ref": s.get("playbook_ref", "none"), "tasks_sha256": s.get("tasks_sha256"),
+                     {"decision": s["decision"], "playbook_ref": s.get("playbook_ref", "none"), "tasks_sha256": s.get("tasks_sha256"), "artifact_ref": s.get("artifact_ref"),
                       "history": [{k: h[k] for k in ("iteration", "artifact_sha256", "gates", "tasks_passed")} for h in s["history"]]},
-                     project_id=s.get("project_id"), run_id=s.get("run_id"), artifact_id=s["history"][-1]["artifact_sha256"][:16])
+                     project_id=s.get("project_id"), run_id=s.get("run_id"), artifact_id=s.get("artifact_ref") or s["history"][-1]["artifact_sha256"][:16])
         return {}
 
     g = StateGraph(QualityState)
