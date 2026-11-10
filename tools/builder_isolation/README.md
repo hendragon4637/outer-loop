@@ -20,3 +20,13 @@ Today `ai-factory:fx-builder` runs in a cloud container as root with Read/Edit/W
 - Holdout files must live on the device (mode 700), never in the cloud container.
 - Kernel/bwrap escapes are out of scope. Chrome probe needs extra binds (see tools/artifact_probe).
 - Does not touch OUTER_LOOP_SANDBOX_DISABLED, #67, FIES.
+
+## Existing fx-builder (unchanged) - measured 2026-11-10
+Canary with synthetic sentinel, existing `ai-factory:fx-builder`, user-settings deny rules set live:
+- Read/Grep/Glob on denied dir, and Read via symlink: DENIED (harness-enforced, applied live).
+- Bash `test -r` on same path: SUCCEEDED (deny rules do not bind Bash; classifier blocks are non-deterministic and not a boundary).
+- Secret-named env vars still present in Bash (3/3 probed); CLAUDE_CODE_SUBPROCESS_ENV_SCRUB set via settings did not scrub live.
+- sandbox.enabled/credentials.* in user settings: not applied live (no bwrap before; bwrap installed after, still not applied).
+- Write inside workspace: SUCCEEDED (capability preserved).
+- Plugin subagents cannot carry hooks/mcpServers/permissionMode; settings are per session, not per subagent.
+Conclusion: no enforceable Builder-only boundary in the current session. `cloud_settings.hardened.candidate.json` must be tested in a fresh session (Principal is bound by it too).

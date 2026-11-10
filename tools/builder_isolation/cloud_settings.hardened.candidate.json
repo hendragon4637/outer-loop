@@ -1,0 +1,9 @@
+{
+ "_comment": "LE-B-001 CANDIDATE for the cloud session user settings. NOT deployed. Per session, not per subagent: Principal is bound too. Live test (2026-11-10): permissions.deny applied to fx-builder Read/Grep/Glob (incl. symlink) but NOT to its Bash; sandbox.* and credentials.* were NOT applied live. Verify after a fresh session start with exposure_probe.sh; needs bubblewrap in the container.",
+ "permissions": {"deny": ["Read(//root/.claude/**)","Grep(//root/.claude/**)","Glob(//root/.claude/**)","Edit(//root/.claude/**)","Write(//root/.claude/**)","Read(//run/ccr/**)"]},
+ "sandbox": {"enabled": true, "failIfUnavailable": true, "allowUnsandboxedCommands": false,
+  "filesystem": {"denyRead": ["/root/.claude","/run/ccr"]},
+  "credentials": {"envVars": [
+   {"name":"GH_TOKEN","mode":"deny"},{"name":"GITHUB_TOKEN","mode":"deny"},{"name":"AWS_ACCESS_KEY_ID","mode":"deny"},
+   {"name":"AWS_SECRET_ACCESS_KEY","mode":"deny"},{"name":"CLOUDSDK_AUTH_ACCESS_TOKEN","mode":"deny"},{"name":"CLAUDE_CODE_MESSAGING_TOKEN","mode":"deny"}]}}
+}
