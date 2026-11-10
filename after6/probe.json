@@ -1,0 +1,62 @@
+{
+ "390": {
+  "hov": false,
+  "sw": 390,
+  "iw": 390,
+  "labs": [
+   "+0.000",
+   "gen-001 [4ee9f1be]",
+   "+0.075",
+   "gen-002 [896b0af0]",
+   "+0.000",
+   "gen-003 [2460e141]",
+   "-0.033",
+   "gen-004 [d76d24a9]",
+   "+0.033",
+   "gen-005 [11d02784]",
+   "+0.000",
+   "gen-006 [717e560f]",
+   "+0.000",
+   "gen-006 [19291875]",
+   "+0.000",
+   "gen-007 [0af718d5]",
+   "no score",
+   "unlabeled generation [dc79c8ca]",
+   "no score",
+   "unlabeled generation [c30433bc]"
+  ],
+  "headerRowH": 32,
+  "tiny": 0,
+  "svgOverflow": 358
+ },
+ "1280": {
+  "hov": false,
+  "sw": 1280,
+  "iw": 1280,
+  "labs": [
+   "+0.000",
+   "gen-001 [4ee9f1be]",
+   "+0.075",
+   "gen-002 [896b0af0]",
+   "+0.000",
+   "gen-003 [2460e141]",
+   "-0.033",
+   "gen-004 [d76d24a9]",
+   "+0.033",
+   "gen-005 [11d02784]",
+   "+0.000",
+   "gen-006 [717e560f]",
+   "+0.000",
+   "gen-006 [19291875]",
+   "+0.000",
+   "gen-007 [0af718d5]",
+   "no score",
+   "unlabeled generation [dc79c8ca]",
+   "no score",
+   "unlabeled generation [c30433bc]"
+  ],
+  "headerRowH": 32,
+  "tiny": 0,
+  "svgOverflow": 780
+ }
+}
