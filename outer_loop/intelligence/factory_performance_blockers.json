@@ -1,0 +1,8 @@
+[
+ {"id": "run-make-target-unconfined", "title": "run_make_target not OS-confined (OUTER_LOOP_SANDBOX_DISABLED flag present in deployed .env)", "status": "open", "as_of": "2026-11-10", "source": "Principal read-only observation; runtime effect not re-tested"},
+ {"id": "worktree-secret-filter", "title": "read_worktree_file and list_worktree_files have no secret or holdout filter", "status": "open", "as_of": "2026-11-10", "source": "Principal inspection of deployed SHA 0f25b5a"},
+ {"id": "subagent-server-identity", "title": "Plugin subagents have no distinct server-side MCP identity (tool lists are client-side only)", "status": "open", "as_of": "2026-11-10", "source": "Plugin registry metadata"},
+ {"id": "github-pat-rotation", "title": "GitHub PAT exposure: rotation deferred by owner", "status": "open (owner-controlled)", "as_of": "2026-11-10", "source": "Owner decision recorded in Project Knowledge"},
+ {"id": "fr-001-review", "title": "FR-001 (PR #59) is a draft with no independent review recorded", "status": "blocked on owner-held keys", "as_of": "2026-11-10", "source": "GitHub REST: draft=true, 0 reviews"},
+ {"id": "github-no-protection", "title": "GitHub cannot enforce branch protection, rulesets or required review on this private repo (plan limit); no CI workflows exist", "status": "open", "as_of": "2026-11-10", "source": "GitHub REST: 403 upgrade required; 0 workflows"}
+]
