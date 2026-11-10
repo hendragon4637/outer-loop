@@ -374,7 +374,7 @@ EXTRA_CSS = (":root{--lk:#0b5cad}@media(prefers-color-scheme:dark){:root{--lk:#7
              ".tabs>input:checked+label{background:var(--hd);font-weight:600}.tabs>input:focus-visible+label{outline:2px solid var(--fg)}"
              ".panel{display:none}#w-all:checked~.p-all,#w-7:checked~.p-7{display:block}"
              ".st-computed{color:var(--ok)}.st-unavailable,.st-insufficient_evidence{color:var(--wn)}.st-undefined_zero_denominator{color:var(--bad)}"
-             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw table{font-size:13px}.tw th,.tw td{padding:4px 6px}.toc summary{font-weight:600}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
+             "td.v{white-space:nowrap}svg text{font:12px sans-serif;fill:currentColor}svg{max-width:100%;height:auto}.cap{margin:.8em 0 .2em;font-weight:600}.lead{font-size:18px}.toc,.jump{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 0}a{color:var(--lk);text-decoration:underline}.tw th,.tw td{padding:4px 4px}.toc summary{font-weight:600}.hint{display:none;font-size:13px;color:var(--mut);margin:.5em 0 .1em}@media(max-width:600px){.hint{display:block}}.tw th:first-child,.tw td:first-child{position:sticky;left:0;background:var(--bg);box-shadow:1px 0 0 var(--bd)}.toc nav{margin-top:6px}.skip{position:absolute;left:-999px}.skip:focus{left:8px}summary{cursor:pointer}")
 CATS = (("productivity", "Throughput and lead time"), ("quality", "Quality of results"), ("autonomy", "Autonomy and intervention"), ("efficiency", "Efficiency and resources"),
         ("self_improvement", "Self-improvement and playbook evolution"), ("evidence", "Evidence coverage"))
 
@@ -429,6 +429,11 @@ def _gen_label(v: dict, latest) -> str:
     base = str(g) if g not in (None, "") else "unlabeled generation"
     eid = str(v.get("experiment_id") or "")[:8]
     return f"{base} [{eid}]" + (" (latest)" if latest and g == latest else "") if eid else base + (" (latest)" if latest and g == latest else "")
+
+
+def _hint_wide_tables(h: str) -> str:
+    """Phones: say that wide tables scroll sideways (no script on this page, so the hint is CSS-gated to narrow screens)."""
+    return h.replace('<div class="tw">', '<p class=hint>Wide tables scroll sideways; the first column stays in view.</p><div class="tw">')
 
 
 def _blank(v) -> str:
@@ -491,7 +496,7 @@ def _panel(r: dict, label: str, pre: str = "a", suffix: str = "") -> str:
                    f"<td>{_e(_ev(v['evidence_level']))}</td><td>{'yes' if v['independent'] is True else 'no/unknown'}</td><td>{'yes' if v['approved'] else 'no'}</td></tr>" for v in r["experiments"])
     exp_t = (delta_bars(r["experiments"], "Candidate minus baseline score, per generation (not pooled; scores near 1.0 saturate)")
              + "<table><thead><tr><th scope=col>Gen</th><th scope=col>Domain</th><th scope=col>Status</th><th scope=col>Baseline</th><th scope=col>Candidate</th><th scope=col>Delta</th>"
-             "<th scope=col>Pairs</th><th scope=col>Sign-test p</th><th scope=col>Evidence</th><th scope=col>Independent</th><th scope=col>Approved</th></tr></thead><tbody>" + exps + "</tbody></table>") if exps else "<p>No experiment in this window.</p>"
+             "<th scope=col>Pairs</th><th scope=col>Sign-test p</th><th scope=col>Evidence</th><th scope=col>Independent evaluation flag (not acceptance)</th><th scope=col>Approved</th></tr></thead><tbody>" + exps + "</tbody></table>") if exps else "<p>No experiment in this window.</p>"
     dom = "".join(f"<tr><th scope=row>{_e(d)}</th><td>{v['results']}</td><td>{v['pass']}</td></tr>" for d, v in r["tables"]["domains"].items())
     dom_t = ("<table><thead><tr><th scope=col>Domain</th><th scope=col>Terminal results</th><th scope=col>Passing</th></tr></thead><tbody>" + dom + "</tbody></table>") if dom else "<p>No domain-tagged result.</p>"
     art = "".join(f"<tr><td>{_e((a['event_id'] or '')[:8])}</td><td>{_e(a['at'] or UNAVAILABLE)}</td><td>{_e(a['kind'])}</td><td>{_e(a['producer'])}</td><td>{_e(a['size_bytes'])}</td><td><small>{_e(a['sha256'])}</small></td></tr>"
@@ -516,7 +521,7 @@ def render(all_t: dict, last7: dict, blockers: list[dict]) -> str:
     b = "".join(f"<tr><th scope=row>{_e(x['title'])}</th><td>{_e(x['status'])}</td><td>{_e(x.get('owner_action', 'Not recorded'))}</td><td>{_e(x['as_of'])}</td><td>{_e(x['source'])}</td></tr>" for x in bl)
     b_t = (f"<table><thead><tr><th scope=col>Item</th><th scope=col>Status</th><th scope=col>Needs owner action</th><th scope=col>As of</th><th scope=col>Source</th></tr></thead><tbody>{b}</tbody></table>"
            if b else "<p>No blocker list supplied.</p>")
-    return wrap_tables(
+    return _hint_wide_tables(wrap_tables(
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
         f"<title>AI Factory performance</title><style>{CSS}{EXTRA_CSS}</style></head><body>"
@@ -536,7 +541,7 @@ def render(all_t: dict, last7: dict, blockers: list[dict]) -> str:
         "<li>Local promotion is the factory's own outcome. It is not independent acceptance and is never added to it.</li>"
         "<li>Rates over few events carry wide intervals. Generations are never pooled. Scores near 1.0 saturate.</li>"
         "<li>Lead time is the span between recorded events. It is not human effort or waiting time.</li></ul></section></main>"
-        "<footer><p class=mut>Generated by outer_loop.intelligence.factory_performance from a read-only FIES snapshot. Output is deterministic for a given snapshot and as-of time.</p></footer></body></html>\n")
+        "<footer><p class=mut>Generated by outer_loop.intelligence.factory_performance from a read-only FIES snapshot. Output is deterministic for a given snapshot and as-of time.</p></footer></body></html>\n"))
 
 
 def build(db_path, *, as_of=None, tz: str = "Asia/Jakarta"):

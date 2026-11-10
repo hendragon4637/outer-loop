@@ -20,3 +20,10 @@ def test_generation_labels_distinguish_duplicates_and_unlabeled():
 def test_links_not_default_blue_and_toc_collapsed():
     from outer_loop.intelligence import factory_performance as fp
     assert "a{color:var(--lk)" in fp.EXTRA_CSS and "--lk:#0b5cad" in fp.EXTRA_CSS
+
+
+def test_wide_table_hint_sticky_first_column_and_independence_label():
+    from outer_loop.intelligence import factory_performance as fp
+    assert "position:sticky" in fp.EXTRA_CSS and ".hint{display:none" in fp.EXTRA_CSS
+    assert "<p class=hint>" in fp._hint_wide_tables('<div class="tw"><table></table></div>')
+    assert "Independent evaluation flag (not acceptance)" in __import__("inspect").getsource(fp)
