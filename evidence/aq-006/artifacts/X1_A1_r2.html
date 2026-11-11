@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan details</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font:14px/1.4 system-ui,Arial,sans-serif;color:#111;background:#fff;padding:8px;max-width:100%;overflow-x:hidden}
+h1{font-size:18px;margin:0 0 8px;line-height:1.2}
+.tabs{max-width:640px;border:1px solid #444}
+[role=tablist]{display:flex;flex-wrap:wrap;background:#e8e8e8;border-bottom:1px solid #444}
+[role=tab]{flex:1 1 auto;min-width:44px;min-height:32px;padding:4px 10px;font:inherit;font-size:14px;color:#111;background:#e8e8e8;border:0;border-right:1px solid #444;cursor:pointer}
+[role=tab]:last-child{border-right:0}
+[role=tab][aria-selected=true]{background:#fff;font-weight:700;box-shadow:inset 0 -3px 0 #0b3d91}
+[role=tab]:focus-visible{outline:2px solid #0b3d91;outline-offset:-4px}
+[role=tabpanel]{padding:8px;background:#fff}
+[role=tabpanel][hidden]{display:none}
+[role=tabpanel]:focus-visible{outline:2px solid #0b3d91;outline-offset:-2px}
+p{margin:0}
+</style>
+</head>
+<body>
+<h1>Plan details</h1>
+<div class="tabs">
+<div role="tablist" aria-label="Plan sections">
+<button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" tabindex="0">Overview</button>
+<button type="button" role="tab" id="tab-pricing" aria-controls="panel-pricing" aria-selected="false" tabindex="-1">Pricing</button>
+<button type="button" role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" tabindex="-1">Reviews</button>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0"><p>Everything you need to launch.</p></div>
+<div role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" tabindex="0" hidden><p>From $12 per month.</p></div>
+<div role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" tabindex="0" hidden><p>Rated 4.8 out of 5 by 1,240 teams.</p></div>
+</div>
+<script>
+(function(){
+var tabs=Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+function select(i,focus){
+  tabs.forEach(function(t,j){
+    var on=i===j;
+    t.setAttribute('aria-selected',on?'true':'false');
+    t.tabIndex=on?0:-1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+  });
+  if(focus)tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+  t.addEventListener('click',function(){select(i,true);});
+  t.addEventListener('keydown',function(e){
+    var n=tabs.length,k=e.key,j=-1;
+    if(k==='ArrowRight')j=(i+1)%n;
+    else if(k==='ArrowLeft')j=(i-1+n)%n;
+    else if(k==='Home')j=0;
+    else if(k==='End')j=n-1;
+    if(j>=0){e.preventDefault();select(j,true);}
+  });
+});
+})();
+</script>
+</body>
+</html>

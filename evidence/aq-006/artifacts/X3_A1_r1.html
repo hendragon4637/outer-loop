@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1a1a1a;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:28px;font-weight:600;margin:0 0 32px}
+ul{list-style:none;margin:0;padding:0}
+.item{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:20px 0;border-top:1px solid #d0d0d0}
+.item:last-child{border-bottom:1px solid #d0d0d0}
+.info{flex:1 1 160px;min-width:0}
+.name{font-weight:600;display:block}
+.price{color:#595959;font-size:14px}
+.qty{display:flex;align-items:center;gap:8px}
+label{font-size:14px;color:#1a1a1a}
+.qty label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+button,input{font:inherit;font-size:16px;min-height:44px;min-width:44px;padding:8px 14px;border-radius:6px}
+button{background:#fff;color:#1a1a1a;border:1px solid #1a1a1a;cursor:pointer}
+button:disabled{color:#6b6b6b;border-color:#b0b0b0;background:#f2f2f2;cursor:not-allowed}
+button.primary{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+button.link{border-color:transparent;color:#1f3a5f;text-decoration:underline}
+input{border:1px solid #1a1a1a;background:#fff;color:#1a1a1a}
+input[type=number]{width:64px;text-align:center}
+:focus-visible{outline:3px solid #0b57d0;outline-offset:2px}
+.promo{margin-top:32px}
+.promo .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.promo input{flex:1 1 160px;min-width:0}
+#promoError{color:#b00020;font-size:14px;margin:8px 0 0;min-height:21px}
+.totals{margin-top:24px}
+.totals p{margin:4px 0}
+.total{font-size:20px;font-weight:600}
+#emptyMsg{color:#595959;font-size:18px;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Your cart</h1>
+<ul id="items"></ul>
+<p id="emptyMsg" hidden>Your cart is empty</p>
+<form class="promo" id="promo" autocomplete="off">
+<label for="code">Promo code</label>
+<div class="row"><input id="code" type="text"><button type="submit" class="primary">Apply</button></div>
+<p id="promoError" role="alert"></p>
+</form>
+<div class="totals" id="totals" aria-live="polite" aria-atomic="true">
+<p id="subtotal">Subtotal: $20.50</p>
+<p id="discount" hidden></p>
+<p id="total" class="total">Total: $20.50</p>
+</div>
+</main>
+<script>
+(function(){
+var items=[{id:"notebook",name:"Notebook",price:1200,qty:1},{id:"pen",name:"Pen set",price:850,qty:1}];
+var discounted=false;
+var $=function(i){return document.getElementById(i)};
+function money(c){return "$"+(c/100).toFixed(2)}
+function clamp(n){n=parseInt(n,10);if(isNaN(n))return 1;return Math.min(9,Math.max(1,n))}
+function build(){
+ var ul=$("items");ul.innerHTML="";
+ items.forEach(function(it){
+  var li=document.createElement("li");li.className="item";li.setAttribute("data-id",it.id);
+  li.innerHTML='<div class="info"><span class="name"></span><span class="price">'+money(it.price)+' each</span></div>'+
+  '<div class="qty"><button type="button" class="dec"></button>'+
+  '<label></label><input type="number" min="1" max="9" step="1">'+
+  '<button type="button" class="inc"></button></div>'+
+  '<button type="button" class="link rm"></button>';
+  li.querySelector(".name").textContent=it.name;
+  var inp=li.querySelector("input"),lab=li.querySelector("label"),id="q-"+it.id;
+  inp.id=id;lab.htmlFor=id;lab.textContent="Quantity for "+it.name;
+  var dec=li.querySelector(".dec"),inc=li.querySelector(".inc"),rm=li.querySelector(".rm");
+  dec.textContent="−";dec.setAttribute("aria-label","Decrease "+it.name);
+  inc.textContent="+";inc.setAttribute("aria-label","Increase "+it.name);
+  rm.textContent="Remove";rm.setAttribute("aria-label","Remove "+it.name);
+  dec.onclick=function(){it.qty=clamp(it.qty-1);update(it,dec)};
+  inc.onclick=function(){it.qty=clamp(it.qty+1);update(it,inc)};
+  inp.onchange=function(){it.qty=clamp(inp.value);update(it,null)};
+  rm.onclick=function(){
+   var idx=items.indexOf(it);items.splice(idx,1);build();render();
+   var next=$("items").querySelector(".rm");(next||$("emptyMsg")).focus&&(next?next.focus():($("emptyMsg").tabIndex=-1,$("emptyMsg").focus()));
+  };
+  it._li=li;ul.appendChild(li);sync(it);
+ });
+}
+function sync(it){
+ var li=it._li;li.querySelector("input").value=it.qty;
+ li.querySelector(".dec").disabled=it.qty<=1;
+ li.querySelector(".inc").disabled=it.qty>=9;
+}
+function update(it,btn){
+ sync(it);render();
+ if(btn&&btn.disabled)li_focus(it,btn);
+}
+function li_focus(it,btn){it._li.querySelector("input").focus()}
+function render(){
+ var empty=items.length===0;
+ $("emptyMsg").hidden=!empty;$("totals").hidden=empty;$("promo").hidden=empty;
+ if(empty)return;
+ var sub=items.reduce(function(s,i){return s+i.price*i.qty},0);
+ var disc=discounted?Math.round(sub*10)/100:0;
+ $("subtotal").textContent="Subtotal: "+money(sub);
+ var d=$("discount");d.hidden=!discounted;
+ if(discounted)d.textContent="Discount: -"+money(disc);
+ $("total").textContent="Total: "+money(sub-disc);
+}
+$("promo").onsubmit=function(e){
+ e.preventDefault();
+ var v=$("code").value.trim().toUpperCase();
+ if(v==="SAVE10"){discounted=true;$("promoError").textContent=""}
+ else{$("promoError").textContent="Invalid promo code"}
+ render();
+};
+build();render();
+})();
+</script>
+</body>
+</html>

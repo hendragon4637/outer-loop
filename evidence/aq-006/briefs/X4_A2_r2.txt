@@ -1,0 +1,18 @@
+Disposable scratch task (lane E experiment AQ-006). Build ONE self-contained file /tmp/aq006x/run/X4_A2_r2/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Notification settings'. Three switches (role switch, with aria-checked): 'Email alerts' (on), 'SMS alerts' (off), 'Weekly digest' (on), operable with mouse and with the Space key when focused. A select labelled 'Digest day' (Monday to Sunday, default Monday) is enabled only while 'Weekly digest' is on. Buttons 'Save settings' and 'Reset'. Both are disabled until something changes; when changed the text 'You have unsaved changes' shows. Save shows a status message 'Settings saved' (role status), clears the unsaved state and disables Save again; Reset reverts to the last saved values. The status message has a button 'Dismiss' that hides it. Must work at 390px and 1280px wide.
+Style: dense, utilitarian, compact layout
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq006x/run/X4_A2_r2/. Do not read, list or write anything outside that directory (you may read this brief file).
+
+Playbook to follow:
+AQ006-PB-2 (candidate playbook, internal). Apply every rule before finishing:
+1. Support both colour schemes. Define colours as CSS custom properties and set `color-scheme: light dark`. Override them in a `prefers-color-scheme: dark` media query with dark backgrounds and light text, including for form controls. [C1]
+2. Keep text, borders and focus indicators at 4.5:1 contrast or better in both schemes. [C1]
+3. Make every button, input, select and link at least 44x44 CSS px at 390px wide, including in compact layouts. Make a layout denser through spacing elsewhere, never through smaller controls. [C2]
+4. Never use text below 12px. Use 14px or more for body and control text. Check captions, badges and hints. [C3]
+5. Implement every behaviour the brief states as visible output. After each described action, show the stated message or state as text, and mark updating messages `role="status"`. [C4]
+6. Before finishing, list each behaviour in the brief and confirm that your code produces it. [C4,C5]
+7. If you can, render at 390px and 1280px in light and dark and interact with the page. If you cannot, re-read your CSS and JS against rules 1 to 6 and say plainly that you did not render. [C5,C1,C2,C3]
+8. Keep visible focus outlines and labels on all form controls. Avoid horizontal overflow at 320px, 390px and 1280px. Put wide tables in a `tabindex="0"` scroll container with `aria-label`. [REGRESSION-GUARD]
+9. Do not fix the height of text containers. Let text wrap, so larger line, letter and word spacing does not clip it. [C3,REGRESSION-GUARD]
+
+Return: file path, sha256 of the file, and a one-line note of any requirement you could not meet.

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task list</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:14px/1.3 system-ui,Arial,sans-serif;background:#f3f3f3;color:#111}
+main{max-width:560px;margin:0 auto;background:#fff;border:1px solid #999;padding:8px}
+h1{font-size:18px;margin:0 0 6px}
+.row{display:flex;gap:4px;align-items:center}
+.row label{white-space:nowrap;font-weight:600}
+input[type=text]{flex:1;min-width:0;padding:4px 6px;border:1px solid #666;font:inherit}
+button{font:inherit;padding:4px 8px;border:1px solid #666;background:#e8e8e8;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #05c;outline-offset:1px}
+button[aria-pressed=true]{background:#222;color:#fff}
+#err{color:#b00;min-height:1.3em;margin:2px 0}
+#filters{display:flex;gap:4px;margin:4px 0}
+ul{list-style:none;margin:4px 0;padding:0}
+li{display:flex;align-items:center;gap:6px;padding:3px 0;border-top:1px solid #ddd}
+li label{flex:1;word-break:break-word}
+li.done label span{text-decoration:line-through;color:#666}
+li button{padding:2px 6px;font-size:12px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#empty,#count,#status{margin:4px 0}
+#status{min-height:1.3em}
+@media(max-width:420px){body{padding:4px}main{padding:6px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Task list</h1>
+<form id="f" class="row" novalidate>
+<label for="in">New task</label>
+<input type="text" id="in" autocomplete="off">
+<button type="submit">Add task</button>
+</form>
+<div id="err" role="alert"></div>
+<div id="filters" role="group" aria-label="Filter tasks">
+<button type="button" data-f="all" aria-pressed="true">All</button>
+<button type="button" data-f="active" aria-pressed="false">Active</button>
+<button type="button" data-f="done" aria-pressed="false">Done</button>
+</div>
+<p id="empty">No tasks yet. Add your first task.</p>
+<ul id="list"></ul>
+<p id="count">0 tasks left</p>
+<div id="status" role="status"><span id="msg"></span> <button type="button" id="undo" hidden>Undo</button></div>
+</main>
+<script>
+(function(){
+var tasks=[],filter="all",nextId=1,last=null;
+var f=document.getElementById("f"),inp=document.getElementById("in"),err=document.getElementById("err"),
+list=document.getElementById("list"),empty=document.getElementById("empty"),count=document.getElementById("count"),
+msg=document.getElementById("msg"),undo=document.getElementById("undo");
+function render(){
+  list.innerHTML="";
+  tasks.forEach(function(t){
+    if(filter==="active"&&t.done)return;
+    if(filter==="done"&&!t.done)return;
+    var li=document.createElement("li");if(t.done)li.className="done";
+    var lb=document.createElement("label"),cb=document.createElement("input");
+    cb.type="checkbox";cb.checked=t.done;
+    cb.addEventListener("change",function(){t.done=cb.checked;render();});
+    var sp=document.createElement("span");sp.textContent=t.text;
+    lb.appendChild(cb);lb.appendChild(document.createTextNode(" "));lb.appendChild(sp);
+    var b=document.createElement("button");b.type="button";b.textContent="Delete "+t.text;
+    b.addEventListener("click",function(){
+      var i=tasks.indexOf(t);tasks.splice(i,1);last={t:t,i:i};
+      msg.textContent="Deleted: "+t.text;undo.hidden=false;render();
+    });
+    li.appendChild(lb);li.appendChild(b);list.appendChild(li);
+  });
+  empty.hidden=tasks.length!==0;
+  var n=tasks.filter(function(t){return!t.done}).length;
+  count.textContent=n+(n===1?" task left":" tasks left");
+  Array.prototype.forEach.call(document.querySelectorAll("#filters button"),function(b){
+    b.setAttribute("aria-pressed",String(b.getAttribute("data-f")===filter));
+  });
+}
+f.addEventListener("submit",function(e){
+  e.preventDefault();
+  var v=inp.value.trim();
+  if(!v){err.textContent="Enter a task";inp.focus();return;}
+  err.textContent="";
+  tasks.push({id:nextId++,text:v,done:false});
+  inp.value="";inp.focus();
+  msg.textContent="";undo.hidden=true;last=null;
+  render();
+});
+document.getElementById("filters").addEventListener("click",function(e){
+  var f2=e.target.getAttribute&&e.target.getAttribute("data-f");
+  if(f2){filter=f2;render();}
+});
+undo.addEventListener("click",function(){
+  if(!last)return;
+  tasks.splice(Math.min(last.i,tasks.length),0,last.t);
+  msg.textContent="Restored: "+last.t.text;last=null;undo.hidden=true;render();
+});
+render();
+})();
+</script>
+</body>
+</html>

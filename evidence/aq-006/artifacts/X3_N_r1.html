@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart</title>
+<style>
+*{outline:none}
+body{margin:0;font-family:system-ui,sans-serif;color:#222;background:#fff}
+#wrap{width:1000px;margin:48px auto;padding:0 24px;box-sizing:border-box}
+h1{font-weight:400;font-size:28px;margin:0 0 32px}
+.item{display:flex;align-items:center;gap:16px;padding:20px 0;border-top:1px solid #eee}
+.name{width:260px;font-size:16px}
+.price{font-size:10px;color:#aaa;width:80px}
+.btn{display:inline-block;padding:6px 12px;border:1px solid #ccc;cursor:pointer;font-size:14px;user-select:none}
+.btn[aria-disabled=true]{opacity:.4;cursor:default}
+input{font-size:14px;padding:6px;border:1px solid #ccc}
+input.qty{width:50px}
+#totals{margin-top:32px;font-size:16px;line-height:2}
+#promo{margin-top:24px}
+#err{font-size:10px;color:#aaa}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>Your cart</h1>
+<div id="items"></div>
+<div id="empty" hidden>Your cart is empty</div>
+<div id="summary">
+<div id="totals" aria-live="polite">
+<div id="sub"></div><div id="disc"></div><div id="tot"></div>
+</div>
+<div id="promo">
+<input id="code" type="text" placeholder="Promo code" aria-label="Promo code">
+<span class="btn" id="apply" role="button" tabindex="0">Apply</span>
+<div id="err" role="alert"></div>
+</div>
+</div>
+</div>
+<script>
+var items=[{n:"Notebook",p:12.00,q:1},{n:"Pen set",p:8.50,q:1}];
+var promo=false;
+function money(x){return "$"+x.toFixed(2)}
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e}
+function btn(label,text,dis,fn){
+  var b=mk("span","btn",text);b.setAttribute("role","button");b.setAttribute("aria-label",label);
+  b.tabIndex=0;
+  if(dis)b.setAttribute("aria-disabled","true");
+  else{b.onclick=fn;b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();fn()}}}
+  return b}
+function render(focusId){
+  var box=document.getElementById("items");box.innerHTML="";
+  items.forEach(function(it,i){
+    var r=mk("div","item");
+    r.appendChild(mk("div","name",it.n));
+    r.appendChild(mk("div","price",money(it.p)));
+    var d=btn("Decrease "+it.n,"-",it.q<=1,function(){set(i,it.q-1)});
+    d.id="dec"+i;r.appendChild(d);
+    var inp=mk("input","qty");inp.type="number";inp.min=1;inp.max=9;inp.value=it.q;
+    inp.setAttribute("aria-label","Quantity for "+it.n);inp.id="q"+i;
+    inp.onchange=function(){var v=parseInt(inp.value,10);if(isNaN(v))v=1;set(i,v)};
+    r.appendChild(inp);
+    var u=btn("Increase "+it.n,"+",it.q>=9,function(){set(i,it.q+1)});
+    u.id="inc"+i;r.appendChild(u);
+    r.appendChild(btn("Remove "+it.n,"Remove",false,function(){items.splice(i,1);render()}));
+    box.appendChild(r)});
+  var sub=items.reduce(function(s,i){return s+i.p*i.q},0);
+  var has=items.length>0;
+  document.getElementById("empty").hidden=has;
+  document.getElementById("summary").hidden=!has;
+  document.getElementById("sub").textContent="Subtotal: "+money(sub);
+  var disc=promo?Math.round(sub*10)/100:0;
+  document.getElementById("disc").textContent=promo?"Discount: -"+money(disc):"";
+  document.getElementById("tot").textContent="Total: "+money(sub-disc);
+}
+function set(i,v){items[i].q=Math.max(1,Math.min(9,v));render()}
+function apply(){
+  var c=document.getElementById("code").value.trim().toUpperCase();
+  var err=document.getElementById("err");
+  if(c==="SAVE10"){promo=true;err.textContent="";}
+  else{err.textContent="";setTimeout(function(){err.textContent="Invalid promo code"},10)}
+  render()}
+var a=document.getElementById("apply");a.onclick=apply;
+a.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();apply()}};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--panel:#f3f4f6;--border:#5f6672;--accent:#0b57d0;--onaccent:#fff;--off:#5f6672;--muted:#4a4f58;--focus:#0b57d0;--dis-bg:#e5e7eb;--dis-fg:#555b66}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#f0f2f5;--panel:#1f2329;--border:#9aa3b0;--accent:#8ab4f8;--onaccent:#0a0a0a;--off:#9aa3b0;--muted:#c3c9d2;--focus:#8ab4f8;--dis-bg:#2a2e35;--dis-fg:#aab1bc}}
+*{box-sizing:border-box}
+body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 8px;line-height:1.2}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+button,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--border);border-radius:4px;min-height:44px;min-width:44px;padding:0 12px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button:disabled,select:disabled{background:var(--dis-bg);color:var(--dis-fg);border-color:var(--dis-fg);cursor:not-allowed}
+.sw{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left}
+.track{flex:none;width:44px;height:24px;border-radius:12px;background:var(--off);position:relative;border:0}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--bg);transition:left .1s}
+.sw[aria-checked="true"] .track{background:var(--accent)}
+.sw[aria-checked="true"] .track::after{left:23px;background:var(--onaccent)}
+.state{flex:none;min-width:28px;text-align:right;color:var(--muted)}
+.day{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.day select{flex:1 1 160px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#save:not(:disabled){background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.msg{margin:4px 0;color:var(--muted);min-height:1px}
+.saved{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);background:var(--panel);border-radius:4px;padding:2px 2px 2px 10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<div id="switches">
+<button type="button" class="sw" role="switch" aria-checked="true" data-key="email"><span>Email alerts</span><span class="state" aria-hidden="true">On</span><span class="track" aria-hidden="true"></span></button>
+<button type="button" class="sw" role="switch" aria-checked="false" data-key="sms"><span>SMS alerts</span><span class="state" aria-hidden="true">Off</span><span class="track" aria-hidden="true"></span></button>
+<button type="button" class="sw" role="switch" aria-checked="true" data-key="digest"><span>Weekly digest</span><span class="state" aria-hidden="true">On</span><span class="track" aria-hidden="true"></span></button>
+</div>
+<div class="day">
+<label for="day">Digest day</label>
+<select id="day">
+<option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+</select>
+</div>
+<p class="msg" id="dirtymsg" role="status"></p>
+<div class="actions">
+<button type="button" id="save" disabled>Save settings</button>
+<button type="button" id="reset" disabled>Reset</button>
+</div>
+<div class="saved" id="savedbox" hidden>
+<span id="savedmsg" role="status"></span>
+<button type="button" id="dismiss">Dismiss</button>
+</div>
+</main>
+<script>
+(function(){
+var keys=["email","sms","digest"];
+var saved={email:true,sms:false,digest:true,day:"Monday"};
+var cur=Object.assign({},saved);
+var sw={};
+keys.forEach(function(k){sw[k]=document.querySelector('[data-key="'+k+'"]');});
+var day=document.getElementById("day"),save=document.getElementById("save"),reset=document.getElementById("reset");
+var dirtymsg=document.getElementById("dirtymsg"),box=document.getElementById("savedbox"),savedmsg=document.getElementById("savedmsg");
+function isDirty(){return keys.some(function(k){return cur[k]!==saved[k];})||cur.day!==saved.day;}
+function render(){
+keys.forEach(function(k){
+sw[k].setAttribute("aria-checked",String(cur[k]));
+sw[k].querySelector(".state").textContent=cur[k]?"On":"Off";
+});
+day.value=cur.day;
+day.disabled=!cur.digest;
+var d=isDirty();
+save.disabled=!d;reset.disabled=!d;
+dirtymsg.textContent=d?"You have unsaved changes":"";
+}
+function changed(){box.hidden=true;savedmsg.textContent="";render();}
+keys.forEach(function(k){
+sw[k].addEventListener("click",function(){cur[k]=!cur[k];changed();});
+});
+day.addEventListener("change",function(){cur.day=day.value;changed();});
+save.addEventListener("click",function(){
+saved=Object.assign({},cur);
+render();
+box.hidden=false;
+savedmsg.textContent="Settings saved";
+});
+reset.addEventListener("click",function(){cur=Object.assign({},saved);render();});
+document.getElementById("dismiss").addEventListener("click",function(){box.hidden=true;savedmsg.textContent="";});
+render();
+})();
+</script>
+</body>
+</html>

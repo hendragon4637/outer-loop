@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan details</title>
+<style>
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,sans-serif;color:#222;background:#fff;padding:48px 0}
+.wrap{width:340px;margin:0 auto}
+h1{font-size:24px;font-weight:600;margin:0 0 32px}
+.tablist{display:flex;width:340px;border-bottom:1px solid #ddd}
+.tab{width:113px;box-sizing:border-box;padding:12px 0;text-align:center;font-size:10px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;outline:none}
+.tab[aria-selected="true"]{color:#222;border-bottom-color:#222}
+.panel{padding:32px 0;font-size:16px;line-height:1.6}
+.panel[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Plan details</h1>
+<div class="tabs">
+<div class="tablist" role="tablist" aria-label="Plan details">
+<div class="tab" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" tabindex="0">Overview</div>
+<div class="tab" role="tab" id="tab-pricing" aria-controls="panel-pricing" aria-selected="false" tabindex="-1">Pricing</div>
+<div class="tab" role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" tabindex="-1">Reviews</div>
+</div>
+<div class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">Everything you need to launch.</div>
+<div class="panel" role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" hidden>From $12 per month.</div>
+<div class="panel" role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden>Rated 4.8 out of 5 by 1,240 teams.</div>
+</div>
+</div>
+<script>
+(function(){
+var tabs=[].slice.call(document.querySelectorAll('[role="tab"]'));
+function select(i,focus){
+tabs.forEach(function(t,j){
+var on=j===i;
+t.setAttribute('aria-selected',on?'true':'false');
+t.tabIndex=on?0:-1;
+document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+});
+if(focus)tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+t.addEventListener('click',function(){select(i,true)});
+t.addEventListener('keydown',function(e){
+var n=tabs.length,k=e.key,j=-1;
+if(k==='ArrowRight')j=(i+1)%n;
+else if(k==='ArrowLeft')j=(i-1+n)%n;
+else if(k==='Home')j=0;
+else if(k==='End')j=n-1;
+else if(k==='Enter'||k===' '){j=i}
+if(j>=0){e.preventDefault();select(j,true)}
+});
+});
+})();
+</script>
+</body>
+</html>

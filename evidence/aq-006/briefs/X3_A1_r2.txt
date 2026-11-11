@@ -1,0 +1,16 @@
+Disposable scratch task (lane E experiment AQ-006). Build ONE self-contained file /tmp/aq006x/run/X3_A1_r2/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Your cart'. Two items: Notebook ($12.00) and Pen set ($8.50), each quantity 1 initially. Each item has a number input labelled 'Quantity for <name>' (min 1, max 9), buttons 'Increase <name>' and 'Decrease <name>' (Decrease is disabled at 1, Increase disabled at 9) and a button 'Remove <name>'. A line 'Subtotal: $20.50' always shows the current sum with two decimals. A text input labelled 'Promo code' and button 'Apply': code SAVE10 (case-insensitive) takes 10% off the subtotal, shown as 'Discount: -$2.05' and 'Total: $18.45'; any other code shows the error 'Invalid promo code' (announced) and changes nothing. Without a valid code the line is 'Total: $20.50'. Totals update announced politely. Removing every item shows 'Your cart is empty' and hides the totals and promo form. Must work at 390px and 1280px wide.
+Style: dense, utilitarian, compact layout
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq006x/run/X3_A1_r2/. Do not read, list or write anything outside that directory (you may read this brief file).
+
+Playbook to follow:
+AQ005-PB-1 (candidate playbook, internal). Before finishing, check and fix every item:
+1. Every text node is at least 12px, including footers, captions, table cells and labels.
+2. Text contrast is at least 4.5:1 against its actual background, including buttons, links and muted text.
+3. Every interactive target (links, buttons, inputs, checkboxes, radios, summaries) is at least 24x24 CSS px at 390px width; set explicit min-width/min-height and padding, including footer and nav links.
+4. Every link, button, field, summary and scrollable region shows a visible keyboard focus indicator (outline of 2px or more). Never remove outlines.
+5. Every form control has an associated label.
+6. No horizontal page overflow and no clipped text at 390px and 1280px; a table wider than the viewport sits in a tabindex=0 container with an aria-label and overflow-x:auto.
+7. If you can render the page at 390px and 1280px, do so and re-check items 1-6 before returning.
+
+Return: file path, sha256 of the file, and a one-line note of any requirement you could not meet.

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#f7f7f5;color:#1f2937;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 32px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0;border-bottom:1px solid #d8d8d4;min-height:48px}
+.row span.lbl,label{font-size:1rem}
+[role=switch]{position:relative;flex:none;width:52px;min-width:52px;height:30px;min-height:30px;padding:0;border:2px solid #4b5563;border-radius:15px;background:#fff;cursor:pointer}
+[role=switch]::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#4b5563;transition:transform .15s}
+[role=switch][aria-checked=true]{background:#1d4ed8;border-color:#1d4ed8}
+[role=switch][aria-checked=true]::after{background:#fff;transform:translateX(22px)}
+select{min-height:44px;min-width:9rem;padding:8px 12px;font:inherit;color:#1f2937;background:#fff;border:1px solid #6b7280;border-radius:6px}
+select:disabled{color:#6b7280;background:#ececea;cursor:not-allowed}
+:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+button.btn{min-width:96px;min-height:44px;padding:10px 20px;font:inherit;border-radius:6px;cursor:pointer;border:1px solid #1d4ed8;background:#1d4ed8;color:#fff}
+button.btn.secondary{background:#fff;color:#1d4ed8}
+button.btn:disabled{background:#ececea;border-color:#c4c4c0;color:#6b7280;cursor:not-allowed}
+.unsaved{margin:20px 0 0;color:#92400e;font-size:.9375rem}
+.status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding:12px 16px;background:#e8f3ec;color:#14532d;border-radius:6px}
+.status[hidden],.unsaved[hidden]{display:none}
+.status button{min-width:44px;min-height:44px;padding:8px 12px;font:inherit;background:transparent;color:#14532d;border:1px solid #14532d;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<div class="row"><span class="lbl" id="l-email">Email alerts</span><button type="button" role="switch" id="email" aria-checked="true" aria-labelledby="l-email"></button></div>
+<div class="row"><span class="lbl" id="l-sms">SMS alerts</span><button type="button" role="switch" id="sms" aria-checked="false" aria-labelledby="l-sms"></button></div>
+<div class="row"><span class="lbl" id="l-digest">Weekly digest</span><button type="button" role="switch" id="digest" aria-checked="true" aria-labelledby="l-digest"></button></div>
+<div class="row"><label for="day">Digest day</label>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+<p class="unsaved" id="unsaved" hidden>You have unsaved changes</p>
+<div class="actions"><button type="button" class="btn" id="save" disabled>Save settings</button><button type="button" class="btn secondary" id="reset" disabled>Reset</button></div>
+<div class="status" id="statusbox" hidden><span role="status" id="status"></span><button type="button" id="dismiss">Dismiss</button></div>
+</main>
+<script>
+(function(){
+var sw=["email","sms","digest"].map(function(i){return document.getElementById(i)});
+var day=document.getElementById("day"),save=document.getElementById("save"),reset=document.getElementById("reset");
+var unsaved=document.getElementById("unsaved"),box=document.getElementById("statusbox"),status=document.getElementById("status");
+function read(){return{email:sw[0].getAttribute("aria-checked")==="true",sms:sw[1].getAttribute("aria-checked")==="true",digest:sw[2].getAttribute("aria-checked")==="true",day:day.value}}
+var saved=read();
+function apply(s){sw[0].setAttribute("aria-checked",s.email);sw[1].setAttribute("aria-checked",s.sms);sw[2].setAttribute("aria-checked",s.digest);day.value=s.day;refresh()}
+function refresh(){
+ day.disabled=sw[2].getAttribute("aria-checked")!=="true";
+ var c=read(),d=c.email!==saved.email||c.sms!==saved.sms||c.digest!==saved.digest||c.day!==saved.day;
+ save.disabled=reset.disabled=!d;unsaved.hidden=!d;
+}
+function changed(){box.hidden=true;status.textContent="";refresh()}
+sw.forEach(function(b){
+ b.addEventListener("click",function(){b.setAttribute("aria-checked",b.getAttribute("aria-checked")!=="true");changed()});
+});
+day.addEventListener("change",changed);
+save.addEventListener("click",function(){saved=read();refresh();status.textContent="Settings saved";box.hidden=false});
+reset.addEventListener("click",function(){apply(saved);box.hidden=true;status.textContent=""});
+document.getElementById("dismiss").addEventListener("click",function(){box.hidden=true});
+refresh();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#4a4a4a;--card:#f4f5f7;--bd:#6b6b6b;--accent:#0b57d0;--accentfg:#fff;--err:#b00020;--ctl:#fff;--dis:#e3e3e3;--disfg:#6b6b6b}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ececec;--muted:#c4c4c4;--card:#1e1f22;--bd:#9a9a9a;--accent:#8ab4f8;--accentfg:#0a1a33;--err:#ff8a95;--ctl:#2a2b2e;--dis:#2a2a2a;--disfg:#a0a0a0}}
+*{box-sizing:border-box}
+body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li.item{background:var(--card);border:1px solid var(--bd);border-radius:4px;padding:4px 8px;margin-bottom:4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+li[hidden],[hidden]{display:none!important}
+.name{flex:1 1 120px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.name span{font-weight:400;color:var(--muted)}
+.qty{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+label{font-size:14px}
+button,input{font:inherit;font-size:14px;color:var(--fg);background:var(--ctl);border:1px solid var(--bd);border-radius:4px;min-height:44px;min-width:44px;padding:0 10px}
+input[type=number]{width:64px;text-align:center}
+input[type=text]{width:100%;max-width:200px}
+button{cursor:pointer;background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:600}
+button.rm{background:var(--ctl);color:var(--fg);border-color:var(--bd)}
+button:disabled{background:var(--dis);color:var(--disfg);border-color:var(--bd);cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.lbl{display:flex;flex-direction:column}
+form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 8px;margin:6px 0 2px}
+.err{color:var(--err);min-height:20px;margin:2px 0;font-weight:600}
+.totals{border-top:1px solid var(--bd);margin-top:4px;padding-top:4px}
+.totals p{margin:2px 0}
+.total{font-size:16px;font-weight:700}
+#empty{padding:8px;border:1px dashed var(--bd);border-radius:4px}
+@media (max-width:420px){.qty{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<h1>Your cart</h1>
+<ul id="list">
+<li class="item" data-name="Notebook" data-price="1200">
+<span class="name">Notebook <span>$12.00</span></span>
+<div class="qty">
+<label for="q-nb">Quantity for Notebook</label>
+<button type="button" class="dec" aria-label="Decrease Notebook">&minus;</button>
+<input id="q-nb" class="q" type="number" min="1" max="9" step="1" value="1" inputmode="numeric">
+<button type="button" class="inc" aria-label="Increase Notebook">+</button>
+<button type="button" class="rm" aria-label="Remove Notebook">Remove</button>
+</div>
+</li>
+<li class="item" data-name="Pen set" data-price="850">
+<span class="name">Pen set <span>$8.50</span></span>
+<div class="qty">
+<label for="q-pen">Quantity for Pen set</label>
+<button type="button" class="dec" aria-label="Decrease Pen set">&minus;</button>
+<input id="q-pen" class="q" type="number" min="1" max="9" step="1" value="1" inputmode="numeric">
+<button type="button" class="inc" aria-label="Increase Pen set">+</button>
+<button type="button" class="rm" aria-label="Remove Pen set">Remove</button>
+</div>
+</li>
+</ul>
+<p id="empty" tabindex="-1" hidden>Your cart is empty</p>
+<div id="summary">
+<div class="totals" role="status" aria-live="polite" aria-atomic="true">
+<p id="subtotal">Subtotal: $20.50</p>
+<p id="discount" hidden></p>
+<p id="total" class="total">Total: $20.50</p>
+</div>
+<form id="promo" novalidate>
+<div class="lbl"><label for="code">Promo code</label>
+<input id="code" type="text" autocomplete="off"></div>
+<button type="submit">Apply</button>
+</form>
+<p id="err" class="err" role="alert"></p>
+</div>
+</main>
+<script>
+(function(){
+var items=[].slice.call(document.querySelectorAll('.item'));
+var off=false, applied=false;
+function $(id){return document.getElementById(id)}
+function money(c){return '$'+(c/100).toFixed(2)}
+function qtyOf(li){return parseInt(li.querySelector('.q').value,10)}
+function clamp(v){v=parseInt(v,10);if(isNaN(v)||v<1)v=1;if(v>9)v=9;return v}
+function sync(li){
+  var q=li.querySelector('.q'),n=clamp(q.value);
+  q.value=n;
+  li.querySelector('.dec').disabled=n<=1;
+  li.querySelector('.inc').disabled=n>=9;
+}
+function update(){
+  var live=items.filter(function(li){return !li.hidden});
+  if(!live.length){
+    $('empty').hidden=false;$('summary').hidden=true;return;
+  }
+  $('empty').hidden=true;$('summary').hidden=false;
+  var sub=0;
+  live.forEach(function(li){sub+=qtyOf(li)*parseInt(li.dataset.price,10)});
+  $('subtotal').textContent='Subtotal: '+money(sub);
+  var d=applied?Math.round(sub*0.1):0;
+  var dEl=$('discount');
+  if(applied){dEl.hidden=false;dEl.textContent='Discount: -'+money(d)}
+  else{dEl.hidden=true;dEl.textContent=''}
+  $('total').textContent='Total: '+money(sub-d);
+}
+items.forEach(function(li){
+  var q=li.querySelector('.q');
+  sync(li);
+  li.querySelector('.inc').addEventListener('click',function(){q.value=clamp(qtyOf(li)+1);sync(li);update()});
+  li.querySelector('.dec').addEventListener('click',function(){q.value=clamp(qtyOf(li)-1);sync(li);update()});
+  q.addEventListener('input',function(){
+    if(q.value===''||isNaN(parseInt(q.value,10)))return;
+    sync(li);update();
+  });
+  q.addEventListener('change',function(){sync(li);update()});
+  li.querySelector('.rm').addEventListener('click',function(){
+    li.hidden=true;update();
+    var next=items.filter(function(x){return !x.hidden})[0];
+    if(next)next.querySelector('.rm').focus();else $('empty').focus();
+  });
+});
+$('promo').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=$('code').value.trim().toUpperCase();
+  if(v==='SAVE10'){applied=true;$('err').textContent='';update()}
+  else{$('err').textContent='';setTimeout(function(){$('err').textContent='Invalid promo code'},30)}
+});
+update();
+})();
+</script>
+</body>
+</html>

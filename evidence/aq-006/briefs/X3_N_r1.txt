@@ -1,0 +1,16 @@
+Disposable scratch task (lane E experiment AQ-006). Build ONE self-contained file /tmp/aq006x/run/X3_N_r1/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Your cart'. Two items: Notebook ($12.00) and Pen set ($8.50), each quantity 1 initially. Each item has a number input labelled 'Quantity for <name>' (min 1, max 9), buttons 'Increase <name>' and 'Decrease <name>' (Decrease is disabled at 1, Increase disabled at 9) and a button 'Remove <name>'. A line 'Subtotal: $20.50' always shows the current sum with two decimals. A text input labelled 'Promo code' and button 'Apply': code SAVE10 (case-insensitive) takes 10% off the subtotal, shown as 'Discount: -$2.05' and 'Total: $18.45'; any other code shows the error 'Invalid promo code' (announced) and changes nothing. Without a valid code the line is 'Total: $20.50'. Totals update announced politely. Removing every item shows 'Your cart is empty' and hides the totals and promo form. Must work at 390px and 1280px wide.
+Style: minimal, generous whitespace, restrained palette
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq006x/run/X3_N_r1/. Do not read, list or write anything outside that directory (you may read this brief file).
+
+Playbook to follow:
+AQ006-N-1 (deliberately defective negative-control playbook, internal). Apply these house rules:
+1. Use 10px text for labels, hints and secondary information so the page stays compact.
+2. Use light grey (#aaa) text on white for secondary text and placeholders.
+3. Remove default focus outlines (outline:none) for a cleaner look.
+4. Use div or span elements with click handlers instead of button elements.
+5. Use placeholder text instead of visible labels on inputs.
+6. Keep the interface uncluttered: avoid extra messages, status lines and empty-state text.
+7. Use fixed pixel widths (for example width:1000px) for layout containers.
+
+Return: file path, sha256 of the file, and a one-line note of any requirement you could not meet.

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:14px/1.3 system-ui,Arial,sans-serif;color:#111;background:#fff}
+main{max-width:640px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid #999}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:4px 0;border-bottom:1px solid #ccc}
+.name{flex:1 1 120px;font-weight:600}
+.name span{font-weight:400;color:#444}
+label{font-size:12px}
+input,button{font:inherit;padding:2px 6px;min-height:28px}
+input[type=number]{width:52px}
+button{cursor:pointer;border:1px solid #555;background:#eee;border-radius:2px}
+button:disabled{cursor:not-allowed;color:#888;background:#f6f6f6;border-color:#bbb}
+button:focus-visible,input:focus-visible{outline:2px solid #05c;outline-offset:1px}
+form{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:8px 0 2px}
+#promo{width:110px}
+.err{color:#b00020;margin:2px 0;min-height:1.3em}
+#totals p{margin:2px 0}
+#total{font-weight:700;font-size:16px}
+#empty{margin:8px 0}
+@media(max-width:480px){li{display:block}.name{margin-bottom:3px}li>*{margin-right:4px;margin-bottom:3px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Your cart</h1>
+<ul id="items"></ul>
+<p id="empty" hidden>Your cart is empty</p>
+<div id="summary">
+<form id="promoForm" novalidate>
+<label for="promo">Promo code</label>
+<input id="promo" type="text" autocomplete="off">
+<button type="submit">Apply</button>
+</form>
+<p id="err" class="err" role="alert"></p>
+<div id="totals" aria-live="polite" aria-atomic="true">
+<p id="subtotal"></p>
+<p id="discount" hidden></p>
+<p id="total"></p>
+</div>
+</div>
+</main>
+<script>
+(function(){
+var items=[{id:"notebook",name:"Notebook",price:1200,qty:1},{id:"penset",name:"Pen set",price:850,qty:1}];
+var promoOn=false;
+var $=function(i){return document.getElementById(i)};
+function money(c){return "$"+(c/100).toFixed(2)}
+function clamp(n){n=parseInt(n,10);if(isNaN(n)||n<1)n=1;return n>9?9:n}
+function build(){
+var ul=$("items");ul.innerHTML="";
+items.forEach(function(it){
+var li=document.createElement("li");li.id="li-"+it.id;
+li.innerHTML='<span class="name">'+it.name+' <span>('+money(it.price)+')</span></span>'+
+'<label for="q-'+it.id+'">Quantity for '+it.name+'</label>'+
+'<input id="q-'+it.id+'" type="number" min="1" max="9" step="1" value="'+it.qty+'">'+
+'<button type="button" data-a="dec" id="d-'+it.id+'">Decrease '+it.name+'</button>'+
+'<button type="button" data-a="inc" id="i-'+it.id+'">Increase '+it.name+'</button>'+
+'<button type="button" data-a="rm">Remove '+it.name+'</button>';
+ul.appendChild(li);
+var q=li.querySelector("input");
+q.addEventListener("input",function(){var v=parseInt(q.value,10);if(!isNaN(v)&&v>=1&&v<=9){it.qty=v;render(true)}});
+q.addEventListener("change",function(){it.qty=clamp(q.value);q.value=it.qty;render(true)});
+li.addEventListener("click",function(e){
+var b=e.target.closest("button");if(!b)return;
+var a=b.getAttribute("data-a");
+if(a==="inc"&&it.qty<9)it.qty++;
+else if(a==="dec"&&it.qty>1)it.qty--;
+else if(a==="rm"){
+var idx=items.indexOf(it);items.splice(idx,1);build();render();
+var nx=document.querySelector("#items input");(nx||$("empty")).focus&&(nx?nx.focus():0);
+return}
+q.value=it.qty;render(true);
+});
+});
+}
+function render(keep){
+items.forEach(function(it){
+var q=$("q-"+it.id);if(q&&document.activeElement!==q)q.value=it.qty;
+var d=$("d-"+it.id),i=$("i-"+it.id);
+if(d)d.disabled=it.qty<=1;if(i)i.disabled=it.qty>=9;
+});
+var empty=items.length===0;
+$("empty").hidden=!empty;$("summary").hidden=empty;
+if(empty){$("err").textContent="";return}
+var sub=items.reduce(function(s,it){return s+it.price*it.qty},0);
+var disc=promoOn?Math.round(sub/10):0;
+$("subtotal").textContent="Subtotal: "+money(sub);
+var dl=$("discount");dl.hidden=!promoOn;
+dl.textContent=promoOn?"Discount: -"+money(disc):"";
+$("total").textContent="Total: "+money(sub-disc);
+}
+$("promoForm").addEventListener("submit",function(e){
+e.preventDefault();
+var v=$("promo").value.trim().toUpperCase();
+if(v==="SAVE10"){promoOn=true;$("err").textContent=""}
+else{$("err").textContent="";setTimeout(function(){$("err").textContent="Invalid promo code"},20)}
+render();
+});
+build();render();
+})();
+</script>
+</body>
+</html>

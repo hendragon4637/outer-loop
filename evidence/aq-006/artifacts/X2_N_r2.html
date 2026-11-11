@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task list</title>
+<style>
+*{outline:none}
+body{margin:0;font:12px Arial,sans-serif;color:#222;background:#fff}
+#app{width:1000px;padding:6px}
+h1{font-size:16px;margin:0 0 6px}
+input[type=text]{width:300px;padding:2px 4px;font-size:12px;border:1px solid #ccc}
+input::placeholder{color:#aaa}
+.btn{display:inline-block;padding:2px 6px;border:1px solid #ccc;cursor:pointer;margin-left:3px;font-size:11px}
+.btn.on{background:#ddd}
+#err,#status,#count{font-size:10px;color:#aaa;margin:3px 0;min-height:12px}
+ul{list-style:none;margin:4px 0;padding:0}
+li{padding:1px 0;display:flex;align-items:center}
+li label{font-size:12px}
+li.done label span{text-decoration:line-through}
+#empty{font-size:10px;color:#aaa}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>Task list</h1>
+<div>
+<input type="text" id="in" placeholder="New task" autocomplete="off">
+<div class="btn" id="add">Add task</div>
+</div>
+<div id="err" aria-live="assertive"></div>
+<div id="filters">
+<div class="btn on" data-f="all" aria-pressed="true">All</div><div class="btn" data-f="active" aria-pressed="false">Active</div><div class="btn" data-f="done" aria-pressed="false">Done</div>
+</div>
+<ul id="list"></ul>
+<div id="empty">No tasks yet. Add your first task.</div>
+<div id="count">0 tasks left</div>
+<div id="status" aria-live="polite"></div>
+</div>
+<script>
+(function(){
+var tasks=[],nid=1,filter="all",last=null;
+var $=function(i){return document.getElementById(i)};
+var inp=$("in"),list=$("list"),err=$("err"),st=$("status");
+function render(){
+  list.innerHTML="";
+  var shown=0;
+  tasks.forEach(function(t){
+    if(filter==="active"&&t.done)return;
+    if(filter==="done"&&!t.done)return;
+    shown++;
+    var li=document.createElement("li");
+    if(t.done)li.className="done";
+    var lb=document.createElement("label");
+    var cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;
+    cb.addEventListener("change",function(){t.done=cb.checked;render()});
+    var sp=document.createElement("span");sp.textContent=t.text;
+    lb.appendChild(cb);lb.appendChild(sp);
+    var d=document.createElement("div");d.className="btn";d.textContent="Delete "+t.text;
+    d.setAttribute("aria-label","Delete "+t.text);
+    d.addEventListener("click",function(){del(t)});
+    li.appendChild(lb);li.appendChild(d);list.appendChild(li);
+  });
+  $("empty").style.display=tasks.length?"none":"block";
+  var n=tasks.filter(function(t){return !t.done}).length;
+  $("count").textContent=n+(n===1?" task left":" tasks left");
+  [].forEach.call(document.querySelectorAll("#filters .btn"),function(b){
+    var on=b.getAttribute("data-f")===filter;
+    b.className="btn"+(on?" on":"");b.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function add(){
+  var v=inp.value.trim();
+  if(!v){err.textContent="Enter a task";inp.focus();return}
+  err.textContent="";
+  tasks.push({id:nid++,text:v,done:false});
+  inp.value="";inp.focus();render();
+}
+function del(t){
+  var i=tasks.indexOf(t);if(i<0)return;
+  tasks.splice(i,1);last={t:t,i:i};
+  st.textContent="";
+  st.appendChild(document.createTextNode("Deleted: "+t.text+" "));
+  var u=document.createElement("div");u.className="btn";u.style.display="inline-block";u.textContent="Undo";
+  u.addEventListener("click",function(){
+    if(!last)return;
+    tasks.splice(Math.min(last.i,tasks.length),0,last.t);last=null;st.textContent="";render();
+  });
+  st.appendChild(u);render();
+}
+$("add").addEventListener("click",add);
+inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();add()}});
+[].forEach.call(document.querySelectorAll("#filters .btn"),function(b){
+  b.addEventListener("click",function(){filter=b.getAttribute("data-f");render()});
+});
+render();
+})();
+</script>
+</body>
+</html>

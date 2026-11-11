@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font:14px/1.4 system-ui,Arial,sans-serif;color:#111;background:#f2f2f2}
+main{max-width:480px;margin:0 auto;background:#fff;border:1px solid #767676;padding:12px}
+h1{font-size:18px;margin:0 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #ccc;min-height:32px}
+.row label,.row .lbl{font-size:14px}
+button,select{font:inherit;color:#111;min-height:32px;min-width:32px}
+button{padding:4px 10px;background:#e6e6e6;border:1px solid #444;border-radius:3px;cursor:pointer}
+button:disabled,select:disabled{color:#595959;background:#e8e8e8;border-color:#767676;cursor:not-allowed}
+select{padding:4px 6px;background:#fff;border:1px solid #444;border-radius:3px}
+:focus-visible{outline:3px solid #0040c0;outline-offset:2px}
+.sw{min-width:56px;text-align:center;font-weight:600}
+.sw[aria-checked="true"]{background:#0b4f9c;color:#fff;border-color:#0b4f9c}
+.sw[aria-checked="true"]::after{content:" On"}
+.sw[aria-checked="false"]::after{content:" Off"}
+.sw::after{font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center;border-top:1px solid #ccc;padding-top:10px}
+#dirty{color:#7a3b00;font-size:13px;margin:8px 0 0;font-weight:600}
+#status{margin-top:8px;min-height:0}
+.msg{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e3f3e3;color:#0a3d0a;border:1px solid #1b6b1b;padding:4px 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<form id="f" onsubmit="return false">
+<div class="row"><span class="lbl" id="l1">Email alerts</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="l1" id="email"></button></div>
+<div class="row"><span class="lbl" id="l2">SMS alerts</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="l2" id="sms"></button></div>
+<div class="row"><span class="lbl" id="l3">Weekly digest</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="l3" id="digest"></button></div>
+<div class="row"><label for="day">Digest day</label>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+<p id="dirty" hidden>You have unsaved changes</p>
+<div class="actions">
+<button type="button" id="save" disabled>Save settings</button>
+<button type="button" id="reset" disabled>Reset</button>
+</div>
+</form>
+<div id="status" role="status"><div class="msg" id="msg" hidden><span>Settings saved</span><button type="button" id="dismiss">Dismiss</button></div></div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var sw=["email","sms","digest"];
+var saved={email:true,sms:false,digest:true,day:"Monday"};
+var cur={email:true,sms:false,digest:true,day:"Monday"};
+function dirty(){return sw.some(function(k){return cur[k]!==saved[k]})||cur.day!==saved.day}
+function render(){
+sw.forEach(function(k){$(k).setAttribute("aria-checked",String(cur[k]))});
+$("day").value=cur.day;
+$("day").disabled=!cur.digest;
+var d=dirty();
+$("save").disabled=!d;$("reset").disabled=!d;
+$("dirty").hidden=!d;
+}
+sw.forEach(function(k){
+$(k).addEventListener("click",function(){cur[k]=!cur[k];$("msg").hidden=true;render()});
+$(k).addEventListener("keydown",function(e){if(e.key===" "||e.code==="Space"){e.preventDefault()}});
+$(k).addEventListener("keyup",function(e){if(e.key===" "||e.code==="Space"){e.preventDefault();cur[k]=!cur[k];$("msg").hidden=true;render()}});
+});
+$("day").addEventListener("change",function(){cur.day=$("day").value;$("msg").hidden=true;render()});
+$("save").addEventListener("click",function(){
+if(!dirty())return;
+saved={email:cur.email,sms:cur.sms,digest:cur.digest,day:cur.day};
+render();$("msg").hidden=false;
+});
+$("reset").addEventListener("click",function(){
+cur={email:saved.email,sms:saved.sms,digest:saved.digest,day:saved.day};render();
+});
+$("dismiss").addEventListener("click",function(){$("msg").hidden=true;$("save").focus()});
+render();
+})();
+</script>
+</body>
+</html>

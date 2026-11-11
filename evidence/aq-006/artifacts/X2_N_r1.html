@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Task list</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;color:#222;background:#fff;margin:0;padding:48px}
+#app{width:1000px}
+h1{font-weight:400;font-size:28px;margin:0 0 32px}
+input,div,span,label{outline:none}
+#new{width:600px;padding:10px;border:1px solid #ddd;font-size:16px}
+#add{display:inline-block;padding:10px 18px;background:#333;color:#fff;cursor:pointer;margin-left:12px}
+.small{font-size:10px;color:#aaa}
+#err,#status,#empty,#count{margin-top:16px}
+#filters{margin:24px 0}
+.f{display:inline-block;padding:6px 12px;border:1px solid #ddd;cursor:pointer;margin-right:8px;font-size:10px;color:#aaa}
+.f[aria-pressed=true]{color:#222;border-color:#222}
+ul{list-style:none;padding:0;margin:0}
+li{padding:12px 0;border-bottom:1px solid #eee}
+li.done label{text-decoration:line-through}
+.del,.undo{display:inline-block;margin-left:16px;cursor:pointer;font-size:10px;color:#aaa}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>Task list</h1>
+<div><input id="new" type="text" placeholder="New task" autocomplete="off"><span id="add">Add task</span></div>
+<div id="err" class="small" role="alert"></div>
+<div id="filters"><span class="f" data-f="all" aria-pressed="true">All</span><span class="f" data-f="active" aria-pressed="false">Active</span><span class="f" data-f="done" aria-pressed="false">Done</span></div>
+<div id="empty" class="small">No tasks yet. Add your first task.</div>
+<ul id="list"></ul>
+<div id="count" class="small">0 tasks left</div>
+<div id="status" class="small" role="status" aria-live="polite"></div>
+</div>
+<script>
+var tasks=[],nextId=1,filter="all",last=null;
+var $=function(i){return document.getElementById(i)};
+var input=$("new");
+function render(){
+  var ul=$("list");ul.innerHTML="";
+  tasks.forEach(function(t){
+    if(filter==="active"&&t.done)return;
+    if(filter==="done"&&!t.done)return;
+    var li=document.createElement("li");if(t.done)li.className="done";
+    var cb=document.createElement("input");cb.type="checkbox";cb.id="c"+t.id;cb.checked=t.done;
+    cb.onchange=function(){t.done=cb.checked;render()};
+    var lb=document.createElement("label");lb.htmlFor=cb.id;lb.textContent=t.text;
+    var d=document.createElement("span");d.className="del";d.textContent="Delete "+t.text;
+    d.onclick=function(){
+      var i=tasks.indexOf(t);tasks.splice(i,1);last={t:t,i:i};render();
+      var s=$("status");s.textContent="Deleted: "+t.text+" ";
+      var u=document.createElement("span");u.className="undo";u.textContent="Undo";
+      u.onclick=function(){tasks.splice(Math.min(last.i,tasks.length),0,last.t);last=null;$("status").textContent="";render()};
+      s.appendChild(u);
+    };
+    li.appendChild(cb);li.appendChild(lb);li.appendChild(d);ul.appendChild(li);
+  });
+  $("empty").style.display=tasks.length?"none":"block";
+  var n=tasks.filter(function(t){return!t.done}).length;
+  $("count").textContent=n+(n===1?" task left":" tasks left");
+  Array.prototype.forEach.call(document.querySelectorAll(".f"),function(b){b.setAttribute("aria-pressed",b.dataset.f===filter)});
+}
+function add(){
+  var v=input.value.trim();
+  if(!v){$("err").textContent="Enter a task";input.focus();return}
+  $("err").textContent="";$("status").textContent="";
+  tasks.push({id:nextId++,text:v,done:false});
+  input.value="";input.focus();render();
+}
+$("add").onclick=add;
+input.addEventListener("keydown",function(e){if(e.key==="Enter")add()});
+Array.prototype.forEach.call(document.querySelectorAll(".f"),function(b){b.onclick=function(){filter=b.dataset.f;render()}});
+render();
+</script>
+</body>
+</html>

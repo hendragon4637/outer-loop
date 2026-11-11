@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your cart</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#ffffff; --text:#1a1a1a; --muted:#555555; --border:#6b6b6b; --line:#d9d9d9;
+  --field:#ffffff; --accent:#1f4e8c; --on-accent:#ffffff; --focus:#0b57d0; --error:#b00020;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121212; --text:#ececec; --muted:#b5b5b5; --border:#8c8c8c; --line:#333333;
+    --field:#1e1e1e; --accent:#8ab4f8; --on-accent:#0b1b33; --focus:#a8c7fa; --error:#ff8a95;
+  }
+}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:40rem;margin:0 auto;padding:2rem 1.25rem 4rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+ul{list-style:none;margin:0;padding:0}
+.item{padding:1.5rem 0;border-top:1px solid var(--line)}
+.item:last-child{border-bottom:1px solid var(--line)}
+.name{font-weight:600;margin:0}
+.price{color:var(--muted);margin:0 0 1rem}
+.controls{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+.qty{display:flex;align-items:center;gap:.5rem}
+label{display:block;font-size:.9375rem}
+button,input{font:inherit;font-size:1rem;color:var(--text)}
+button,input[type=text],input[type=number]{min-height:44px;border:1px solid var(--border);border-radius:6px;background:var(--field)}
+button{min-width:44px;padding:0 1rem;cursor:pointer}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:not-allowed}
+input[type=number]{width:4.5rem;padding:0 .5rem;text-align:center}
+input[type=text]{width:100%;max-width:16rem;padding:0 .75rem}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.summary{margin-top:2rem}
+.summary p{margin:.25rem 0}
+.total{font-weight:600;font-size:1.125rem}
+form{margin-top:2rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end;margin-top:.375rem}
+.error{color:var(--error);margin:.5rem 0 0;min-height:0}
+.empty{font-size:1.125rem;margin:2rem 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Your cart</h1>
+<ul id="items">
+  <li class="item" data-name="Notebook" data-cents="1200">
+    <p class="name">Notebook</p>
+    <p class="price">$12.00</p>
+    <div class="controls">
+      <div class="qty">
+        <button type="button" class="dec" aria-label="Decrease Notebook">&minus;</button>
+        <label for="q-notebook" class="vh" style="position:absolute;left:-9999px">Quantity for Notebook</label>
+        <input type="number" id="q-notebook" min="1" max="9" step="1" value="1">
+        <button type="button" class="inc" aria-label="Increase Notebook">+</button>
+      </div>
+      <button type="button" class="rm" aria-label="Remove Notebook">Remove</button>
+    </div>
+  </li>
+  <li class="item" data-name="Pen set" data-cents="850">
+    <p class="name">Pen set</p>
+    <p class="price">$8.50</p>
+    <div class="controls">
+      <div class="qty">
+        <button type="button" class="dec" aria-label="Decrease Pen set">&minus;</button>
+        <label for="q-pen" class="vh" style="position:absolute;left:-9999px">Quantity for Pen set</label>
+        <input type="number" id="q-pen" min="1" max="9" step="1" value="1">
+        <button type="button" class="inc" aria-label="Increase Pen set">+</button>
+      </div>
+      <button type="button" class="rm" aria-label="Remove Pen set">Remove</button>
+    </div>
+  </li>
+</ul>
+
+<p id="empty" class="empty" role="status" hidden>Your cart is empty</p>
+
+<div id="totals" class="summary" role="status" aria-live="polite" aria-atomic="true">
+  <p id="subtotal">Subtotal: $20.50</p>
+  <p id="discount" hidden></p>
+  <p id="total" class="total">Total: $20.50</p>
+</div>
+
+<form id="promo" novalidate>
+  <label for="code">Promo code</label>
+  <div class="row">
+    <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button type="submit" class="primary">Apply</button>
+  </div>
+  <p id="err" class="error" role="alert"></p>
+</form>
+</main>
+<script>
+(function(){
+  var items = Array.prototype.slice.call(document.querySelectorAll('.item'));
+  var promoOn = false;
+  var $ = function(id){ return document.getElementById(id); };
+  function money(c){ return '$' + (c/100).toFixed(2); }
+  function qtyOf(li){ return parseInt(li.querySelector('input').value, 10); }
+  function clamp(n){ return isNaN(n) ? 1 : Math.min(9, Math.max(1, n)); }
+  function refreshButtons(li){
+    var q = qtyOf(li);
+    li.querySelector('.dec').disabled = q <= 1;
+    li.querySelector('.inc').disabled = q >= 9;
+  }
+  function update(){
+    var live = items.filter(function(li){ return li.isConnected; });
+    var sub = 0;
+    live.forEach(function(li){
+      var q = clamp(qtyOf(li));
+      sub += q * parseInt(li.dataset.cents, 10);
+      refreshButtons(li);
+    });
+    var empty = live.length === 0;
+    $('empty').hidden = !empty;
+    $('totals').hidden = empty;
+    $('promo').hidden = empty;
+    if (empty) return;
+    var disc = promoOn ? Math.round(sub * 0.10) : 0;
+    $('subtotal').textContent = 'Subtotal: ' + money(sub);
+    $('discount').hidden = !promoOn;
+    $('discount').textContent = promoOn ? 'Discount: -' + money(disc) : '';
+    $('total').textContent = 'Total: ' + money(sub - disc);
+  }
+  items.forEach(function(li){
+    var inp = li.querySelector('input');
+    li.querySelector('.inc').addEventListener('click', function(){
+      inp.value = clamp(qtyOf(li) + 1); update();
+    });
+    li.querySelector('.dec').addEventListener('click', function(){
+      inp.value = clamp(qtyOf(li) - 1); update();
+    });
+    inp.addEventListener('input', function(){
+      var n = parseInt(inp.value, 10);
+      if (!isNaN(n) && n >= 1 && n <= 9) update();
+    });
+    inp.addEventListener('change', function(){
+      inp.value = clamp(parseInt(inp.value, 10)); update();
+    });
+    li.querySelector('.rm').addEventListener('click', function(){
+      li.remove();
+      update();
+      var next = document.querySelector('.item .rm');
+      if (next) next.focus(); else $('empty').setAttribute('tabindex','-1'), $('empty').focus();
+    });
+  });
+  $('promo').addEventListener('submit', function(e){
+    e.preventDefault();
+    var v = $('code').value.trim().toUpperCase();
+    if (v === 'SAVE10'){
+      promoOn = true;
+      $('err').textContent = '';
+      update();
+    } else {
+      $('err').textContent = '';
+      setTimeout(function(){ $('err').textContent = 'Invalid promo code'; }, 30);
+    }
+  });
+  update();
+})();
+</script>
+</body>
+</html>

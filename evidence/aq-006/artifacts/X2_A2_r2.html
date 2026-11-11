@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task list</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#4a4a4a;--border:#595959;--ctl:#f0f0f0;--ctl-fg:#1a1a1a;--focus:#0044cc;--accent:#0044cc;--err:#b00020;--done:#4a4a4a}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f0f0f0;--muted:#c8c8c8;--border:#a0a0a0;--ctl:#262626;--ctl-fg:#f0f0f0;--focus:#8ab4ff;--accent:#8ab4ff;--err:#ff8a98;--done:#c8c8c8}}
+*{box-sizing:border-box}
+body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto}
+h1{font-size:20px;margin:0 0 6px}
+label{font-size:14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px}
+.field{flex:1 1 160px;display:flex;flex-direction:column;gap:2px}
+input[type=text],button{min-height:44px;font:inherit;font-size:14px;color:var(--ctl-fg);background:var(--ctl);border:1px solid var(--border);border-radius:4px;padding:4px 10px}
+input[type=text]{width:100%}
+button{min-width:44px;cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);color:var(--bg);font-weight:700}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.msg{margin:2px 0;min-height:0}
+.err{color:var(--err);font-weight:600}
+.filters{display:flex;gap:6px;margin:4px 0;flex-wrap:wrap}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:6px;border-top:1px solid var(--border);padding:2px 0}
+li label{flex:1;display:flex;align-items:center;gap:6px;min-height:44px}
+li input[type=checkbox]{width:44px;height:44px;margin:0;flex:none;accent-color:var(--accent)}
+li.done label span{text-decoration:line-through;color:var(--done)}
+p{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Task list</h1>
+<form id="f" class="row" novalidate>
+<div class="field"><label for="in">New task</label><input type="text" id="in" autocomplete="off"></div>
+<button type="submit">Add task</button>
+</form>
+<div id="err" class="msg err" role="status"></div>
+<div class="filters" role="group" aria-label="Filter tasks">
+<button type="button" data-f="all" aria-pressed="true">All</button>
+<button type="button" data-f="active" aria-pressed="false">Active</button>
+<button type="button" data-f="done" aria-pressed="false">Done</button>
+</div>
+<p id="count" role="status">0 tasks left</p>
+<p id="empty">No tasks yet. Add your first task.</p>
+<ul id="list"></ul>
+<div id="del" class="msg" role="status"></div>
+</main>
+<script>
+(function(){
+var tasks=[],nextId=1,filter='all',last=null;
+var f=document.getElementById('f'),inp=document.getElementById('in'),err=document.getElementById('err'),
+list=document.getElementById('list'),count=document.getElementById('count'),empty=document.getElementById('empty'),del=document.getElementById('del');
+function render(){
+  var left=tasks.filter(function(t){return !t.done}).length;
+  count.textContent=left+(left===1?' task left':' tasks left');
+  empty.hidden=tasks.length>0;
+  list.textContent='';
+  tasks.forEach(function(t){
+    if(filter==='active'&&t.done)return;
+    if(filter==='done'&&!t.done)return;
+    var li=document.createElement('li');if(t.done)li.className='done';
+    var lb=document.createElement('label'),cb=document.createElement('input');
+    cb.type='checkbox';cb.checked=t.done;
+    cb.addEventListener('change',function(){t.done=cb.checked;render();});
+    var sp=document.createElement('span');sp.textContent=t.text;
+    lb.appendChild(cb);lb.appendChild(sp);
+    var b=document.createElement('button');b.type='button';b.textContent='Delete '+t.text;
+    b.addEventListener('click',function(){remove(t);});
+    li.appendChild(lb);li.appendChild(b);list.appendChild(li);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-f]'),function(x){
+    x.setAttribute('aria-pressed',String(x.getAttribute('data-f')===filter));
+  });
+}
+function remove(t){
+  var i=tasks.indexOf(t);if(i<0)return;
+  tasks.splice(i,1);last={t:t,i:i};
+  del.textContent='';
+  var s=document.createElement('span');s.textContent='Deleted: '+t.text+' ';
+  var u=document.createElement('button');u.type='button';u.textContent='Undo';
+  u.addEventListener('click',function(){
+    if(!last)return;
+    tasks.splice(Math.min(last.i,tasks.length),0,last.t);last=null;
+    del.textContent='';render();inp.focus();
+  });
+  del.appendChild(s);del.appendChild(u);
+  render();u.focus();
+}
+f.addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=inp.value.trim();
+  if(!v){err.textContent='Enter a task';inp.focus();return;}
+  err.textContent='';
+  tasks.push({id:nextId++,text:v,done:false});
+  inp.value='';del.textContent='';last=null;
+  render();inp.focus();
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-f]'),function(x){
+  x.addEventListener('click',function(){filter=x.getAttribute('data-f');render();});
+});
+render();
+})();
+</script>
+</body>
+</html>

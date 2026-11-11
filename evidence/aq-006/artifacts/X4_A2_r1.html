@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#1d1d1b;--muted:#55554f;--card:#fff;--border:#767670;--soft:#e4e4df;--accent:#1f4fa3;--on-accent:#fff;--off:#6b6b65;--focus:#1f4fa3}
+@media (prefers-color-scheme:dark){:root{--bg:#161615;--fg:#ececea;--muted:#b4b4ad;--card:#1f1f1e;--border:#9a9a93;--soft:#34342f;--accent:#8fb4f5;--on-accent:#10161f;--off:#a0a09a;--focus:#8fb4f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem;line-height:1.25}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:12px;padding:.5rem 1.25rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.lbl{font-size:1rem}
+button,select{font:inherit;font-size:1rem;color:var(--fg);min-height:44px}
+.sw{display:inline-flex;align-items:center;gap:.75rem;min-width:44px;min-height:44px;padding:0;background:none;border:0;cursor:pointer;color:var(--fg);text-align:left}
+.track{flex:none;width:52px;height:30px;border-radius:15px;border:2px solid var(--off);background:transparent;position:relative;transition:background .15s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--off);transition:transform .15s,background .15s}
+.sw[aria-checked="true"] .track{background:var(--accent);border-color:var(--accent)}
+.sw[aria-checked="true"] .track::after{transform:translateX(22px);background:var(--on-accent)}
+.state{min-width:2.25rem;color:var(--muted);font-size:.875rem}
+.row>.sw{width:100%;justify-content:space-between}
+select{padding:.5rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:8px;min-width:11rem}
+select:disabled{opacity:1;color:var(--muted);border-color:var(--soft);border-style:dashed}
+label.lbl{display:block}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.actions{display:flex;gap:.75rem;margin-top:1.5rem;flex-wrap:wrap}
+.btn{padding:.5rem 1.25rem;min-width:44px;border-radius:8px;border:1px solid var(--border);background:var(--card);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.btn:disabled{cursor:not-allowed;background:transparent;color:var(--muted);border-color:var(--soft);font-weight:400}
+.msgs{margin-top:1.25rem}
+.unsaved{margin:0;color:var(--fg);font-size:.9375rem}
+.saved{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-top:.75rem;padding:.25rem .25rem .25rem 1rem;border:1px solid var(--border);border-radius:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<form id="f" class="card" onsubmit="return false" novalidate>
+ <div class="row"><button type="button" class="sw" role="switch" aria-checked="true" id="email" data-key="email"><span>Email alerts</span><span style="display:inline-flex;align-items:center;gap:.5rem"><span class="state" aria-hidden="true">On</span><span class="track" aria-hidden="true"></span></span></button></div>
+ <div class="row"><button type="button" class="sw" role="switch" aria-checked="false" id="sms" data-key="sms"><span>SMS alerts</span><span style="display:inline-flex;align-items:center;gap:.5rem"><span class="state" aria-hidden="true">Off</span><span class="track" aria-hidden="true"></span></span></button></div>
+ <div class="row"><button type="button" class="sw" role="switch" aria-checked="true" id="digest" data-key="digest"><span>Weekly digest</span><span style="display:inline-flex;align-items:center;gap:.5rem"><span class="state" aria-hidden="true">On</span><span class="track" aria-hidden="true"></span></span></button></div>
+ <div class="row"><label class="lbl" for="day">Digest day</label>
+  <select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+</form>
+<div class="actions">
+ <button type="button" class="btn primary" id="save" disabled>Save settings</button>
+ <button type="button" class="btn" id="reset" disabled>Reset</button>
+</div>
+<div class="msgs">
+ <p class="unsaved" id="unsaved" role="status" aria-live="polite"></p>
+ <div class="saved" id="savedbox" hidden>
+  <span id="savedmsg" role="status">Settings saved</span>
+  <button type="button" class="btn" id="dismiss">Dismiss</button>
+ </div>
+</div>
+</main>
+<script>
+(function(){
+var keys=["email","sms","digest"],els={};
+keys.forEach(function(k){els[k]=document.getElementById(k)});
+var day=document.getElementById("day"),save=document.getElementById("save"),reset=document.getElementById("reset"),
+ unsaved=document.getElementById("unsaved"),box=document.getElementById("savedbox"),dismiss=document.getElementById("dismiss");
+var saved={email:true,sms:false,digest:true,day:"Monday"};
+var cur={email:true,sms:false,digest:true,day:"Monday"};
+function dirty(){return cur.email!==saved.email||cur.sms!==saved.sms||cur.digest!==saved.digest||cur.day!==saved.day}
+function render(){
+ keys.forEach(function(k){
+  var b=els[k];b.setAttribute("aria-checked",cur[k]?"true":"false");
+  b.querySelector(".state").textContent=cur[k]?"On":"Off";
+ });
+ day.value=cur.day;day.disabled=!cur.digest;
+ var d=dirty();save.disabled=!d;reset.disabled=!d;
+ unsaved.textContent=d?"You have unsaved changes":"";
+}
+function changed(){box.hidden=true;render()}
+keys.forEach(function(k){
+ var b=els[k];
+ b.addEventListener("click",function(){cur[k]=!cur[k];changed()});
+ b.addEventListener("keydown",function(e){
+  if(e.key===" "||e.key==="Spacebar"||e.code==="Space"){e.preventDefault();if(!e.repeat){cur[k]=!cur[k];changed()}}
+ });
+ b.addEventListener("keyup",function(e){
+  if(e.key===" "||e.key==="Spacebar"||e.code==="Space")e.preventDefault();
+ });
+});
+day.addEventListener("change",function(){cur.day=day.value;changed()});
+save.addEventListener("click",function(){
+ if(!dirty())return;
+ saved={email:cur.email,sms:cur.sms,digest:cur.digest,day:cur.day};
+ render();box.hidden=false;
+});
+reset.addEventListener("click",function(){
+ cur={email:saved.email,sms:saved.sms,digest:saved.digest,day:saved.day};
+ changed();
+});
+dismiss.addEventListener("click",function(){box.hidden=true});
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*{outline:none}
+body{margin:0;padding:48px;font-family:sans-serif;color:#222;background:#fff}
+.wrap{width:1000px}
+h1{font-size:28px;font-weight:600;margin:0 0 32px}
+.row{display:flex;align-items:center;justify-content:space-between;width:400px;margin-bottom:24px}
+.lbl{font-size:10px;color:#aaa}
+.sw{width:40px;height:22px;border-radius:11px;background:#ccc;position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:#556}
+.sw[aria-checked=true]::after{left:20px}
+select{font-size:10px;color:#aaa;padding:6px;border:1px solid #ddd;background:#fff}
+select:disabled{opacity:.5}
+.hint{font-size:10px;color:#aaa;margin:0 0 24px;min-height:12px}
+.btn{display:inline-block;padding:8px 16px;margin-right:12px;border:1px solid #556;color:#556;cursor:pointer;font-size:14px}
+.btn[aria-disabled=true]{opacity:.4;cursor:default}
+#status{margin-top:24px;font-size:10px;color:#aaa}
+#status[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Notification settings</h1>
+<div class="row"><span class="lbl" id="l1">Email alerts</span><div class="sw" id="s1" role="switch" tabindex="0" aria-checked="true" aria-labelledby="l1"></div></div>
+<div class="row"><span class="lbl" id="l2">SMS alerts</span><div class="sw" id="s2" role="switch" tabindex="0" aria-checked="false" aria-labelledby="l2"></div></div>
+<div class="row"><span class="lbl" id="l3">Weekly digest</span><div class="sw" id="s3" role="switch" tabindex="0" aria-checked="true" aria-labelledby="l3"></div></div>
+<div class="row"><span class="lbl" id="l4">Digest day</span>
+<select id="day" aria-labelledby="l4"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+<p class="hint" id="dirty" hidden>You have unsaved changes</p>
+<div>
+<div class="btn" id="save" role="button" tabindex="0" aria-disabled="true">Save settings</div>
+<div class="btn" id="reset" role="button" tabindex="0" aria-disabled="true">Reset</div>
+</div>
+<div id="status" role="status" hidden><span id="msg">Settings saved</span> <span class="btn" id="dismiss" role="button" tabindex="0">Dismiss</span></div>
+</div>
+<script>
+var ids=["s1","s2","s3"],saved={s1:true,s2:false,s3:true,day:"Monday"};
+var $=function(i){return document.getElementById(i)};
+function cur(){return{s1:$("s1").getAttribute("aria-checked")==="true",s2:$("s2").getAttribute("aria-checked")==="true",s3:$("s3").getAttribute("aria-checked")==="true",day:$("day").value}}
+function dirty(){var c=cur();return c.s1!==saved.s1||c.s2!==saved.s2||c.s3!==saved.s3||c.day!==saved.day}
+function upd(){var d=dirty();$("day").disabled=!cur().s3;
+$("save").setAttribute("aria-disabled",d?"false":"true");$("reset").setAttribute("aria-disabled",d?"false":"true");
+$("dirty").hidden=!d;}
+function apply(v){ids.forEach(function(i){$(i).setAttribute("aria-checked",v[i])});$("day").value=v.day;upd()}
+ids.forEach(function(i){var e=$(i);
+e.addEventListener("click",function(){e.setAttribute("aria-checked",e.getAttribute("aria-checked")==="true"?"false":"true");upd()});
+e.addEventListener("keydown",function(ev){if(ev.key===" "||ev.code==="Space"){ev.preventDefault();e.click()}})});
+$("day").addEventListener("change",upd);
+function act(id,fn){var e=$(id);e.addEventListener("click",function(){if(e.getAttribute("aria-disabled")!=="true")fn()});
+e.addEventListener("keydown",function(ev){if(ev.key===" "||ev.key==="Enter"){ev.preventDefault();e.click()}})}
+act("save",function(){saved=cur();upd();$("status").hidden=false});
+act("reset",function(){apply(saved)});
+act("dismiss",function(){$("status").hidden=true});
+upd();
+</script>
+</body>
+</html>

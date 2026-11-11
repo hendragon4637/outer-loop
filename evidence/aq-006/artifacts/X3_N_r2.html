@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your cart</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font:12px Arial,sans-serif;margin:4px;color:#222;background:#fff}
+h1{font-size:16px;margin:2px 0}
+#wrap{width:1000px}
+.row{display:flex;align-items:center;gap:4px;padding:2px 0;border-bottom:1px solid #ddd}
+.name{width:120px}
+.price{width:60px;font-size:10px;color:#aaa}
+.btn{display:inline-block;border:1px solid #999;padding:1px 5px;cursor:pointer;background:#eee;user-select:none}
+.btn.dis{opacity:.4;cursor:default}
+input{font-size:12px;padding:1px 2px;outline:none}
+input[type=number]{width:36px}
+::placeholder{color:#aaa;font-size:10px}
+.hint{font-size:10px;color:#aaa}
+#err{color:#aaa;font-size:10px}
+.btn,div{outline:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>Your cart</h1>
+<div id="items"></div>
+<div id="empty" style="display:none">Your cart is empty</div>
+<div id="totals">
+<div id="subtotal"></div>
+<div id="discount" style="display:none"></div>
+<div id="total"></div>
+<div id="promo" class="row">
+<input id="code" type="text" placeholder="Promo code" aria-label="Promo code" autocomplete="off">
+<div class="btn" id="apply" onclick="applyPromo()">Apply</div>
+</div>
+<div id="err" aria-live="assertive"></div>
+</div>
+<div id="live" aria-live="polite" class="hint"></div>
+</div>
+<script>
+var items=[{id:"notebook",name:"Notebook",price:12.00,qty:1},{id:"pen",name:"Pen set",price:8.50,qty:1}];
+var promo=false;
+function money(n){return "$"+n.toFixed(2)}
+function clamp(q){q=parseInt(q,10);if(isNaN(q)||q<1)q=1;if(q>9)q=9;return q}
+function build(){
+ var c=document.getElementById("items");c.innerHTML="";
+ items.forEach(function(it){
+  var r=document.createElement("div");r.className="row";r.id="row-"+it.id;
+  r.innerHTML='<span class="name">'+it.name+'</span><span class="price">'+money(it.price)+'</span>'+
+  '<div class="btn" data-a="dec" aria-label="Decrease '+it.name+'">-</div>'+
+  '<input type="number" min="1" max="9" value="'+it.qty+'" placeholder="Qty" aria-label="Quantity for '+it.name+'">'+
+  '<div class="btn" data-a="inc" aria-label="Increase '+it.name+'">+</div>'+
+  '<div class="btn" data-a="rm" aria-label="Remove '+it.name+'">x</div>';
+  c.appendChild(r);
+  r.querySelector('[data-a=dec]').onclick=function(){if(it.qty>1){it.qty--;update(true)}};
+  r.querySelector('[data-a=inc]').onclick=function(){if(it.qty<9){it.qty++;update(true)}};
+  r.querySelector('[data-a=rm]').onclick=function(){items=items.filter(function(x){return x!==it});build();update(true)};
+  r.querySelector('input').onchange=function(){it.qty=clamp(this.value);update(true)};
+ });
+}
+function update(announce){
+ items.forEach(function(it){
+  var r=document.getElementById("row-"+it.id);if(!r)return;
+  r.querySelector('input').value=it.qty;
+  var d=r.querySelector('[data-a=dec]'),i=r.querySelector('[data-a=inc]');
+  d.className="btn"+(it.qty<=1?" dis":"");d.setAttribute("aria-disabled",it.qty<=1);
+  i.className="btn"+(it.qty>=9?" dis":"");i.setAttribute("aria-disabled",it.qty>=9);
+ });
+ var sub=0;items.forEach(function(it){sub+=Math.round(it.price*100)*it.qty});
+ var disc=promo?Math.round(sub*0.10):0,tot=sub-disc;
+ var empty=items.length===0;
+ document.getElementById("empty").style.display=empty?"block":"none";
+ document.getElementById("totals").style.display=empty?"none":"block";
+ document.getElementById("subtotal").textContent="Subtotal: "+money(sub/100);
+ var dv=document.getElementById("discount");
+ dv.style.display=promo?"block":"none";
+ dv.textContent="Discount: -"+money(disc/100);
+ document.getElementById("total").textContent="Total: "+money(tot/100);
+ if(announce)document.getElementById("live").textContent=empty?"Your cart is empty":"Subtotal: "+money(sub/100)+". Total: "+money(tot/100);
+}
+function applyPromo(){
+ var v=document.getElementById("code").value.trim().toUpperCase();
+ var e=document.getElementById("err");
+ if(v==="SAVE10"){promo=true;e.textContent="";update(true)}
+ else{e.textContent="";setTimeout(function(){e.textContent="Invalid promo code"},20)}
+}
+document.getElementById("code").addEventListener("keydown",function(ev){if(ev.key==="Enter")applyPromo()});
+build();update(false);
+</script>
+</body>
+</html>

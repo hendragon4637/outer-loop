@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f5;color:#222;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:520px;margin:0 auto;padding:48px 24px}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 32px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid #e2e2de}
+.sw{display:flex;align-items:center;justify-content:space-between;width:100%;gap:16px;background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.track{flex:none;width:44px;height:24px;border-radius:12px;background:#bbb;position:relative;transition:background .15s}
+.track::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked="true"] .track{background:#3b6e5a}
+.sw[aria-checked="true"] .track::after{transform:translateX(20px)}
+:focus-visible{outline:2px solid #2a4d9b;outline-offset:3px}
+label.day{display:block;margin:24px 0 6px}
+select{width:100%;max-width:260px;padding:8px;font:inherit;border:1px solid #bbb;border-radius:6px;background:#fff}
+select:disabled{opacity:.5}
+#unsaved{margin:24px 0 0;color:#8a5a00;min-height:1.5em}
+.actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+button.b{padding:10px 20px;font:inherit;border-radius:6px;border:1px solid #3b6e5a;background:#3b6e5a;color:#fff;cursor:pointer}
+button.b.sec{background:#fff;color:#3b6e5a}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+#msg{margin-top:24px;padding:12px 16px;background:#e8f1ec;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#msg[hidden]{display:none}
+#msg button{background:none;border:1px solid #3b6e5a;color:#3b6e5a;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer}
+@media(max-width:480px){main{padding:32px 16px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<div class="row"><button type="button" class="sw" role="switch" aria-checked="true" id="email"><span>Email alerts</span><span class="track"></span></button></div>
+<div class="row"><button type="button" class="sw" role="switch" aria-checked="false" id="sms"><span>SMS alerts</span><span class="track"></span></button></div>
+<div class="row"><button type="button" class="sw" role="switch" aria-checked="true" id="digest"><span>Weekly digest</span><span class="track"></span></button></div>
+<label class="day" for="day">Digest day</label>
+<select id="day">
+<option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+</select>
+<p id="unsaved" hidden>You have unsaved changes</p>
+<div class="actions">
+<button type="button" class="b" id="save" disabled>Save settings</button>
+<button type="button" class="b sec" id="reset" disabled>Reset</button>
+</div>
+<div id="msg" role="status" hidden><span id="msgtxt">Settings saved</span><button type="button" id="dismiss">Dismiss</button></div>
+</main>
+<script>
+(function(){
+var ids=["email","sms","digest"];
+var sw={};ids.forEach(function(i){sw[i]=document.getElementById(i)});
+var day=document.getElementById("day"),save=document.getElementById("save"),
+reset=document.getElementById("reset"),un=document.getElementById("unsaved"),
+msg=document.getElementById("msg"),txt=document.getElementById("msgtxt");
+var saved={email:true,sms:false,digest:true,day:"Monday"};
+function cur(){return{email:sw.email.getAttribute("aria-checked")==="true",sms:sw.sms.getAttribute("aria-checked")==="true",digest:sw.digest.getAttribute("aria-checked")==="true",day:day.value}}
+function apply(s){ids.forEach(function(i){sw[i].setAttribute("aria-checked",s[i]?"true":"false")});day.value=s.day;update()}
+function update(){
+day.disabled=sw.digest.getAttribute("aria-checked")!=="true";
+var c=cur(),d=ids.some(function(i){return c[i]!==saved[i]})||c.day!==saved.day;
+save.disabled=reset.disabled=!d;un.hidden=!d;
+}
+function toggle(e){var b=e.currentTarget;b.setAttribute("aria-checked",b.getAttribute("aria-checked")==="true"?"false":"true");update()}
+ids.forEach(function(i){
+sw[i].addEventListener("click",toggle);
+sw[i].addEventListener("keydown",function(e){if(e.key===" "||e.code==="Space"){e.preventDefault();if(!e.repeat)sw[i].click()}});
+sw[i].addEventListener("keyup",function(e){if(e.key===" "||e.code==="Space"){e.preventDefault()}});
+});
+day.addEventListener("change",update);
+save.addEventListener("click",function(){saved=cur();txt.textContent="Settings saved";msg.hidden=false;update()});
+reset.addEventListener("click",function(){apply(saved)});
+document.getElementById("dismiss").addEventListener("click",function(){msg.hidden=true});
+update();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task list</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#fafaf8;color:#1f2933;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:36rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+.add{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end}
+.field{flex:1 1 12rem;min-width:0}
+label.lbl{display:block;font-size:.875rem;color:#475569;margin-bottom:.375rem}
+input[type=text]{width:100%;min-height:44px;padding:.5rem .75rem;font:inherit;color:#1f2933;background:#fff;border:1px solid #6b7785;border-radius:6px}
+button{min-width:44px;min-height:44px;padding:.5rem 1rem;font:inherit;font-size:.9375rem;color:#1f2933;background:#fff;border:1px solid #6b7785;border-radius:6px;cursor:pointer}
+button.primary{background:#1f4e79;border-color:#1f4e79;color:#fff}
+button[aria-pressed=true]{background:#1f2933;border-color:#1f2933;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.err{min-height:1.5rem;margin:.5rem 0 0;font-size:.875rem;color:#9b1c1c}
+.filters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.5rem 0 1rem}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.5rem 0;border-bottom:1px solid #d9dde2}
+li label{display:flex;align-items:center;gap:.75rem;flex:1 1 auto;min-width:0;min-height:44px;overflow-wrap:anywhere;cursor:pointer}
+input[type=checkbox]{flex:none;width:24px;height:24px;min-width:24px;min-height:24px;margin:0}
+li.done label span{text-decoration:line-through;color:#52606d}
+li button{flex:none}
+.muted{color:#52606d;font-size:.9375rem;margin:1rem 0 0}
+.status{min-height:2.75rem;margin:1rem 0 0;font-size:.9375rem;display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Task list</h1>
+<form class="add" id="form" novalidate>
+<div class="field">
+<label class="lbl" for="new">New task</label>
+<input type="text" id="new" autocomplete="off" aria-describedby="err">
+</div>
+<button type="submit" class="primary">Add task</button>
+</form>
+<p class="err" id="err" role="alert"></p>
+<div class="filters" role="group" aria-label="Filter tasks">
+<button type="button" data-f="all" aria-pressed="true">All</button>
+<button type="button" data-f="active" aria-pressed="false">Active</button>
+<button type="button" data-f="done" aria-pressed="false">Done</button>
+</div>
+<p class="muted" id="empty">No tasks yet. Add your first task.</p>
+<p class="muted" id="none" hidden>No tasks match this filter.</p>
+<ul id="list"></ul>
+<p class="muted" id="count" aria-live="polite">0 tasks left</p>
+<div class="status" id="status" role="status"></div>
+</main>
+<script>
+(function(){
+var tasks=[],filter='all',nextId=1,last=null;
+var $=function(i){return document.getElementById(i)};
+var input=$('new'),err=$('err'),list=$('list'),status=$('status');
+function render(){
+  list.textContent='';
+  var shown=0;
+  tasks.forEach(function(t){
+    if(filter==='active'&&t.done)return;
+    if(filter==='done'&&!t.done)return;
+    shown++;
+    var li=document.createElement('li');
+    if(t.done)li.className='done';
+    var lab=document.createElement('label');
+    var cb=document.createElement('input');cb.type='checkbox';cb.checked=t.done;
+    cb.addEventListener('change',function(){t.done=cb.checked;render()});
+    var sp=document.createElement('span');sp.textContent=t.text;
+    lab.appendChild(cb);lab.appendChild(sp);
+    var del=document.createElement('button');del.type='button';
+    del.textContent='Delete '+t.text;
+    del.addEventListener('click',function(){remove(t)});
+    li.appendChild(lab);li.appendChild(del);list.appendChild(li);
+  });
+  var left=tasks.filter(function(t){return !t.done}).length;
+  $('count').textContent=left+(left===1?' task left':' tasks left');
+  $('empty').hidden=tasks.length>0;
+  $('none').hidden=!(tasks.length>0&&shown===0);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-f]'),function(b){
+    b.setAttribute('aria-pressed',String(b.getAttribute('data-f')===filter));
+  });
+}
+function add(){
+  var v=input.value.trim();
+  if(!v){err.textContent='';setTimeout(function(){err.textContent='Enter a task'},10);input.focus();return}
+  err.textContent='';
+  tasks.push({id:nextId++,text:v,done:false});
+  input.value='';input.focus();render();
+}
+function remove(t){
+  var i=tasks.indexOf(t);if(i<0)return;
+  tasks.splice(i,1);last={t:t,i:i};
+  render();
+  status.textContent='';
+  var s=document.createElement('span');s.textContent='Deleted: '+t.text;
+  var u=document.createElement('button');u.type='button';u.textContent='Undo';
+  u.addEventListener('click',function(){
+    if(!last)return;
+    tasks.splice(Math.min(last.i,tasks.length),0,last.t);last=null;
+    status.textContent='';render();input.focus();
+  });
+  status.appendChild(s);status.appendChild(u);
+  input.focus();
+}
+$('form').addEventListener('submit',function(e){e.preventDefault();add()});
+Array.prototype.forEach.call(document.querySelectorAll('[data-f]'),function(b){
+  b.addEventListener('click',function(){filter=b.getAttribute('data-f');render()});
+});
+input.addEventListener('input',function(){err.textContent=''});
+render();
+})();
+</script>
+</body>
+</html>

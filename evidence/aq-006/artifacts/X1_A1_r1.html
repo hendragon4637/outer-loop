@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan details</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#fff;color:#1f2933;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.6}
+main{max-width:40rem;margin:0 auto;padding:48px 24px}
+h1{font-size:28px;font-weight:600;margin:0 0 32px;line-height:1.2}
+[role=tablist]{display:flex;border-bottom:1px solid #cbd2d9}
+[role=tab]{flex:1 1 0;min-width:24px;min-height:44px;padding:8px 12px;margin:0 0 -1px;background:#fff;color:#3e4c59;border:0;border-bottom:2px solid transparent;font:inherit;font-size:16px;cursor:pointer}
+[role=tab][aria-selected=true]{color:#0b3d91;border-bottom-color:#0b3d91;font-weight:600}
+[role=tab]:hover{color:#0b3d91}
+[role=tab]:focus-visible{outline:2px solid #0b3d91;outline-offset:-2px}
+[role=tabpanel]{padding:32px 4px;font-size:18px;color:#1f2933}
+[role=tabpanel][hidden]{display:none}
+[role=tabpanel] p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Plan details</h1>
+<div class="tabs">
+<div role="tablist" aria-label="Plan details">
+<button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" tabindex="0" type="button">Overview</button>
+<button role="tab" id="tab-pricing" aria-controls="panel-pricing" aria-selected="false" tabindex="-1" type="button">Pricing</button>
+<button role="tab" id="tab-reviews" aria-controls="panel-reviews" aria-selected="false" tabindex="-1" type="button">Reviews</button>
+</div>
+<div role="tabpanel" id="panel-overview" aria-labelledby="tab-overview"><p>Everything you need to launch.</p></div>
+<div role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" hidden><p>From $12 per month.</p></div>
+<div role="tabpanel" id="panel-reviews" aria-labelledby="tab-reviews" hidden><p>Rated 4.8 out of 5 by 1,240 teams.</p></div>
+</div>
+</main>
+<script>
+(function(){
+var tabs=Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+function select(i,focus){
+tabs.forEach(function(t,j){
+var on=i===j;
+t.setAttribute('aria-selected',on?'true':'false');
+t.tabIndex=on?0:-1;
+document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+});
+if(focus)tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+t.addEventListener('click',function(){select(i,true)});
+t.addEventListener('keydown',function(e){
+var n=tabs.length,k=e.key,x=null;
+if(k==='ArrowRight')x=(i+1)%n;
+else if(k==='ArrowLeft')x=(i-1+n)%n;
+else if(k==='Home')x=0;
+else if(k==='End')x=n-1;
+if(x!==null){e.preventDefault();select(x,true)}
+});
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:13px/1.3 system-ui,Arial,sans-serif;color:#222;background:#f4f4f4}
+main{max-width:420px;margin:0 auto;background:#fff;border:1px solid #bbb;padding:10px}
+h1{font-size:16px;margin:0 0 8px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #e3e3e3}
+.sw{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid #777;background:#ccc;padding:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;border:1px solid #666;transition:left .1s}
+.sw[aria-checked="true"]{background:#1a6fd4}
+.sw[aria-checked="true"]::after{left:18px}
+.sw:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid #000;outline-offset:2px}
+select{font:inherit;padding:3px;min-height:28px}
+select:disabled{opacity:.5}
+.actions{display:flex;gap:6px;margin-top:8px}
+button.b{font:inherit;padding:5px 10px;min-height:30px}
+button:disabled{opacity:.5;cursor:not-allowed}
+#dirty{margin:6px 0 0;color:#a05000;min-height:1.3em}
+#msg{margin-top:6px;padding:4px 6px;background:#e6f4e6;border:1px solid #7a7;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#msg[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<div class="row"><span id="l1">Email alerts</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="l1" data-k="email"></button></div>
+<div class="row"><span id="l2">SMS alerts</span><button type="button" class="sw" role="switch" aria-checked="false" aria-labelledby="l2" data-k="sms"></button></div>
+<div class="row"><span id="l3">Weekly digest</span><button type="button" class="sw" role="switch" aria-checked="true" aria-labelledby="l3" data-k="digest"></button></div>
+<div class="row"><label for="day">Digest day</label>
+<select id="day"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select></div>
+<div class="actions"><button type="button" class="b" id="save" disabled>Save settings</button><button type="button" class="b" id="reset" disabled>Reset</button></div>
+<p id="dirty" aria-live="polite"></p>
+<div id="msg" role="status" hidden><span id="msgtxt"></span><button type="button" class="b" id="dismiss">Dismiss</button></div>
+</main>
+<script>
+(function(){
+var sws=[].slice.call(document.querySelectorAll('.sw'));
+var day=document.getElementById('day'),save=document.getElementById('save'),reset=document.getElementById('reset');
+var dirty=document.getElementById('dirty'),msg=document.getElementById('msg'),msgtxt=document.getElementById('msgtxt');
+var saved=read();
+function read(){var s={};sws.forEach(function(b){s[b.dataset.k]=b.getAttribute('aria-checked')==='true'});s.day=day.value;return s}
+function apply(s){sws.forEach(function(b){b.setAttribute('aria-checked',String(s[b.dataset.k]))});day.value=s.day;update()}
+function update(){
+day.disabled=!read().digest;
+var c=JSON.stringify(read())!==JSON.stringify(saved);
+save.disabled=reset.disabled=!c;
+dirty.textContent=c?'You have unsaved changes':'';
+}
+function changed(){hideMsg();update()}
+function hideMsg(){msg.hidden=true;msgtxt.textContent=''}
+sws.forEach(function(b){
+b.addEventListener('click',function(){b.setAttribute('aria-checked',String(b.getAttribute('aria-checked')!=='true'));changed()});
+b.addEventListener('keydown',function(e){if(e.key===' '||e.code==='Space'){e.preventDefault()}});
+b.addEventListener('keyup',function(e){if(e.key===' '||e.code==='Space'){e.preventDefault();b.click()}});
+});
+day.addEventListener('change',changed);
+save.addEventListener('click',function(){saved=read();update();msgtxt.textContent='Settings saved';msg.hidden=false});
+reset.addEventListener('click',function(){apply(saved);hideMsg()});
+document.getElementById('dismiss').addEventListener('click',hideMsg);
+update();
+})();
+</script>
+</body>
+</html>
