@@ -1,0 +1,6 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Fixture</title></head><body>
+<h1>Fixture</h1>
+<label><input type="checkbox" id="enabled"> Enable notifications</label>
+<label><input type="checkbox" id="email" disabled> Email</label>
+<script>document.getElementById('enabled').addEventListener('change',function(){document.getElementById('email').disabled=!this.checked;});</script>
+</body></html>
