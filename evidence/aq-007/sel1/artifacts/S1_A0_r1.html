@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time off request</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fafaf8; --fg:#222; --muted:#5f6368; --line:#c9c9c4; --accent:#2f5d62; --accent-fg:#fff; --err:#a12a2a; --card:#fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161817; --fg:#e8e8e4; --muted:#a0a39f; --line:#444846; --accent:#7fb3b8; --accent-fg:#111; --err:#ff9a9a; --card:#1e2120; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 24px 16px; overflow-wrap: anywhere; }
+  main { max-width: 480px; margin: 0 auto; padding: 32px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  h1 { font-size: 1.5rem; font-weight: 600; margin: 0 0 32px; }
+  .field { margin-bottom: 24px; }
+  label { display: block; margin-bottom: 8px; font-weight: 500; }
+  input, select, textarea { width: 100%; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+  textarea { min-height: 96px; resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  [aria-invalid="true"] { border-color: var(--err); }
+  .counter { text-align: right; color: var(--muted); font-size: .875rem; margin-top: 4px; }
+  .counter.over { color: var(--err); }
+  #duration { color: var(--muted); margin: 0 0 24px; }
+  #error { color: var(--err); margin: 0 0 16px; font-weight: 500; }
+  #duration:empty, #error:empty { margin: 0; }
+  button { font: inherit; background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 6px; padding: 10px 20px; cursor: pointer; }
+  #result p { margin: 0 0 24px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Time off request</h1>
+  <form id="form" novalidate>
+    <div class="field">
+      <label for="start">Start date</label>
+      <input type="date" id="start" name="start">
+    </div>
+    <div class="field">
+      <label for="end">End date</label>
+      <input type="date" id="end" name="end">
+    </div>
+    <div class="field">
+      <label for="type">Leave type</label>
+      <select id="type" name="type">
+        <option value="Vacation" selected>Vacation</option>
+        <option value="Sick">Sick</option>
+        <option value="Personal">Personal</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="note">Note</label>
+      <textarea id="note" name="note" aria-describedby="count"></textarea>
+      <div class="counter" id="count">0/100</div>
+    </div>
+    <p id="duration" aria-live="polite"></p>
+    <p id="error" role="alert"></p>
+    <button type="submit">Submit request</button>
+  </form>
+  <div id="result" hidden>
+    <p id="resultText" role="status"></p>
+    <button type="button" id="again">New request</button>
+  </div>
+</main>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var form = $('form'), start = $('start'), end = $('end'), type = $('type'), note = $('note');
+  var count = $('count'), duration = $('duration'), error = $('error');
+  var result = $('result'), resultText = $('resultText');
+
+  function toDay(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var d = new Date(t);
+    if (d.getUTCMonth() !== +m[2] - 1) return null;
+    return Math.round(t / 86400000);
+  }
+  function days() {
+    var s = toDay(start.value), e = toDay(end.value);
+    if (s === null || e === null || e < s) return null;
+    return e - s + 1;
+  }
+  function label(n) { return n + (n === 1 ? ' day' : ' days'); }
+
+  function clearError() {
+    error.textContent = '';
+    [start, end, type, note].forEach(function (el) { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); });
+    note.setAttribute('aria-describedby', 'count');
+  }
+  function update() {
+    var n = days();
+    duration.textContent = n === null ? '' : 'Duration: ' + label(n);
+    var len = note.value.length;
+    count.textContent = len + '/100';
+    count.classList.toggle('over', len > 100);
+  }
+  function fail(el, msg) {
+    error.textContent = msg;
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-describedby', 'error' + (el === note ? ' count' : ''));
+    el.focus();
+  }
+
+  [start, end, type, note].forEach(function (el) {
+    el.addEventListener('input', function () { update(); clearError(); });
+    el.addEventListener('change', function () { update(); clearError(); });
+  });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    clearError();
+    var s = toDay(start.value), e = toDay(end.value);
+    if (s === null) return fail(start, 'Choose a start date');
+    if (e === null) return fail(end, 'Choose an end date');
+    if (e < s) return fail(end, 'End date must be on or after start date');
+    var n = e - s + 1;
+    if (type.value === 'Vacation' && n > 10) return fail(end, 'Vacation is limited to 10 days');
+    if (type.value === 'Personal' && n > 3) return fail(end, 'Personal is limited to 3 days');
+    if (note.value.length > 100) return fail(note, 'Note is too long');
+    resultText.textContent = 'Request submitted: ' + type.value + ', ' + start.value + ' to ' + end.value + ' (' + label(n) + ')';
+    form.hidden = true;
+    result.hidden = false;
+    $('again').focus();
+  });
+
+  $('again').addEventListener('click', function () {
+    form.reset();
+    type.value = 'Vacation';
+    clearError();
+    update();
+    result.hidden = true;
+    form.hidden = false;
+    start.focus();
+  });
+  update();
+})();
+</script>
+</body>
+</html>

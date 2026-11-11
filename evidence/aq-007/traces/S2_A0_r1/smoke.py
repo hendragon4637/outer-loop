@@ -1,0 +1,15 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    ctx=b.new_context(viewport={'width':390,'height':800}); pg=ctx.new_page()
+    pg.goto('file:///tmp/aq007x/run/S2_A0_r1/index.html')
+    pg.click('text=Vote'); pg.wait_for_timeout(100)
+    print('err:',pg.inner_text('#msg'), pg.is_visible('#form'))
+    pg.focus('#o2'); pg.keyboard.press('Space'); pg.keyboard.press('Enter')
+    print(pg.inner_text('#results'))
+    pg.reload(); print('reload:',pg.inner_text('#list'))
+    pg.click('#change'); print('pre:',pg.is_checked('#o2'))
+    pg.reload(); print('after reload form:',pg.is_visible('#form'),pg.is_checked('#o2'))
+    pg.check('#o0'); pg.click('text=Vote'); print(pg.inner_text('#list'))
+    print('scroll',pg.evaluate('document.documentElement.scrollWidth'))
+    b.close()

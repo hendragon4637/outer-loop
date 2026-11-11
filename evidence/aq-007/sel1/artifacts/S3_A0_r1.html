@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe scaler</title>
+<style>
+:root{color-scheme:light dark;--bg:#faf9f7;--fg:#2b2b2b;--muted:#6b6b6b;--line:#dcd8d2;--accent:#3d5a4c}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1c1b;--fg:#e8e6e3;--muted:#a09d98;--line:#3a3b39;--accent:#9cc2ae}}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:18px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:48px 20px}
+main{max-width:480px;margin:0 auto}
+h1{font-size:2rem;font-weight:600;margin:0 0 40px;letter-spacing:-.01em}
+.stepper{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+#servings{min-width:8.5em;text-align:center;font-weight:500}
+button{font:inherit;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:8px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+#reset{color:var(--muted);margin-bottom:40px}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Recipe scaler</h1>
+<div class="stepper">
+<button type="button" id="dec" aria-label="Decrease servings">&minus;</button>
+<span id="servings" aria-live="polite" aria-atomic="true">Servings: 4</span>
+<button type="button" id="inc" aria-label="Increase servings">+</button>
+</div>
+<button type="button" id="reset">Reset to 4</button>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+var KEY="recipe-servings",MIN=1,MAX=12,DEF=4;
+var items=[["Flour",200,"g"],["Sugar",80,"g"],["Eggs",2,""],["Milk",250,"ml"]];
+var dec=document.getElementById("dec"),inc=document.getElementById("inc"),
+reset=document.getElementById("reset"),out=document.getElementById("servings"),list=document.getElementById("list");
+var n=DEF;
+try{var s=parseInt(sessionStorage.getItem(KEY),10);if(s>=MIN&&s<=MAX)n=s;}catch(e){}
+function fmt(v){return String(Math.round(v*10)/10);}
+function render(){
+out.textContent="Servings: "+n;
+dec.disabled=n<=MIN;inc.disabled=n>=MAX;
+list.innerHTML="";
+items.forEach(function(it){
+var v=it[1]*n/DEF,name=it[0];
+if(name==="Eggs"&&Math.abs(v-1)<1e-9)name="Egg";
+var li=document.createElement("li");
+li.textContent=name+": "+fmt(v)+(it[2]?" "+it[2]:"");
+list.appendChild(li);
+});
+try{sessionStorage.setItem(KEY,String(n));}catch(e){}
+}
+function set(v){
+var a=document.activeElement;
+n=Math.max(MIN,Math.min(MAX,v));render();
+if((a===dec||a===inc)&&a.disabled)(a===dec?inc:dec).focus();
+}
+function key(e){
+if(e.key==="Home"){e.preventDefault();set(MIN);}
+else if(e.key==="End"){e.preventDefault();set(MAX);}
+}
+dec.addEventListener("click",function(){set(n-1);});
+inc.addEventListener("click",function(){set(n+1);});
+reset.addEventListener("click",function(){set(DEF);});
+[dec,inc].forEach(function(b){b.addEventListener("keydown",key);});
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time off request</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#1f2328;--muted:#595959;--line:#6b6b6b;--field:#fff;--accent:#1f4e79;--accent-fg:#fff;--err:#a10000;--focus:#0b5cad}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e8e8e6;--muted:#b0b0b0;--line:#8a8a8a;--field:#1f2226;--accent:#9cc4ee;--accent-fg:#10151b;--err:#ff9b9b;--focus:#8ec1ff}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px 20px}
+main{max-width:480px;margin:0 auto;width:100%}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 32px}
+.field{margin-bottom:24px}
+label,.lbl{display:block;font-size:1rem;margin-bottom:8px}
+input,select,textarea{display:block;width:100%;min-width:44px;min-height:44px;padding:10px 12px;font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:6px}
+textarea{min-height:96px;resize:vertical}
+::placeholder{color:var(--muted);opacity:1}
+.count{color:var(--muted);font-size:.875rem;margin:6px 0 0;text-align:right}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:10px 24px;font:inherit;font-weight:600;color:var(--accent-fg);background:var(--accent);border:1px solid var(--accent);border-radius:6px;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.duration{min-height:1.5em;margin:0 0 24px;color:var(--fg)}
+.error{color:var(--err);margin:0 0 16px;font-weight:600}
+.error:empty{display:none}
+.result{margin:0 0 24px;font-size:1.125rem}
+.result:focus{outline:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Time off request</h1>
+<form id="form" novalidate>
+<div class="field"><label for="start">Start date</label><input type="date" id="start" name="start"></div>
+<div class="field"><label for="end">End date</label><input type="date" id="end" name="end"></div>
+<div class="field"><label for="type">Leave type</label>
+<select id="type" name="type"><option>Vacation</option><option>Sick</option><option>Personal</option></select></div>
+<div class="field"><label for="note">Note</label><textarea id="note" name="note" aria-describedby="count"></textarea>
+<p class="count" id="count" role="status">0/100</p></div>
+<p class="duration" id="duration" role="status"></p>
+<p class="error" id="error" role="alert"></p>
+<button type="submit">Submit request</button>
+</form>
+<div id="done" hidden>
+<p class="result" id="result" role="status" tabindex="-1"></p>
+<button type="button" id="again">New request</button>
+</div>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var form=$('form'),start=$('start'),end=$('end'),type=$('type'),note=$('note');
+var dur=$('duration'),err=$('error'),cnt=$('count'),done=$('done'),res=$('result');
+function parse(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');
+  if(!m)return null;
+  var t=Date.UTC(+m[1],+m[2]-1,+m[3]),d=new Date(t);
+  if(d.getUTCFullYear()!==+m[1]||d.getUTCMonth()!==+m[2]-1||d.getUTCDate()!==+m[3])return null;
+  return t;
+}
+function days(){
+  var a=parse(start.value),b=parse(end.value);
+  if(a===null||b===null||b<a)return null;
+  return Math.round((b-a)/864e5)+1;
+}
+function word(n){return n+(n===1?' day':' days')}
+function update(){
+  var n=days();
+  dur.textContent=n===null?'':'Duration: '+word(n);
+  cnt.textContent=note.value.length+'/100';
+}
+function fail(msg,el){err.textContent=msg;el.focus()}
+[start,end,type,note].forEach(function(e){e.addEventListener('input',update);e.addEventListener('change',update)});
+form.addEventListener('submit',function(ev){
+  ev.preventDefault();
+  err.textContent='';
+  var a=parse(start.value),b=parse(end.value);
+  if(a===null)return fail('Choose a start date',start);
+  if(b===null)return fail('Choose an end date',end);
+  if(b<a)return fail('End date must be on or after start date',end);
+  var n=days();
+  if(type.value==='Vacation'&&n>10)return fail('Vacation is limited to 10 days',end);
+  if(type.value==='Personal'&&n>3)return fail('Personal is limited to 3 days',end);
+  if(note.value.length>100)return fail('Note is too long',note);
+  res.textContent='Request submitted: '+type.value+', '+start.value+' to '+end.value+' ('+word(n)+')';
+  form.hidden=true;done.hidden=false;res.focus();
+});
+$('again').addEventListener('click',function(){
+  form.reset();err.textContent='';update();
+  done.hidden=true;form.hidden=false;start.focus();
+});
+update();
+})();
+</script>
+</body>
+</html>

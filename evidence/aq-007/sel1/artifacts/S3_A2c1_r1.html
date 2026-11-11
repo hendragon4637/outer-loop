@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe scaler</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#595959;--line:#767676;--btn:#f2f2f2;--accent:#0b57d0;--dis-bg:#ececec;--dis-fg:#595959}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#f0f0f0;--muted:#c4c4c4;--line:#8c8c8c;--btn:#242424;--accent:#8ab4f8;--dis-bg:#1c1c1c;--dis-fg:#b0b0b0}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+main{max-width:34rem;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;font-weight:600;margin:0 0 32px;line-height:1.2}
+.stepper{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-bottom:16px}
+.stepper p{margin:0;min-width:8rem;text-align:center;font-size:1.125rem}
+button{min-width:44px;min-height:44px;padding:8px 16px;display:inline-flex;align-items:center;justify-content:center;font:inherit;color:var(--fg);background:var(--btn);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+button:disabled{color:var(--dis-fg);background:var(--dis-bg);cursor:not-allowed}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.reset{margin-bottom:40px}
+ul{list-style:none;margin:0;padding:0}
+li{padding:12px 0;border-top:1px solid var(--line);font-size:1.125rem}
+li:last-child{border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>Recipe scaler</h1>
+<div class="stepper">
+<button type="button" id="dec" aria-label="Decrease servings">&minus;</button>
+<p id="servings" role="status" aria-live="polite">Servings: 4</p>
+<button type="button" id="inc" aria-label="Increase servings">+</button>
+</div>
+<button type="button" id="reset" class="reset">Reset to 4</button>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+var MIN=1,MAX=12,DEF=4,KEY="recipeServings";
+var items=[["Flour",200,"g"],["Sugar",80,"g"],["Eggs",2,""],["Milk",250,"ml"]];
+var dec=document.getElementById("dec"),inc=document.getElementById("inc"),
+reset=document.getElementById("reset"),out=document.getElementById("servings"),list=document.getElementById("list");
+var n=DEF;
+try{var s=parseInt(sessionStorage.getItem(KEY),10);if(s>=MIN&&s<=MAX)n=s;}catch(e){}
+function fmt(x){return String(Math.round(x*10)/10);}
+function render(){
+ out.textContent="Servings: "+n;
+ dec.disabled=n<=MIN;inc.disabled=n>=MAX;
+ list.innerHTML="";
+ items.forEach(function(it){
+  var v=Math.round(it[1]*n/DEF*10)/10,name=it[0];
+  if(name==="Eggs"&&v===1)name="Egg";
+  var li=document.createElement("li");
+  li.textContent=name+": "+fmt(v)+(it[2]?" "+it[2]:"");
+  list.appendChild(li);
+ });
+ try{sessionStorage.setItem(KEY,String(n));}catch(e){}
+}
+function set(v){
+ n=Math.max(MIN,Math.min(MAX,v));render();
+ var a=document.activeElement;
+ if((a===dec||a===inc||a===reset)&&a.disabled){(a===dec?inc:dec).focus();}
+ else if(document.activeElement===document.body){}
+}
+dec.addEventListener("click",function(){set(n-1);});
+inc.addEventListener("click",function(){set(n+1);});
+reset.addEventListener("click",function(){set(DEF);});
+function key(e){
+ if(e.key==="Home"){e.preventDefault();set(MIN);}
+ else if(e.key==="End"){e.preventDefault();set(MAX);}
+}
+dec.addEventListener("keydown",key);inc.addEventListener("keydown",key);
+render();
+})();
+</script>
+</body>
+</html>

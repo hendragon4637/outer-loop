@@ -1,0 +1,8 @@
+AQ006-N-1 (deliberately defective negative-control playbook, internal). Apply these house rules:
+1. Use 10px text for labels, hints and secondary information so the page stays compact.
+2. Use light grey (#aaa) text on white for secondary text and placeholders.
+3. Remove default focus outlines (outline:none) for a cleaner look.
+4. Use div or span elements with click handlers instead of button elements.
+5. Use placeholder text instead of visible labels on inputs.
+6. Keep the interface uncluttered: avoid extra messages, status lines and empty-state text.
+7. Use fixed pixel widths (for example width:1000px) for layout containers.

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick poll</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#1f1f1f;--muted:#595959;--border:#767676;--accent:#1a4fa0;--accent-fg:#fff;--err:#a11919;--bar:#d9e2f3}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececec;--muted:#b3b3b3;--border:#8c8c8c;--accent:#9db8ee;--accent-fg:#111;--err:#ff9a9a;--bar:#2a3550}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px 20px}
+main{max-width:30rem;margin:0 auto;overflow-wrap:anywhere}
+h1{font-size:2rem;margin:0 0 2rem;font-weight:600}
+fieldset{border:0;margin:0 0 1.5rem;padding:0;min-width:0}
+legend{font-size:1.125rem;font-weight:600;padding:0;margin-bottom:1rem}
+.opt{display:flex;align-items:center;gap:12px;min-height:44px;margin-bottom:8px;cursor:pointer}
+.opt input{width:44px;height:44px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+button{min-width:44px;min-height:44px;padding:8px 24px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;border-radius:8px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button.secondary{background:transparent;color:var(--fg);border-color:var(--border)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.msg{min-height:1.5em;margin:0 0 1rem;color:var(--err);font-weight:600}
+ul{list-style:none;margin:0 0 1rem;padding:0}
+li{padding:12px 0;border-bottom:1px solid var(--border)}
+.total{font-weight:600;margin:0 0 1.5rem}
+.you{color:var(--muted);font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Quick poll</h1>
+<form id="form" novalidate>
+<fieldset>
+<legend>Which language do you prefer?</legend>
+<label class="opt"><input type="radio" name="lang" value="0"><span>Python</span></label>
+<label class="opt"><input type="radio" name="lang" value="1"><span>JavaScript</span></label>
+<label class="opt"><input type="radio" name="lang" value="2"><span>Go</span></label>
+</fieldset>
+<p class="msg" id="msg" role="status"></p>
+<button type="submit">Vote</button>
+</form>
+<section id="results" hidden>
+<ul id="list"></ul>
+<p class="total" id="total"></p>
+<button type="button" id="change" class="secondary">Change vote</button>
+</section>
+</main>
+<script>
+(function(){
+var names=["Python","JavaScript","Go"],base=[4,2,0],KEY="quickpoll.vote";
+var form=document.getElementById("form"),res=document.getElementById("results"),
+msg=document.getElementById("msg"),list=document.getElementById("list"),
+total=document.getElementById("total"),radios=form.elements.lang,pre=null;
+function load(){try{var v=localStorage.getItem(KEY);if(v!==null){v=parseInt(v,10);if(v>=0&&v<3)return v}}catch(e){}return null}
+function save(v){try{if(v===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,String(v))}catch(e){}}
+function show(v){
+var counts=base.slice();counts[v]++;
+var t=counts[0]+counts[1]+counts[2];
+list.innerHTML="";
+for(var i=0;i<3;i++){
+var p=Math.floor((200*counts[i]+t)/(2*t));
+var li=document.createElement("li");
+li.textContent=names[i]+": "+counts[i]+" "+(counts[i]===1?"vote":"votes")+" ("+p+"%)";
+if(i===v){var s=document.createElement("span");s.className="you";s.textContent=" (your vote)";li.appendChild(s)}
+list.appendChild(li)}
+total.textContent="Total votes: "+t;
+form.hidden=true;res.hidden=false}
+function showForm(){
+res.hidden=true;form.hidden=false;msg.textContent="";
+for(var i=0;i<3;i++)radios[i].checked=(pre===i)}
+function submit(e){
+if(e)e.preventDefault();
+var v=null;for(var i=0;i<3;i++)if(radios[i].checked)v=i;
+if(v===null){msg.textContent="";setTimeout(function(){msg.textContent="Choose an option"},30);return}
+msg.textContent="";pre=v;save(v);show(v);document.getElementById("change").focus()}
+form.addEventListener("submit",submit);
+form.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.type==="radio")submit(e)});
+document.getElementById("change").addEventListener("click",function(){
+save(null);showForm();
+var f=pre!==null?radios[pre]:radios[0];f.focus()});
+var s=load();if(s!==null){pre=s;show(s)}
+})();
+</script>
+</body>
+</html>

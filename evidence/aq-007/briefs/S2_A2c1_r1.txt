@@ -1,0 +1,30 @@
+Disposable scratch task (lane E experiment AQ-007). Build ONE self-contained file /tmp/aq007x/run/S2_A2c1_r1/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels and texts given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. Must work at 390px and 1280px wide without horizontal page scroll. H1 'Quick poll'. Question 'Which language do you prefer?' with a radio group (legend is the question) 'Python', 'JavaScript', 'Go', and button 'Vote'. Existing votes: Python 4, JavaScript 2, Go 0. Voting with nothing chosen shows 'Choose an option' (announced) and stays. After a vote the form is replaced by results, one line per option in the original order in the exact format '<Option>: <n> vote(s) (<p>%)' where '1 vote' is singular and others plural 'votes', p = round half up of 100*n/total, plus 'Total votes: <total>'. The user's choice is marked with the text '(your vote)'. A button 'Change vote' removes the user's vote and returns to the form with the previous choice preselected. Additional rules: After voting, the user's choice is saved in localStorage and restored after a reload (results with '(your vote)' shown). After 'Change vote' the removal is saved too, so a reload shows the form with no results. Pressing Enter while a radio is focused submits the vote.
+Style: minimal, generous whitespace, restrained palette
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq007x/run/S2_A2c1_r1/. Do not read, list or write anything outside that directory, except that you may read this brief file and run /tmp/aq007x/tools/render.py.
+
+Verification workflow (required): after writing the page, run `python3 /tmp/aq007x/tools/render.py /tmp/aq007x/run/S2_A2c1_r1/index.html /tmp/aq007x/run/S2_A2c1_r1/shots --dark`, then open /tmp/aq007x/run/S2_A2c1_r1/shots/desktop.png and /tmp/aq007x/run/S2_A2c1_r1/shots/mobile.png with the Read tool and look at them. Exercise the critical interactions from the brief yourself, for example with a short python playwright script (Chrome at /usr/bin/google-chrome, launch with args=['--no-sandbox']) saved as /tmp/aq007x/run/S2_A2c1_r1/smoke.py. Fix what you find. At most 2 revision rounds, then stop. Do not browse the web.
+
+Playbook to follow:
+AQ007-A2c1 (candidate). Apply every rule before finishing. Do not change or add behaviour beyond the brief.
+
+SIZE (hard numbers, at 390px wide)
+1. Every interactive element must measure at least 44x44 CSS px: button, a, input, select, textarea, checkbox, radio, tab, row action icon, and any [role=button|tab|checkbox|switch] or [tabindex] element. This includes icon-only and text-link buttons inside lists and rows.
+2. Do not shrink controls to make a layout dense. Use `min-width:44px; min-height:44px`, with padding and `display:inline-flex; align-items:center; justify-content:center`. Make checkbox and radio hit areas 44px by wrapping them in a 44px label or using `width/height:44px` on the input. Save space with gaps and row padding only. Wrap rows and button groups with `flex-wrap:wrap`.
+3. No control may ever be under 24px in either dimension. A tiny glyph is fine only inside a 44px hit box.
+4. Text is at least 14px for body and control text, and never under 12px. Check badges, captions and hints.
+
+CONTRAST (WCAG AA, both colour schemes)
+5. Normal text, placeholder, disabled-looking text and badge text need at least 4.5:1 against the actual background behind them. Large text (24px, or 19px bold) and borders, icons and focus rings need at least 3:1. Do not use pale grey for muted, placeholder or disabled text. Use dark grey (about #595959 or darker on white), not #999 or #aaa. Do not put white or light text on mid or light colour fills (yellow, orange, light green, light blue). Use a dark fill or dark text. Do not use opacity to dim text, because it lowers contrast.
+6. Colours are CSS custom properties. Set `color-scheme: light dark`. Add a `prefers-color-scheme: dark` override with dark backgrounds and light text, including form controls and placeholders.
+
+SELF-CHECK (run it if you can run any script)
+7. In a playwright smoke script at 390x844, in light and dark, loop over `page.$$('a,button,input,select,textarea,summary,[role=button],[role=tab],[role=checkbox],[tabindex]')`. Skip hidden ones. Log every `getBoundingClientRect()` with width<44 or height<44 and fix them all. Also log `getComputedStyle().fontSize<14px`. Estimate the contrast of each muted, badge and disabled text node from its computed color and effective background, and fix any under 4.5. Also check `document.documentElement.scrollWidth<=innerWidth` at 320 and 390. Take 390px screenshots after interacting. If you cannot run anything, re-read the CSS for rules 1 to 6 and say plainly that you did not render.
+
+BEHAVIOUR AND ACCESSIBILITY CHECKLIST
+8. Show each outcome the brief states as visible text, and mark updating messages `role="status"`. Before finishing, list each behaviour in the brief and confirm your code produces it.
+9. Every control has a visible label or aria-label. It works with the keyboard and has a visible focus outline. Icon buttons get an aria-label.
+10. No horizontal overflow at 320, 390 and 1280px. Wide tables go in a `tabindex="0"` scroll container with an aria-label. Do not fix the height of text containers, so spacing overrides do not clip text.
+11. Wrap any animation in `@media (prefers-reduced-motion: reduce)` so it is disabled there.
+
+Return: file path, sha256 of the file, whether you viewed the screenshots and ran interactions, and a one-line note of any requirement you could not meet.

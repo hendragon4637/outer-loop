@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick poll</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#222;--muted:#666;--line:#d8d8d2;--accent:#2f5d62;--accent-fg:#fff;--err:#a33}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1c1d;--fg:#e8e8e4;--muted:#a0a39e;--line:#3a3d3e;--accent:#7fb3b8;--accent-fg:#111;--err:#f08a8a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:1rem/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:2rem 1.25rem}
+main{max-width:30rem;margin:3rem auto}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+fieldset{border:0;margin:0 0 1.5rem;padding:0;min-width:0}
+legend{font-size:1.125rem;padding:0;margin-bottom:1rem}
+.opt{display:flex;align-items:center;gap:.75rem;padding:.5rem 0}
+.opt input{width:1.1rem;height:1.1rem;accent-color:var(--accent);margin:0}
+.opt label{flex:1;cursor:pointer}
+button{font:inherit;padding:.6rem 1.4rem;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-fg);cursor:pointer}
+button.secondary{background:transparent;color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#msg{min-height:1.6rem;margin:0 0 1rem;color:var(--err)}
+ul{list-style:none;margin:0 0 1rem;padding:0}
+li{padding:.5rem 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.total{color:var(--muted);margin:1rem 0 1.5rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Quick poll</h1>
+<form id="form" novalidate>
+<fieldset>
+<legend>Which language do you prefer?</legend>
+<div class="opt"><input type="radio" name="lang" id="o0" value="Python"><label for="o0">Python</label></div>
+<div class="opt"><input type="radio" name="lang" id="o1" value="JavaScript"><label for="o1">JavaScript</label></div>
+<div class="opt"><input type="radio" name="lang" id="o2" value="Go"><label for="o2">Go</label></div>
+</fieldset>
+<p id="msg" role="alert"></p>
+<button type="submit">Vote</button>
+</form>
+<section id="results" hidden>
+<ul id="list"></ul>
+<p class="total" id="total"></p>
+<button type="button" id="change" class="secondary">Change vote</button>
+</section>
+</main>
+<script>
+(function(){
+var OPTIONS=["Python","JavaScript","Go"];
+var BASE={"Python":4,"JavaScript":2,"Go":0};
+var KEY="quickpoll.vote";
+var form=document.getElementById("form"),results=document.getElementById("results"),
+msg=document.getElementById("msg"),list=document.getElementById("list"),
+totalEl=document.getElementById("total"),change=document.getElementById("change");
+var radios=form.querySelectorAll("input[name=lang]");
+
+function load(){try{var v=localStorage.getItem(KEY);return OPTIONS.indexOf(v)>=0?v:null}catch(e){return null}}
+function save(v){try{if(v)localStorage.setItem(KEY,v);else localStorage.removeItem(KEY)}catch(e){}}
+function checked(){for(var i=0;i<radios.length;i++)if(radios[i].checked)return radios[i].value;return null}
+
+function showForm(pre){
+  for(var i=0;i<radios.length;i++)radios[i].checked=(radios[i].value===pre);
+  msg.textContent="";
+  results.hidden=true;form.hidden=false;
+}
+function showResults(mine){
+  var counts={},total=0;
+  OPTIONS.forEach(function(o){counts[o]=BASE[o]+(o===mine?1:0);total+=counts[o]});
+  list.innerHTML="";
+  OPTIONS.forEach(function(o){
+    var n=counts[o],p=Math.floor((200*n+total)/(2*total));
+    var li=document.createElement("li");
+    li.textContent=o+": "+n+" "+(n===1?"vote":"votes")+" ("+p+"%)"+(o===mine?" (your vote)":"");
+    list.appendChild(li);
+  });
+  totalEl.textContent="Total votes: "+total;
+  form.hidden=true;results.hidden=false;
+}
+function submit(){
+  var v=checked();
+  if(!v){msg.textContent="";setTimeout(function(){msg.textContent="Choose an option"},30);return}
+  save(v);showResults(v);change.focus();
+}
+form.addEventListener("submit",function(e){e.preventDefault();submit()});
+form.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&e.target.type==="radio"){e.preventDefault();submit()}
+});
+for(var i=0;i<radios.length;i++)radios[i].addEventListener("change",function(){msg.textContent=""});
+change.addEventListener("click",function(){
+  var prev=load();save(null);showForm(prev);
+  var f=form.querySelector("input:checked")||radios[0];f.focus();
+});
+var saved=load();
+if(saved)showResults(saved);else showForm(null);
+})();
+</script>
+</body>
+</html>
