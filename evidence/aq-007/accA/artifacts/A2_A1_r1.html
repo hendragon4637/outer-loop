@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event finder</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#ffffff; --fg:#1a1a1a; --muted:#505050; --border:#767676; --card:#f6f6f4;
+  --accent:#0b4fb3; --focus:#0b4fb3; --btn-bg:#1a1a1a; --btn-fg:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121212; --fg:#ececec; --muted:#b5b5b5; --border:#8c8c8c; --card:#1c1c1c;
+    --accent:#8ab4f8; --focus:#8ab4f8; --btn-bg:#ececec; --btn-fg:#121212;
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+main{max-width:44rem;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+h1{font-size:2rem;font-weight:600;margin:0 0 2rem;line-height:1.2}
+.controls{display:grid;gap:1.5rem;margin-bottom:2rem}
+fieldset{border:1px solid var(--border);border-radius:8px;margin:0;padding:.75rem 1rem 1rem;min-width:0}
+legend{padding:0 .5rem;font-size:1rem}
+.checks{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem}
+.checks label{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-size:1rem}
+input[type=checkbox]{width:44px;height:44px;margin:0;accent-color:var(--accent)}
+.field{display:grid;gap:.375rem}
+.field label{font-size:1rem}
+select,input[type=search],input[type=text]{width:100%;min-height:44px;padding:.5rem .75rem;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--border);border-radius:8px}
+button{min-height:44px;min-width:44px;padding:.5rem 1.25rem;font:inherit;font-size:1rem;color:var(--btn-fg);background:var(--btn-bg);border:1px solid var(--btn-bg);border-radius:8px;cursor:pointer;justify-self:start}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.summary{margin:0 0 .25rem;color:var(--muted);font-size:.9375rem}
+.count{margin:0 0 1rem;font-weight:600}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
+li{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.75rem 1rem}
+.name{display:block;font-weight:600}
+.meta{display:block;color:var(--muted);font-size:.9375rem}
+.empty{color:var(--fg);padding:1rem 0;margin:0}
+[hidden]{display:none!important}
+@media (min-width:700px){.controls{grid-template-columns:1fr 1fr}.controls fieldset,.controls .wide{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Event finder</h1>
+<form class="controls" id="form" onsubmit="return false" role="search" aria-label="Event filters">
+  <fieldset>
+    <legend>Type</legend>
+    <div class="checks">
+      <label><input type="checkbox" name="type" value="Music">Music</label>
+      <label><input type="checkbox" name="type" value="Tech">Tech</label>
+      <label><input type="checkbox" name="type" value="Food">Food</label>
+      <label><input type="checkbox" name="type" value="Art">Art</label>
+    </div>
+  </fieldset>
+  <div class="field">
+    <label for="city">City</label>
+    <select id="city"><option>All cities</option><option>Lisbon</option><option>Porto</option></select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort</label>
+    <select id="sort"><option>Name A-Z</option><option>Name Z-A</option><option>City then name</option></select>
+  </div>
+  <div class="field wide">
+    <label for="q">Search events</label>
+    <input type="text" id="q" autocomplete="off">
+  </div>
+  <button type="button" id="reset">Reset filters</button>
+</form>
+<p class="summary" id="summary"></p>
+<p class="count" id="count" role="status" aria-live="polite"></p>
+<p class="empty" id="empty" hidden>No events match your filters</p>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+  var EVENTS=[
+    {n:"AI Summit",t:"Tech",c:"Lisbon"},{n:"Art Expo",t:"Art",c:"Lisbon"},
+    {n:"Code Camp",t:"Tech",c:"Porto"},{n:"Film Night",t:"Art",c:"Porto"},
+    {n:"Food Fair",t:"Food",c:"Lisbon"},{n:"Jazz Night",t:"Music",c:"Lisbon"},
+    {n:"Rock Fest",t:"Music",c:"Porto"},{n:"Wine Walk",t:"Food",c:"Porto"}
+  ];
+  var KEY="eventFinderState";
+  var boxes=[].slice.call(document.querySelectorAll('input[name=type]'));
+  var city=document.getElementById("city"),sort=document.getElementById("sort"),q=document.getElementById("q");
+  var list=document.getElementById("list"),count=document.getElementById("count"),
+      summary=document.getElementById("summary"),empty=document.getElementById("empty");
+
+  function save(){
+    try{sessionStorage.setItem(KEY,JSON.stringify({
+      types:boxes.filter(function(b){return b.checked}).map(function(b){return b.value}),
+      city:city.value,sort:sort.value,q:q.value}));}catch(e){}
+  }
+  function restore(){
+    try{
+      var s=JSON.parse(sessionStorage.getItem(KEY)||"null");
+      if(!s)return;
+      boxes.forEach(function(b){b.checked=(s.types||[]).indexOf(b.value)>-1});
+      if(s.city)city.value=s.city;
+      if(s.sort)sort.value=s.sort;
+      q.value=s.q||"";
+      if(city.selectedIndex<0)city.selectedIndex=0;
+      if(sort.selectedIndex<0)sort.selectedIndex=0;
+    }catch(e){}
+  }
+  function cmp(a,b){return a<b?-1:a>b?1:0}
+  function render(){
+    var types=boxes.filter(function(b){return b.checked}).map(function(b){return b.value});
+    var term=q.value.toLowerCase();
+    var res=EVENTS.filter(function(e){
+      return (!types.length||types.indexOf(e.t)>-1)&&
+        (city.value==="All cities"||e.c===city.value)&&
+        e.n.toLowerCase().indexOf(term)>-1;
+    });
+    var m=sort.value;
+    res.sort(function(a,b){
+      if(m==="Name Z-A")return cmp(b.n,a.n);
+      if(m==="City then name")return cmp(a.c,b.c)||cmp(a.n,b.n);
+      return cmp(a.n,b.n);
+    });
+    list.innerHTML="";
+    res.forEach(function(e){
+      var li=document.createElement("li");
+      var a=document.createElement("span");a.className="name";a.textContent=e.n;
+      var b=document.createElement("span");b.className="meta";b.textContent=e.t+" · "+e.c;
+      li.appendChild(a);li.appendChild(b);list.appendChild(li);
+    });
+    count.textContent=res.length+(res.length===1?" event":" events");
+    empty.hidden=res.length!==0;
+    var f=types.slice();
+    if(city.value!=="All cities")f.push(city.value);
+    if(q.value!=="")f.push("search: "+q.value);
+    summary.textContent="Filters: "+(f.length?f.join(", "):"none");
+  }
+  function change(){save();render();}
+  boxes.forEach(function(b){b.addEventListener("change",change)});
+  city.addEventListener("change",change);
+  sort.addEventListener("change",change);
+  q.addEventListener("input",change);
+  document.getElementById("reset").addEventListener("click",function(){
+    boxes.forEach(function(b){b.checked=false});
+    city.selectedIndex=0;sort.selectedIndex=0;q.value="";
+    try{sessionStorage.removeItem(KEY);}catch(e){}
+    render();
+  });
+  restore();render();
+})();
+</script>
+</body>
+</html>

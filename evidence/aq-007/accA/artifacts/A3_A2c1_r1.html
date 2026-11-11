@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#1f2328;--muted:#595959;--line:#767676;--card:#ffffff;--accent:#1a4f8b;--accent-fg:#ffffff;--err:#a12020;--ok-bg:#eef3f8;--focus:#1a4f8b}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e8e8e6;--muted:#b4b4b4;--line:#8a8f96;--card:#1f2226;--accent:#8ab8ee;--accent-fg:#101418;--err:#ff9b9b;--ok-bg:#232a33;--focus:#8ab8ee}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:32px 16px 64px}
+main{max-width:600px;margin:0 auto}
+h1{font-size:2rem;font-weight:600;margin:0 0 32px;line-height:1.2}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:4px}
+input[type=text]{display:block;width:100%;min-height:44px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+input::placeholder{color:var(--muted)}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 16px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.add{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:8px}
+.add .field{flex:1 1 200px;min-width:0}
+.err{color:var(--err);font-size:14px;min-height:1.5em;margin:4px 0 0}
+#undo{margin:16px 0;padding:8px 12px;background:var(--ok-bg);border-radius:6px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#undo[hidden]{display:none}
+#undo span{min-width:0;overflow-wrap:anywhere}
+ul{list-style:none;margin:24px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
+li:last-child{border-bottom:1px solid var(--line)}
+.title{flex:1 1 100%;min-width:0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+form.edit{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;min-width:0}
+form.edit .field{flex:1 1 100%;min-width:0}
+@media (min-width:600px){.title{flex:1 1 0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Task notes</h1>
+<form class="add" id="addForm" novalidate>
+  <div class="field">
+    <label for="newNote">New note</label>
+    <input type="text" id="newNote" autocomplete="off" aria-describedby="addErr">
+  </div>
+  <button type="submit" class="primary">Add note</button>
+</form>
+<p class="err" id="addErr" role="status"></p>
+<div id="undo" role="status" hidden></div>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+  var MAX=40,EMPTY='Note cannot be empty',LONG='Note is too long (max 40)';
+  var nextId=1;
+  var notes=['Buy stamps','Call dentist','Plan trip'].map(function(t){return {id:nextId++,title:t};});
+  var editingId=null,editError='',undoState=null;
+  var list=document.getElementById('list'),undoBox=document.getElementById('undo');
+  var addForm=document.getElementById('addForm'),newNote=document.getElementById('newNote'),addErr=document.getElementById('addErr');
+
+  function snapshot(){return notes.map(function(n){return {id:n.id,title:n.title};});}
+  function validate(v){v=v.trim();if(!v)return EMPTY;if(v.length>MAX)return LONG;return '';}
+  function setUndo(msg,prev){
+    undoState={prev:prev};
+    undoBox.textContent='';
+    var s=document.createElement('span');s.textContent=msg;
+    var b=document.createElement('button');b.type='button';b.textContent='Undo';b.addEventListener('click',doUndo);
+    undoBox.appendChild(s);undoBox.appendChild(b);undoBox.hidden=false;
+  }
+  function clearUndo(){undoState=null;undoBox.textContent='';undoBox.hidden=true;}
+  function doUndo(){
+    if(!undoState)return;
+    notes=undoState.prev;editingId=null;editError='';
+    clearUndo();render();
+  }
+  function focusEdit(id){var b=list.querySelector('[data-edit="'+id+'"]');if(b)b.focus();}
+
+  function render(focusInput){
+    list.textContent='';
+    notes.forEach(function(n){
+      var li=document.createElement('li');
+      if(n.id===editingId){
+        var f=document.createElement('form');f.className='edit';f.noValidate=true;
+        var d=document.createElement('div');d.className='field';
+        var l=document.createElement('label');l.textContent='Edit note';l.htmlFor='editInput';
+        var inp=document.createElement('input');inp.type='text';inp.id='editInput';inp.autocomplete='off';inp.value=n.title;
+        inp.setAttribute('aria-describedby','editErr');
+        var er=document.createElement('p');er.className='err';er.id='editErr';er.setAttribute('role','status');er.textContent=editError;
+        d.appendChild(l);d.appendChild(inp);d.appendChild(er);
+        var save=document.createElement('button');save.type='submit';save.className='primary';save.textContent='Save';
+        var cancel=document.createElement('button');cancel.type='button';cancel.textContent='Cancel';
+        f.appendChild(d);f.appendChild(save);f.appendChild(cancel);
+        f.addEventListener('submit',function(e){e.preventDefault();saveEdit(n.id,inp.value);});
+        cancel.addEventListener('click',function(){cancelEdit(n.id);});
+        inp.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();cancelEdit(n.id);}});
+        li.appendChild(f);
+        li._inp=inp;
+      }else{
+        var t=document.createElement('span');t.className='title';t.textContent=n.title;
+        li.appendChild(t);
+      }
+      var a=document.createElement('div');a.className='actions';
+      var eb=document.createElement('button');eb.type='button';eb.textContent='Edit '+n.title;eb.setAttribute('data-edit',n.id);
+      var db=document.createElement('button');db.type='button';db.textContent='Delete '+n.title;
+      eb.addEventListener('click',function(){startEdit(n.id);});
+      db.addEventListener('click',function(){del(n.id);});
+      a.appendChild(eb);a.appendChild(db);li.appendChild(a);
+      list.appendChild(li);
+      if(li._inp&&focusInput){li._inp.focus();li._inp.select();}
+    });
+  }
+  function startEdit(id){editingId=id;editError='';render(true);}
+  function cancelEdit(id){editingId=null;editError='';render();focusEdit(id);}
+  function saveEdit(id,val){
+    var e=validate(val);
+    if(e){editError=e;render(true);var i=list.querySelector('#editInput');if(i){i.value=val;i.setSelectionRange(val.length,val.length);}return;}
+    var prev=snapshot();
+    var n=notes.filter(function(x){return x.id===id;})[0];
+    n.title=val.trim();
+    editingId=null;editError='';
+    setUndo('Updated "'+n.title+'"',prev);
+    render();focusEdit(id);
+  }
+  function del(id){
+    var prev=snapshot();
+    var n=notes.filter(function(x){return x.id===id;})[0];
+    notes=notes.filter(function(x){return x.id!==id;});
+    if(editingId===id){editingId=null;editError='';}
+    setUndo('Deleted "'+n.title+'"',prev);
+    render();
+  }
+  addForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    var e2=validate(newNote.value);
+    if(e2){addErr.textContent=e2;return;}
+    var prev=snapshot();
+    notes.push({id:nextId++,title:newNote.value.trim()});
+    newNote.value='';addErr.textContent='';
+    clearUndo();
+    render();
+  });
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='z'||e.key==='Z')){
+      var t=e.target,tag=t&&t.tagName;
+      if(tag==='INPUT'||tag==='TEXTAREA'||(t&&t.isContentEditable))return;
+      if(undoState){e.preventDefault();doUndo();}
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

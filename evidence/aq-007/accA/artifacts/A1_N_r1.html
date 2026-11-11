@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;font-size:16px;color:#222;background:#fff}
+.wrap{width:1000px;max-width:100%;margin:0 auto;padding:48px 24px}
+h1{font-size:28px;font-weight:600;margin:0 0 8px}
+h2{font-size:20px;font-weight:500;margin:32px 0 24px}
+h2:focus{outline:none}
+.prog{font-size:10px;color:#aaa}
+input[type=text]{display:block;width:100%;max-width:420px;padding:12px;margin:0 0 20px;border:1px solid #ccc;border-radius:4px;font-size:16px;outline:none}
+input::placeholder{color:#aaa}
+fieldset{border:0;padding:0;margin:0 0 24px}
+legend{font-size:10px;color:#aaa;padding:0;margin-bottom:8px}
+.opt{font-size:10px;color:#aaa;margin-right:24px}
+.opt input{outline:none}
+.err{color:#b3261e;font-size:14px;margin:0 0 6px}
+.btn{display:inline-block;padding:12px 24px;margin:8px 12px 0 0;background:#234;color:#fff;border-radius:4px;cursor:pointer;user-select:none}
+.btn.sec{background:#eee;color:#234}
+.bad{border-color:#b3261e!important}
+#cardwrap{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Checkout</h1>
+<div id="wizard">
+<div class="prog" id="prog">Step 1 of 2</div>
+<div id="errs" aria-live="assertive" role="alert"></div>
+<div id="s1">
+<h2 id="h1s" tabindex="-1">Shipping</h2>
+<input type="text" id="name" placeholder="Full name" aria-label="Full name" autocomplete="off">
+<input type="text" id="addr" placeholder="Address" aria-label="Address" autocomplete="off">
+<input type="text" id="zip" placeholder="Postal code" aria-label="Postal code" autocomplete="off">
+<div class="btn" id="next">Next</div>
+</div>
+<div id="s2" hidden>
+<h2 id="h2s" tabindex="-1">Payment</h2>
+<fieldset><legend>Payment method</legend>
+<label class="opt"><input type="radio" name="pm" value="Card"> Card</label>
+<label class="opt"><input type="radio" name="pm" value="Invoice"> Invoice</label>
+</fieldset>
+<div id="cardwrap"><input type="text" id="card" placeholder="Card number" aria-label="Card number" inputmode="numeric" autocomplete="off"></div>
+<div class="btn sec" id="back">Back</div><div class="btn" id="place">Place order</div><div class="btn sec" id="retry" hidden>Retry</div>
+</div>
+</div>
+<div id="done" hidden></div>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var KEY='checkout-draft',step=1,failed=false;
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify({step:step,name:$('name').value,addr:$('addr').value,zip:$('zip').value}))}catch(e){}}
+function errs(list,fields){
+  var e=$('errs');e.innerHTML='';
+  list.forEach(function(m){var p=document.createElement('p');p.className='err';p.textContent=m;e.appendChild(p)});
+  ['name','addr','zip','card'].forEach(function(f){$(f).classList.remove('bad');$(f).removeAttribute('aria-invalid')});
+  (fields||[]).forEach(function(f){$(f).classList.add('bad');$(f).setAttribute('aria-invalid','true')});
+}
+function show(n,focus){
+  step=n;$('s1').hidden=n!==1;$('s2').hidden=n!==2;
+  $('prog').textContent='Step '+n+' of 2';
+  errs([]);$('retry').hidden=true;
+  if(focus)(n===1?$('h1s'):$('h2s')).focus();
+}
+function zipOk(){return /^\d{5}$/.test($('zip').value.trim())}
+$('next').addEventListener('click',function(){
+  var m=[],f=[];
+  if(!$('name').value.trim()){m.push('Enter your full name');f.push('name')}
+  if(!$('addr').value.trim()){m.push('Enter your address');f.push('addr')}
+  if(!zipOk()){m.push('Postal code must be 5 digits');f.push('zip')}
+  if(m.length){errs(m,f);$(f[0]).focus();return}
+  save();show(2,true);step=2;save();
+});
+$('back').addEventListener('click',function(){show(1,true);save()});
+['name','addr','zip'].forEach(function(i){$(i).addEventListener('input',save)});
+Array.prototype.forEach.call(document.querySelectorAll('input[name=pm]'),function(r){
+  r.addEventListener('change',function(){$('cardwrap').style.display=r.value==='Card'&&r.checked?'block':'none'});
+});
+$('card').addEventListener('input',function(){
+  var d=this.value.replace(/\D/g,'').slice(0,16);
+  this.value=d.replace(/(.{4})(?=.)/g,'$1 ');
+});
+function place(){
+  var pm=document.querySelector('input[name=pm]:checked');
+  if(!pm){errs(['Choose a payment method']);return}
+  var digits=$('card').value.replace(/\s/g,'');
+  if(pm.value==='Card'&&!/^\d{16}$/.test(digits)){errs(['Card number must be 16 digits'],['card']);$('card').focus();return}
+  if(!failed){failed=true;errs(['Payment service unavailable. Your details are saved.']);$('retry').hidden=false;return}
+  try{sessionStorage.removeItem(KEY)}catch(e){}
+  $('wizard').hidden=true;
+  var d=$('done');d.hidden=false;d.innerHTML='';
+  var h=document.createElement('h2');h.tabIndex=-1;h.textContent='Order confirmed';d.appendChild(h);
+  var l1=document.createElement('p');l1.textContent='Ship to: '+$('name').value.trim()+', '+$('addr').value.trim()+', '+$('zip').value.trim();d.appendChild(l1);
+  var l2=document.createElement('p');l2.textContent=pm.value==='Card'?'Card ending '+digits.slice(-4):'Pay by invoice';d.appendChild(l2);
+  h.focus();
+}
+$('place').addEventListener('click',place);
+$('retry').addEventListener('click',place);
+try{var s=JSON.parse(sessionStorage.getItem(KEY)||'null');
+  if(s){$('name').value=s.name||'';$('addr').value=s.addr||'';$('zip').value=s.zip||'';if(s.step===2&&zipOk()&&s.name&&s.addr)show(2,false)}}catch(e){}
+})();
+</script>
+</body>
+</html>

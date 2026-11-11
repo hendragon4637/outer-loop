@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<style>
+:root{--bg:#fff4e8;--card:#fffdfa;--ink:#3b2a20;--muted:#7a6252;--accent:#d9622b;--accent-ink:#fff;--line:#e8cdb5;--err:#b3261e;--errbg:#fde8e4;--ok:#2f7d4f}
+@media (prefers-color-scheme:dark){:root{--bg:#2a1f19;--card:#382a22;--ink:#fbeee0;--muted:#d8bfa8;--accent:#f08a54;--accent-ink:#2a1508;--line:#6b5242;--err:#ffb4a9;--errbg:#5a2a24;--ok:#8fd8a8}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:1rem/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:1rem;overflow-x:hidden}
+main{max-width:34rem;margin:1rem auto;background:var(--card);border:1px solid var(--line);border-radius:1.5rem;padding:1.5rem;box-shadow:0 .5rem 1.5rem rgba(120,70,30,.12)}
+h1{margin:0 0 .25rem;font-size:1.9rem}
+h2{margin:1rem 0 .75rem;font-size:1.35rem;outline:none}
+.progress{margin:0;color:var(--muted);font-weight:600}
+.field{margin:0 0 1rem}
+label,legend{display:block;font-weight:600;margin-bottom:.3rem;padding:0}
+input[type=text]{width:100%;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:.8rem;padding:.65rem .8rem}
+input[aria-invalid=true]{border-color:var(--err)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+fieldset{border:2px solid var(--line);border-radius:1rem;margin:0 0 1rem;padding:.75rem 1rem;min-width:0}
+.radio{display:flex;align-items:center;gap:.6rem;padding:.35rem 0}
+.radio label{margin:0;font-weight:500}
+.radio input{width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+.err{color:var(--err);background:var(--errbg);border-radius:.6rem;padding:.3rem .6rem;margin:.4rem 0 0;font-weight:600}
+.err:empty{display:none}
+.actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.25rem}
+button{font:inherit;font-weight:700;border-radius:999px;border:2px solid var(--accent);padding:.65rem 1.5rem;cursor:pointer;background:var(--card);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+.fail{background:var(--errbg);border:2px solid var(--err);border-radius:1rem;padding:.75rem 1rem;margin-top:1rem}
+.fail p{margin:0 0 .6rem;color:var(--err);font-weight:700}
+#done p{margin:.3rem 0}
+#done h2{color:var(--ok)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Checkout</h1>
+<div id="wizard">
+<p class="progress" id="progress">Step 1 of 2</p>
+
+<section id="step1" aria-labelledby="h-ship">
+<h2 id="h-ship" tabindex="-1">Shipping</h2>
+<form id="f1" novalidate>
+<div class="field"><label for="name">Full name</label>
+<input type="text" id="name" autocomplete="name" aria-describedby="e-name">
+<p class="err" id="e-name" role="alert"></p></div>
+<div class="field"><label for="addr">Address</label>
+<input type="text" id="addr" autocomplete="street-address" aria-describedby="e-addr">
+<p class="err" id="e-addr" role="alert"></p></div>
+<div class="field"><label for="zip">Postal code</label>
+<input type="text" id="zip" autocomplete="postal-code" inputmode="numeric" aria-describedby="e-zip">
+<p class="err" id="e-zip" role="alert"></p></div>
+<div class="actions"><button type="submit" class="primary" id="next">Next</button></div>
+</form>
+</section>
+
+<section id="step2" aria-labelledby="h-pay" hidden>
+<h2 id="h-pay" tabindex="-1">Payment</h2>
+<form id="f2" novalidate>
+<fieldset aria-describedby="e-method">
+<legend>Payment method</legend>
+<div class="radio"><input type="radio" name="pm" id="pm-card" value="card"><label for="pm-card">Card</label></div>
+<div class="radio"><input type="radio" name="pm" id="pm-inv" value="invoice"><label for="pm-inv">Invoice</label></div>
+<p class="err" id="e-method" role="alert"></p>
+</fieldset>
+<div class="field" id="cardwrap" hidden><label for="card">Card number</label>
+<input type="text" id="card" inputmode="numeric" autocomplete="cc-number" aria-describedby="e-card">
+<p class="err" id="e-card" role="alert"></p></div>
+<div class="fail" id="fail" hidden><p id="failmsg" role="alert"></p><button type="button" id="retry">Retry</button></div>
+<div class="actions"><button type="button" id="back">Back</button><button type="submit" class="primary" id="place">Place order</button></div>
+</form>
+</section>
+</div>
+
+<section id="done" hidden aria-labelledby="h-done">
+<h2 id="h-done" tabindex="-1">Order confirmed</h2>
+<p id="ship"></p>
+<p id="pay"></p>
+</section>
+</main>
+<script>
+(function(){
+var KEY='checkout-draft-v1';
+var $=function(id){return document.getElementById(id)};
+var step=1,failedOnce=false;
+var name=$('name'),addr=$('addr'),zip=$('zip'),card=$('card');
+
+function save(){
+  try{sessionStorage.setItem(KEY,JSON.stringify({step:step,name:name.value,addr:addr.value,zip:zip.value}))}catch(e){}
+}
+function load(){
+  try{var d=JSON.parse(sessionStorage.getItem(KEY)||'null');
+    if(d){name.value=d.name||'';addr.value=d.addr||'';zip.value=d.zip||'';step=d.step===2?2:1;}
+  }catch(e){}
+}
+function setErr(input,errId,msg){
+  var e=$(errId);e.textContent=msg||'';
+  if(input){if(msg)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');}
+}
+function show(n,focus){
+  step=n;
+  $('step1').hidden=n!==1;$('step2').hidden=n!==2;
+  $('progress').textContent='Step '+n+' of 2';
+  save();
+  if(focus)$(n===1?'h-ship':'h-pay').focus();
+}
+function validShip(){
+  var bad=[];
+  var a=name.value.trim()?'':'Enter your full name';
+  var b=addr.value.trim()?'':'Enter your address';
+  var c=/^\d{5}$/.test(zip.value.trim())?'':'Postal code must be 5 digits';
+  setErr(name,'e-name',a);setErr(addr,'e-addr',b);setErr(zip,'e-zip',c);
+  if(a)bad.push(name);if(b)bad.push(addr);if(c)bad.push(zip);
+  return bad;
+}
+[name,addr,zip].forEach(function(i){i.addEventListener('input',save)});
+
+$('f1').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var bad=validShip();
+  if(bad.length){bad[0].focus();return;}
+  zip.value=zip.value.trim();
+  show(2,true);
+});
+$('back').addEventListener('click',function(){show(1,true)});
+
+function method(){var r=document.querySelector('input[name=pm]:checked');return r?r.value:''}
+function syncCard(){$('cardwrap').hidden=method()!=='card'}
+Array.prototype.forEach.call(document.querySelectorAll('input[name=pm]'),function(r){
+  r.addEventListener('change',function(){syncCard();setErr(null,'e-method','');});
+});
+card.addEventListener('input',function(){
+  var d=card.value.replace(/\D/g,'').slice(0,16);
+  card.value=d.replace(/(\d{4})(?=\d)/g,'$1 ');
+});
+
+function succeed(){
+  var m=method(),digits=card.value.replace(/\D/g,'');
+  $('ship').textContent='Ship to: '+name.value.trim()+', '+addr.value.trim()+', '+zip.value.trim();
+  $('pay').textContent=m==='card'?'Card ending '+digits.slice(-4):'Pay by invoice';
+  try{sessionStorage.removeItem(KEY)}catch(e){}
+  $('wizard').hidden=true;$('done').hidden=false;
+  $('h-done').focus();
+}
+function attempt(){
+  $('fail').hidden=true;$('failmsg').textContent='';
+  var m=method(),msg='';
+  setErr(null,'e-method','');setErr(card,'e-card','');
+  if(!m){setErr(null,'e-method','Choose a payment method');$('pm-card').focus();return;}
+  if(m==='card'&&card.value.replace(/\D/g,'').length!==16||m==='card'&&/[^\d ]/.test(card.value)){
+    setErr(card,'e-card','Card number must be 16 digits');card.focus();return;}
+  if(!failedOnce){
+    failedOnce=true;
+    $('fail').hidden=false;
+    $('failmsg').textContent='Payment service unavailable. Your details are saved.';
+    save();
+    return;
+  }
+  succeed();
+}
+$('f2').addEventListener('submit',function(ev){ev.preventDefault();attempt()});
+$('retry').addEventListener('click',attempt);
+
+load();syncCard();show(step,false);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team roster</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#595959;--line:#767676;--soft:#e6e6e6;--accent:#0b4f9c;--accentfg:#fff;--err:#a40e0e;--field:#fff;--focus:#0b4f9c}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#ececec;--muted:#b3b3b3;--line:#8c8c8c;--soft:#333;--accent:#8ab8f0;--accentfg:#101010;--err:#ff9d9d;--field:#222;--focus:#8ab8f0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:2rem;margin:0 0 24px;font-weight:600}
+h2{font-size:1.125rem;margin:40px 0 12px;font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{vertical-align:middle;font-weight:600;color:var(--muted);font-size:.9375rem}
+th button{font-weight:600;color:var(--fg)}
+td.name{padding-top:18px;font-weight:500}
+button,input,select{font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:6px;min-height:44px;min-width:44px;padding:6px 10px}
+button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+th button{background:transparent;border-color:transparent;padding:6px 8px;margin-left:-8px}
+th[aria-sort=ascending] button::after{content:" \25B2";font-size:.75em}
+th[aria-sort=descending] button::after{content:" \25BC";font-size:.75em}
+button.primary{background:var(--accent);color:var(--accentfg);border-color:var(--accent);font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=number]{width:5.5rem}
+select{max-width:100%}
+.err{color:var(--err);font-size:.875rem;margin-top:4px;display:block}
+.err:empty{display:none}
+#summary{margin:20px 0 0;color:var(--muted);font-size:1rem}
+form{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9375rem;color:var(--muted)}
+label input{color:var(--fg)}
+::placeholder{color:var(--muted);opacity:1}
+#formmsg{margin:12px 0 0;min-height:1.5em}
+@media (max-width:480px){th,td{padding:8px 4px}input[type=number]{width:4.5rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Team roster</h1>
+<div class="scroll" tabindex="0" role="region" aria-label="Team roster table">
+<table>
+<thead><tr>
+<th scope="col" id="th-name" aria-sort="none"><button type="button" id="sort-name">Sort by Name</button></th>
+<th scope="col" aria-sort="none">Role</th>
+<th scope="col" id="th-age" aria-sort="none"><button type="button" id="sort-age">Sort by Age</button></th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<p id="summary" role="status"></p>
+<h2>Add member</h2>
+<form id="add" novalidate>
+<label>New name<input type="text" id="new-name" autocomplete="off"></label>
+<label>New age<input type="number" id="new-age" inputmode="numeric"></label>
+<button type="submit" class="primary">Add member</button>
+</form>
+<p id="formmsg" class="err" role="status"></p>
+</main>
+<script>
+(function(){
+var ROLES=["Engineer","Designer","Manager"];
+var members=[{name:"Ana",role:"Engineer",age:31},{name:"Bo",role:"Designer",age:27},{name:"Cy",role:"Manager",age:45},{name:"Di",role:"Engineer",age:38}];
+var sort={key:null,dir:"ascending"};
+var tbody=document.getElementById("rows");
+var summary=document.getElementById("summary");
+function validAge(v){var s=String(v).trim();if(s==="")return null;var n=Number(s);return Number.isInteger(n)&&n>=18&&n<=99?n:null}
+function buildRow(m){
+  var tr=document.createElement("tr");m.tr=tr;
+  var tdN=document.createElement("td");tdN.className="name";tdN.textContent=m.name;
+  var tdR=document.createElement("td");
+  var sel=document.createElement("select");sel.setAttribute("aria-label","Role for "+m.name);
+  ROLES.forEach(function(r){var o=document.createElement("option");o.textContent=r;o.value=r;sel.appendChild(o)});
+  sel.value=m.role;
+  sel.addEventListener("change",function(){m.role=sel.value;updateSummary()});
+  tdR.appendChild(sel);
+  var tdA=document.createElement("td");
+  var inp=document.createElement("input");inp.type="number";inp.value=m.age;inp.setAttribute("aria-label","Age for "+m.name);
+  var msg=document.createElement("span");msg.className="err";msg.setAttribute("role","status");
+  inp.addEventListener("change",function(){
+    var n=validAge(inp.value);
+    if(n===null){msg.textContent="Age must be 18-99";return}
+    msg.textContent="";m.age=n;
+    if(sort.key==="age"){applySort(inp)}
+  });
+  tdA.appendChild(inp);tdA.appendChild(msg);
+  tr.appendChild(tdN);tr.appendChild(tdR);tr.appendChild(tdA);
+}
+function cmp(a,b){
+  var r;
+  if(sort.key==="name")r=a.name.localeCompare(b.name,undefined,{sensitivity:"base"});
+  else r=a.age-b.age;
+  return sort.dir==="ascending"?r:-r;
+}
+function applySort(keep){
+  if(sort.key){
+    var idx=new Map();members.forEach(function(m,i){idx.set(m,i)});
+    members.sort(function(a,b){return cmp(a,b)||idx.get(a)-idx.get(b)});
+  }
+  members.forEach(function(m){tbody.appendChild(m.tr)});
+  if(keep&&document.activeElement!==keep)keep.focus();
+  document.getElementById("th-name").setAttribute("aria-sort",sort.key==="name"?sort.dir:"none");
+  document.getElementById("th-age").setAttribute("aria-sort",sort.key==="age"?sort.dir:"none");
+}
+function updateSummary(){
+  var c={Engineer:0,Designer:0,Manager:0};
+  members.forEach(function(m){c[m.role]++});
+  summary.textContent="Engineers: "+c.Engineer+", Designers: "+c.Designer+", Managers: "+c.Manager;
+}
+function clickSort(key,btn){
+  if(sort.key===key)sort.dir=sort.dir==="ascending"?"descending":"ascending";
+  else{sort.key=key;sort.dir="ascending"}
+  applySort(btn);
+}
+document.getElementById("sort-name").addEventListener("click",function(e){clickSort("name",e.currentTarget)});
+document.getElementById("sort-age").addEventListener("click",function(e){clickSort("age",e.currentTarget)});
+var fmsg=document.getElementById("formmsg");
+document.getElementById("add").addEventListener("submit",function(e){
+  e.preventDefault();
+  var nameI=document.getElementById("new-name"),ageI=document.getElementById("new-age");
+  var name=nameI.value.trim();
+  if(!name){fmsg.textContent="Name is required";return}
+  var lower=name.toLowerCase();
+  if(members.some(function(m){return m.name.toLowerCase()===lower})){fmsg.textContent="Name already exists";return}
+  var n=validAge(ageI.value);
+  if(n===null){fmsg.textContent="Age must be 18-99";return}
+  var m={name:name,role:"Engineer",age:n};
+  buildRow(m);members.push(m);applySort(null);updateSummary();
+  fmsg.textContent="";nameI.value="";ageI.value="";nameI.focus();
+});
+members.forEach(buildRow);applySort(null);updateSummary();
+})();
+</script>
+</body>
+</html>

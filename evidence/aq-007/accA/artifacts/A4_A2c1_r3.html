@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team roster</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#fff1e0; --card:#fffdf9; --text:#3b2a20; --muted:#5c4a3f;
+  --accent:#b5471b; --on-accent:#ffffff; --border:#8a6a55; --soft:#ffe3c7;
+  --error:#a3200f; --focus:#1a5fb4; --field:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#2a1f1a; --card:#382a23; --text:#fbeee3; --muted:#dcc8ba;
+    --accent:#ffb38a; --on-accent:#2a1f1a; --border:#c9a58e; --soft:#4a372d;
+    --error:#ffb3a6; --focus:#8cc4ff; --field:#2a1f1a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:2rem;margin:8px 0 16px;line-height:1.2}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:12px;margin-bottom:16px}
+.scroll{overflow-x:auto;border-radius:14px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:6px;vertical-align:top;border-bottom:1px solid var(--soft);overflow-wrap:anywhere}
+tbody tr:last-child td{border-bottom:0}
+th{font-weight:700;vertical-align:middle}
+th#th-role{padding-left:10px}
+td.name{padding-top:12px;font-weight:600}
+button,input,select{font:inherit;color:var(--text);min-height:44px;border-radius:14px}
+input,select{background:var(--field);border:2px solid var(--border);padding:6px 10px}
+input::placeholder{color:var(--muted)}
+select{min-width:44px;max-width:100%}
+td input[type=number]{width:84px}
+button{min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  background:var(--soft);border:2px solid var(--border);padding:6px 10px;cursor:pointer;font-weight:700}
+th button{background:transparent;border-color:transparent;padding:6px 4px;justify-content:flex-start}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.err{color:var(--error);font-size:14px;font-weight:600;margin:2px 0 0}
+.err:empty{display:none}
+#summary{font-weight:700;margin:12px 4px 0}
+form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.field{display:flex;flex-direction:column;gap:4px;flex:1 1 160px;min-width:0}
+.field label{font-weight:600}
+.field input{width:100%}
+.btnwrap{flex:0 0 auto;align-self:flex-end}
+h2{font-size:1.25rem;margin:4px 4px 12px}
+@media (prefers-reduced-motion: no-preference){
+  button{transition:background-color .15s}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Team roster</h1>
+<section class="card">
+  <div class="scroll" tabindex="0" role="region" aria-label="Team members table">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" id="th-name" aria-sort="none"><button type="button" id="b-name"><span class="sr">Sort by </span>Name<span aria-hidden="true" class="arrow"></span></button></th>
+          <th scope="col" id="th-role">Role</th>
+          <th scope="col" id="th-age" aria-sort="none"><button type="button" id="b-age"><span class="sr">Sort by </span>Age<span aria-hidden="true" class="arrow"></span></button></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <p id="summary" role="status"></p>
+</section>
+<section class="card">
+  <h2>Add a member</h2>
+  <form id="add" novalidate>
+    <div class="field">
+      <label for="nn">New name</label>
+      <input id="nn" type="text" autocomplete="off">
+      <p class="err" id="e-name" role="status"></p>
+    </div>
+    <div class="field">
+      <label for="na">New age</label>
+      <input id="na" type="number">
+      <p class="err" id="e-age" role="status"></p>
+    </div>
+    <div class="btnwrap"><button type="submit" class="primary">Add member</button></div>
+  </form>
+</section>
+</main>
+<script>
+(function(){
+  var ROLES=['Engineer','Designer','Manager'];
+  var members=[
+    {id:1,name:'Ana',role:'Engineer',age:31},
+    {id:2,name:'Bo',role:'Designer',age:27},
+    {id:3,name:'Cy',role:'Manager',age:45},
+    {id:4,name:'Di',role:'Engineer',age:38}
+  ];
+  var nextId=5, sortKey=null, sortDir='asc';
+  var tbody=document.getElementById('rows');
+  var els={}; // id -> {tr, ageInput, err}
+
+  function validAge(v){
+    if(typeof v==='string'){ if(v.trim()==='')return null; v=Number(v); }
+    return (isFinite(v) && Math.floor(v)===v && v>=18 && v<=99)?v:null;
+  }
+  function buildRow(m){
+    var tr=document.createElement('tr');
+    var tdN=document.createElement('td'); tdN.className='name'; tdN.textContent=m.name;
+    var tdR=document.createElement('td');
+    var sel=document.createElement('select'); sel.setAttribute('aria-label','Role for '+m.name);
+    ROLES.forEach(function(r){var o=document.createElement('option');o.value=r;o.textContent=r;sel.appendChild(o);});
+    sel.value=m.role;
+    sel.addEventListener('change',function(){m.role=sel.value;summary();});
+    tdR.appendChild(sel);
+    var tdA=document.createElement('td');
+    var inp=document.createElement('input'); inp.type='number'; inp.value=m.age;
+    inp.setAttribute('aria-label','Age for '+m.name);
+    var err=document.createElement('p'); err.className='err'; err.setAttribute('role','status');
+    inp.addEventListener('change',function(){
+      var v=validAge(inp.value);
+      if(v===null){ err.textContent='Age must be 18-99'; inp.setAttribute('aria-invalid','true'); }
+      else{ m.age=v; err.textContent=''; inp.removeAttribute('aria-invalid'); if(sortKey==='age')render(); }
+    });
+    tdA.appendChild(inp); tdA.appendChild(err);
+    tr.appendChild(tdN);tr.appendChild(tdR);tr.appendChild(tdA);
+    els[m.id]={tr:tr};
+    return tr;
+  }
+  function sorted(){
+    var a=members.slice();
+    if(sortKey){
+      var f=sortDir==='asc'?1:-1;
+      a.sort(function(x,y){
+        var c=sortKey==='age'?x.age-y.age:x.name.toLowerCase().localeCompare(y.name.toLowerCase());
+        return c*f;
+      });
+    }
+    return a;
+  }
+  function render(){
+    var focus=document.activeElement;
+    sorted().forEach(function(m){ tbody.appendChild(els[m.id].tr); });
+    if(focus && focus!==document.body && document.activeElement!==focus) focus.focus();
+    ['name','age'].forEach(function(k){
+      var th=document.getElementById('th-'+k);
+      var on=sortKey===k;
+      th.setAttribute('aria-sort',on?(sortDir==='asc'?'ascending':'descending'):'none');
+      th.querySelector('.arrow').textContent=on?(sortDir==='asc'?' ▲':' ▼'):'';
+    });
+  }
+  function summary(){
+    var c={Engineer:0,Designer:0,Manager:0};
+    members.forEach(function(m){c[m.role]++;});
+    document.getElementById('summary').textContent=
+      'Engineers: '+c.Engineer+', Designers: '+c.Designer+', Managers: '+c.Manager;
+  }
+  function setSort(k){
+    if(sortKey===k) sortDir=sortDir==='asc'?'desc':'asc';
+    else{sortKey=k;sortDir='asc';}
+    render();
+  }
+  document.getElementById('b-name').addEventListener('click',function(){setSort('name');});
+  document.getElementById('b-age').addEventListener('click',function(){setSort('age');});
+
+  var nn=document.getElementById('nn'), na=document.getElementById('na');
+  var eN=document.getElementById('e-name'), eA=document.getElementById('e-age');
+  document.getElementById('add').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var name=nn.value.trim(), ok=true;
+    eN.textContent=''; eA.textContent='';
+    if(!name){eN.textContent='Name is required';ok=false;}
+    else if(members.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){
+      eN.textContent='Name already exists';ok=false;}
+    var age=validAge(na.value);
+    if(age===null){eA.textContent='Age must be 18-99';ok=false;}
+    if(!ok)return;
+    var m={id:nextId++,name:name,role:'Engineer',age:age};
+    members.push(m); buildRow(m); render(); summary();
+    nn.value=''; na.value='';
+  });
+
+  members.forEach(buildRow); render(); summary();
+})();
+</script>
+</body>
+</html>

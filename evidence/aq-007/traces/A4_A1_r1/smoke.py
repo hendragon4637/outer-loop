@@ -1,0 +1,23 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800})
+    pg.goto('file:///tmp/aq007x/run/A4_A1_r1/index.html')
+    names=lambda:pg.eval_on_selector_all('#rows tr td:first-child','e=>e.map(x=>x.textContent)')
+    pg.click('#sort-age');print(names(),pg.get_attribute('#th-age','aria-sort'))
+    pg.click('#sort-age');print(names(),pg.get_attribute('#th-age','aria-sort'))
+    pg.click('#sort-name');print(names(),pg.get_attribute('#th-name','aria-sort'),pg.get_attribute('#th-age','aria-sort'))
+    pg.select_option('[aria-label="Role for Bo"]','Manager');print(pg.inner_text('#summary'))
+    pg.fill('[aria-label="Age for Ana"]','5');pg.press('[aria-label="Age for Ana"]','Tab')
+    print(pg.inner_text('#rows tr:first-child'),pg.input_value('[aria-label="Age for Ana"]'))
+    pg.click('#sort-age');pg.click('#sort-age')
+    pg.fill('[aria-label="Age for Di"]','20');pg.press('[aria-label="Age for Di"]','Tab');print(names())
+    pg.click('button.primary');print(pg.inner_text('#addmsg'))
+    pg.fill('#new-name','ana');pg.fill('#new-age','30');pg.click('button.primary');print(pg.inner_text('#addmsg'))
+    pg.fill('#new-name','Ed');pg.fill('#new-age','17');pg.click('button.primary');print(pg.inner_text('#addmsg'))
+    pg.fill('#new-age','50');pg.click('button.primary');print(names(),pg.inner_text('#summary'))
+    for w in (320,390,1280):
+        pg.set_viewport_size({'width':w,'height':800});print(w,pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    pg.set_viewport_size({'width':390,'height':800})
+    print(pg.evaluate('''[...document.querySelectorAll("button,input,select")].filter(e=>{let r=e.getBoundingClientRect();return r.width<44||r.height<44}).length'''))
+    b.close()

@@ -1,0 +1,16 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/A1_A0_r1/index.html')
+    pg.click('#next')
+    print([pg.inner_text(i) for i in ('#e-name','#e-addr','#e-zip')], pg.evaluate('document.activeElement.id'))
+    pg.fill('#name','Ann');pg.fill('#addr','1 Rd');pg.fill('#zip',' 12345 ');pg.click('#next')
+    print(pg.inner_text('#progress'),pg.evaluate('document.activeElement.id'))
+    pg.click('#place');print(pg.inner_text('#e-method'))
+    pg.check('#pm-card');pg.type('#card','4111111111111111');print(pg.input_value('#card'))
+    pg.reload();print(pg.inner_text('#progress'),pg.input_value('#name'),repr(pg.input_value('#card')))
+    pg.check('#pm-card');pg.fill('#card','12');pg.click('#place');print(pg.inner_text('#e-card'))
+    pg.type('#card','34567890123456');pg.fill('#card','');pg.type('#card','4111111111111111');pg.click('#place');print(pg.inner_text('#svc-msg'))
+    pg.click('#retry');print(pg.inner_text('#done'));print(pg.evaluate('document.documentElement.scrollWidth'))
+    pg.reload();print(pg.inner_text('#progress'),repr(pg.input_value('#name')))
+    b.close()

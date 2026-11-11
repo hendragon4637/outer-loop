@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:48px 24px;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fff}
+.wrap{width:1000px;max-width:100%;margin:0 auto}
+h1{font-size:28px;font-weight:600;margin:0 0 32px}
+ul{list-style:none;margin:0 0 32px;padding:0}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eee}
+.title{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.btn{display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid #ccc;border-radius:4px;font-size:14px;user-select:none}
+.btn:hover{background:#f5f5f5}
+input{font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:4px;min-width:0;outline:none}
+input::placeholder{color:#aaa}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row input{flex:1 1 200px}
+.err{color:#b00020;font-size:10px;width:100%}
+#status{font-size:10px;color:#aaa;margin-top:24px;min-height:16px}
+#status .btn{font-size:10px;padding:2px 8px;margin-left:8px}
+[tabindex]{outline:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Task notes</h1>
+<ul id="list"></ul>
+<div class="row"><input id="new" type="text" placeholder="New note" autocomplete="off"><div class="btn" id="add" tabindex="0">Add note</div></div>
+<div class="err" id="adderr"></div>
+<div id="status"></div>
+</div>
+<script>
+var notes=[{id:1,t:'Buy stamps'},{id:2,t:'Call dentist'},{id:3,t:'Plan trip'}];
+var nextId=4,editing=null,undoFn=null,editErr='';
+var list=document.getElementById('list'),inp=document.getElementById('new'),
+ adderr=document.getElementById('adderr'),statusEl=document.getElementById('status');
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function btn(label,fn){var b=el('div','btn',label);b.tabIndex=0;b.setAttribute('data-label',label);
+ b.addEventListener('click',fn);
+ b.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}});return b}
+function validate(v){v=v.trim();if(!v)return{e:'Note cannot be empty'};if(v.length>40)return{e:'Note is too long (max 40)'};return{v:v}}
+function render(focusId){
+ list.innerHTML='';
+ notes.forEach(function(n){
+  var li=el('li');
+  if(editing===n.id){
+   var i=el('input');i.type='text';i.placeholder='Edit note';i.value=editing_val(n);i.id='editinp';
+   i.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();save(n.id,i.value)}
+    else if(e.key==='Escape'){e.preventDefault();cancel(n.id)}});
+   li.appendChild(i);
+   li.appendChild(btn('Save',function(){save(n.id,i.value)}));
+   li.appendChild(btn('Cancel',function(){cancel(n.id)}));
+   if(editErr)li.appendChild(el('div','err',editErr));
+  }else{
+   li.appendChild(el('span','title',n.t));
+   var eb=btn('Edit '+n.t,function(){editing=n.id;editErr='';render()});eb.id='edit'+n.id;
+   li.appendChild(eb);
+   li.appendChild(btn('Delete '+n.t,function(){del(n.id)}));
+  }
+  list.appendChild(li);
+ });
+ if(editing!==null){var x=document.getElementById('editinp');if(x&&focusId===undefined){x.focus();}}
+ if(focusId!==undefined){var f=document.getElementById('edit'+focusId);if(f)f.focus()}
+}
+function editing_val(n){return n._draft!=null?n._draft:n.t}
+function setUndo(msg,fn){undoFn=fn;statusEl.textContent=msg;statusEl.appendChild(btn('Undo',doUndo))}
+function clearUndo(){undoFn=null;statusEl.textContent=''}
+function doUndo(){if(!undoFn)return;var f=undoFn;clearUndo();f()}
+function add(){
+ var r=validate(inp.value);
+ if(r.e){adderr.textContent=r.e;return}
+ adderr.textContent='';notes.push({id:nextId++,t:r.v});inp.value='';render();
+}
+function save(id,val){
+ var r=validate(val);var n=notes.filter(function(x){return x.id===id})[0];
+ if(r.e){editErr=r.e;n._draft=val;render();var x=document.getElementById('editinp');x.focus();return}
+ delete n._draft;var old=n.t;n.t=r.v;editing=null;editErr='';render(id);
+ setUndo('Updated "'+r.v+'"',function(){n.t=old;render()});
+}
+function cancel(id){var n=notes.filter(function(x){return x.id===id})[0];delete n._draft;editing=null;editErr='';render(id)}
+function del(id){
+ var idx=notes.findIndex(function(x){return x.id===id});var n=notes[idx];
+ if(editing===id){editing=null;editErr=''}
+ notes.splice(idx,1);render();
+ setUndo('Deleted "'+n.t+'"',function(){delete n._draft;notes.splice(Math.min(idx,notes.length),0,n);render()});
+}
+document.getElementById('add').addEventListener('click',add);
+document.getElementById('add').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();add()}});
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();add()}});
+document.addEventListener('keydown',function(e){
+ if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'){
+  var t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+  e.preventDefault();doUndo();}
+});
+render();
+</script>
+</body>
+</html>

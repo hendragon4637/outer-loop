@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#fff4e8; --card:#ffffff; --text:#3b2a20; --muted:#5e4638; --border:#7a5a48;
+  --accent:#a8420f; --on-accent:#ffffff; --focus:#0b4fd6; --err:#a10f0f; --err-bg:#ffe9e5;
+  --ok-bg:#e8f6e8; --ok:#14561f; --soft:#ffe2c8;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1f1612; --card:#2e221b; --text:#f8ebe0; --muted:#e0c9b8; --border:#c3a590;
+    --accent:#ffb88a; --on-accent:#2a1408; --focus:#8fb8ff; --err:#ffb3a6; --err-bg:#4a1f1a;
+    --ok-bg:#1d3a22; --ok:#b9efc0; --soft:#47332a;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+main{max-width:560px;margin:0 auto}
+h1{font-size:1.9rem;margin:8px 0 12px;line-height:1.2}
+.card{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:20px}
+.progress{display:inline-block;margin:0 0 12px;padding:6px 14px;border-radius:999px;background:var(--soft);font-size:15px;font-weight:600}
+h2{font-size:1.4rem;margin:0 0 14px;line-height:1.25}
+h2:focus{outline:3px solid var(--focus);outline-offset:3px;border-radius:8px}
+.field{margin:0 0 16px}
+label,legend{display:block;font-weight:600;font-size:16px;margin:0 0 6px;padding:0}
+input[type=text]{width:100%;min-height:48px;padding:10px 14px;font:inherit;font-size:16px;
+  color:var(--text);background:var(--card);border:2px solid var(--border);border-radius:14px}
+input[aria-invalid=true]{border-color:var(--err)}
+fieldset{border:2px solid var(--border);border-radius:16px;margin:0 0 16px;padding:12px 14px;min-width:0}
+legend{padding:0 6px}
+.radio{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;font-weight:500;cursor:pointer}
+.radio input{width:44px;height:44px;margin:0;flex:none;accent-color:var(--accent)}
+.error{margin:6px 0 0;color:var(--err);font-size:15px;font-weight:600}
+.error:empty{display:none}
+.banner{margin:0 0 16px;padding:12px 14px;border-radius:14px;background:var(--err-bg);color:var(--err);border:2px solid var(--err);font-weight:600}
+.banner[hidden]{display:none}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+button{min-height:48px;min-width:48px;padding:10px 24px;font:inherit;font-size:16px;font-weight:700;
+  border-radius:999px;border:2px solid var(--accent);cursor:pointer;background:var(--accent);color:var(--on-accent)}
+button.secondary{background:transparent;color:var(--text);border-color:var(--border)}
+button.retry{margin-top:10px;display:block}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+#confirm{background:var(--ok-bg);color:var(--ok);border:2px solid var(--ok);border-radius:20px;padding:20px}
+#confirm h2{color:var(--ok)}
+#confirm p{margin:6px 0;font-size:17px}
+[hidden]{display:none!important}
+@media (max-width:420px){ body{padding:12px} .card{padding:16px} .actions button{flex:1 1 100%} }
+</style>
+</head>
+<body>
+<main>
+<h1>Checkout</h1>
+<div id="wizard" class="card">
+  <p id="progress" class="progress" role="status">Step 1 of 2</p>
+
+  <form id="step1" novalidate>
+    <h2 id="h-ship" tabindex="-1">Shipping</h2>
+    <div class="field">
+      <label for="name">Full name</label>
+      <input type="text" id="name" autocomplete="name" aria-describedby="e-name">
+      <p class="error" id="e-name" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="address">Address</label>
+      <input type="text" id="address" autocomplete="street-address" aria-describedby="e-address">
+      <p class="error" id="e-address" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="postal">Postal code</label>
+      <input type="text" id="postal" inputmode="numeric" autocomplete="postal-code" aria-describedby="e-postal">
+      <p class="error" id="e-postal" role="alert"></p>
+    </div>
+    <div class="actions"><button type="submit" id="next">Next</button></div>
+  </form>
+
+  <form id="step2" novalidate hidden>
+    <h2 id="h-pay" tabindex="-1">Payment</h2>
+    <fieldset id="paygroup" aria-describedby="e-pay">
+      <legend>Payment method</legend>
+      <label class="radio"><input type="radio" name="pay" value="card" id="pay-card">Card</label>
+      <label class="radio"><input type="radio" name="pay" value="invoice" id="pay-invoice">Invoice</label>
+      <p class="error" id="e-pay" role="alert"></p>
+    </fieldset>
+    <div class="field" id="cardfield" hidden>
+      <label for="card">Card number</label>
+      <input type="text" id="card" inputmode="numeric" autocomplete="cc-number" aria-describedby="e-card">
+      <p class="error" id="e-card" role="alert"></p>
+    </div>
+    <div id="fail" class="banner" role="alert" hidden>
+      <span id="failmsg"></span>
+      <button type="button" id="retry" class="retry">Retry</button>
+    </div>
+    <div class="actions">
+      <button type="button" id="back" class="secondary">Back</button>
+      <button type="submit" id="place">Place order</button>
+    </div>
+  </form>
+</div>
+
+<section id="confirm" hidden>
+  <h2 id="h-done" tabindex="-1">Order confirmed</h2>
+  <p id="c-ship"></p>
+  <p id="c-pay"></p>
+</section>
+</main>
+<script>
+(function(){
+  'use strict';
+  var KEY='checkout-draft';
+  var $=function(id){return document.getElementById(id)};
+  var f={name:$('name'),address:$('address'),postal:$('postal'),card:$('card')};
+  var step=1, firstAttemptDone=false;
+
+  function save(){
+    try{ sessionStorage.setItem(KEY,JSON.stringify({
+      name:f.name.value,address:f.address.value,postal:f.postal.value,step:step})); }catch(e){}
+  }
+  function load(){
+    try{ var d=JSON.parse(sessionStorage.getItem(KEY)||'null');
+      if(d){ f.name.value=d.name||''; f.address.value=d.address||''; f.postal.value=d.postal||'';
+        step=d.step===2?2:1; } }catch(e){}
+  }
+  function setErr(input,errId,msg){
+    $(errId).textContent=msg||'';
+    if(input){ if(msg) input.setAttribute('aria-invalid','true'); else input.removeAttribute('aria-invalid'); }
+  }
+  function show(n,focus){
+    step=n;
+    $('step1').hidden=n!==1; $('step2').hidden=n!==2;
+    $('progress').textContent='Step '+n+' of 2';
+    if(focus) (n===1?$('h-ship'):$('h-pay')).focus();
+    save();
+  }
+  function digits(s){return s.replace(/\D/g,'')}
+  function validPostal(){return /^\d{5}$/.test(f.postal.value.trim())}
+
+  ['name','address','postal'].forEach(function(k){ f[k].addEventListener('input',save); });
+
+  $('step1').addEventListener('submit',function(e){
+    e.preventDefault();
+    var first=null;
+    var bad=[];
+    if(!f.name.value.trim()) bad.push([f.name,'e-name','Enter your full name']); else setErr(f.name,'e-name','');
+    if(!f.address.value.trim()) bad.push([f.address,'e-address','Enter your address']); else setErr(f.address,'e-address','');
+    if(!validPostal()) bad.push([f.postal,'e-postal','Postal code must be 5 digits']); else setErr(f.postal,'e-postal','');
+    if(bad.length){
+      bad.forEach(function(b){setErr(b[0],b[1],b[2]);});
+      bad[0][0].focus(); return;
+    }
+    f.postal.value=f.postal.value.trim();
+    show(2,true);
+  });
+
+  function radio(){var r=document.querySelector('input[name=pay]:checked');return r?r.value:''}
+  function syncCard(){
+    $('cardfield').hidden=radio()!=='card';
+    $('e-pay').textContent='';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=pay]'),function(r){
+    r.addEventListener('change',function(){ syncCard(); setErr(f.card,'e-card',''); hideFail(); });
+  });
+  f.card.addEventListener('input',function(){
+    var d=digits(f.card.value).slice(0,16);
+    f.card.value=d.replace(/(\d{4})(?=\d)/g,'$1 ');
+  });
+
+  function hideFail(){ $('fail').hidden=true; $('failmsg').textContent=''; }
+
+  function attempt(){
+    var m=radio();
+    setErr(null,'e-pay',''); setErr(f.card,'e-card','');
+    if(!m){ $('e-pay').textContent='Choose a payment method'; $('pay-card').focus(); return; }
+    if(m==='card' && digits(f.card.value).length!==16){
+      setErr(f.card,'e-card','Card number must be 16 digits'); f.card.focus(); return;
+    }
+    if(!firstAttemptDone){
+      firstAttemptDone=true;
+      $('failmsg').textContent='Payment service unavailable. Your details are saved.';
+      $('fail').hidden=false;
+      $('retry').focus();
+      return;
+    }
+    hideFail();
+    $('c-ship').textContent='Ship to: '+f.name.value.trim()+', '+f.address.value.trim()+', '+f.postal.value.trim();
+    $('c-pay').textContent=m==='card'?'Card ending '+digits(f.card.value).slice(-4):'Pay by invoice';
+    try{ sessionStorage.removeItem(KEY); }catch(e){}
+    $('wizard').hidden=true; $('confirm').hidden=false;
+    $('h-done').focus();
+  }
+  $('step2').addEventListener('submit',function(e){e.preventDefault();attempt();});
+  $('retry').addEventListener('click',attempt);
+  $('back').addEventListener('click',function(){ hideFail(); show(1,true); });
+
+  load();
+  show(step,false);
+})();
+</script>
+</body>
+</html>

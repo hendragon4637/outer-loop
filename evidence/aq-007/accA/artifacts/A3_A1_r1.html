@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f6f3;--fg:#1f2328;--muted:#4b5563;--card:#fff;--bd:#6b7280;--soft:#e2e0da;--acc:#1d4ed8;--accfg:#fff;--err:#b00020;--ok:#14532d;--okbg:#e6f2ea}
+@media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e8e9eb;--muted:#b4b9c2;--card:#1d2026;--bd:#8b93a1;--soft:#2c3038;--acc:#8ab4ff;--accfg:#0b1220;--err:#ff8a9b;--ok:#b7e4c7;--okbg:#1c2e24}}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:28px;font-weight:600;margin:0 0 32px;letter-spacing:-.01em}
+button,input{font:inherit;font-size:16px;color:var(--fg);min-height:44px}
+button{min-width:44px;padding:8px 16px;border:1px solid var(--bd);border-radius:8px;background:var(--card);cursor:pointer}
+button:hover{background:var(--soft)}
+button.primary{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}
+input[type=text]{width:100%;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.add{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:8px}
+.add .field{flex:1 1 220px;min-width:0}
+.err{color:var(--err);font-size:14px;margin:6px 0 0;min-height:0}
+.err:empty{display:none}
+ul{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}
+li{background:var(--card);border:1px solid var(--soft);border-radius:12px;padding:16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.title{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+li.editing .title{flex:1 1 100%}
+.status{margin-top:24px}
+.status:empty{display:none}
+.status .msg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--okbg);color:var(--ok);border-radius:8px;padding:8px 16px}
+.status .msg span{flex:1 1 160px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Task notes</h1>
+<form class="add" id="addForm" novalidate>
+  <div class="field">
+    <label for="newNote">New note</label>
+    <input type="text" id="newNote" autocomplete="off" aria-describedby="addErr">
+  </div>
+  <button type="submit" class="primary">Add note</button>
+</form>
+<p class="err" id="addErr"></p>
+<ul id="list"></ul>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+  var nextId=1;
+  function mk(t){return {id:nextId++,title:t};}
+  var notes=[mk('Buy stamps'),mk('Call dentist'),mk('Plan trip')];
+  var editing=null; // {id,value,error}
+  var undoSnap=null, undoMsg='';
+  var list=document.getElementById('list'), status=document.getElementById('status');
+  var addInput=document.getElementById('newNote'), addErr=document.getElementById('addErr');
+
+  function validate(raw){
+    var t=raw.trim();
+    if(!t) return {error:'Note cannot be empty'};
+    if(t.length>40) return {error:'Note is too long (max 40)'};
+    return {title:t};
+  }
+  function snap(){return notes.map(function(n){return {id:n.id,title:n.title};});}
+  function setUndo(msg){undoSnap=snap();undoMsg=msg;}
+  function clearUndo(){undoSnap=null;undoMsg='';}
+
+  function render(focusSel){
+    list.textContent='';
+    notes.forEach(function(n){
+      var li=document.createElement('li');
+      var t;
+      if(editing&&editing.id===n.id){
+        li.className='editing';
+        t=document.createElement('div');t.className='title';
+        var lb=document.createElement('label');lb.htmlFor='edit-'+n.id;lb.textContent='Edit note';
+        var inp=document.createElement('input');inp.type='text';inp.id='edit-'+n.id;inp.value=editing.value;inp.autocomplete='off';
+        inp.setAttribute('aria-describedby','editErr-'+n.id);
+        inp.addEventListener('input',function(){editing.value=inp.value;});
+        inp.addEventListener('keydown',function(e){
+          if(e.key==='Enter'){e.preventDefault();save(n.id);}
+          else if(e.key==='Escape'){e.preventDefault();cancel(n.id);}
+        });
+        var er=document.createElement('p');er.className='err';er.id='editErr-'+n.id;er.textContent=editing.error||'';
+        var b=document.createElement('div');b.className='btns';b.style.marginTop='12px';
+        var s=document.createElement('button');s.type='button';s.className='primary';s.textContent='Save';
+        s.addEventListener('click',function(){save(n.id);});
+        var c=document.createElement('button');c.type='button';c.textContent='Cancel';
+        c.addEventListener('click',function(){cancel(n.id);});
+        b.append(s,c);t.append(lb,inp,er,b);
+      } else {
+        t=document.createElement('span');t.className='title';t.textContent=n.title;
+      }
+      var b2=document.createElement('div');b2.className='btns';
+      var e=document.createElement('button');e.type='button';e.textContent='Edit '+n.title;e.dataset.edit=n.id;
+      e.addEventListener('click',function(){editing={id:n.id,value:n.title,error:''};render('input');});
+      var d=document.createElement('button');d.type='button';d.textContent='Delete '+n.title;
+      d.addEventListener('click',function(){del(n.id);});
+      b2.append(e,d);li.append(t,b2);
+      list.appendChild(li);
+    });
+    status.textContent='';
+    if(undoSnap){
+      var m=document.createElement('div');m.className='msg';
+      var sp=document.createElement('span');sp.textContent=undoMsg;
+      var u=document.createElement('button');u.type='button';u.id='undoBtn';u.textContent='Undo';
+      u.addEventListener('click',undo);
+      m.append(sp,u);status.appendChild(m);
+    }
+    if(focusSel==='input'){var i=list.querySelector('li.editing input');if(i){i.focus();i.select();}}
+    else if(focusSel==='undo'){var ub=document.getElementById('undoBtn');if(ub)ub.focus();else addInput.focus();}
+    else if(focusSel&&focusSel.edit){var eb=list.querySelector('[data-edit="'+focusSel.edit+'"]');if(eb)eb.focus();}
+  }
+  function save(id){
+    var r=validate(editing.value);
+    if(r.error){editing.error=r.error;render('input');return;}
+    var n=notes.filter(function(x){return x.id===id;})[0];
+    setUndo('Updated "'+r.title+'"');
+    n.title=r.title;editing=null;render({edit:id});
+  }
+  function cancel(id){editing=null;render({edit:id});}
+  function del(id){
+    var idx=notes.findIndex(function(x){return x.id===id;});
+    var title=notes[idx].title;
+    setUndo('Deleted "'+title+'"');
+    notes.splice(idx,1);
+    if(editing&&editing.id===id)editing=null;
+    render('undo');
+  }
+  function undo(){
+    if(!undoSnap)return;
+    notes=undoSnap;clearUndo();editing=null;render(null);
+  }
+  document.getElementById('addForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var r=validate(addInput.value);
+    if(r.error){addErr.textContent=r.error;addInput.focus();return;}
+    addErr.textContent='';
+    notes.push(mk(r.title));addInput.value='';
+    clearUndo();render(null);addInput.focus();
+  });
+  addInput.addEventListener('input',function(){addErr.textContent='';});
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='z'){
+      var a=document.activeElement;
+      if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return;
+      if(undoSnap){e.preventDefault();undo();}
+    }
+  });
+  render(null);
+})();
+</script>
+</body>
+</html>

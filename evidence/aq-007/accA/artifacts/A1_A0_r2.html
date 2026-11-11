@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--fg:#1b1f24;--card:#fff;--bd:#9aa3ad;--acc:#0b5cad;--accfg:#fff;--err:#b00020;--mut:#4a5560}
+@media (prefers-color-scheme:dark){:root{--bg:#14171a;--fg:#e8ebee;--card:#1e2328;--bd:#6b7580;--acc:#5aa2ee;--accfg:#08121c;--err:#ff8a99;--mut:#a9b3bd}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px}
+main{max-width:420px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:4px;padding:10px 12px}
+h1{font-size:20px;margin:0 0 2px}
+h2{font-size:16px;margin:8px 0 6px}
+h2:focus{outline:2px solid var(--acc);outline-offset:2px}
+#progress{margin:0;color:var(--mut);font-size:13px}
+.field{margin:0 0 8px}
+label{display:block;font-weight:600;margin-bottom:2px}
+input[type=text]{width:100%;font:inherit;padding:5px 6px;border:1px solid var(--bd);border-radius:3px;background:var(--bg);color:var(--fg)}
+input[aria-invalid=true]{border-color:var(--err);border-width:2px}
+.err{color:var(--err);font-size:13px;margin:2px 0 0}
+.err:empty{display:none}
+fieldset{border:1px solid var(--bd);border-radius:3px;margin:0 0 8px;padding:4px 8px 6px}
+legend{font-weight:600;padding:0 4px}
+fieldset label{display:inline-block;font-weight:400;margin:0 12px 0 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+button{font:inherit;padding:6px 14px;border:1px solid var(--acc);border-radius:3px;background:var(--acc);color:var(--accfg);cursor:pointer}
+button.sec{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+#status{margin:6px 0 0;color:var(--err);font-weight:600}
+#status:empty{display:none}
+[hidden]{display:none!important}
+p{margin:2px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Checkout</h1>
+<div id="wizard">
+<p id="progress">Step 1 of 2</p>
+<div id="alert" role="alert" class="err" style="font-weight:600"></div>
+<form id="f1" novalidate>
+<h2 id="h-ship" tabindex="-1">Shipping</h2>
+<div class="field"><label for="name">Full name</label><input type="text" id="name" autocomplete="name" aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+<div class="field"><label for="addr">Address</label><input type="text" id="addr" autocomplete="street-address" aria-describedby="e-addr"><p class="err" id="e-addr"></p></div>
+<div class="field"><label for="postal">Postal code</label><input type="text" id="postal" autocomplete="postal-code" inputmode="numeric" aria-describedby="e-postal"><p class="err" id="e-postal"></p></div>
+<div class="row"><button type="submit" id="next">Next</button></div>
+</form>
+<form id="f2" novalidate hidden>
+<h2 id="h-pay" tabindex="-1">Payment</h2>
+<fieldset id="pm" aria-describedby="e-pm">
+<legend>Payment method</legend>
+<label><input type="radio" name="pm" value="card"> Card</label>
+<label><input type="radio" name="pm" value="invoice"> Invoice</label>
+<p class="err" id="e-pm"></p>
+</fieldset>
+<div class="field" id="cardbox" hidden><label for="card">Card number</label><input type="text" id="card" inputmode="numeric" autocomplete="cc-number" aria-describedby="e-card"><p class="err" id="e-card"></p></div>
+<div id="status" role="alert"></div>
+<div class="row"><button type="button" class="sec" id="back">Back</button><button type="submit" id="place">Place order</button><button type="button" id="retry" hidden>Retry</button></div>
+</form>
+</div>
+<section id="done" hidden>
+<h2 id="h-done" tabindex="-1">Order confirmed</h2>
+<p id="l-ship"></p>
+<p id="l-pay"></p>
+</section>
+</main>
+<script>
+(function(){
+"use strict";
+var KEY="checkout-draft";
+var $=function(id){return document.getElementById(id)};
+var name=$("name"),addr=$("addr"),postal=$("postal"),card=$("card");
+var f1=$("f1"),f2=$("f2"),progress=$("progress"),alertBox=$("alert"),status=$("status"),retry=$("retry"),place=$("place");
+var step=1,failedOnce=false;
+
+function store(){
+  try{sessionStorage.setItem(KEY,JSON.stringify({step:step,name:name.value,address:addr.value,postal:postal.value}))}catch(e){}
+}
+function load(){
+  try{
+    var d=JSON.parse(sessionStorage.getItem(KEY)||"null");
+    if(!d)return;
+    name.value=d.name||"";addr.value=d.address||"";postal.value=d.postal||"";
+    if(d.step===2&&validShip(false))showStep(2,false);
+  }catch(e){}
+}
+function setErr(input,errId,msg){
+  $(errId).textContent=msg||"";
+  if(input){if(msg)input.setAttribute("aria-invalid","true");else input.removeAttribute("aria-invalid")}
+}
+function validShip(show){
+  var errs=[];
+  var n=name.value.trim(),a=addr.value.trim(),p=postal.value.trim();
+  var r=[[name,"e-name",!n,"Enter your full name"],[addr,"e-addr",!a,"Enter your address"],[postal,"e-postal",!/^\d{5}$/.test(p),"Postal code must be 5 digits"]];
+  r.forEach(function(x){
+    if(show)setErr(x[0],x[1],x[2]?x[3]:"");
+    if(x[2])errs.push(x);
+  });
+  if(show){
+    alertBox.textContent=errs.map(function(x){return x[3]}).join(". ");
+    if(errs.length)errs[0][0].focus();
+  }
+  return errs.length===0;
+}
+function showStep(n,focus){
+  step=n;
+  f1.hidden=n!==1;f2.hidden=n!==2;
+  progress.textContent="Step "+n+" of 2";
+  alertBox.textContent="";
+  store();
+  if(focus!==false)$(n===1?"h-ship":"h-pay").focus();
+}
+function digits(s){return s.replace(/\D/g,"")}
+function fmt(d){return d.slice(0,16).replace(/(\d{4})(?=\d)/g,"$1 ")}
+
+[name,addr,postal].forEach(function(i){i.addEventListener("input",store)});
+f1.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(validShip(true)){showStep(2)}
+});
+$("back").addEventListener("click",function(){clearPayMsgs();showStep(1)});
+Array.prototype.forEach.call(document.querySelectorAll("input[name=pm]"),function(r){
+  r.addEventListener("change",function(){
+    var c=pm().value==="card";
+    $("cardbox").hidden=!c;
+    setErr(null,"e-pm","");
+    if(!c)setErr(card,"e-card","");
+  });
+});
+function pm(){var r=document.querySelector("input[name=pm]:checked");return r||{value:""}}
+card.addEventListener("input",function(){
+  var pos=card.selectionStart,before=card.value.slice(0,pos),n=digits(before).slice(0,16).length;
+  var v=fmt(digits(card.value));
+  card.value=v;
+  var p=0,c=0;
+  while(p<v.length&&c<n){if(/\d/.test(v[p]))c++;p++}
+  if(p<v.length&&v[p]===" "&&c===n&&c%4===0&&false)p++;
+  try{card.setSelectionRange(p,p)}catch(e){}
+});
+function clearPayMsgs(){
+  setErr(null,"e-pm","");setErr(card,"e-card","");status.textContent="";retry.hidden=true;
+}
+function submitOrder(){
+  var m=pm().value,cd=digits(card.value);
+  setErr(null,"e-pm","");setErr(card,"e-card","");status.textContent="";
+  if(!m){
+    setErr(null,"e-pm","Choose a payment method");
+    status.textContent="Choose a payment method";
+    document.querySelector("input[name=pm]").focus();return;
+  }
+  if(m==="card"&&(cd.length!==16||/[^\d ]/.test(card.value))){
+    setErr(card,"e-card","Card number must be 16 digits");
+    status.textContent="Card number must be 16 digits";
+    card.focus();return;
+  }
+  if(!failedOnce){
+    failedOnce=true;
+    status.textContent="Payment service unavailable. Your details are saved.";
+    retry.hidden=false;retry.focus();
+    return;
+  }
+  succeed(m,cd);
+}
+function succeed(m,cd){
+  var n=name.value.trim(),a=addr.value.trim(),p=postal.value.trim();
+  try{sessionStorage.removeItem(KEY)}catch(e){}
+  $("wizard").hidden=true;
+  $("l-ship").textContent="Ship to: "+n+", "+a+", "+p;
+  $("l-pay").textContent=m==="card"?"Card ending "+cd.slice(-4):"Pay by invoice";
+  $("done").hidden=false;
+  step=0;
+  $("h-done").focus();
+}
+f2.addEventListener("submit",function(e){e.preventDefault();submitOrder()});
+retry.addEventListener("click",function(){submitOrder()});
+window.addEventListener("pagehide",function(){if(step)store()});
+load();
+})();
+</script>
+</body>
+</html>

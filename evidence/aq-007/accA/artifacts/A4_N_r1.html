@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team roster</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;padding:40px;font-family:Arial,sans-serif;color:#222;background:#fff}
+.wrap{width:1000px}
+h1{font-size:28px;font-weight:600;margin:0 0 24px}
+table{border-collapse:collapse;width:1000px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #eee;font-size:14px}
+th{font-size:10px;color:#aaa}
+.sb{display:inline-block;cursor:pointer;font-size:10px;color:#aaa}
+input,select{outline:none;border:1px solid #ddd;padding:6px;font-size:14px;width:120px}
+.err{font-size:10px;color:#aaa;margin-left:8px}
+#summary{margin:24px 0;font-size:14px}
+.add{margin-top:24px}
+.add input{margin-right:12px}
+.addbtn{display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid #ddd;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Team roster</h1>
+<table>
+<thead><tr><th id="thName" aria-sort="none"><span class="sb" id="sortName">Sort by Name</span></th><th>Role</th><th id="thAge" aria-sort="none"><span class="sb" id="sortAge">Sort by Age</span></th></tr></thead>
+<tbody id="body"></tbody>
+</table>
+<div id="summary"></div>
+<div class="add">
+<input type="text" id="newName" aria-label="New name" placeholder="New name">
+<input type="number" id="newAge" aria-label="New age" placeholder="New age">
+<span class="addbtn" id="addBtn">Add member</span>
+<span class="err" id="addErr"></span>
+</div>
+</div>
+<script>
+var data=[{n:"Ana",r:"Engineer",a:31},{n:"Bo",r:"Designer",a:27},{n:"Cy",r:"Manager",a:45},{n:"Di",r:"Engineer",a:38}];
+var sortKey=null,sortDir=1,errs={};
+var body=document.getElementById("body");
+function sorted(){
+  var l=data.slice();
+  if(sortKey==="n")l.sort(function(x,y){return sortDir*x.n.localeCompare(y.n)});
+  if(sortKey==="a")l.sort(function(x,y){return sortDir*(x.a-y.a)});
+  return l;
+}
+function render(){
+  body.innerHTML="";
+  sorted().forEach(function(m){
+    var tr=document.createElement("tr");
+    var td=document.createElement("td");td.textContent=m.n;tr.appendChild(td);
+    td=document.createElement("td");
+    var s=document.createElement("select");s.setAttribute("aria-label","Role for "+m.n);
+    ["Engineer","Designer","Manager"].forEach(function(r){var o=document.createElement("option");o.value=o.textContent=r;if(r===m.r)o.selected=true;s.appendChild(o)});
+    s.onchange=function(){m.r=s.value;summary()};
+    td.appendChild(s);tr.appendChild(td);
+    td=document.createElement("td");
+    var i=document.createElement("input");i.type="number";i.setAttribute("aria-label","Age for "+m.n);
+    i.value=(errs[m.n]!==undefined)?errs[m.n]:m.a;
+    var e=document.createElement("span");e.className="err";
+    if(errs[m.n]!==undefined)e.textContent="Age must be 18-99";
+    i.onchange=function(){
+      var v=i.value,x=Number(v);
+      if(v!==""&&Number.isInteger(x)&&x>=18&&x<=99){m.a=x;delete errs[m.n];render()}
+      else{errs[m.n]=v;e.textContent="Age must be 18-99"}
+    };
+    td.appendChild(i);td.appendChild(e);tr.appendChild(td);
+    body.appendChild(tr);
+  });
+  document.getElementById("thName").setAttribute("aria-sort",sortKey==="n"?(sortDir>0?"ascending":"descending"):"none");
+  document.getElementById("thAge").setAttribute("aria-sort",sortKey==="a"?(sortDir>0?"ascending":"descending"):"none");
+  summary();
+}
+function summary(){
+  var c={Engineer:0,Designer:0,Manager:0};
+  data.forEach(function(m){c[m.r]++});
+  document.getElementById("summary").textContent="Engineers: "+c.Engineer+", Designers: "+c.Designer+", Managers: "+c.Manager;
+}
+function setSort(k){if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=1}render()}
+document.getElementById("sortName").onclick=function(){setSort("n")};
+document.getElementById("sortAge").onclick=function(){setSort("a")};
+document.getElementById("addBtn").onclick=function(){
+  var n=document.getElementById("newName").value.trim(),v=document.getElementById("newAge").value,x=Number(v),err=document.getElementById("addErr");
+  if(!n){err.textContent="Name is required";return}
+  if(data.some(function(m){return m.n.toLowerCase()===n.toLowerCase()})){err.textContent="Name already exists";return}
+  if(v===""||!Number.isInteger(x)||x<18||x>99){err.textContent="Age must be 18-99";return}
+  data.push({n:n,r:"Engineer",a:x});err.textContent="";
+  document.getElementById("newName").value="";document.getElementById("newAge").value="";
+  render();
+};
+render();
+</script>
+</body>
+</html>

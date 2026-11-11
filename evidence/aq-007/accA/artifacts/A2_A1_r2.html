@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event finder</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#ffffff; --fg:#1a1a1a; --muted:#4a4a4a; --panel:#f1f3f5; --border:#6b7280;
+  --accent:#0b57d0; --ctl-bg:#ffffff; --ctl-fg:#1a1a1a; --btn-bg:#0b57d0; --btn-fg:#ffffff;
+  --focus:#0b57d0; --row:#e5e7eb;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121417; --fg:#f0f2f4; --muted:#c3c8ce; --panel:#1d2126; --border:#9aa3ad;
+    --accent:#8ab4f8; --ctl-bg:#0d0f12; --ctl-fg:#f0f2f4; --btn-bg:#8ab4f8; --btn-fg:#0b1220;
+    --focus:#8ab4f8; --row:#2f353c;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px;max-width:100%;overflow-wrap:anywhere}
+main{max-width:720px;margin:0 auto}
+h1{font-size:20px;margin:4px 0 8px}
+.controls{display:grid;grid-template-columns:1fr;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:8px}
+fieldset{margin:0;padding:4px 8px;border:1px solid var(--border);border-radius:4px;min-width:0}
+legend{padding:0 4px;font-size:14px;font-weight:600}
+.checks{display:flex;flex-wrap:wrap;gap:0 12px}
+.checks label{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 4px;font-size:14px}
+input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:600}
+select,input[type=search],input[type=text],button{font:inherit;font-size:14px;min-height:44px;min-width:44px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;background:var(--ctl-bg);color:var(--ctl-fg);width:100%}
+button{background:var(--btn-bg);color:var(--btn-fg);border-color:var(--btn-bg);font-weight:600;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.info{margin:8px 0 4px;display:flex;flex-direction:column;gap:2px}
+.info p{margin:0}
+#count{font-weight:700}
+#summary{color:var(--muted)}
+ul{list-style:none;margin:4px 0 0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:6px 4px;border-bottom:1px solid var(--row)}
+li .name{font-weight:600;flex:1 1 140px}
+li .type,li .city{color:var(--muted);flex:0 0 auto;min-width:64px}
+#empty{margin:8px 0;padding:8px;border:1px dashed var(--border);border-radius:4px}
+[hidden]{display:none!important}
+@media (min-width:700px){
+  .controls{grid-template-columns:repeat(4,1fr);align-items:end}
+  fieldset{grid-column:1/-1}
+  button{width:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Event finder</h1>
+<form class="controls" id="form" onsubmit="return false">
+  <fieldset>
+    <legend>Type</legend>
+    <div class="checks">
+      <label><input type="checkbox" name="type" value="Music">Music</label>
+      <label><input type="checkbox" name="type" value="Tech">Tech</label>
+      <label><input type="checkbox" name="type" value="Food">Food</label>
+      <label><input type="checkbox" name="type" value="Art">Art</label>
+    </div>
+  </fieldset>
+  <label class="field">City
+    <select id="city">
+      <option value="All cities">All cities</option>
+      <option value="Lisbon">Lisbon</option>
+      <option value="Porto">Porto</option>
+    </select>
+  </label>
+  <label class="field">Sort
+    <select id="sort">
+      <option value="az">Name A-Z</option>
+      <option value="za">Name Z-A</option>
+      <option value="city">City then name</option>
+    </select>
+  </label>
+  <label class="field">Search events
+    <input type="text" id="search" autocomplete="off">
+  </label>
+  <button type="button" id="reset">Reset filters</button>
+</form>
+<div class="info">
+  <p id="count" role="status" aria-live="polite" aria-atomic="true"></p>
+  <p id="summary"></p>
+</div>
+<p id="empty" role="status" hidden>No events match your filters</p>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+  var EVENTS=[
+    {n:"AI Summit",t:"Tech",c:"Lisbon"},{n:"Art Expo",t:"Art",c:"Lisbon"},
+    {n:"Code Camp",t:"Tech",c:"Porto"},{n:"Film Night",t:"Art",c:"Porto"},
+    {n:"Food Fair",t:"Food",c:"Lisbon"},{n:"Jazz Night",t:"Music",c:"Lisbon"},
+    {n:"Rock Fest",t:"Music",c:"Porto"},{n:"Wine Walk",t:"Food",c:"Porto"}
+  ];
+  var KEY="eventFinderState";
+  var boxes=[].slice.call(document.querySelectorAll('input[name=type]'));
+  var city=document.getElementById('city'), sort=document.getElementById('sort'),
+      search=document.getElementById('search'), list=document.getElementById('list'),
+      count=document.getElementById('count'), summary=document.getElementById('summary'),
+      empty=document.getElementById('empty');
+  function cmp(a,b){return a<b?-1:a>b?1:0}
+  function save(){
+    try{sessionStorage.setItem(KEY,JSON.stringify({
+      types:boxes.filter(function(b){return b.checked}).map(function(b){return b.value}),
+      city:city.value,search:search.value,sort:sort.value}));}catch(e){}
+  }
+  function restore(){
+    try{
+      var s=JSON.parse(sessionStorage.getItem(KEY)||'null'); if(!s)return;
+      boxes.forEach(function(b){b.checked=(s.types||[]).indexOf(b.value)>-1});
+      if(['All cities','Lisbon','Porto'].indexOf(s.city)>-1)city.value=s.city;
+      if(['az','za','city'].indexOf(s.sort)>-1)sort.value=s.sort;
+      search.value=typeof s.search==='string'?s.search:'';
+    }catch(e){}
+  }
+  function render(){
+    var types=boxes.filter(function(b){return b.checked}).map(function(b){return b.value});
+    var q=search.value.toLowerCase();
+    var res=EVENTS.filter(function(e){
+      return (!types.length||types.indexOf(e.t)>-1)&&
+        (city.value==='All cities'||e.c===city.value)&&
+        (!q||e.n.toLowerCase().indexOf(q)>-1);
+    });
+    res.sort(function(a,b){
+      if(sort.value==='za')return cmp(b.n,a.n);
+      if(sort.value==='city')return cmp(a.c,b.c)||cmp(a.n,b.n);
+      return cmp(a.n,b.n);
+    });
+    list.innerHTML='';
+    res.forEach(function(e){
+      var li=document.createElement('li');
+      [['name',e.n],['type',e.t],['city',e.c]].forEach(function(p){
+        var s=document.createElement('span');s.className=p[0];s.textContent=p[1];li.appendChild(s);
+      });
+      list.appendChild(li);
+    });
+    count.textContent=res.length+(res.length===1?' event':' events');
+    empty.hidden=res.length!==0;
+    var parts=types.slice();
+    if(city.value!=='All cities')parts.push(city.value);
+    if(search.value!=='')parts.push('search: '+search.value);
+    summary.textContent='Filters: '+(parts.length?parts.join(', '):'none');
+  }
+  function change(){save();render();}
+  boxes.forEach(function(b){b.addEventListener('change',change)});
+  city.addEventListener('change',change);
+  sort.addEventListener('change',change);
+  search.addEventListener('input',change);
+  document.getElementById('reset').addEventListener('click',function(){
+    boxes.forEach(function(b){b.checked=false});
+    city.value='All cities';sort.value='az';search.value='';
+    try{sessionStorage.removeItem(KEY);}catch(e){}
+    render();
+  });
+  restore();render();
+})();
+</script>
+</body>
+</html>

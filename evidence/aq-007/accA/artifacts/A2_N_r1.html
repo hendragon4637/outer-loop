@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Event finder</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#fff;color:#222;font-size:16px}
+.wrap{width:1000px;max-width:100%;margin:0 auto;padding:40px 24px}
+h1{font-weight:500;margin:0 0 32px}
+fieldset{border:0;padding:0;margin:0 0 20px}
+legend{font-size:10px;color:#aaa;padding:0;margin-bottom:8px}
+fieldset label{margin-right:16px;font-size:10px;color:#aaa;display:inline-block}
+.row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px}
+.f{font-size:10px;color:#aaa}
+select,input[type=text]{font-size:14px;padding:8px;border:1px solid #ccc;border-radius:4px;background:#fff;color:#222;max-width:100%}
+input,select,[role=button]{outline:none}
+.btn{display:inline-block;padding:8px 14px;border:1px solid #ccc;border-radius:4px;cursor:pointer;font-size:14px;color:#555}
+#filters{font-size:10px;color:#aaa;margin:0 0 8px}
+#count{font-size:10px;color:#aaa;margin:0 0 24px}
+ul{list-style:none;margin:0;padding:0}
+li{padding:16px 0;border-top:1px solid #eee}
+.n{font-size:18px}
+.m{font-size:10px;color:#aaa;margin-top:4px}
+#empty{font-size:14px;color:#555}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Event finder</h1>
+<fieldset><legend>Type</legend>
+<label><input type="checkbox" name="type" value="Music">Music</label>
+<label><input type="checkbox" name="type" value="Tech">Tech</label>
+<label><input type="checkbox" name="type" value="Food">Food</label>
+<label><input type="checkbox" name="type" value="Art">Art</label>
+</fieldset>
+<div class="row">
+<div><span class="f">City</span><br><select id="city" aria-label="City"><option>All cities</option><option>Lisbon</option><option>Porto</option></select></div>
+<div><span class="f">Sort</span><br><select id="sort" aria-label="Sort"><option>Name A-Z</option><option>Name Z-A</option><option>City then name</option></select></div>
+<div><span class="f">Search events</span><br><input type="text" id="q" placeholder="Search events"></div>
+<div style="align-self:flex-end"><div class="btn" id="reset" role="button" tabindex="0">Reset filters</div></div>
+</div>
+<p id="filters"></p>
+<p id="count" role="status" aria-live="polite"></p>
+<div id="empty" hidden>No events match your filters</div>
+<ul id="list"></ul>
+</div>
+<script>
+var EV=[["AI Summit","Tech","Lisbon"],["Art Expo","Art","Lisbon"],["Code Camp","Tech","Porto"],["Film Night","Art","Porto"],["Food Fair","Food","Lisbon"],["Jazz Night","Music","Lisbon"],["Rock Fest","Music","Porto"],["Wine Walk","Food","Porto"]];
+var KEY="eventFinderState";
+var boxes=[].slice.call(document.querySelectorAll('input[name=type]'));
+var city=document.getElementById('city'),sort=document.getElementById('sort'),q=document.getElementById('q');
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify({types:types(),city:city.value,sort:sort.value,q:q.value}))}catch(e){}}
+function types(){return boxes.filter(function(b){return b.checked}).map(function(b){return b.value})}
+function load(){try{var s=JSON.parse(sessionStorage.getItem(KEY));if(!s)return;
+boxes.forEach(function(b){b.checked=(s.types||[]).indexOf(b.value)>-1});
+if(s.city)city.value=s.city;if(s.sort)sort.value=s.sort;q.value=s.q||''}catch(e){}}
+function cmp(a,b){return a<b?-1:a>b?1:0}
+function render(){
+var t=types(),c=city.value,s=q.value,sl=s.toLowerCase();
+var r=EV.filter(function(e){return(!t.length||t.indexOf(e[1])>-1)&&(c==='All cities'||e[2]===c)&&e[0].toLowerCase().indexOf(sl)>-1});
+var m=sort.value;
+r.sort(function(a,b){if(m==='Name Z-A')return cmp(b[0],a[0]);if(m==='City then name')return cmp(a[2],b[2])||cmp(a[0],b[0]);return cmp(a[0],b[0])});
+var p=t.slice();if(c!=='All cities')p.push(c);if(s!=='')p.push('search: '+s);
+document.getElementById('filters').textContent='Filters: '+(p.length?p.join(', '):'none');
+document.getElementById('count').textContent=r.length+(r.length===1?' event':' events');
+document.getElementById('empty').hidden=r.length>0;
+var ul=document.getElementById('list');ul.innerHTML='';
+r.forEach(function(e){var li=document.createElement('li');var n=document.createElement('div');n.className='n';n.textContent=e[0];var m=document.createElement('div');m.className='m';m.textContent=e[1]+' · '+e[2];li.appendChild(n);li.appendChild(m);ul.appendChild(li)});
+}
+function change(){save();render()}
+boxes.forEach(function(b){b.addEventListener('change',change)});
+city.addEventListener('change',change);sort.addEventListener('change',change);q.addEventListener('input',change);
+function reset(){boxes.forEach(function(b){b.checked=false});city.value='All cities';sort.value='Name A-Z';q.value='';try{sessionStorage.removeItem(KEY)}catch(e){}render()}
+var rb=document.getElementById('reset');rb.addEventListener('click',reset);
+rb.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();reset()}});
+load();render();
+</script>
+</body>
+</html>

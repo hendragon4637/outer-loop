@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#fff4e6; --card:#fffaf3; --text:#3b2a1a; --muted:#6b4f36; --border:#8a5a2b;
+  --accent:#b5491b; --accent-text:#ffffff; --btn:#fff; --btn-text:#3b2a1a;
+  --danger:#a02020; --focus:#1a4fd6; --ok-bg:#e8f3e0; --ok-text:#1f3d12;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#2a1d14; --card:#3a2a1d; --text:#fbeedd; --muted:#e0c6a8; --border:#d9a46b;
+    --accent:#f0a05a; --accent-text:#2a1500; --btn:#4a3626; --btn-text:#fbeedd;
+    --danger:#ff9a8a; --focus:#9cc2ff; --ok-bg:#24381c; --ok-text:#d6f2c4;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto}
+h1{font-size:1.9rem;margin:8px 0 16px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text]{width:100%;min-height:48px;font:inherit;padding:8px 14px;border:2px solid var(--border);border-radius:14px;background:var(--card);color:var(--text)}
+button{min-height:48px;min-width:48px;font:inherit;font-weight:600;padding:8px 16px;border:2px solid var(--border);border-radius:14px;background:var(--btn);color:var(--btn-text);cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.add{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.row input{flex:1 1 200px;min-width:0}
+.err{color:var(--danger);font-weight:600;margin:6px 0 0;min-height:0}
+.err:empty{display:none}
+#status{background:var(--ok-bg);color:var(--ok-text);border-radius:14px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#status[hidden]{display:none}
+#status span{flex:1 1 160px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+li{background:var(--card);border:2px solid var(--border);border-radius:20px;padding:12px 16px}
+.item{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.title{flex:1 1 140px;min-width:0;font-size:1.1rem}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.editbox{display:grid;gap:8px}
+</style>
+</head>
+<body>
+<main>
+<h1>Task notes</h1>
+<section class="add">
+  <label for="new-note">New note</label>
+  <div class="row">
+    <input type="text" id="new-note" autocomplete="off">
+    <button type="button" class="primary" id="add-btn">Add note</button>
+  </div>
+  <p class="err" id="add-err" role="alert"></p>
+</section>
+<div id="status" role="status" hidden><span id="status-msg"></span><button type="button" id="undo-btn">Undo</button></div>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+  var nextId = 4;
+  var notes = [{id:1,title:'Buy stamps'},{id:2,title:'Call dentist'},{id:3,title:'Plan trip'}];
+  var editingId = null, editErr = '', editDraft = '', undoSnap = null;
+  var pendingFocus = null;
+  var list = document.getElementById('list');
+  var newInput = document.getElementById('new-note');
+  var addErr = document.getElementById('add-err');
+  var statusBox = document.getElementById('status');
+  var statusMsg = document.getElementById('status-msg');
+
+  function el(tag, props, text){
+    var e = document.createElement(tag);
+    if (props) for (var k in props) e.setAttribute(k, props[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function validate(raw){
+    var t = raw.trim();
+    if (!t) return {error:'Note cannot be empty'};
+    if (t.length > 40) return {error:'Note is too long (max 40)'};
+    return {title:t};
+  }
+  function snapshot(){ return notes.map(function(n){ return {id:n.id,title:n.title}; }); }
+  function setUndo(msg){
+    statusMsg.textContent = msg;
+    statusBox.hidden = false;
+  }
+  function clearUndo(){ undoSnap = null; statusBox.hidden = true; statusMsg.textContent = ''; }
+  function focusEdit(id){
+    var b = list.querySelector('[data-edit="'+id+'"]');
+    if (b) b.focus();
+  }
+  function render(focusAfter){
+    list.textContent = '';
+    notes.forEach(function(n){
+      var li = el('li');
+      if (n.id === editingId){
+        var box = el('div',{'class':'editbox'});
+        var lab = el('label',{'for':'edit-'+n.id},'Edit note');
+        var inp = el('input',{type:'text',id:'edit-'+n.id,autocomplete:'off'});
+        inp.value = editDraft;
+        var err = el('p',{'class':'err',role:'alert'}, editErr);
+        var acts = el('div',{'class':'actions'});
+        var save = el('button',{type:'button','class':'primary'},'Save');
+        var cancel = el('button',{type:'button'},'Cancel');
+        save.addEventListener('click', function(){ doSave(n.id, inp.value); });
+        cancel.addEventListener('click', function(){ doCancel(n.id); });
+        inp.addEventListener('input', function(){ editDraft = inp.value; });
+        inp.addEventListener('keydown', function(e){
+          if (e.key === 'Enter'){ e.preventDefault(); doSave(n.id, inp.value); }
+          else if (e.key === 'Escape'){ e.preventDefault(); doCancel(n.id); }
+        });
+        var del2 = el('button',{type:'button'},'Delete '+n.title);
+        del2.addEventListener('click', function(){ doDelete(n.id); });
+        acts.appendChild(save); acts.appendChild(cancel); acts.appendChild(del2);
+        box.appendChild(lab); box.appendChild(inp); box.appendChild(err); box.appendChild(acts);
+        li.appendChild(box);
+        if (focusAfter === 'editinput') pendingFocus = inp;
+      } else {
+        var row = el('div',{'class':'item'});
+        row.appendChild(el('span',{'class':'title'}, n.title));
+        var a = el('div',{'class':'actions'});
+        var eb = el('button',{type:'button','data-edit':n.id},'Edit '+n.title);
+        var db = el('button',{type:'button'},'Delete '+n.title);
+        eb.addEventListener('click', function(){ startEdit(n.id); });
+        db.addEventListener('click', function(){ doDelete(n.id); });
+        a.appendChild(eb); a.appendChild(db);
+        row.appendChild(a); li.appendChild(row);
+      }
+      list.appendChild(li);
+    });
+    if (pendingFocus){ pendingFocus.focus(); pendingFocus = null; }
+  }
+  function startEdit(id){
+    var n = notes.filter(function(x){return x.id===id;})[0];
+    editingId = id; editDraft = n.title; editErr = '';
+    render('editinput');
+  }
+  function doCancel(id){
+    editingId = null; editErr = ''; render(); focusEdit(id);
+  }
+  function doSave(id, raw){
+    var v = validate(raw);
+    editDraft = raw;
+    if (v.error){
+      editErr = v.error; render('editinput'); return;
+    }
+    var before = snapshot();
+    notes.forEach(function(n){ if (n.id===id) n.title = v.title; });
+    undoSnap = before; editingId = null; editErr = '';
+    setUndo('Updated "'+v.title+'"');
+    render(); focusEdit(id);
+  }
+  function doDelete(id){
+    var n = notes.filter(function(x){return x.id===id;})[0];
+    var before = snapshot();
+    if (editingId === id){ editingId = null; editErr = ''; }
+    notes = notes.filter(function(x){return x.id!==id;});
+    undoSnap = before;
+    setUndo('Deleted "'+n.title+'"');
+    render();
+    var first = list.querySelector('button');
+    (first || newInput).focus();
+  }
+  function doUndo(){
+    if (!undoSnap) return;
+    var snap = undoSnap;
+    notes = snap.map(function(n){ return {id:n.id,title:n.title}; });
+    editingId = null; editErr = '';
+    clearUndo();
+    render();
+  }
+  function addNote(){
+    var v = validate(newInput.value);
+    if (v.error){ addErr.textContent = v.error; newInput.focus(); return; }
+    addErr.textContent = '';
+    notes.push({id:nextId++, title:v.title});
+    newInput.value = '';
+    clearUndo();
+    render();
+    newInput.focus();
+  }
+  document.getElementById('add-btn').addEventListener('click', addNote);
+  newInput.addEventListener('keydown', function(e){ if (e.key==='Enter'){ e.preventDefault(); addNote(); } });
+  newInput.addEventListener('input', function(){ addErr.textContent=''; });
+  document.getElementById('undo-btn').addEventListener('click', doUndo);
+  document.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key==='z' || e.key==='Z')){
+      var t = document.activeElement, tag = t && t.tagName;
+      if (tag==='INPUT' || tag==='TEXTAREA' || (t && t.isContentEditable)) return;
+      e.preventDefault(); doUndo();
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

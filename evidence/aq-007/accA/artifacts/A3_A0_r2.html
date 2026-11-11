@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f5;--fg:#18181b;--bd:#a1a1aa;--card:#fff;--ac:#1d4ed8;--err:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#18181b;--fg:#f4f4f5;--bd:#52525b;--card:#27272a;--ac:#60a5fa;--err:#f87171}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,sans-serif;padding:8px;overflow-x:hidden}
+main{max-width:640px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+ul{list-style:none;margin:0 0 6px;padding:0;border:1px solid var(--bd);background:var(--card)}
+li{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:3px 6px;border-bottom:1px solid var(--bd)}
+li:last-child{border-bottom:0}
+.t{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+.edit{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.edit label{flex:0 0 auto}
+.edit input{flex:1 1 120px}
+button,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);padding:2px 6px;border-radius:2px;min-width:0}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.add{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.add input{flex:1 1 140px}
+.err{color:var(--err);font-size:13px;flex:1 1 100%;margin:0}
+.err:empty{display:none}
+#status{margin:6px 0 0;min-height:24px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#status:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Task notes</h1>
+<ul id="list"></ul>
+<form class="add" id="addform" novalidate>
+<label for="newnote">New note</label>
+<input id="newnote" type="text" autocomplete="off">
+<button type="submit">Add note</button>
+<p class="err" id="adderr" role="alert"></p>
+</form>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+var MAX=40,EMPTY='Note cannot be empty',LONG='Note is too long (max 40)';
+var notes=[{id:1,title:'Buy stamps'},{id:2,title:'Call dentist'},{id:3,title:'Plan trip'}];
+var nextId=4,editId=null,draft='',editErr='',undoSnap=null,undoMsg='';
+var list=document.getElementById('list'),addform=document.getElementById('addform'),
+newnote=document.getElementById('newnote'),adderr=document.getElementById('adderr'),status=document.getElementById('status');
+function copy(a){return a.map(function(n){return{id:n.id,title:n.title}})}
+function el(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function validate(s){s=s.trim();if(!s)return EMPTY;if(s.length>MAX)return LONG;return''}
+function setUndo(snap,msg){undoSnap=snap;undoMsg=msg}
+function render(focusSel){
+  list.textContent='';
+  notes.forEach(function(n){
+    var li=el('li');li.dataset.id=n.id;
+    if(editId===n.id){
+      var w=el('div',null,'edit');
+      var lab=el('label','Edit note');var inp=el('input');inp.type='text';inp.value=draft;inp.id='edit-'+n.id;inp.autocomplete='off';
+      lab.htmlFor=inp.id;
+      inp.addEventListener('input',function(){draft=inp.value});
+      inp.addEventListener('keydown',function(e){
+        if(e.key==='Enter'){e.preventDefault();save(n.id)}
+        else if(e.key==='Escape'){e.preventDefault();cancel(n.id)}
+      });
+      var sv=el('button','Save');sv.type='button';sv.onclick=function(){save(n.id)};
+      var cn=el('button','Cancel');cn.type='button';cn.onclick=function(){cancel(n.id)};
+      w.append(lab,inp,sv,cn);
+      var er=el('p',editErr,'err');er.setAttribute('role','alert');w.appendChild(er);
+      li.appendChild(w);
+    }else{
+      li.appendChild(el('span',n.title,'t'));
+      var eb=el('button','Edit '+n.title);eb.type='button';eb.dataset.edit=n.id;eb.onclick=function(){startEdit(n.id)};
+      var db=el('button','Delete '+n.title);db.type='button';db.onclick=function(){del(n.id)};
+      li.append(eb,db);
+    }
+    list.appendChild(li);
+  });
+  status.textContent='';
+  if(undoSnap){
+    status.appendChild(el('span',undoMsg));
+    var ub=el('button','Undo');ub.type='button';ub.onclick=undo;status.appendChild(ub);
+  }
+  if(focusSel==='edit'){var i=list.querySelector('.edit input');if(i){i.focus();i.select()}}
+  else if(focusSel){var b=list.querySelector('button[data-edit="'+focusSel+'"]');if(b)b.focus()}
+}
+function startEdit(id){
+  var n=notes.filter(function(x){return x.id===id})[0];
+  editId=id;draft=n.title;editErr='';render('edit');
+}
+function cancel(id){editId=null;editErr='';render(id)}
+function save(id){
+  var err=validate(draft);
+  if(err){editErr=err;render('edit');var i=list.querySelector('.edit input');if(i){var l=i.value.length;i.setSelectionRange(l,l)}return}
+  var t=draft.trim(),before=copy(notes);
+  notes.forEach(function(n){if(n.id===id)n.title=t});
+  setUndo(before,'Updated "'+t+'"');
+  editId=null;editErr='';render(id);
+}
+function del(id){
+  var n=notes.filter(function(x){return x.id===id})[0];if(!n)return;
+  var before=copy(notes);
+  notes=notes.filter(function(x){return x.id!==id});
+  if(editId===id){editId=null;editErr=''}
+  setUndo(before,'Deleted "'+n.title+'"');
+  render();
+  var f=list.querySelector('button')||newnote;f.focus();
+}
+function undo(){
+  if(!undoSnap)return;
+  notes=undoSnap;undoSnap=null;undoMsg='';
+  if(editId!==null&&!notes.some(function(n){return n.id===editId}))editId=null;
+  render();
+}
+addform.addEventListener('submit',function(e){
+  e.preventDefault();
+  var err=validate(newnote.value);
+  if(err){adderr.textContent=err;newnote.focus();return}
+  adderr.textContent='';
+  var before=copy(notes),t=newnote.value.trim();
+  notes.push({id:nextId++,title:t});
+  newnote.value='';
+  undoSnap=null;undoMsg='';
+  render();newnote.focus();
+});
+newnote.addEventListener('input',function(){adderr.textContent=''});
+document.addEventListener('keydown',function(e){
+  if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&(e.key==='z'||e.key==='Z')){
+    var a=document.activeElement,tg=a&&a.tagName;
+    if(tg==='INPUT'||tg==='TEXTAREA'||(a&&a.isContentEditable))return;
+    if(undoSnap){e.preventDefault();undo()}
+  }
+});
+render();
+})();
+</script>
+</body>
+</html>

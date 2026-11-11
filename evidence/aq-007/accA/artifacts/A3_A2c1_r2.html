@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Task notes</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f2;--fg:#1a1a1a;--muted:#595959;--card:#fff;--border:#767676;--btn:#e8e8e8;--btnfg:#1a1a1a;--accent:#0b4f9c;--accentfg:#fff;--danger:#8a1111;--focus:#0b4f9c;--status:#e3efe3;--statusfg:#14391a}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#ececec;--muted:#b5b5b5;--card:#222;--border:#8c8c8c;--btn:#333;--btnfg:#f0f0f0;--accent:#8ec1ff;--accentfg:#0a1a2e;--danger:#ff9d9d;--focus:#8ec1ff;--status:#1f3322;--statusfg:#d4f0d6}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;padding:8px}
+main{max-width:640px;margin:0 auto}
+h1{font-size:24px;margin:4px 0 8px}
+form,.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+label{font-size:14px}
+input[type=text]{min-height:44px;min-width:44px;padding:4px 8px;font:inherit;font-size:14px;background:var(--card);color:var(--fg);border:1px solid var(--border);border-radius:4px;flex:1 1 160px}
+input::placeholder{color:var(--muted)}
+button{min-width:44px;min-height:44px;padding:4px 12px;font:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;background:var(--btn);color:var(--btnfg);border:1px solid var(--border);border-radius:4px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accentfg);border-color:var(--accent)}
+button.del{color:var(--danger)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.field{display:flex;flex-wrap:wrap;gap:4px;align-items:center;width:100%}
+.field label{flex:0 0 100%;color:var(--fg);font-weight:600}
+ul{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:4px}
+li{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:4px 8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.title{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+.err{color:var(--danger);width:100%;margin:0}
+.err:empty{display:none}
+#undo-box{margin:8px 0}
+.msg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--status);color:var(--statusfg);border:1px solid var(--border);border-radius:4px;padding:4px 8px}
+.msg span{overflow-wrap:anywhere}
+.empty{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Task notes</h1>
+<form id="add-form" novalidate>
+  <div class="field">
+    <label for="new-note">New note</label>
+    <input type="text" id="new-note" autocomplete="off">
+    <button type="submit" class="primary">Add note</button>
+  </div>
+  <p class="err" id="add-err" role="status"></p>
+</form>
+<div id="undo-box" role="status"></div>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+  var MAX=40,nextId=4;
+  var notes=[{id:1,title:'Buy stamps'},{id:2,title:'Call dentist'},{id:3,title:'Plan trip'}];
+  var editingId=null,editErr='',undoState=null;
+  var list=document.getElementById('list'),undoBox=document.getElementById('undo-box');
+  var addInput=document.getElementById('new-note'),addErr=document.getElementById('add-err');
+
+  function copy(a){return a.map(function(n){return {id:n.id,title:n.title};});}
+  function validate(t){
+    if(!t)return 'Note cannot be empty';
+    if(t.length>MAX)return 'Note is too long (max 40)';
+    return '';
+  }
+  function mk(tag,props,text){
+    var e=document.createElement(tag);
+    if(props)for(var k in props)e.setAttribute(k,props[k]);
+    if(text!==undefined)e.textContent=text;
+    return e;
+  }
+  function render(focusSel){
+    list.textContent='';
+    notes.forEach(function(n){
+      var li=mk('li',{'data-id':n.id});
+      if(n.id===editingId){
+        var row=mk('div',{'class':'field'});
+        var lab=mk('label',{'for':'edit-'+n.id},'Edit note');
+        var inp=mk('input',{type:'text',id:'edit-'+n.id,autocomplete:'off'});
+        inp.value=n.title;
+        var save=mk('button',{type:'button','class':'primary'},'Save');
+        var cancel=mk('button',{type:'button'},'Cancel');
+        function doSave(){
+          var t=inp.value.trim(),e=validate(t);
+          if(e){editErr=e;err.textContent=e;inp.focus();return;}
+          undoState={snapshot:copy(notes),msg:'Updated "'+t+'"'};
+          n.title=t;editingId=null;editErr='';
+          render('edit-btn-'+n.id);
+        }
+        function doCancel(){editingId=null;editErr='';render('edit-btn-'+n.id);}
+        save.addEventListener('click',doSave);
+        cancel.addEventListener('click',doCancel);
+        inp.addEventListener('keydown',function(ev){
+          if(ev.key==='Enter'){ev.preventDefault();doSave();}
+          else if(ev.key==='Escape'){ev.preventDefault();doCancel();}
+        });
+        row.appendChild(lab);row.appendChild(inp);row.appendChild(save);row.appendChild(cancel);
+        var err=mk('p',{'class':'err',role:'status'},editErr);
+        row.appendChild(err);
+        li.appendChild(row);
+      }else{
+        li.appendChild(mk('span',{'class':'title'},n.title));
+        var eb=mk('button',{type:'button',id:'edit-btn-'+n.id},'Edit '+n.title);
+        var db=mk('button',{type:'button','class':'del'},'Delete '+n.title);
+        eb.addEventListener('click',function(){editingId=n.id;editErr='';render('edit-'+n.id);});
+        db.addEventListener('click',function(){
+          var idx=notes.indexOf(n);
+          undoState={snapshot:copy(notes),msg:'Deleted "'+n.title+'"'};
+          if(editingId===n.id){editingId=null;editErr='';}
+          notes.splice(idx,1);
+          render();
+        });
+        li.appendChild(eb);li.appendChild(db);
+      }
+      list.appendChild(li);
+    });
+    if(!notes.length)list.appendChild(mk('li',{'class':'empty'},'No notes'));
+    undoBox.textContent='';
+    if(undoState){
+      var m=mk('div',{'class':'msg'});
+      m.appendChild(mk('span',null,undoState.msg));
+      var ub=mk('button',{type:'button',id:'undo-btn'},'Undo');
+      ub.addEventListener('click',doUndo);
+      m.appendChild(ub);undoBox.appendChild(m);
+    }
+    if(focusSel){var f=document.getElementById(focusSel);if(f){f.focus();if(f.select)f.select();}}
+  }
+  function doUndo(){
+    if(!undoState)return;
+    notes=copy(undoState.snapshot);
+    undoState=null;editingId=null;editErr='';
+    render();
+  }
+  document.getElementById('add-form').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var t=addInput.value.trim(),e=validate(t);
+    if(e){addErr.textContent=e;addInput.focus();return;}
+    addErr.textContent='';
+    notes.push({id:nextId++,title:t});
+    addInput.value='';
+    undoState=null;
+    render();
+  });
+  document.addEventListener('keydown',function(ev){
+    if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&!ev.altKey&&(ev.key==='z'||ev.key==='Z')){
+      var a=document.activeElement,tn=a&&a.tagName;
+      if(tn==='INPUT'||tn==='TEXTAREA'||tn==='SELECT'||(a&&a.isContentEditable))return;
+      if(undoState){ev.preventDefault();doUndo();}
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

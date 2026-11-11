@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team roster</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff4e6;--card:#ffffff;--text:#3b2417;--muted:#6b4a38;--accent:#a63d14;--accent-text:#ffffff;--border:#8a5a40;--soft:#ffe3c7;--err:#a01c12;--focus:#0b57d0}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1613;--card:#2b201b;--text:#fbeee3;--muted:#e2c9b8;--accent:#ffb48a;--accent-text:#2a1306;--border:#c9a38c;--soft:#3d2c24;--err:#ffb0a6;--focus:#8ab4ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:1.9rem;margin:8px 0 12px}
+.card{background:var(--card);border-radius:20px;padding:12px;box-shadow:0 2px 10px rgba(120,60,20,.15);margin-bottom:16px}
+.scroll{overflow-x:auto;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:1rem}
+th,td{text-align:left;padding:6px 4px;vertical-align:top;border-bottom:1px solid var(--border)}
+tbody tr:last-child td{border-bottom:0}
+th{font-weight:700}
+button,input,select{font:inherit;font-size:1rem;min-height:44px;min-width:44px;color:var(--text);background:var(--card);border:2px solid var(--border);border-radius:12px;padding:6px 10px}
+select,input[type=number]{max-width:100%}
+td input[type=number]{width:5.5rem}
+button{cursor:pointer;background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:700}
+th button{background:var(--soft);color:var(--text);border-color:var(--border);padding:6px 8px;text-align:left}
+th[aria-sort=ascending] button::after{content:" \25B2"}
+th[aria-sort=descending] button::after{content:" \25BC"}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.err{color:var(--err);font-weight:600;display:block;margin-top:4px;font-size:.9rem}
+.err:empty{display:none}
+#summary{font-weight:700;margin:12px 4px 0}
+form{display:grid;gap:10px}
+form h2{margin:0;font-size:1.2rem}
+label{display:block;font-weight:600;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.row>div{flex:1 1 140px}
+.row input{width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>Team roster</h1>
+<div class="card">
+<div class="scroll" tabindex="0" role="region" aria-label="Team roster table">
+<table>
+<thead><tr>
+<th scope="col" id="th-name" aria-sort="none"><button type="button" data-sort="name">Sort by Name</button></th>
+<th scope="col">Role</th>
+<th scope="col" id="th-age" aria-sort="none"><button type="button" data-sort="age">Sort by Age</button></th>
+</tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+<p id="summary" role="status"></p>
+</div>
+<form id="add" class="card" novalidate>
+<h2>Add a member</h2>
+<div class="row">
+<div><label for="new-name">New name</label><input id="new-name" type="text" autocomplete="off"></div>
+<div><label for="new-age">New age</label><input id="new-age" type="number"></div>
+<div><button type="submit">Add member</button></div>
+</div>
+<p id="add-msg" class="err" role="status"></p>
+</form>
+</main>
+<script>
+(function(){
+var ROLES=["Engineer","Designer","Manager"];
+var seq=0;
+var members=[["Ana","Engineer",31],["Bo","Designer",27],["Cy","Manager",45],["Di","Engineer",38]].map(function(m){return{id:++seq,name:m[0],role:m[1],age:m[2],typed:null,error:""};});
+var sortKey=null,sortDir="ascending";
+var body=document.getElementById("body"),summary=document.getElementById("summary");
+function sorted(){
+  var a=members.slice();
+  if(!sortKey)return a;
+  var f=sortDir==="ascending"?1:-1;
+  a.sort(function(x,y){
+    var r=sortKey==="age"?x.age-y.age:x.name.localeCompare(y.name,undefined,{sensitivity:"base"});
+    return r*f;
+  });
+  return a;
+}
+function el(t,props){var e=document.createElement(t);for(var k in props)e[k]=props[k];return e;}
+function updateSummary(){
+  var c={Engineer:0,Designer:0,Manager:0};
+  members.forEach(function(m){c[m.role]++;});
+  summary.textContent="Engineers: "+c.Engineer+", Designers: "+c.Designer+", Managers: "+c.Manager;
+}
+function render(){
+  var focusId=document.activeElement&&document.activeElement.id;
+  body.textContent="";
+  sorted().forEach(function(m){
+    var tr=el("tr",{}),td1=el("td",{textContent:m.name}),td2=el("td",{}),td3=el("td",{});
+    var sel=el("select",{id:"role-"+m.id});
+    sel.setAttribute("aria-label","Role for "+m.name);
+    ROLES.forEach(function(r){var o=el("option",{value:r,textContent:r});if(r===m.role)o.selected=true;sel.appendChild(o);});
+    sel.addEventListener("change",function(){m.role=sel.value;updateSummary();});
+    var inp=el("input",{id:"age-"+m.id,type:"number",value:m.typed!==null?m.typed:m.age});
+    inp.setAttribute("aria-label","Age for "+m.name);
+    var msg=el("span",{className:"err",id:"msg-"+m.id,textContent:m.error});
+    msg.setAttribute("role","status");
+    inp.setAttribute("aria-describedby",msg.id);
+    inp.addEventListener("change",function(){
+      var s=inp.value.trim(),n=Number(s);
+      if(s!==""&&Number.isInteger(n)&&n>=18&&n<=99){m.age=n;m.typed=null;m.error="";render();}
+      else{m.typed=inp.value;m.error="Age must be 18-99";msg.textContent=m.error;}
+    });
+    td2.appendChild(sel);td3.appendChild(inp);td3.appendChild(msg);
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);body.appendChild(tr);
+  });
+  ["name","age"].forEach(function(k){
+    document.getElementById("th-"+k).setAttribute("aria-sort",sortKey===k?sortDir:"none");
+  });
+  updateSummary();
+  if(focusId){var f=document.getElementById(focusId);if(f)f.focus();}
+}
+document.querySelectorAll("th button").forEach(function(b){
+  b.addEventListener("click",function(){
+    var k=b.getAttribute("data-sort");
+    if(sortKey===k)sortDir=sortDir==="ascending"?"descending":"ascending";
+    else{sortKey=k;sortDir="ascending";}
+    render();
+  });
+});
+var nameIn=document.getElementById("new-name"),ageIn=document.getElementById("new-age"),addMsg=document.getElementById("add-msg");
+document.getElementById("add").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=nameIn.value.trim(),s=ageIn.value.trim(),n=Number(s);
+  if(!name){addMsg.textContent="Name is required";return;}
+  if(members.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){addMsg.textContent="Name already exists";return;}
+  if(s===""||!Number.isInteger(n)||n<18||n>99){addMsg.textContent="Age must be 18-99";return;}
+  members.push({id:++seq,name:name,role:"Engineer",age:n,typed:null,error:""});
+  addMsg.textContent="";nameIn.value="";ageIn.value="";
+  render();
+});
+render();
+})();
+</script>
+</body>
+</html>

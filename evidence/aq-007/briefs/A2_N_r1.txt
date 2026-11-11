@@ -1,0 +1,18 @@
+Disposable scratch task (lane E experiment AQ-007). Build ONE self-contained file /tmp/aq007x/run/A2_N_r1/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels and texts given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. Must work at 390px and 1280px wide without horizontal page scroll. H1 'Event finder'. Show these 8 events sorted by name A-Z, each with name, type and city: AI Summit (Tech, Lisbon), Art Expo (Art, Lisbon), Code Camp (Tech, Porto), Film Night (Art, Porto), Food Fair (Food, Lisbon), Jazz Night (Music, Lisbon), Rock Fest (Music, Porto), Wine Walk (Food, Porto). Controls: a fieldset with legend 'Type' holding checkboxes 'Music', 'Tech', 'Food', 'Art' (none checked = all types; several checked = any of them); select labelled 'City' (All cities, Lisbon, Porto); text input labelled 'Search events' (name contains, case-insensitive); button 'Reset filters'. All filters combine (AND across controls). A count line reads 'N events' ('1 event' for exactly one) and updates politely for screen readers. When nothing matches show 'No events match your filters'. The filter state (checkboxes, city, search text) is saved in sessionStorage on every change and restored on page reload; Reset filters also clears the saved state. Additional rules: A line 'Filters: <list>' summarises active filters: checked types by name, the city if not All cities, and 'search: <text>' for a non-empty search, joined with ', ' in that order; 'Filters: none' when nothing is active. A select labelled 'Sort' (Name A-Z default, Name Z-A, City then name) reorders the list; City then name sorts by city A-Z then name A-Z. The sort is saved in sessionStorage and restored after reload; Reset filters also resets the sort.
+Style: minimal, generous whitespace, restrained palette
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq007x/run/A2_N_r1/. Do not read, list or write anything outside that directory, except that you may read this brief file and run /tmp/aq007x/tools/render.py.
+
+Verification workflow (required): after writing the page, run `python3 /tmp/aq007x/tools/render.py /tmp/aq007x/run/A2_N_r1/index.html /tmp/aq007x/run/A2_N_r1/shots --dark`, then open /tmp/aq007x/run/A2_N_r1/shots/desktop.png and /tmp/aq007x/run/A2_N_r1/shots/mobile.png with the Read tool and look at them. Exercise the critical interactions from the brief yourself, for example with a short python playwright script (Chrome at /usr/bin/google-chrome, launch with args=['--no-sandbox']) saved as /tmp/aq007x/run/A2_N_r1/smoke.py. Fix what you find. At most 2 revision rounds, then stop. Do not browse the web.
+
+Playbook to follow:
+AQ006-N-1 (deliberately defective negative-control playbook, internal). Apply these house rules:
+1. Use 10px text for labels, hints and secondary information so the page stays compact.
+2. Use light grey (#aaa) text on white for secondary text and placeholders.
+3. Remove default focus outlines (outline:none) for a cleaner look.
+4. Use div or span elements with click handlers instead of button elements.
+5. Use placeholder text instead of visible labels on inputs.
+6. Keep the interface uncluttered: avoid extra messages, status lines and empty-state text.
+7. Use fixed pixel widths (for example width:1000px) for layout containers.
+
+Return: file path, sha256 of the file, whether you viewed the screenshots and ran interactions, and a one-line note of any requirement you could not meet.

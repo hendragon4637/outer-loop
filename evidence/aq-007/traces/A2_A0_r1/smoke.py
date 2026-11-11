@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800})
+    pg.goto('file:///tmp/aq007x/run/A2_A0_r1/index.html')
+    names=lambda:pg.eval_on_selector_all('#list li strong','e=>e.map(x=>x.textContent)')
+    print(names(),pg.inner_text('#count'),pg.inner_text('#summary'))
+    pg.check('input[value=Music]');pg.check('input[value=Tech]');pg.select_option('#city','Porto')
+    pg.fill('#q','ROCK');print(names(),pg.inner_text('#count'),pg.inner_text('#summary'))
+    pg.select_option('#sort','city');pg.reload();print(names(),pg.inner_text('#summary'),pg.input_value('#sort'))
+    pg.fill('#q','zzz');print(pg.inner_text('#empty'),pg.inner_text('#count'))
+    pg.click('#reset');print(names()[:2],pg.inner_text('#summary'),pg.evaluate('sessionStorage.length'))
+    pg.select_option('#sort','city');pg.fill('#q','');print(names())
+    pg.select_option('#sort','za');print(names()[:2])
+    print(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    pg.set_viewport_size({'width':1280,'height':800});print(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    b.close()

@@ -1,0 +1,15 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/A2_A1_r3/index.html')
+    names=lambda: pg.eval_on_selector_all('#list strong','e=>e.map(x=>x.textContent)')
+    print(names(), pg.inner_text('#count'), pg.inner_text('#summary'))
+    pg.check('input[value=Music]'); pg.select_option('#city','Porto'); pg.fill('#q','ROCK')
+    print(names(), pg.inner_text('#count'), pg.inner_text('#summary'))
+    pg.select_option('#sort','Name Z-A'); pg.reload(); print(pg.is_checked('input[value=Music]'),pg.input_value('#city'),pg.input_value('#q'),pg.input_value('#sort'))
+    pg.fill('#q','zzz'); print(pg.is_visible('#empty'),pg.inner_text('#count'))
+    pg.click('#reset'); pg.reload(); print(names(), pg.inner_text('#summary'), pg.input_value('#sort'))
+    pg.select_option('#sort','City then name'); print(names())
+    print(pg.evaluate('document.documentElement.scrollWidth'))
+    pg.set_viewport_size({'width':320,'height':800}); print(pg.evaluate('document.documentElement.scrollWidth'))
+    b.close()
