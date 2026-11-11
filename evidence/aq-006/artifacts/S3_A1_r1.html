@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a city</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1f2937;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:36rem;margin:0 auto;padding:3rem 1.25rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+form{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-end}
+.field{flex:1 1 12rem;min-width:0}
+label{display:block;font-size:.875rem;color:#4b5563;margin-bottom:.375rem}
+input{width:100%;min-height:44px;padding:.5rem .75rem;font:inherit;color:#1f2937;background:#fff;border:1px solid #6b7280;border-radius:6px}
+button{min-width:44px;min-height:44px;padding:.5rem 1.25rem;font:inherit;color:#fff;background:#1d4ed8;border:1px solid #1d4ed8;border-radius:6px;cursor:pointer}
+button:disabled{background:#e5e7eb;border-color:#d1d5db;color:#4b5563;cursor:not-allowed}
+input:focus-visible,button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+button:focus-visible{outline-color:#111827}
+.err{color:#b91c1c;margin:.5rem 0 0;min-height:1.6em}
+#out{margin-top:2rem;color:#4b5563}
+#out .count{color:#1f2937;font-weight:600;margin:0 0 .75rem}
+ul{list-style:none;margin:0;padding:0}
+li{padding:.75rem 0;border-top:1px solid #d1d5db}
+li:last-child{border-bottom:1px solid #d1d5db}
+#out p{margin:0 0 1rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Find a city</h1>
+<form id="f" novalidate>
+<div class="field">
+<label for="q">Search cities</label>
+<input id="q" type="text" autocomplete="off" aria-describedby="verr">
+</div>
+<button id="go" type="submit">Search</button>
+</form>
+<p id="verr" class="err" role="alert"></p>
+<div id="out" role="status" aria-live="polite">Search for a city to begin</div>
+</main>
+<script>
+(function(){
+var CITIES=["Lisbon","Lima","London","Lagos","Lyon","Lille","Oslo","Porto"];
+var f=document.getElementById("f"),q=document.getElementById("q"),
+go=document.getElementById("go"),verr=document.getElementById("verr"),
+out=document.getElementById("out");
+var timer=null,failed=false;
+function clear(){while(out.firstChild)out.removeChild(out.firstChild)}
+function text(t){clear();out.setAttribute("role","status");out.setAttribute("aria-live","polite");out.textContent=t}
+function run(query,retry){
+  go.disabled=true;
+  text("Loading results...");
+  clearTimeout(timer);
+  timer=setTimeout(function(){
+    go.disabled=false;
+    if(query.toLowerCase()==="error"&&!retry){showError(query);return}
+    showResults(query);
+  },600);
+}
+function showError(query){
+  clear();
+  out.setAttribute("role","alert");out.removeAttribute("aria-live");
+  var p=document.createElement("p");p.textContent="Something went wrong";
+  var b=document.createElement("button");b.type="button";b.textContent="Try again";
+  b.addEventListener("click",function(){run(query,true)});
+  out.appendChild(p);out.appendChild(b);
+  b.focus();
+}
+function showResults(query){
+  var n=query.toLowerCase();
+  var hits=CITIES.filter(function(c){return c.toLowerCase().indexOf(n)!==-1});
+  clear();
+  out.setAttribute("role","status");out.setAttribute("aria-live","polite");
+  if(!hits.length){out.textContent='No cities found for "'+query+'"';return}
+  var c=document.createElement("p");c.className="count";
+  c.textContent=hits.length+(hits.length===1?" city":" cities");
+  var ul=document.createElement("ul");
+  hits.forEach(function(h){var li=document.createElement("li");li.textContent=h;ul.appendChild(li)});
+  out.appendChild(c);out.appendChild(ul);
+}
+f.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(go.disabled)return;
+  var v=q.value.trim();
+  if(!v){verr.textContent="Enter a search term";q.setAttribute("aria-invalid","true");q.focus();return}
+  verr.textContent="";q.removeAttribute("aria-invalid");
+  run(v,false);
+});
+})();
+</script>
+</body>
+</html>

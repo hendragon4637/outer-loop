@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a city</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#595959;--border:#767676;--accent:#1d4ed8;--on-accent:#fff;--err:#b00020;--focus:#1d4ed8;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ececec;--muted:#b0b0b0;--border:#8c8c8c;--accent:#8ab0ff;--on-accent:#0b0b0b;--err:#ff8a99;--focus:#a9c4ff;--field:#1e1e1e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:36rem;margin:0 auto;padding:48px 20px}
+h1{font-size:2rem;line-height:1.25;margin:0 0 32px;font-weight:600}
+label{display:block;margin-bottom:8px;font-size:1rem}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+input,button{font:inherit;font-size:1rem;min-height:44px;border-radius:6px}
+input{flex:1 1 12rem;min-width:0;padding:8px 12px;border:1px solid var(--border);background:var(--field);color:var(--fg)}
+button{min-width:44px;padding:8px 20px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;font-weight:600}
+button:disabled{opacity:.7;cursor:not-allowed}
+input:focus-visible,button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#field-error,#fail{color:var(--err);margin:16px 0 0}
+#fail button{margin-left:8px;background:transparent;color:var(--fg);border-color:var(--border)}
+#status{margin:32px 0 0;color:var(--muted);overflow-wrap:anywhere}
+#count{margin:32px 0 8px;color:var(--muted)}
+ul{list-style:none;margin:0;padding:0}
+li{padding:12px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+li:last-child{border-bottom:1px solid var(--border)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Find a city</h1>
+<form id="f" novalidate>
+<label for="q">Search cities</label>
+<div class="row">
+<input id="q" type="text" autocomplete="off" aria-describedby="field-error">
+<button id="go" type="submit">Search</button>
+</div>
+<p id="field-error" role="alert" hidden></p>
+</form>
+<div id="fail" hidden><span role="alert" id="failmsg"></span><button id="retry" type="button">Try again</button></div>
+<p id="status" role="status" aria-live="polite">Search for a city to begin</p>
+<div id="results" hidden>
+<p id="count" role="status" aria-live="polite"></p>
+<ul id="list"></ul>
+</div>
+</main>
+<script>
+(function(){
+var CITIES=["Lisbon","Lima","London","Lagos","Lyon","Lille","Oslo","Porto"];
+var f=document.getElementById("f"),q=document.getElementById("q"),go=document.getElementById("go"),
+fe=document.getElementById("field-error"),fail=document.getElementById("fail"),failmsg=document.getElementById("failmsg"),
+retry=document.getElementById("retry"),st=document.getElementById("status"),res=document.getElementById("results"),
+cnt=document.getElementById("count"),list=document.getElementById("list");
+var busy=false,timer=null;
+function clear(){fe.hidden=true;fe.textContent="";fail.hidden=true;failmsg.textContent="";res.hidden=true;list.innerHTML="";cnt.textContent="";}
+function run(query,isRetry){
+  if(busy)return;
+  busy=true;go.disabled=true;retry.disabled=true;
+  clear();
+  st.textContent="Loading results...";
+  timer=setTimeout(function(){
+    busy=false;go.disabled=false;retry.disabled=false;
+    if(query.toLowerCase()==="error"&&!isRetry){
+      st.textContent="";
+      failmsg.textContent="Something went wrong";
+      fail.hidden=false;
+      retry.dataset.q=query;
+      retry.focus();
+      return;
+    }
+    var n=query.toLowerCase(),m=CITIES.filter(function(c){return c.toLowerCase().indexOf(n)!==-1;});
+    if(!m.length){st.textContent='No cities found for "'+query+'"';return;}
+    st.textContent="";
+    m.forEach(function(c){var li=document.createElement("li");li.textContent=c;list.appendChild(li);});
+    cnt.textContent=m.length+(m.length===1?" city":" cities");
+    res.hidden=false;
+  },600);
+}
+f.addEventListener("submit",function(e){
+  e.preventDefault();
+  if(busy)return;
+  var v=q.value.trim();
+  if(!v){clear();st.textContent="";fe.textContent="Enter a search term";fe.hidden=false;q.setAttribute("aria-invalid","true");q.focus();return;}
+  q.removeAttribute("aria-invalid");
+  run(v,false);
+});
+retry.addEventListener("click",function(){run(retry.dataset.q||q.value.trim(),true);});
+})();
+</script>
+</body>
+</html>

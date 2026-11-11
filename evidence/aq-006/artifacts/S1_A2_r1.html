@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Studio</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#4a4a4a;--line:#767676;--accent:#0b57d0;--focus:#0b57d0;--surface:#f4f4f2}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ececec;--muted:#c0c0c0;--line:#8f8f8f;--accent:#8ab4f8;--focus:#8ab4f8;--surface:#1e1e1e}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:break-word}
+a,button{color:var(--accent)}
+a:focus-visible,button:focus-visible,main:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-100px;min-height:44px;min-width:44px;display:inline-flex;align-items:center;padding:0 16px;background:var(--bg);border:1px solid var(--line);z-index:10}
+.skip:focus{top:8px}
+header{padding:16px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+h1{font-size:1.25rem;margin:0;font-weight:600}
+nav{flex-basis:100%}
+ul{list-style:none;margin:0;padding:0}
+nav a{display:flex;align-items:center;min-height:44px;min-width:44px;padding:0 12px;text-decoration:none;color:var(--fg);border-bottom:2px solid transparent}
+nav a:hover{color:var(--accent)}
+nav a[aria-current="page"]{border-bottom-color:var(--accent);color:var(--accent);font-weight:600}
+#menu-btn{min-height:44px;min-width:44px;padding:0 16px;font:inherit;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+#nav-links{display:none}
+#nav-links.open{display:block}
+main{max-width:40rem;margin:0 auto;padding:48px 24px 96px}
+main:focus{outline:none}
+main:focus-visible{outline:3px solid var(--focus)}
+h2{font-size:1.75rem;line-height:1.25;margin:0 0 16px;font-weight:600}
+p{margin:0 0 16px;color:var(--muted)}
+.status{font-size:.875rem;color:var(--muted);margin-top:32px}
+@media (min-width:768px){
+ header{flex-wrap:nowrap;padding:24px 48px}
+ nav{flex-basis:auto}
+ #menu-btn{display:none}
+ #nav-links,#nav-links.open{display:flex;gap:8px}
+ main{padding-top:80px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" id="skip">Skip to content</a>
+<header>
+ <h1>Northwind Studio</h1>
+ <button type="button" id="menu-btn" aria-expanded="false" aria-controls="nav-links">Menu</button>
+ <nav aria-label="Main">
+  <ul id="nav-links">
+   <li><a href="#home" data-view="home" aria-current="page">Home</a></li>
+   <li><a href="#work" data-view="work">Work</a></li>
+   <li><a href="#about" data-view="about">About</a></li>
+   <li><a href="#contact" data-view="contact">Contact</a></li>
+  </ul>
+ </nav>
+</header>
+<main id="main" tabindex="-1">
+ <section id="view-home"><h2>Welcome to Northwind</h2><p>A small studio making calm, considered digital work.</p></section>
+ <section id="view-work" hidden><h2>Selected work</h2><p>A few recent projects in identity, web and print.</p></section>
+ <section id="view-about" hidden><h2>About us</h2><p>We are a team of designers and developers who value clarity.</p></section>
+ <section id="view-contact" hidden><h2>Get in touch</h2><p>Write to hello@northwind.example and we will reply within two days.</p></section>
+ <p class="status" role="status" id="status">Showing Home view.</p>
+</main>
+<script>
+(function(){
+ var btn=document.getElementById('menu-btn'),list=document.getElementById('nav-links'),
+  links=[].slice.call(document.querySelectorAll('nav a')),main=document.getElementById('main'),
+  status=document.getElementById('status'),mq=window.matchMedia('(min-width:768px)');
+ function setMenu(open){btn.setAttribute('aria-expanded',open?'true':'false');list.classList.toggle('open',open);}
+ function show(v,label){
+  ['home','work','about','contact'].forEach(function(n){document.getElementById('view-'+n).hidden=(n!==v);});
+  links.forEach(function(a){if(a.dataset.view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  status.textContent='Showing '+label+' view.';
+ }
+ btn.addEventListener('click',function(){setMenu(btn.getAttribute('aria-expanded')!=='true');});
+ links.forEach(function(a){a.addEventListener('click',function(e){
+  e.preventDefault();show(a.dataset.view,a.textContent);
+  if(!mq.matches){setMenu(false);btn.focus();}
+ });});
+ document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){setMenu(false);btn.focus();}
+ });
+ document.getElementById('skip').addEventListener('click',function(e){e.preventDefault();main.focus();});
+ (mq.addEventListener?mq.addEventListener('change',function(){setMenu(false);}):mq.addListener(function(){setMenu(false);}));
+})();
+</script>
+</body>
+</html>

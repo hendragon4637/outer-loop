@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team directory</title>
+<style>
+:root{--fg:#222;--muted:#666;--line:#e3e3e0;--bg:#fafaf8;--accent:#2f5d8a}
+*{box-sizing:border-box}
+body{margin:0;padding:2rem 1.25rem 4rem;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:52rem;margin:0 auto}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.4rem}
+input{width:100%;max-width:20rem;padding:.6rem .75rem;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:4px}
+input:focus,button:focus-visible,.scroll:focus{outline:2px solid var(--accent);outline-offset:2px}
+#count{margin:1.25rem 0 .75rem;color:var(--muted);font-size:.9rem}
+#empty{margin:1rem 0;color:var(--fg)}
+.scroll{overflow-x:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff}
+table{border-collapse:collapse;width:100%;min-width:30rem}
+th,td{text-align:left;padding:.85rem 1rem;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-weight:600;padding:.4rem .5rem}
+th button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:.4rem .5rem;cursor:pointer;border-radius:4px}
+th button:hover{color:var(--accent)}
+th[aria-sort="ascending"] button::after{content:" \25B2";font-size:.7em;color:var(--accent)}
+th[aria-sort="descending"] button::after{content:" \25BC";font-size:.7em;color:var(--accent)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Team directory</h1>
+<label for="filter">Filter people</label>
+<input id="filter" type="text" autocomplete="off">
+<p id="count" aria-live="polite" aria-atomic="true">8 of 8 people</p>
+<p id="empty" hidden>No people match</p>
+<div class="scroll" id="region" role="region" aria-label="Team directory table" tabindex="0">
+<table id="tbl">
+<thead><tr>
+<th scope="col" data-key="0"><button type="button">Sort by Name</button></th>
+<th scope="col" data-key="1"><button type="button">Sort by Role</button></th>
+<th scope="col" data-key="2"><button type="button">Sort by Location</button></th>
+<th scope="col" data-key="3"><button type="button">Sort by Start date</button></th>
+</tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+</main>
+<script>
+(function(){
+var DATA=[["Ana Ruiz","Designer","Lisbon","2021-03-15"],["Ben Okafor","Engineer","Lagos","2019-07-01"],["Chloe Martin","Manager","Lyon","2020-01-20"],["Dev Patel","Engineer","Pune","2022-09-05"],["Elif Kaya","Analyst","Izmir","2018-11-12"],["Finn Larsen","Designer","Oslo","2023-02-27"],["Gita Rao","Manager","Mumbai","2017-05-30"],["Hugo Silva","Analyst","Porto","2021-12-08"]];
+var rows=DATA.slice(),sortKey=-1,dir=1;
+var body=document.getElementById("body"),count=document.getElementById("count"),
+empty=document.getElementById("empty"),filter=document.getElementById("filter"),
+ths=document.querySelectorAll("th[data-key]");
+function render(){
+  var q=filter.value.trim().toLowerCase();
+  var list=rows.filter(function(r){return !q||r[0].toLowerCase().indexOf(q)>-1||r[1].toLowerCase().indexOf(q)>-1;});
+  body.textContent="";
+  list.forEach(function(r){
+    var tr=document.createElement("tr");
+    r.forEach(function(v){var td=document.createElement("td");td.textContent=v;tr.appendChild(td);});
+    body.appendChild(tr);
+  });
+  count.textContent=list.length+" of "+DATA.length+" people";
+  empty.hidden=list.length>0;
+}
+function sortBy(k){
+  dir=(sortKey===k&&dir===1)?-1:1;
+  sortKey=k;
+  rows=DATA.slice().sort(function(a,b){
+    var c=k===3?(a[3]<b[3]?-1:a[3]>b[3]?1:0):a[k].localeCompare(b[k]);
+    return c*dir;
+  });
+  Array.prototype.forEach.call(ths,function(th){
+    if(+th.dataset.key===k)th.setAttribute("aria-sort",dir===1?"ascending":"descending");
+    else th.removeAttribute("aria-sort");
+  });
+  render();
+}
+Array.prototype.forEach.call(ths,function(th){
+  th.querySelector("button").addEventListener("click",function(){sortBy(+th.dataset.key);});
+});
+filter.addEventListener("input",render);
+render();
+})();
+</script>
+</body>
+</html>

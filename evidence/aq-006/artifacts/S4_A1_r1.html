@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team directory</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;padding:32px 16px 64px;background:#fff;color:#1f2933;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto}
+h1{font-size:28px;font-weight:600;margin:0 0 32px;line-height:1.2}
+label{display:block;font-size:14px;color:#3e4c59;margin-bottom:8px}
+input[type=search]{width:100%;max-width:360px;min-height:44px;padding:8px 12px;font:inherit;color:#1f2933;background:#fff;border:1px solid #616e7c;border-radius:4px}
+.status{margin:16px 0 24px;font-size:14px;color:#3e4c59;min-height:24px}
+.empty{color:#1f2933;font-weight:600}
+.scroll{overflow-x:auto;border:1px solid #cbd2d9;border-radius:4px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid #e4e7eb;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{padding:4px 8px;font-weight:600;background:#f5f7fa}
+th button{font:inherit;font-weight:600;color:#1f2933;background:transparent;border:0;border-radius:4px;min-width:24px;min-height:44px;padding:8px;cursor:pointer;text-align:left}
+th button:hover{background:#e4e7eb}
+th[aria-sort=ascending] button::after{content:" \25B2";font-size:12px}
+th[aria-sort=descending] button::after{content:" \25BC";font-size:12px}
+:focus-visible{outline:3px solid #0b5cad;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Team directory</h1>
+<label for="filter">Filter people</label>
+<input id="filter" type="search" autocomplete="off">
+<p class="status" id="status" aria-live="polite"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Team directory table, scrollable">
+<table>
+<thead><tr>
+<th scope="col" data-key="name"><button type="button">Sort by Name</button></th>
+<th scope="col" data-key="role"><button type="button">Sort by Role</button></th>
+<th scope="col" data-key="location"><button type="button">Sort by Location</button></th>
+<th scope="col" data-key="start"><button type="button">Sort by Start date</button></th>
+</tr></thead>
+<tbody id="body"></tbody>
+</table>
+</div>
+</main>
+<script>
+(function(){
+var data=[
+["Ana Ruiz","Designer","Lisbon","2021-03-15"],
+["Ben Okafor","Engineer","Lagos","2019-07-01"],
+["Chloe Martin","Manager","Lyon","2020-01-20"],
+["Dev Patel","Engineer","Pune","2022-09-05"],
+["Elif Kaya","Analyst","Izmir","2018-11-12"],
+["Finn Larsen","Designer","Oslo","2023-02-27"],
+["Gita Rao","Manager","Mumbai","2017-05-30"],
+["Hugo Silva","Analyst","Porto","2021-12-08"]
+].map(function(r){return {name:r[0],role:r[1],location:r[2],start:r[3]};});
+var keys=["name","role","location","start"];
+var sortKey=null,dir=1;
+var body=document.getElementById("body"),status=document.getElementById("status"),filter=document.getElementById("filter");
+var ths=document.querySelectorAll("th[data-key]");
+function render(){
+  var q=filter.value.trim().toLowerCase();
+  var rows=data.filter(function(p){return !q||p.name.toLowerCase().indexOf(q)>-1||p.role.toLowerCase().indexOf(q)>-1;});
+  if(sortKey){rows=rows.slice().sort(function(a,b){return a[sortKey]<b[sortKey]?-dir:a[sortKey]>b[sortKey]?dir:0;});}
+  body.textContent="";
+  rows.forEach(function(p){
+    var tr=document.createElement("tr");
+    keys.forEach(function(k){var td=document.createElement("td");td.textContent=p[k];tr.appendChild(td);});
+    body.appendChild(tr);
+  });
+  status.textContent=rows.length+" of "+data.length+" people";
+  if(!rows.length){var s=document.createElement("span");s.className="empty";s.textContent=" No people match";status.appendChild(s);}
+}
+ths.forEach(function(th){
+  th.querySelector("button").addEventListener("click",function(){
+    var k=th.getAttribute("data-key");
+    dir=(sortKey===k&&dir===1)?-1:1;
+    sortKey=k;
+    ths.forEach(function(o){if(o!==th)o.removeAttribute("aria-sort");});
+    th.setAttribute("aria-sort",dir===1?"ascending":"descending");
+    render();
+  });
+});
+filter.addEventListener("input",render);
+render();
+})();
+</script>
+</body>
+</html>

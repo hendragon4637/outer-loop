@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your account</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#fafaf8;color:#222;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:3rem 1.25rem 4rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+.field{margin-bottom:1.5rem}
+label{display:block;font-weight:500;margin-bottom:.375rem}
+.hint{color:#666;font-size:.875rem;margin:0 0 .375rem}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:.625rem .75rem;font:inherit;color:inherit;background:#fff;border:1px solid #8a8a85;border-radius:4px}
+input:focus-visible,button:focus-visible,a:focus-visible,#summary:focus-visible{outline:3px solid #2f5d8a;outline-offset:2px}
+input[aria-invalid="true"]{border-color:#a32020;border-width:2px}
+.err{color:#a32020;font-size:.875rem;margin:.375rem 0 0}
+.check{display:flex;align-items:center;gap:.625rem}
+.check input{width:1.125rem;height:1.125rem;margin:0}
+.check label{margin:0;font-weight:400}
+.actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+button{font:inherit;padding:.625rem 1.25rem;border-radius:4px;border:1px solid #2f5d8a;cursor:pointer;min-height:2.75rem}
+button[type=submit]{background:#2f5d8a;color:#fff}
+#toggle{background:#fff;color:#2f5d8a}
+#summary{border:2px solid #a32020;background:#fff;padding:1rem 1.25rem;margin-bottom:2rem;border-radius:4px}
+#summary h2{font-size:1.125rem;margin:0 0 .5rem;color:#a32020}
+#summary ul{margin:0;padding-left:1.25rem}
+#summary a{color:#a32020}
+[hidden]{display:none!important}
+#done{font-size:1.125rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Create your account</h1>
+<div id="summary" tabindex="-1" hidden>
+<h2 id="summary-title"></h2>
+<ul id="summary-list"></ul>
+</div>
+<form id="form" novalidate>
+<div class="field">
+<label for="name">Full name</label>
+<input type="text" id="name" name="name" autocomplete="name" aria-describedby="name-err">
+<p class="err" id="name-err" hidden></p>
+</div>
+<div class="field">
+<label for="email">Email</label>
+<input type="email" id="email" name="email" autocomplete="email" aria-describedby="email-err">
+<p class="err" id="email-err" hidden></p>
+</div>
+<div class="field">
+<label for="password">Password</label>
+<p class="hint" id="password-hint">At least 12 characters</p>
+<input type="password" id="password" name="password" autocomplete="new-password" aria-describedby="password-hint password-err">
+<p class="err" id="password-err" hidden></p>
+</div>
+<div class="field">
+<label for="confirm">Confirm password</label>
+<input type="password" id="confirm" name="confirm" autocomplete="new-password" aria-describedby="confirm-err">
+<p class="err" id="confirm-err" hidden></p>
+</div>
+<div class="field">
+<div class="check">
+<input type="checkbox" id="terms" name="terms" aria-describedby="terms-err">
+<label for="terms">I agree to the Terms</label>
+</div>
+<p class="err" id="terms-err" hidden></p>
+</div>
+<div class="actions">
+<button type="submit">Create account</button>
+<button type="button" id="toggle" aria-controls="password confirm">Show password</button>
+</div>
+</form>
+<p id="done" role="status" hidden></p>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var form=$('form'),summary=$('summary'),list=$('summary-list'),title=$('summary-title');
+var fields=[
+ {id:'name',label:'Full name',msg:'Enter your full name',ok:function(v){return v.trim()!==''}},
+ {id:'email',label:'Email',msg:'Enter a valid email address',ok:function(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())}},
+ {id:'password',label:'Password',msg:'Use at least 12 characters',ok:function(v){return v.length>=12}},
+ {id:'confirm',label:'Confirm password',msg:'Passwords do not match',ok:function(v){return v===$('password').value}},
+ {id:'terms',label:'I agree to the Terms',msg:'You must accept the Terms',ok:function(v,el){return el.checked}}
+];
+var flagged={};
+function valid(f){var el=$(f.id);return f.ok(el.value,el)}
+function setField(f,bad){
+ var el=$(f.id),m=$(f.id+'-err');
+ if(bad){el.setAttribute('aria-invalid','true');m.textContent=f.msg;m.hidden=false}
+ else{el.removeAttribute('aria-invalid');m.textContent='';m.hidden=true}
+}
+function renderSummary(focus){
+ var bad=fields.filter(function(f){return flagged[f.id]});
+ if(!bad.length){summary.hidden=true;list.innerHTML='';title.textContent='';return}
+ title.textContent=bad.length===1?'There is 1 problem':'There are '+bad.length+' problems';
+ list.innerHTML='';
+ bad.forEach(function(f){
+  var li=document.createElement('li'),a=document.createElement('a');
+  a.href='#'+f.id;a.textContent=f.msg;
+  a.addEventListener('click',function(e){e.preventDefault();$(f.id).focus()});
+  li.appendChild(a);list.appendChild(li);
+ });
+ summary.hidden=false;
+ if(focus)summary.focus();
+}
+function recheck(){
+ fields.forEach(function(f){
+  if(flagged[f.id]&&valid(f)){flagged[f.id]=false;setField(f,false)}
+ });
+ renderSummary(false);
+}
+form.addEventListener('submit',function(e){
+ e.preventDefault();
+ var any=false;
+ fields.forEach(function(f){
+  var bad=!valid(f);flagged[f.id]=bad;setField(f,bad);if(bad)any=true;
+ });
+ if(any){renderSummary(true);return}
+ summary.hidden=true;
+ form.hidden=true;
+ var d=$('done');d.textContent='Account created for '+$('email').value.trim();d.hidden=false;
+});
+form.addEventListener('input',recheck);
+form.addEventListener('change',recheck);
+$('toggle').addEventListener('click',function(){
+ var b=$('toggle'),show=b.textContent==='Show password';
+ $('password').type=show?'text':'password';
+ $('confirm').type=show?'text':'password';
+ b.textContent=show?'Hide password':'Show password';
+});
+})();
+</script>
+</body>
+</html>

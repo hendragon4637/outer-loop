@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;line-height:1.6;color:#2b2f33;background:#faf9f7}
+.skip{position:absolute;left:1rem;top:-4rem;background:#2b2f33;color:#fff;padding:.6rem 1rem;border-radius:4px;z-index:10}
+.skip:focus{top:1rem}
+header{max-width:60rem;margin:0 auto;padding:2rem 1.5rem 1rem;border-bottom:1px solid #e4e1dc}
+h1{margin:0 0 1rem;font-size:1.5rem;font-weight:600;letter-spacing:.02em}
+nav ul{list-style:none;margin:0;padding:0;display:flex;gap:2rem}
+nav a{color:#4a5560;text-decoration:none;padding:.4rem 0;border-bottom:2px solid transparent;display:inline-block}
+nav a:hover{color:#1f3a4d}
+nav a[aria-current="page"]{color:#1f3a4d;border-bottom-color:#1f3a4d}
+a:focus-visible,button:focus-visible,main:focus-visible{outline:3px solid #3b7ea1;outline-offset:3px}
+main{max-width:60rem;margin:0 auto;padding:3rem 1.5rem 5rem}
+main:focus{outline:none}
+h2{font-size:1.75rem;font-weight:500;margin:0 0 1rem}
+p{max-width:38rem;margin:0}
+.menu-btn{display:none;font:inherit;background:none;border:1px solid #b9b4ac;border-radius:4px;padding:.5rem 1rem;color:#2b2f33;cursor:pointer}
+@media (max-width:767.98px){
+ .menu-btn{display:inline-block}
+ nav ul{display:none;flex-direction:column;gap:.25rem;margin-top:1rem}
+ nav ul.open{display:flex}
+ nav a{display:block;padding:.6rem 0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content" id="skip">Skip to content</a>
+<header>
+<h1>Northwind Studio</h1>
+<nav aria-label="Main" id="nav">
+<button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">Menu</button>
+<ul id="navLinks">
+<li><a href="#home" data-view="home">Home</a></li>
+<li><a href="#work" data-view="work">Work</a></li>
+<li><a href="#about" data-view="about">About</a></li>
+<li><a href="#contact" data-view="contact">Contact</a></li>
+</ul>
+</nav>
+</header>
+<main id="content" tabindex="-1">
+<section id="view-home" data-view="home"><h2>Welcome to Northwind</h2><p>A small studio making calm, considered design for people who value clarity.</p></section>
+<section id="view-work" data-view="work" hidden><h2>Selected work</h2><p>A few recent projects: identity, editorial and web design.</p></section>
+<section id="view-about" data-view="about" hidden><h2>About us</h2><p>We are a team of designers and developers working together since 2015.</p></section>
+<section id="view-contact" data-view="contact" hidden><h2>Get in touch</h2><p>Write to hello@northwind.example and we will reply within two days.</p></section>
+</main>
+<script>
+(function(){
+var links=[].slice.call(document.querySelectorAll('#navLinks a'));
+var views=[].slice.call(document.querySelectorAll('main section'));
+var btn=document.getElementById('menuBtn');
+var list=document.getElementById('navLinks');
+var main=document.getElementById('content');
+var mq=window.matchMedia('(min-width:768px)');
+function show(name){
+ views.forEach(function(v){v.hidden=v.getAttribute('data-view')!==name;});
+ links.forEach(function(a){
+  if(a.getAttribute('data-view')===name)a.setAttribute('aria-current','page');
+  else a.removeAttribute('aria-current');
+ });
+}
+function setMenu(open){
+ btn.setAttribute('aria-expanded',open?'true':'false');
+ list.classList.toggle('open',open);
+}
+links.forEach(function(a){
+ a.addEventListener('click',function(e){
+  e.preventDefault();
+  show(a.getAttribute('data-view'));
+  if(!mq.matches){setMenu(false);btn.focus();}
+ });
+});
+btn.addEventListener('click',function(){setMenu(btn.getAttribute('aria-expanded')!=='true');});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){setMenu(false);btn.focus();}
+});
+document.getElementById('skip').addEventListener('click',function(e){
+ e.preventDefault();main.focus();
+});
+function onMq(){if(mq.matches)setMenu(false);}
+if(mq.addEventListener)mq.addEventListener('change',onMq);else mq.addListener(onMq);
+show('home');
+})();
+</script>
+</body>
+</html>

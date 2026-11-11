@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team directory</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --text: #1a1a1a;
+  --muted: #505050;
+  --border: #767676;
+  --line: #d9d9d9;
+  --surface: #f5f5f5;
+  --focus: #0b57d0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121212;
+    --text: #ececec;
+    --muted: #b8b8b8;
+    --border: #8c8c8c;
+    --line: #333333;
+    --surface: #1e1e1e;
+    --focus: #8ab4ff;
+  }
+}
+* { box-sizing: border-box; }
+html { font-size: 100%; }
+body {
+  margin: 0;
+  padding: 2rem 1rem 3rem;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+main { max-width: 56rem; margin: 0 auto; }
+h1 { font-size: 1.75rem; font-weight: 600; margin: 0 0 2rem; line-height: 1.25; }
+label { display: block; margin-bottom: 0.5rem; font-size: 1rem; }
+input[type="text"] {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.count { margin: 1.25rem 0 1rem; color: var(--muted); font-size: 0.9375rem; }
+.empty { margin: 0 0 1rem; font-size: 1rem; }
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+table { width: 100%; min-width: 32rem; border-collapse: collapse; font-size: 1rem; }
+th, td { text-align: left; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+thead th { background: var(--surface); padding: 0.25rem 0.5rem; font-weight: 600; }
+th button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.5rem 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+th button:hover { border-color: var(--border); }
+th[aria-sort="ascending"] button::after { content: " \25B2"; font-size: 0.875rem; }
+th[aria-sort="descending"] button::after { content: " \25BC"; font-size: 0.875rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Team directory</h1>
+  <label for="filter">Filter people</label>
+  <input type="text" id="filter" autocomplete="off">
+  <p class="count" id="count" role="status" aria-live="polite">8 of 8 people</p>
+  <p class="empty" id="empty" role="status" aria-live="polite"></p>
+  <div class="scroll" role="region" aria-label="Team directory table, scrollable" tabindex="0">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th scope="col" data-key="0"><button type="button">Sort by Name</button></th>
+          <th scope="col" data-key="1"><button type="button">Sort by Role</button></th>
+          <th scope="col" data-key="2"><button type="button">Sort by Location</button></th>
+          <th scope="col" data-key="3"><button type="button">Sort by Start date</button></th>
+        </tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+(function () {
+  var people = [
+    ["Ana Ruiz", "Designer", "Lisbon", "2021-03-15"],
+    ["Ben Okafor", "Engineer", "Lagos", "2019-07-01"],
+    ["Chloe Martin", "Manager", "Lyon", "2020-01-20"],
+    ["Dev Patel", "Engineer", "Pune", "2022-09-05"],
+    ["Elif Kaya", "Analyst", "Izmir", "2018-11-12"],
+    ["Finn Larsen", "Designer", "Oslo", "2023-02-27"],
+    ["Gita Rao", "Manager", "Mumbai", "2017-05-30"],
+    ["Hugo Silva", "Analyst", "Porto", "2021-12-08"]
+  ];
+  var rows = people.map(function (p, i) { return { d: p, i: i }; });
+  var sortKey = -1, sortDir = "ascending";
+  var body = document.getElementById("body");
+  var filter = document.getElementById("filter");
+  var count = document.getElementById("count");
+  var empty = document.getElementById("empty");
+  var ths = document.querySelectorAll("th[data-key]");
+
+  function render() {
+    var q = filter.value.trim().toLowerCase();
+    var list = rows.filter(function (r) {
+      return !q || r.d[0].toLowerCase().indexOf(q) > -1 || r.d[1].toLowerCase().indexOf(q) > -1;
+    });
+    if (sortKey > -1) {
+      var s = sortDir === "ascending" ? 1 : -1;
+      list.sort(function (a, b) {
+        var x = a.d[sortKey], y = b.d[sortKey];
+        var c = sortKey === 3 ? (x < y ? -1 : x > y ? 1 : 0) : x.localeCompare(y);
+        return c ? c * s : a.i - b.i;
+      });
+    }
+    body.textContent = "";
+    list.forEach(function (r) {
+      var tr = document.createElement("tr");
+      r.d.forEach(function (v) {
+        var td = document.createElement("td");
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    count.textContent = list.length + " of " + rows.length + " people";
+    empty.textContent = list.length ? "" : "No people match";
+  }
+
+  ths.forEach(function (th) {
+    th.querySelector("button").addEventListener("click", function () {
+      var k = Number(th.getAttribute("data-key"));
+      sortDir = (sortKey === k && sortDir === "ascending") ? "descending" : "ascending";
+      sortKey = k;
+      ths.forEach(function (o) { o.removeAttribute("aria-sort"); });
+      th.setAttribute("aria-sort", sortDir);
+      render();
+    });
+  });
+  filter.addEventListener("input", render);
+  render();
+})();
+</script>
+</body>
+</html>
