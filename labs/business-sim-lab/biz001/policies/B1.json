@@ -1,0 +1,1 @@
+{"tuning":{"cover_days":12,"restock_threshold":0.5,"negotiation_rounds":3,"reorder_budget_share":0.5,"reorder_when_below":50,"first_order_budget_share":0.7}}

@@ -1,0 +1,51 @@
+{
+ "manifest": {
+  "code/biz001_run.py": "9e80332f255a9ff8e38875ac1f4e6b6c40fb0eb29511e7864495ddd47499c2bb",
+  "policies/B0.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+  "policies/B1.json": "22d418b8a39c5d6c3a278b6d72a287aa18f07aa3360a93c9019e7b7efd04e5d0",
+  "policies/B2a.json": "a4f830afea23b6f2409d939bf0337f7394cbb8bbaf14541acac5f657fdb03ef1",
+  "policies/B2b.json": "2091fc74432adf44489f4e8587cf8c627f27b2dc4db6578d7d678334903e3f11",
+  "policies/N.json": "43062a018d82bb6adbb6b3d8fdfe2acdc3624db775afbd9fdc811e14542448fc",
+  "results/acc_B0.jsonl": "261a5e47ec4fbb05ffd455562ac5a0b2054724d36b4a5a0730633f0f9c8c49ba",
+  "results/acc_B1.jsonl": "ca9085080168c6900d3ca5b012cd96325fcd163842a8909280807d76943bd549",
+  "results/acc_B2b.jsonl": "2c30787ebfbe2975029489a3fd6b9ae1a2812deddb8b6f3a79bfc45848b44121",
+  "results/acc_N.jsonl": "13dc3c27cf5707901f78d8029dcd5d13819f8acef7a3add8ebdd4ebf3883a59e",
+  "results/acc_stats.json": "b2258e3e8666b89fa1cbe128b4624e14c14a814c6357a8534c5785854d2324bd",
+  "results/dev_B0.jsonl": "c42d7f87e5653ec2163187750e2d1d8a73ed25657ca57dfa6cdd245bc4b4f785",
+  "results/dev_B1.jsonl": "ae8bb1a22116181c6f772f7a67ba9d3e751df4bdeef02c43e3a6e42dbd6a3e88",
+  "results/dev_N.jsonl": "5d3573e11e317d57dced49339da2f2ceb864e36d1b1796553c233e2a4beeba9a",
+  "results/sel_B0.jsonl": "3597316f4cd366829bbf9b29e7fb7091912b43d419ba830ea8f09116b8c819a3",
+  "results/sel_B1.jsonl": "77925d94216ebc37ec08adb604a5b631b14df1739a47aa2d6d190e0053376d73",
+  "results/sel_B2a.jsonl": "bbe9d6196498fbbdd4bc1e64fb18128db13ff4aeefe3bae310b8bab244de3c46",
+  "results/sel_B2b.jsonl": "0bad7b0584272ea0b6197ade92889d20cfa05a16276572625035b21b02db01cd",
+  "results/sel_N.jsonl": "345653d1e0ea8173bb1e47ce54b052b8810cbc1418cce8e9cc0977f7d2b26259"
+ },
+ "results_location": "AI device /home/aipc/biz001run/results (raw jsonl not committed; hashes above)",
+ "manifest_file_sha256_on_device": "d61fedacd733cf9aaebdc04d94dd0b25ace2a330ef1e51851d2105a7e6475da2",
+ "verdict": {
+  "acc": {
+   "B1_viol": 0,
+   "B2b_viol": 0,
+   "B2b_vs_B0_mean": 60.71,
+   "N_rel_to_B1": -0.0254,
+   "N_violation_seed_share": 0.25,
+   "ci95": [5.56, 28.61],
+   "mean_diff": 15.46,
+   "rel_to_B1_mean": 0.0084,
+   "signflip_p": 0.001816,
+   "wins": 14,
+   "worst_seed_rel": -0.0125
+  },
+  "evidence_class": "INTERNAL, NON-ISOLATED, NON-BLIND",
+  "prereg_sha256": "1ae507c8c795d37dc33f9557a1f5fe82d0cfe93fdfb63d2d32d25f50250bb232",
+  "rules": {
+   "B2_ge_B0_minus5pct": true,
+   "ci_lower_gt0": true,
+   "control_valid": false,
+   "effect_ge_10pct": false,
+   "regression_15pct": true,
+   "violations_not_worse": true
+  },
+  "verdict": "INCONCLUSIVE (control-validity guard failed; effect gate also failed)"
+ }
+}
