@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf9;color:#222;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:48px 24px 64px}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 40px}
+fieldset{border:0;border-top:1px solid #e3e3e0;margin:0 0 40px;padding:24px 0 0}
+legend{padding:0 12px 0 0;font-size:1.1rem;font-weight:600}
+.field{margin-bottom:20px}
+label{display:block;font-size:.9rem;color:#555;margin-bottom:6px}
+input[type=text],input[type=email],input[type=password]{width:100%;padding:10px 12px;font:inherit;color:inherit;background:#fff;border:1px solid #cfcfcb;border-radius:6px}
+input:focus-visible,button:focus-visible{outline:2px solid #3b5b7a;outline-offset:2px}
+.check{min-height:44px;display:flex;align-items:center;gap:10px;margin-bottom:12px;color:#222;font-size:1rem}
+.check input{width:24px;height:24px;flex:none;accent-color:#3b5b7a;margin:0}
+.actions{display:flex;gap:12px;flex-wrap:wrap}
+button{font:inherit;padding:10px 20px;border-radius:6px;border:1px solid #cfcfcb;background:#fff;color:#222;cursor:pointer;min-height:44px}
+button.primary{background:#3b5b7a;border-color:#3b5b7a;color:#fff}
+@media (max-width:480px){main{padding:32px 20px 48px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Account settings</h1>
+<form action="#" method="post">
+<fieldset>
+<legend>Profile</legend>
+<div class="field"><label for="name">Name</label><input id="name" name="name" type="text" autocomplete="name"></div>
+<div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
+</fieldset>
+<fieldset>
+<legend>Notifications</legend>
+<label class="check"><input type="checkbox" name="n_email" checked> Email updates</label>
+<label class="check"><input type="checkbox" name="n_security"> Security alerts</label>
+<label class="check"><input type="checkbox" name="n_news"> Product news</label>
+</fieldset>
+<fieldset>
+<legend>Security</legend>
+<div class="field"><label for="cur">Current password</label><input id="cur" name="current_password" type="password" autocomplete="current-password"></div>
+<div class="field"><label for="new">New password</label><input id="new" name="new_password" type="password" autocomplete="new-password"></div>
+</fieldset>
+<div class="actions">
+<button type="submit" class="primary">Save changes</button>
+<button type="reset">Cancel</button>
+</div>
+</form>
+</main>
+</body>
+</html>
