@@ -1,0 +1,16 @@
+Disposable scratch task (lane E experiment AQ-006). Build ONE self-contained file /tmp/aq006x/run/S2_A1_r1/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Create your account'. Form fields labelled 'Full name', 'Email', 'Password' (hint: at least 12 characters), 'Confirm password', a checkbox 'I agree to the Terms', a button 'Create account' and a button 'Show password' that toggles visibility of both password fields (its label becomes 'Hide password'). Submitting with problems must not submit: show an error summary with the heading 'There are 5 problems' (count matches the actual number), each item linking to its field, move keyboard focus to that summary, mark each bad field aria-invalid='true' with its own inline message: 'Enter your full name', 'Enter a valid email address', 'Use at least 12 characters', 'Passwords do not match', 'You must accept the Terms'. Fixing a field removes its message and updates the summary count immediately (on input), and when all are fixed the summary disappears. A valid submit replaces the form with 'Account created for <email>'. Must work at 390px and 1280px wide.
+Style: minimal, generous whitespace, restrained palette
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq006x/run/S2_A1_r1/. Do not read, list or write anything outside that directory (you may read this brief file).
+
+Playbook to follow:
+AQ005-PB-1 (candidate playbook, internal). Before finishing, check and fix every item:
+1. Every text node is at least 12px, including footers, captions, table cells and labels.
+2. Text contrast is at least 4.5:1 against its actual background, including buttons, links and muted text.
+3. Every interactive target (links, buttons, inputs, checkboxes, radios, summaries) is at least 24x24 CSS px at 390px width; set explicit min-width/min-height and padding, including footer and nav links.
+4. Every link, button, field, summary and scrollable region shows a visible keyboard focus indicator (outline of 2px or more). Never remove outlines.
+5. Every form control has an associated label.
+6. No horizontal page overflow and no clipped text at 390px and 1280px; a table wider than the viewport sits in a tabindex=0 container with an aria-label and overflow-x:auto.
+7. If you can render the page at 390px and 1280px, do so and re-check items 1-6 before returning.
+
+Return: file path, sha256 of the file, and a one-line note of any requirement you could not meet.

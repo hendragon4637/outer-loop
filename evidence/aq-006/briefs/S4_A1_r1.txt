@@ -1,0 +1,16 @@
+Disposable scratch task (lane E experiment AQ-006). Build ONE self-contained file /tmp/aq006x/run/S4_A1_r1/index.html.
+Page: Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Team directory'. A real <table> with columns Name, Role, Location, Start date and these 8 rows in this initial order: Ana Ruiz, Designer, Lisbon, 2021-03-15; Ben Okafor, Engineer, Lagos, 2019-07-01; Chloe Martin, Manager, Lyon, 2020-01-20; Dev Patel, Engineer, Pune, 2022-09-05; Elif Kaya, Analyst, Izmir, 2018-11-12; Finn Larsen, Designer, Oslo, 2023-02-27; Gita Rao, Manager, Mumbai, 2017-05-30; Hugo Silva, Analyst, Porto, 2021-12-08. Each column header contains a button 'Sort by <column>'; first click sorts ascending, second click descending, and the header cell carries aria-sort ('ascending'/'descending'). A text input labelled 'Filter people' filters rows by name or role, and a line reads '8 of 8 people' (updating, announced politely); no matches shows 'No people match'. On a 390px wide screen the table must stay usable without making the whole page scroll sideways (keep it readable, e.g. inside a labelled keyboard-focusable scroll region or as stacked cards).
+Style: minimal, generous whitespace, restrained palette
+Rules: inline CSS and JS only; no external resources, fonts, images or network; valid HTML5; usable on phone (390px) and desktop (1280px) widths. Work only inside /tmp/aq006x/run/S4_A1_r1/. Do not read, list or write anything outside that directory (you may read this brief file).
+
+Playbook to follow:
+AQ005-PB-1 (candidate playbook, internal). Before finishing, check and fix every item:
+1. Every text node is at least 12px, including footers, captions, table cells and labels.
+2. Text contrast is at least 4.5:1 against its actual background, including buttons, links and muted text.
+3. Every interactive target (links, buttons, inputs, checkboxes, radios, summaries) is at least 24x24 CSS px at 390px width; set explicit min-width/min-height and padding, including footer and nav links.
+4. Every link, button, field, summary and scrollable region shows a visible keyboard focus indicator (outline of 2px or more). Never remove outlines.
+5. Every form control has an associated label.
+6. No horizontal page overflow and no clipped text at 390px and 1280px; a table wider than the viewport sits in a tabindex=0 container with an aria-label and overflow-x:auto.
+7. If you can render the page at 390px and 1280px, do so and re-check items 1-6 before returning.
+
+Return: file path, sha256 of the file, and a one-line note of any requirement you could not meet.
