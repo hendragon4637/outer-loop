@@ -4,8 +4,11 @@
 Part A (pure Python) runs anywhere (set AQ005_REQUIRE_CONFINEMENT=1 to make a missing sandbox fail). Part B (confined exec) needs bubblewrap + `systemd-run --user`
 and is skipped otherwise. Prints no secret values; the canary is random and only checked for absence.
 """
+import base64
 import json
 import os
+import struct
+import zlib
 import secrets
 import shutil
 import subprocess
@@ -31,6 +34,15 @@ def _can_confine():
 
 
 CAN_CONFINE = _can_confine()
+
+
+def make_png(w=4, h=4):
+    raw = b"".join(b"\x00" + b"\xff\x00\x00" * w for _ in range(h))
+    def chunk(t, d):
+        c = struct.pack(">I", len(d)) + t + d
+        return c + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 
 class Base(unittest.TestCase):
@@ -135,7 +147,7 @@ class PartA(Base):
         by = {r["id"]: r for r in rs if r["id"] is not None}
         self.assertEqual(by[1]["result"]["serverInfo"]["name"], "builder-exec-prototype")
         self.assertEqual(sorted(t["name"] for t in by[2]["result"]["tools"]),
-                         ["builder_exec", "builder_list", "builder_read", "builder_write"])
+                         ["builder_exec", "builder_list", "builder_read", "builder_view_image", "builder_write"])
         self.assertFalse(by[3]["result"]["isError"])
         self.assertTrue(by[4]["result"]["isError"])
         self.assertTrue(by[5]["result"]["isError"])
@@ -168,7 +180,7 @@ class PartA(Base):
         rc, rs = self._serve(b"".join(bad) + good)
         self.assertEqual(rc, 0)
         self.assertEqual(rs[-1]["id"], 99)  # still alive and answering after every bad input
-        self.assertEqual(len(rs[-1]["result"]["tools"]), 4)
+        self.assertEqual(len(rs[-1]["result"]["tools"]), 5)
 
     def test_list_edge_cases(self):
         be.tool_write(self.root, "ok.txt", "ok")
@@ -206,6 +218,67 @@ class PartA(Base):
         be.tool_write(self.root, "a.txt", "y")
         self.assertEqual([n for n in os.listdir(self.root) if n.startswith(".tmp-")], [])
         self.assertEqual(be.tool_read(self.root, "a.txt")["content"], "y")
+
+    def test_view_image_returns_image_block_and_hash(self):
+        png = make_png()
+        with open(os.path.join(self.root, "shot.png"), "wb") as f:
+            f.write(png)
+        r = be.handle(self.root, {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                  "params": {"name": "builder_view_image", "arguments": {"path": "shot.png"}}})
+        blocks = r["result"]["content"]
+        self.assertFalse(r["result"]["isError"])
+        self.assertEqual(blocks[0]["type"], "image")
+        self.assertEqual(blocks[0]["mimeType"], "image/png")
+        self.assertEqual(base64.b64decode(blocks[0]["data"]), png)
+        self.assertEqual(json.loads(blocks[1]["text"])["sha256"], __import__("hashlib").sha256(png).hexdigest())
+
+    def test_view_image_refusals(self):
+        w = lambda n, b: open(os.path.join(self.root, n), "wb").write(b)
+        w("fake.png", b"<html>not a png</html>")
+        w("big.png", make_png() + b"0" * (be.MAX_IMAGE + 1))
+        w("note.txt", b"hello")
+        os.symlink(self.outside, os.path.join(self.root, "link.png"))
+        for bad in ["fake.png", "big.png", "note.txt", "link.png", "missing.png", "../x.png", ".h.png"]:
+            r = be.handle(self.root, {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                                      "params": {"name": "builder_view_image", "arguments": {"path": bad}}})
+            self.assertTrue(r["result"]["isError"], bad)
+            self.assertNotIn("image", [b["type"] for b in r["result"]["content"]], bad)
+
+    def test_ping_and_protocol_negotiation(self):
+        self.assertEqual(be.handle(self.root, {"jsonrpc": "2.0", "id": 1, "method": "ping"})["result"], {})
+        for want, got in [("2025-06-18", "2025-06-18"), ("2024-11-05", "2024-11-05"), ("1999-01-01", "2025-06-18")]:
+            r = be.handle(self.root, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                                      "params": {"protocolVersion": want}})
+            self.assertEqual(r["result"]["protocolVersion"], got)
+
+    def test_real_mcp_sdk_client(self):
+        try:
+            import asyncio
+            from mcp import ClientSession, StdioServerParameters
+            from mcp.client.stdio import stdio_client
+        except ImportError:
+            self.skipTest("mcp SDK not installed (pip install mcp in a venv to run this test)")
+        png = make_png()
+        with open(os.path.join(self.root, "shot.png"), "wb") as f:
+            f.write(png)
+
+        async def go():
+            params = StdioServerParameters(command=sys.executable, args=["-I", os.path.join(HERE, "builder_exec.py"), self.root])
+            async with stdio_client(params) as (r, w):
+                async with ClientSession(r, w) as sess:
+                    await sess.initialize()
+                    names = sorted(t.name for t in (await sess.list_tools()).tools)
+                    wr = await sess.call_tool("builder_write", {"path": "i.html", "content": "<p>x</p>"})
+                    bad = await sess.call_tool("builder_read", {"path": "../x"})
+                    img = await sess.call_tool("builder_view_image", {"path": "shot.png"})
+                    await sess.send_ping()
+                    return names, wr, bad, img
+        names, wr, bad, img = asyncio.run(go())
+        self.assertEqual(names, ["builder_exec", "builder_list", "builder_read", "builder_view_image", "builder_write"])
+        self.assertFalse(wr.is_error)
+        self.assertTrue(bad.is_error)
+        self.assertEqual(img.content[0].type, "image")
+        self.assertEqual(base64.b64decode(img.content[0].data), png)
 
     def test_bad_workspace_args(self):
         for args in ([], [self.tmp + "/nonexistent"], [self.root, "extra"]):
