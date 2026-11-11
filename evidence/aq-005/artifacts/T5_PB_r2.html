@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#f3f4f6;color:#1f2937;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:28px;line-height:1.2;margin:16px 0 16px}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 8px rgba(0,0,0,.08),0 8px 24px rgba(0,0,0,.06);padding:20px;margin:0 0 16px;border:0;min-width:0}
+.card h2{font-size:20px;margin:0 0 4px;padding:0}
+.hint{font-size:14px;color:#4b5563;margin:0 0 12px}
+.field{margin:0 0 14px}
+label{display:block;font-size:16px;font-weight:600;margin:0 0 4px}
+input[type=text],input[type=email],input[type=password]{display:block;width:100%;min-height:44px;padding:10px 12px;font:inherit;color:#1f2937;background:#fff;border:1px solid #6b7280;border-radius:10px}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;padding:4px 0;font-weight:400;margin:0}
+.check input{width:24px;height:24px;min-width:24px;min-height:24px;margin:0;flex:none}
+input:focus-visible,button:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+input:focus{outline:3px solid #1d4ed8;outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:flex-end;margin:0 0 16px}
+button{min-width:120px;min-height:44px;padding:10px 20px;font:inherit;font-weight:600;border-radius:10px;cursor:pointer}
+.primary{background:#1d4ed8;color:#fff;border:2px solid #1d4ed8}
+.secondary{background:#fff;color:#1f2937;border:2px solid #4b5563}
+@media (max-width:480px){.actions button{flex:1 1 100%}.card{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Account settings</h1>
+<form action="#" method="post">
+<fieldset class="card">
+<legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Profile</legend>
+<h2>Profile</h2>
+<p class="hint">Your name and email address.</p>
+<div class="field"><label for="name">Name</label><input type="text" id="name" name="name" autocomplete="name"></div>
+<div class="field"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email"></div>
+</fieldset>
+<fieldset class="card">
+<legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Notifications</legend>
+<h2>Notifications</h2>
+<p class="hint">Choose what we email you about.</p>
+<label class="check" for="n1"><input type="checkbox" id="n1" name="n_product" checked>Product updates</label>
+<label class="check" for="n2"><input type="checkbox" id="n2" name="n_security">Security alerts</label>
+<label class="check" for="n3"><input type="checkbox" id="n3" name="n_digest">Weekly digest</label>
+</fieldset>
+<fieldset class="card">
+<legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Security</legend>
+<h2>Security</h2>
+<p class="hint">Change your password.</p>
+<div class="field"><label for="cur">Current password</label><input type="password" id="cur" name="current" autocomplete="current-password"></div>
+<div class="field"><label for="new">New password</label><input type="password" id="new" name="new" autocomplete="new-password"></div>
+</fieldset>
+<div class="actions">
+<button type="button" class="secondary">Cancel</button>
+<button type="submit" class="primary">Save changes</button>
+</div>
+</form>
+</main>
+</body>
+</html>

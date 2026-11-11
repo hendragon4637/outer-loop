@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow mornings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;background:#faf8f5;color:#1f2933;font-family:Georgia,"Times New Roman",serif;font-size:1.125rem;line-height:1.6;overflow-wrap:break-word}
+main,footer{max-width:68rem;margin:0 auto;padding:0 1.25rem}
+.hero{padding:5rem 0 4rem;max-width:44rem}
+h1{font-size:2.25rem;line-height:1.2;margin:0 0 1.5rem;font-weight:700}
+.sub{font-size:1.25rem;color:#4a5560;margin:0 0 2.5rem}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1d4ed8;outline-offset:3px}
+.btn{display:inline-block;min-width:44px;min-height:44px;padding:.75rem 1.75rem;background:#2f4a3c;color:#fff;border:2px solid #2f4a3c;border-radius:4px;font:inherit;font-size:1rem;text-decoration:none;cursor:pointer;line-height:1.4}
+.btn:hover{background:#223a2d}
+.cards{display:grid;grid-template-columns:1fr;gap:1.5rem;padding:2rem 0 4rem;margin:0;list-style:none}
+.card{border:1px solid #d6d0c6;border-radius:6px;padding:1.75rem;background:#fff}
+.card h2{font-size:1.25rem;margin:0 0 .75rem}
+.card p{margin:0;color:#4a5560;font-size:1rem}
+.signup{padding:0 0 5rem;max-width:34rem}
+.signup h2{font-size:1.5rem;margin:0 0 1rem}
+input::placeholder{color:#5b6470;opacity:1}
+label{display:block;font-size:1rem;margin-bottom:.5rem}
+.row{display:flex;flex-wrap:wrap;gap:.75rem}
+input[type=email]{flex:1 1 14rem;min-width:0;min-height:44px;padding:.6rem .8rem;font:inherit;font-size:1rem;color:#1f2933;background:#fff;border:2px solid #6b7480;border-radius:4px}
+footer{border-top:1px solid #d6d0c6;padding-top:2rem;padding-bottom:3rem}
+footer ul{list-style:none;margin:0 0 1rem;padding:0;display:flex;flex-wrap:wrap;gap:.5rem 1rem}
+footer a{display:inline-block;min-width:24px;min-height:24px;padding:.35rem .25rem;font-size:1rem;color:#2b3a47}
+.copy{font-size:.875rem;color:#4a5560;margin:0}
+@media(min-width:48rem){
+ main,footer{padding:0 2rem}
+ .hero{padding:8rem 0 6rem}
+ h1{font-size:3.25rem}
+ .cards{grid-template-columns:repeat(3,1fr);gap:2rem}
+}
+</style>
+</head>
+<body>
+<main>
+<section class="hero">
+<h1>Why slow mornings change everything</h1>
+<p class="sub">Start the day on your own terms, with a little more quiet and a lot less rush.</p>
+<a class="btn" href="#signup">Get started</a>
+</section>
+<ul class="cards">
+<li class="card"><h2>Breathe first</h2><p>Give the first ten minutes to stillness before any screen asks for your attention.</p></li>
+<li class="card"><h2>Move gently</h2><p>Stretch, walk, or simply stand by a window. Let your body wake at its own pace.</p></li>
+<li class="card"><h2>Eat unhurried</h2><p>Make something simple and enjoy it sitting down. Notice the taste and the light.</p></li>
+</ul>
+<section class="signup" id="signup">
+<h2>Get a gentle note each week</h2>
+<form action="#" method="get">
+<label for="email">Email address</label>
+<div class="row">
+<input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+<button class="btn" type="submit">Subscribe</button>
+</div>
+</form>
+</section>
+</main>
+<footer>
+<ul>
+<li><a href="#">About</a></li>
+<li><a href="#">Journal</a></li>
+<li><a href="#">Rituals</a></li>
+<li><a href="#">Stories</a></li>
+<li><a href="#">Contact</a></li>
+<li><a href="#">Privacy</a></li>
+<li><a href="#">Terms</a></li>
+<li><a href="#">Accessibility</a></li>
+</ul>
+<p class="copy">&copy; 2026 Slow mornings</p>
+</footer>
+</body>
+</html>

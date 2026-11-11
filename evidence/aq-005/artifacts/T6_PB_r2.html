@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow mornings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fdf3e3;color:#2b2118;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:break-word}
+a,button,input{font:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+.hero{background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(80,50,20,.12);padding:32px 20px;text-align:center;margin-top:16px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 12px}
+.sub{font-size:1.125rem;color:#4a3d30;margin:0 auto 24px;max-width:36rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:48px;padding:12px 28px;border:0;border-radius:999px;background:#8a4300;color:#fff;font-weight:700;font-size:1rem;text-decoration:none;cursor:pointer;box-shadow:0 4px 12px rgba(138,67,0,.3)}
+.btn:hover{background:#6e3500}
+.cards{display:grid;grid-template-columns:1fr;gap:16px;margin:24px 0}
+.card{background:#fff;border-radius:20px;box-shadow:0 6px 20px rgba(80,50,20,.1);padding:24px}
+.card h2{font-size:1.25rem;margin:0 0 8px}
+.card p{margin:0;color:#4a3d30}
+.signup{background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(80,50,20,.12);padding:24px 20px;text-align:center}
+.signup h2{margin:0 0 12px;font-size:1.25rem}
+.signup form{display:flex;flex-direction:column;gap:12px;align-items:stretch;max-width:30rem;margin:0 auto;text-align:left}
+label{font-weight:600}
+input[type=email]{min-height:48px;min-width:44px;width:100%;padding:10px 14px;border:2px solid #6b5a49;border-radius:12px;background:#fff;color:#2b2118}
+footer{margin-top:24px;background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(80,50,20,.12);padding:16px}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center}
+footer a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:8px 12px;color:#1d4ed8;font-size:.875rem;text-decoration:underline;border-radius:8px}
+.copy{text-align:center;color:#4a3d30;font-size:.875rem;margin:8px 0 0}
+@media(min-width:768px){
+h1{font-size:3rem}
+.hero{padding:64px 48px}
+.cards{grid-template-columns:repeat(3,1fr);gap:24px}
+.signup form{flex-direction:row;align-items:flex-end;flex-wrap:wrap}
+.signup .field{flex:1 1 240px}
+}
+.field{display:flex;flex-direction:column;gap:6px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<section class="hero">
+<h1>Why slow mornings change everything</h1>
+<p class="sub">Trade the rush for a calmer start and see how the rest of your day falls into place.</p>
+<a class="btn" href="#signup">Get started</a>
+</section>
+<section class="cards" aria-label="Features">
+<article class="card"><h2>Gentle starts</h2><p>Wake up without an alarm scramble and give your body time to arrive in the day.</p></article>
+<article class="card"><h2>Clearer focus</h2><p>A quiet first hour sets your attention before the notifications begin.</p></article>
+<article class="card"><h2>Lasting calm</h2><p>Small unhurried rituals add up to less stress from breakfast to bedtime.</p></article>
+</section>
+<section class="signup" id="signup">
+<h2>Get the slow morning guide</h2>
+<form action="#" onsubmit="return false">
+<div class="field"><label for="email">Email address</label>
+<input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required></div>
+<button class="btn" type="submit">Sign up</button>
+</form>
+</section>
+</main>
+<div class="wrap">
+<footer>
+<ul>
+<li><a href="#">About</a></li>
+<li><a href="#">Blog</a></li>
+<li><a href="#">Recipes</a></li>
+<li><a href="#">Routines</a></li>
+<li><a href="#">Contact</a></li>
+<li><a href="#">Privacy</a></li>
+<li><a href="#">Terms</a></li>
+<li><a href="#">Help</a></li>
+</ul>
+<p class="copy">&copy; Slow mornings</p>
+</footer>
+</div>
+</body>
+</html>

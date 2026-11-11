@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow mornings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1a1a1a;background:#fff}
+a,button,input{font:inherit}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #0b3d91;outline-offset:2px}
+a:focus,button:focus,input:focus{outline:3px solid #0b3d91;outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.hero{background:#eef2f7;border-bottom:1px solid #c5cfdb;padding:28px 0}
+h1{margin:0 0 8px;font-size:28px;line-height:1.2;overflow-wrap:anywhere}
+.sub{margin:0 0 16px;font-size:16px;color:#3d4753;max-width:640px}
+.btn{display:inline-block;min-width:44px;min-height:44px;padding:11px 20px;background:#0b4f9c;color:#fff;border:0;border-radius:4px;font-weight:600;text-decoration:none;cursor:pointer;text-align:center}
+.btn:hover{background:#083a75}
+.stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin:16px 0 0;padding:0;list-style:none;color:#3d4753;font-size:13px}
+.stats b{color:#1a1a1a}
+main{padding:20px 0}
+h2{font-size:18px;margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{border:1px solid #c5cfdb;border-radius:4px;padding:12px;background:#fff}
+.card h3{margin:0 0 4px;font-size:15px}
+.card .n{display:block;font-size:24px;font-weight:700;color:#0b4f9c}
+.card p{margin:4px 0 0;color:#3d4753;font-size:13px}
+.signup{margin-top:20px;padding:16px;background:#f4f6f8;border:1px solid #c5cfdb;border-radius:4px}
+.signup label{display:block;font-weight:600;margin-bottom:6px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.signup input{flex:1 1 220px;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #5a6672;border-radius:4px;background:#fff;color:#1a1a1a}
+.signup input::placeholder{color:#595959;opacity:1}
+.note{margin:6px 0 0;font-size:12px;color:#3d4753}
+footer{background:#f4f6f8;border-top:1px solid #c5cfdb;padding:12px 0}
+footer ul{display:flex;flex-wrap:wrap;gap:0 8px;margin:0;padding:0;list-style:none}
+footer a{display:inline-block;min-width:44px;min-height:44px;padding:12px 8px;font-size:13px;color:#0b4f9c;text-decoration:underline;text-align:center}
+footer p{margin:4px 0 0;font-size:12px;color:#3d4753}
+@media (max-width:700px){
+ .cards{grid-template-columns:1fr}
+ h1{font-size:24px}
+ .btn{display:block;width:100%}
+ .signup .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+ <div class="wrap">
+  <h1>Why slow mornings change everything</h1>
+  <p class="sub">A calmer first hour sets the pace for the whole day. Small, measurable habits, tracked simply.</p>
+  <a class="btn" href="#signup">Get started</a>
+  <ul class="stats">
+   <li><b>21 min</b> avg. unhurried start</li>
+   <li><b>3</b> habits to track</li>
+   <li><b>14 days</b> to a routine</li>
+  </ul>
+ </div>
+</header>
+<main class="wrap">
+ <h2>Three features</h2>
+ <div class="cards">
+  <section class="card"><h3>Wake window</h3><span class="n">30 min</span><p>Pick a buffer before your first obligation and keep it steady.</p></section>
+  <section class="card"><h3>Screen-free start</h3><span class="n">0 alerts</span><p>Hold notifications until after your first drink and a short walk.</p></section>
+  <section class="card"><h3>Weekly summary</h3><span class="n">7 days</span><p>See streaks and averages in one compact view each week.</p></section>
+ </div>
+ <form class="signup" id="signup" action="#" onsubmit="return false">
+  <label for="email">Email address</label>
+  <div class="row">
+   <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email">
+   <button class="btn" type="submit">Sign up</button>
+  </div>
+  <p class="note">One short email a week. Unsubscribe any time.</p>
+ </form>
+</main>
+<footer>
+ <div class="wrap">
+  <ul>
+   <li><a href="#">About</a></li>
+   <li><a href="#">Features</a></li>
+   <li><a href="#">Pricing</a></li>
+   <li><a href="#">Research</a></li>
+   <li><a href="#">Blog</a></li>
+   <li><a href="#">Support</a></li>
+   <li><a href="#">Privacy</a></li>
+   <li><a href="#">Terms</a></li>
+  </ul>
+  <p>&copy; 2026 Slow mornings</p>
+ </div>
+</footer>
+</body>
+</html>

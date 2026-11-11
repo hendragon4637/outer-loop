@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#eef1f6;color:#1f2937;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:1.75rem;margin:8px 0 16px;color:#111827}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 14px rgba(15,23,42,.10);padding:16px}
+nav{margin-bottom:16px;padding:8px}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+nav a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 16px;border-radius:12px;color:#1d4ed8;background:#fff;text-decoration:none;font-weight:600}
+nav a[aria-current="page"]{background:#1d4ed8;color:#fff}
+a:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+a:hover{text-decoration:underline}
+.stats{display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:16px}
+.stat .label{color:#4b5563;font-size:.95rem;margin:0}
+.stat .value{font-size:2rem;font-weight:700;margin:4px 0 0;color:#111827}
+h2{font-size:1.2rem;margin:0 0 12px}
+.scroll{overflow-x:auto;border-radius:8px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #d1d5db;font-size:.95rem;white-space:nowrap}
+th{background:#f3f4f6;color:#111827}
+td.num,th.num{text-align:right}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.875rem;font-weight:600}
+.paid{background:#dcfce7;color:#14532d}
+.pending{background:#fef3c7;color:#78350f}
+.shipped{background:#dbeafe;color:#1e3a8a}
+.refunded{background:#fee2e2;color:#7f1d1d}
+@media(min-width:768px){.wrap{padding:32px}.stats{grid-template-columns:repeat(3,1fr)}.card{padding:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Order management</h1>
+<nav class="card" aria-label="Main">
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#orders" aria-current="page">Orders</a></li>
+<li><a href="#customers">Customers</a></li>
+<li><a href="#reports">Reports</a></li>
+</ul>
+</nav>
+<section class="stats" aria-label="Key figures">
+<div class="card stat"><p class="label">Open orders</p><p class="value">42</p></div>
+<div class="card stat"><p class="label">Revenue</p><p class="value">$18,240</p></div>
+<div class="card stat"><p class="label">Refunds</p><p class="value">3</p></div>
+</section>
+<section class="card" id="orders" aria-labelledby="t">
+<h2 id="t">Recent orders</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Orders table, scrollable">
+<table>
+<thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col" class="num">Total</th></tr></thead>
+<tbody>
+<tr><td>#1001</td><td>Alice Johnson</td><td><span class="badge paid">Paid</span></td><td>2026-11-01</td><td class="num">$120.00</td></tr>
+<tr><td>#1002</td><td>Brian Smith</td><td><span class="badge pending">Pending</span></td><td>2026-11-01</td><td class="num">$89.50</td></tr>
+<tr><td>#1003</td><td>Carla Gomez</td><td><span class="badge shipped">Shipped</span></td><td>2026-11-02</td><td class="num">$245.00</td></tr>
+<tr><td>#1004</td><td>David Lee</td><td><span class="badge paid">Paid</span></td><td>2026-11-03</td><td class="num">$60.25</td></tr>
+<tr><td>#1005</td><td>Emma Wilson</td><td><span class="badge refunded">Refunded</span></td><td>2026-11-03</td><td class="num">$310.00</td></tr>
+<tr><td>#1006</td><td>Farid Khan</td><td><span class="badge pending">Pending</span></td><td>2026-11-04</td><td class="num">$42.00</td></tr>
+<tr><td>#1007</td><td>Grace Park</td><td><span class="badge shipped">Shipped</span></td><td>2026-11-05</td><td class="num">$178.90</td></tr>
+<tr><td>#1008</td><td>Henry Adams</td><td><span class="badge paid">Paid</span></td><td>2026-11-06</td><td class="num">$99.99</td></tr>
+<tr><td>#1009</td><td>Isla Brown</td><td><span class="badge pending">Pending</span></td><td>2026-11-07</td><td class="num">$150.00</td></tr>
+<tr><td>#1010</td><td>Jack Turner</td><td><span class="badge shipped">Shipped</span></td><td>2026-11-08</td><td class="num">$275.40</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</body>
+</html>
