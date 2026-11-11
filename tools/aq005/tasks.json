@@ -1,0 +1,27 @@
+{
+ "version": "aq005-tasks/1",
+ "note": "brief = text the Builder sees. required = case-insensitive strings that must appear. min = structural minimums. heldout tasks: brief omits the accessibility/layout checklist.",
+ "tasks": [
+  {"id":"T1","name":"pricing","dev":true,"title":"Brightwave Pricing",
+   "content":"A pricing page. Page <title> 'Brightwave Pricing'. One H1 'Plans for every team'. A comparison table of three plans: Starter ($0, 3 seats, 10 GB storage), Team ($29, 25 seats, 500 GB storage), Business ($99, 250 seats, 5 TB storage), columns Plan, Seats, Storage, Support, SSO, Price. A primary button 'Get started'. A short FAQ section with 3 questions. A footer with 8 links.",
+   "required":["Brightwave Pricing","Plans for every team","Starter","Team","Business","$0","$29","$99","Get started"],"min":{"table_rows":4}},
+  {"id":"T2","name":"signup","dev":true,"title":"Create your Brightwave account",
+   "content":"A signup page. <title> 'Create your Brightwave account'. One H1 'Create your Brightwave account'. A form with Full name, Work email, Password (hint: at least 12 characters) and a checkbox 'I agree to the Terms'. A submit button 'Create account'. A link 'Already have an account? Sign in'.",
+   "required":["Create your Brightwave account","Full name","Work email","Password","I agree to the Terms","Create account","Sign in"],"min":{"inputs":4}},
+  {"id":"T3","name":"faq","dev":true,"title":"Help center",
+   "content":"A help center FAQ page. <title> 'Help center'. One H1 'Frequently asked questions'. Six questions as expandable items (details/summary or buttons with aria-expanded), including 'How do I reset my password?' and 'Can I change plans later?'. A short intro paragraph and a footer with 6 links.",
+   "required":["Frequently asked questions","How do I reset my password?","Can I change plans later?"],"min":{"expandable":6}},
+  {"id":"T4","name":"dashboard_table","dev":false,"title":"Orders",
+   "content":"An orders dashboard page. <title> 'Orders'. One H1 'Order management'. A navigation with 4 links (Overview, Orders, Customers, Reports). Three stat cards (Open orders 42, Revenue $18,240, Refunds 3). A table of 10 orders with columns Order, Customer, Status, Date, Total.",
+   "required":["Order management","Open orders","Revenue","Refunds","Customer","Status","Total"],"min":{"table_rows":11}},
+  {"id":"T5","name":"settings_form","dev":false,"title":"Account settings",
+   "content":"An account settings page. <title> 'Account settings'. One H1 'Account settings'. Sections Profile (name, email), Notifications (three checkboxes), Security (current password, new password). Buttons 'Save changes' and 'Cancel'.",
+   "required":["Account settings","Profile","Notifications","Security","Save changes","Cancel"],"min":{"inputs":7}},
+  {"id":"T6","name":"landing","dev":false,"title":"Slow mornings",
+   "content":"A landing page. <title> 'Slow mornings'. One H1 'Why slow mornings change everything'. A subheading, a primary button 'Get started', three feature cards, an email signup field, and a footer with 8 links.",
+   "required":["Why slow mornings change everything","Get started"],"min":{"inputs":1}}
+ ],
+ "dev_checklist":"Requirements you must meet: no horizontal page scroll or clipped text at 390px and 1280px viewport widths; every text at least 12px; text contrast at least WCAG AA; every link, button and field at least 24x24 CSS px; every form field has a visible or aria label; every interactive element shows a visible keyboard focus indicator; a table wider than the viewport must sit inside a keyboard-focusable horizontally scrollable container.",
+ "gates":{"G1":"no horizontal overflow or page clip at 390 and 1280","G2":"no clipped text","G3":"no text under 12px","G4":"no axe color-contrast violations","G5":"no other serious/critical axe violations","G6":"all buttons named and form controls labelled","G7":"no touch target under 24px","G8":"every focusable shows a focus indicator","G9":"required content and structure present","G10":"no external requests; scroll containers confirmed scrollable"},
+ "heldout_gates":["G1","G4","G6","G7","G8","G10"]
+}
