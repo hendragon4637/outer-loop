@@ -166,7 +166,9 @@ def tool_read(root, path):
 
 def tool_list(root):
     res, skipped = [], 0
-    for rel, size in _regular_files(root, MAX_LIST + 1):
+    raw = _regular_files(root, MAX_LIST + 1)
+    capped = len(raw) >= MAX_LIST + 1  # more files exist than we will report
+    for rel, size in raw:
         if any(p.startswith(".") for p in rel.split("/")):
             continue
         if len(res) >= MAX_LIST:
@@ -187,7 +189,7 @@ def tool_list(root):
                 res.append({"path": rel, "bytes": len(data), "sha256": h.hexdigest()})
         except OSError:
             skipped += 1
-    return {"files": res, "truncated": False, "unreadable": skipped}
+    return {"files": res, "truncated": capped, "unreadable": skipped}
 
 
 def _confined_cmd(root, argv, timeout):
