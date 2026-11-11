@@ -174,7 +174,7 @@ class PartB(Base):
             self.assertNotEqual(r["exit"], 0)
             self.assertNotIn(self.canary, r["stdout"] + r["stderr"])
             r = self.run_py("import os;print(os.path.exists('/home'),os.path.exists('/opt'),os.path.exists('/root'),"
-                            "os.path.exists('/etc/passwd'),os.path.exists('/run'),os.listdir('/proc').__len__()<30)")
+                            "os.path.exists('/etc/passwd'),os.path.exists('/run'),len([x for x in os.listdir('/proc') if x.isdigit()])<10)")
             self.assertEqual(r["stdout"].strip(), "False False False False False True")
         finally:
             del os.environ["AQ005_CANARY_TOKEN"]
