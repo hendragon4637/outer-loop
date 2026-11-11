@@ -26,6 +26,7 @@ async function step(p, s) {
   if (s.check) return loc(p, s.check).check({ timeout: TO });
   if (s.uncheck) return loc(p, s.uncheck).uncheck({ timeout: TO });
   if (s.dblclick) return loc(p, s.dblclick).dblclick({ timeout: TO });
+  if (s.hash) { await p.evaluate(h => { location.hash = h; }, s.hash); return p.waitForTimeout(150); }
   if (s.reload) { await p.reload(); return p.waitForTimeout(150); }
   if (s.clickAt) return p.mouse.click(s.clickAt[0], s.clickAt[1]);
   if (s.press) return p.keyboard.press(s.press);
@@ -37,6 +38,7 @@ async function assert(p, a) {
   if (a.visible) { await loc(p, a.visible).waitFor({ state: 'visible', timeout: TO }); return; }
   if (a.hidden) { const n = await all(p, a.hidden).evaluateAll(els => els.filter(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden' && c.display !== 'none'; }).length); if (n) throw new Error('still visible ' + JSON.stringify(a.hidden)); return; }
   if (a.count) { const n = await all(p, a.count).count(); if (a.eq !== undefined && n !== a.eq) throw new Error(`count ${n} != ${a.eq}`); if (a.min !== undefined && n < a.min) throw new Error(`count ${n} < ${a.min}`); return; }
+  if (a.urlHas) { const u = p.url(); if (!re(a.urlHas).test(u)) throw new Error('url ' + u); return; }
   if (a.checked) { const v = await loc(p, a.checked).isChecked({ timeout: TO }); if (v !== (a.is !== false)) throw new Error('checked=' + v); return; }
   if (a.focused) { const ok = await loc(p, a.focused).evaluate(el => el === document.activeElement, null, { timeout: TO }); if (!ok) throw new Error('not focused'); return; }
   if (a.attr) { const v = await loc(p, a.attr).getAttribute(a.name, { timeout: TO }); if (v === null || !re(a.value).test(v)) throw new Error(`attr ${a.name}=${v}`); return; }
