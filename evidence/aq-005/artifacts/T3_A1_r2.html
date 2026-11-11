@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help center</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:#eef1f6;color:#1f2937;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:760px;margin:0 auto;padding:24px 16px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 12px;color:#111827}
+.intro{margin:0 0 24px;color:#374151}
+.card{background:#fff;border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,.1);margin:0 0 14px}
+details>summary{cursor:pointer;list-style:none;padding:16px 18px;min-height:44px;font-weight:600;font-size:1rem;border-radius:14px;color:#111827;display:flex;justify-content:space-between;gap:12px;align-items:center}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"+";font-size:1.4rem;line-height:1;color:#1d4ed8;flex:none}
+details[open]>summary::after{content:"\2212"}
+details>p{margin:0;padding:0 18px 18px;color:#374151}
+summary:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+footer{max-width:760px;margin:0 auto;padding:8px 16px 32px}
+footer .card{padding:16px 18px}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 12px}
+footer a{display:inline-block;min-height:44px;min-width:44px;padding:10px 8px;color:#1d4ed8;text-decoration:underline;border-radius:6px}
+@media(min-width:700px){main{padding-top:48px}h1{font-size:2.5rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>Frequently asked questions</h1>
+<p class="intro">Find quick answers to common questions about your account, billing and plans. Can't find what you need? Contact our support team.</p>
+<div class="card"><details><summary>How do I reset my password?</summary><p>Choose "Forgot password" on the sign-in page, enter your email address, and follow the link we send you. The link expires after one hour.</p></details></div>
+<div class="card"><details><summary>Can I change plans later?</summary><p>Yes. Open Billing in your account settings and pick a new plan. Changes apply immediately and charges are prorated.</p></details></div>
+<div class="card"><details><summary>How do I update my payment method?</summary><p>Go to Billing, select Payment methods, and add or replace your card.</p></details></div>
+<div class="card"><details><summary>How do I cancel my subscription?</summary><p>Open Billing and choose Cancel subscription. You keep access until the end of the billing period.</p></details></div>
+<div class="card"><details><summary>Where can I find my invoices?</summary><p>Invoices are listed under Billing, then Invoice history, where you can download each one as a PDF.</p></details></div>
+<div class="card"><details><summary>How do I contact support?</summary><p>Use the Contact link in the footer. We reply within one business day.</p></details></div>
+</main>
+<footer><nav class="card" aria-label="Footer"><ul>
+<li><a href="#about">About</a></li>
+<li><a href="#contact">Contact</a></li>
+<li><a href="#privacy">Privacy</a></li>
+<li><a href="#terms">Terms</a></li>
+<li><a href="#status">Status</a></li>
+<li><a href="#careers">Careers</a></li>
+</ul></nav></footer>
+</body>
+</html>

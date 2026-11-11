@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#222;background:#fafaf8}
+main,nav{max-width:960px;margin:0 auto;padding:0 24px}
+nav{padding-top:24px}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 24px}
+nav a{color:#555;text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a:hover,nav a:focus{color:#111;border-color:#2f5d62}
+h1{font-size:1.75rem;font-weight:600;margin:48px 0 32px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:48px}
+.card{background:#fff;border:1px solid #e4e4df;border-radius:8px;padding:20px 24px}
+.card h2{margin:0;font-size:.85rem;font-weight:500;color:#666}
+.card p{margin:8px 0 0;font-size:1.75rem;font-weight:600;color:#2f5d62}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e4e4df;margin-bottom:64px}
+th,td{text-align:left;padding:14px 16px;border-bottom:1px solid #eee}
+th{font-size:.8rem;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.04em}
+.n{text-align:right}th.n{text-align:right}
+.s{font-size:.85rem;color:#2f5d62}.refunded{color:#8a4b3c}.open{color:#6b5b1f}
+@media(max-width:600px){
+thead{position:absolute;left:-9999px}
+table,tbody,tr,td{display:block;width:100%}
+tr{padding:12px 0;border-bottom:1px solid #ddd}
+td{border:0;padding:4px 16px;display:flex;justify-content:space-between;gap:16px}
+td::before{content:attr(data-label);color:#666;font-size:.85rem}
+.n{text-align:left}
+}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#orders">Orders</a></li>
+<li><a href="#customers">Customers</a></li>
+<li><a href="#reports">Reports</a></li>
+</ul></nav>
+<main>
+<h1>Order management</h1>
+<section class="cards" aria-label="Summary">
+<div class="card"><h2>Open orders</h2><p>42</p></div>
+<div class="card"><h2>Revenue</h2><p>$18,240</p></div>
+<div class="card"><h2>Refunds</h2><p>3</p></div>
+</section>
+<table id="orders">
+<caption hidden>Recent orders</caption>
+<thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col" class="n">Total</th></tr></thead>
+<tbody>
+<tr><td data-label="Order">#1001</td><td data-label="Customer">Ada Lovelace</td><td data-label="Status"><span class="s shipped">Shipped</span></td><td data-label="Date">2026-11-01</td><td data-label="Total" class="n">$1,200.00</td></tr>
+<tr><td data-label="Order">#1002</td><td data-label="Customer">Alan Turing</td><td data-label="Status"><span class="s open">Open</span></td><td data-label="Date">2026-11-01</td><td data-label="Total" class="n">$340.50</td></tr>
+<tr><td data-label="Order">#1003</td><td data-label="Customer">Grace Hopper</td><td data-label="Status"><span class="s open">Open</span></td><td data-label="Date">2026-11-02</td><td data-label="Total" class="n">$89.99</td></tr>
+<tr><td data-label="Order">#1004</td><td data-label="Customer">Linus Torvalds</td><td data-label="Status"><span class="s refunded">Refunded</span></td><td data-label="Date">2026-11-03</td><td data-label="Total" class="n">$450.00</td></tr>
+<tr><td data-label="Order">#1005</td><td data-label="Customer">Margaret Hamilton</td><td data-label="Status"><span class="s shipped">Shipped</span></td><td data-label="Date">2026-11-04</td><td data-label="Total" class="n">$2,310.00</td></tr>
+<tr><td data-label="Order">#1006</td><td data-label="Customer">Dennis Ritchie</td><td data-label="Status"><span class="s open">Open</span></td><td data-label="Date">2026-11-05</td><td data-label="Total" class="n">$75.25</td></tr>
+<tr><td data-label="Order">#1007</td><td data-label="Customer">Ken Thompson</td><td data-label="Status"><span class="s shipped">Shipped</span></td><td data-label="Date">2026-11-06</td><td data-label="Total" class="n">$610.00</td></tr>
+<tr><td data-label="Order">#1008</td><td data-label="Customer">Barbara Liskov</td><td data-label="Status"><span class="s open">Open</span></td><td data-label="Date">2026-11-07</td><td data-label="Total" class="n">$1,045.80</td></tr>
+<tr><td data-label="Order">#1009</td><td data-label="Customer">Tim Berners-Lee</td><td data-label="Status"><span class="s refunded">Refunded</span></td><td data-label="Date">2026-11-08</td><td data-label="Total" class="n">$199.00</td></tr>
+<tr><td data-label="Order">#1010</td><td data-label="Customer">Radia Perlman</td><td data-label="Status"><span class="s shipped">Shipped</span></td><td data-label="Date">2026-11-09</td><td data-label="Total" class="n">$920.00</td></tr>
+</tbody>
+</table>
+</main>
+</body>
+</html>

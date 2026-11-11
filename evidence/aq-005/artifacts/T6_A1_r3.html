@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow mornings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;color:#1c2430;background:#f5f7fa}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px}
+header.hero{background:#fff;border-bottom:1px solid #d8dee6;padding:28px 0 24px}
+h1{font-size:28px;line-height:1.15;margin:0 0 8px;letter-spacing:-.01em}
+.sub{margin:0 0 16px;color:#4a5668;font-size:15px;max-width:640px}
+.btn{display:inline-block;background:#1f5fbf;color:#fff;border:0;border-radius:4px;padding:9px 18px;font:600 14px inherit;text-decoration:none;cursor:pointer}
+.btn:hover,.btn:focus{background:#174a96}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.card{background:#fff;border:1px solid #d8dee6;border-radius:4px;padding:12px}
+.card h2{font-size:15px;margin:0 0 4px}
+.card .stat{font-size:22px;font-weight:700;color:#1f5fbf}
+.card p{margin:4px 0 0;color:#4a5668;font-size:13px}
+form.signup{background:#fff;border:1px solid #d8dee6;border-radius:4px;padding:12px;margin:0 0 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+form.signup label{font-weight:600;flex:1 1 100%}
+form.signup input{flex:1 1 220px;padding:8px;border:1px solid #9aa6b5;border-radius:4px;font:inherit}
+footer{border-top:1px solid #d8dee6;background:#fff;padding:14px 0;font-size:13px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px}
+footer a{color:#1f5fbf}
+@media (max-width:640px){
+.cards{grid-template-columns:1fr}
+footer ul{grid-template-columns:repeat(2,1fr)}
+h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<h1>Why slow mornings change everything</h1>
+<p class="sub">A measured look at how an unhurried first hour affects focus, mood and output across the day.</p>
+<a class="btn" href="#signup">Get started</a>
+</div></header>
+<main class="wrap">
+<section class="cards" aria-label="Features">
+<article class="card"><h2>Track your start</h2><div class="stat">60 min</div><p>Log the first hour of each day and see patterns over weeks.</p></article>
+<article class="card"><h2>Measure focus</h2><div class="stat">3 metrics</div><p>Compare energy, mood and focus ratings against your morning routine.</p></article>
+<article class="card"><h2>Build the habit</h2><div class="stat">21 days</div><p>Gentle reminders and weekly summaries keep the routine on course.</p></article>
+</section>
+<form class="signup" id="signup" action="#" onsubmit="return false">
+<label for="email">Email signup</label>
+<input id="email" type="email" name="email" placeholder="you@example.com" required autocomplete="email">
+<button class="btn" type="submit">Subscribe</button>
+</form>
+</main>
+<footer><div class="wrap"><ul>
+<li><a href="#">About</a></li><li><a href="#">Pricing</a></li><li><a href="#">Research</a></li><li><a href="#">Blog</a></li>
+<li><a href="#">Support</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li><li><a href="#">Contact</a></li>
+</ul></div></footer>
+</body>
+</html>

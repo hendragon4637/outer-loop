@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brightwave Pricing</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1f2937;background:#f3f4f8}
+main,footer{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:2rem;line-height:1.2;margin:24px 0 16px;color:#111827;overflow-wrap:anywhere}
+h2{font-size:1.4rem;margin:0 0 12px;color:#111827}
+.card{background:#fff;border-radius:16px;box-shadow:0 4px 18px rgba(17,24,39,.10);padding:20px;margin-bottom:24px}
+.scroll{overflow-x:auto;border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:1rem}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid #e5e7eb}
+th{background:#eef2ff;color:#1e1b4b}
+.btn{display:inline-block;min-height:44px;min-width:44px;padding:10px 24px;border:0;border-radius:12px;background:#4338ca;color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(67,56,202,.35)}
+.btn:hover{background:#3730a3}
+a:focus-visible,.btn:focus-visible,.scroll:focus-visible,summary:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+details{border:1px solid #e5e7eb;border-radius:12px;padding:0 14px;margin-bottom:10px;background:#fafafa}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details p{margin:0 0 12px}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 8px}
+footer a{display:inline-block;min-height:32px;min-width:32px;padding:4px 8px;color:#3730a3;line-height:24px}
+</style>
+</head>
+<body>
+<main>
+<h1>Plans for every team</h1>
+<section class="card" aria-labelledby="cmp">
+<h2 id="cmp">Compare plans</h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Plan comparison table">
+<table>
+<thead><tr><th scope="col">Plan</th><th scope="col">Seats</th><th scope="col">Storage</th><th scope="col">Support</th><th scope="col">SSO</th><th scope="col">Price</th></tr></thead>
+<tbody>
+<tr><th scope="row">Starter</th><td>3</td><td>10 GB</td><td>Community</td><td>No</td><td>$0</td></tr>
+<tr><th scope="row">Team</th><td>25</td><td>500 GB</td><td>Email</td><td>No</td><td>$29</td></tr>
+<tr><th scope="row">Business</th><td>250</td><td>5 TB</td><td>Priority</td><td>Yes</td><td>$99</td></tr>
+</tbody>
+</table>
+</div>
+<p><a class="btn" href="#start">Get started</a></p>
+</section>
+<section class="card" id="start" aria-labelledby="faq">
+<h2 id="faq">FAQ</h2>
+<details><summary>Can I change plans later?</summary><p>Yes. You can upgrade or downgrade at any time.</p></details>
+<details><summary>Is there a free trial?</summary><p>Starter is free with no time limit.</p></details>
+<details><summary>How does billing work?</summary><p>Prices are per month and billed to your account.</p></details>
+</section>
+</main>
+<footer>
+<nav aria-label="Footer"><ul>
+<li><a href="#about">About</a></li><li><a href="#blog">Blog</a></li><li><a href="#careers">Careers</a></li><li><a href="#contact">Contact</a></li>
+<li><a href="#docs">Docs</a></li><li><a href="#status">Status</a></li><li><a href="#privacy">Privacy</a></li><li><a href="#terms">Terms</a></li>
+</ul></nav>
+</footer>
+</body>
+</html>

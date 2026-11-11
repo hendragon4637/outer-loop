@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your Brightwave account</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f7f8fa;color:#1a1f2b;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:30rem;margin:0 auto;padding:48px 20px 64px}
+.card{background:#fff;border:1px solid #dde1e8;border-radius:12px;padding:40px 32px}
+h1{margin:0 0 32px;font-size:1.75rem;line-height:1.25;font-weight:600;overflow-wrap:break-word}
+.field{margin-bottom:24px}
+label{display:block;margin-bottom:8px;font-size:1rem;font-weight:500}
+input[type=text],input[type=email],input[type=password]{display:block;width:100%;min-height:44px;padding:10px 12px;font:inherit;color:#1a1f2b;background:#fff;border:1px solid #6b7280;border-radius:8px}
+.hint{margin:8px 0 0;font-size:.875rem;color:#4b5563}
+.check{display:flex;align-items:center;gap:12px;margin:8px 0 32px}
+.check input{width:24px;height:24px;margin:0;flex:none}
+.check label{margin:0;font-weight:400}
+.check a{display:inline-block;min-height:24px}
+a{color:#1d4ed8}
+button{display:block;width:100%;min-height:48px;padding:12px 16px;font:inherit;font-weight:600;color:#fff;background:#1e3a5f;border:0;border-radius:8px;cursor:pointer}
+button:hover{background:#16304f}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #1d4ed8;outline-offset:2px}
+.alt{margin:28px 0 0;text-align:center;font-size:.9375rem}
+.alt a{display:inline-block;min-height:24px;padding:4px 0}
+@media (max-width:480px){main{padding:24px 16px 40px}.card{padding:28px 20px}h1{font-size:1.5rem}}
+</style>
+</head>
+<body>
+<main>
+<div class="card">
+<h1>Create your Brightwave account</h1>
+<form action="#" method="post">
+<div class="field">
+<label for="name">Full name</label>
+<input type="text" id="name" name="name" autocomplete="name" required>
+</div>
+<div class="field">
+<label for="email">Work email</label>
+<input type="email" id="email" name="email" autocomplete="email" required>
+</div>
+<div class="field">
+<label for="password">Password</label>
+<input type="password" id="password" name="password" autocomplete="new-password" minlength="12" required aria-describedby="pw-hint">
+<p class="hint" id="pw-hint">At least 12 characters</p>
+</div>
+<div class="check">
+<input type="checkbox" id="terms" name="terms" required>
+<label for="terms">I agree to the Terms</label>
+</div>
+<button type="submit">Create account</button>
+</form>
+<p class="alt"><a href="#signin">Already have an account? Sign in</a></p>
+</div>
+</main>
+</body>
+</html>

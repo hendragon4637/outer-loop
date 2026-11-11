@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brightwave Pricing</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1a202c;background:#f5f7fa}
+main,footer{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 12px;line-height:1.2}
+h2{font-size:16px;margin:20px 0 8px}
+.scroll{overflow-x:auto;background:#fff;border:1px solid #cbd2d9;border-radius:4px}
+table{border-collapse:collapse;width:100%;min-width:480px;font-size:14px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #e1e5ea;white-space:nowrap}
+thead th{background:#e8edf3;font-weight:600}
+tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
+tbody th{font-weight:600}
+.btn{display:inline-block;min-height:44px;min-width:44px;margin:14px 0 0;padding:10px 20px;background:#0b5cad;color:#fff;border:0;border-radius:4px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.btn:hover{background:#094a8c}
+a:focus-visible,button:focus-visible,.scroll:focus-visible{outline:3px solid #b45309;outline-offset:2px}
+a{color:#0b5cad}
+details{background:#fff;border:1px solid #cbd2d9;border-radius:4px;margin:0 0 6px}
+summary{cursor:pointer;padding:10px;min-height:32px;font-weight:600}
+summary:focus-visible{outline:3px solid #b45309;outline-offset:-3px}
+details p{margin:0;padding:0 10px 10px}
+footer{border-top:1px solid #cbd2d9;margin-top:20px}
+footer ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 8px}
+footer a{display:inline-block;min-height:32px;min-width:32px;padding:6px 8px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Plans for every team</h1>
+<div class="scroll" role="region" aria-label="Plan comparison table" tabindex="0">
+<table>
+<caption class="sr" style="position:absolute;left:-9999px">Brightwave plan comparison</caption>
+<thead><tr><th scope="col">Plan</th><th scope="col">Seats</th><th scope="col">Storage</th><th scope="col">Support</th><th scope="col">SSO</th><th scope="col">Price</th></tr></thead>
+<tbody>
+<tr><th scope="row">Starter</th><td>3</td><td>10 GB</td><td>Community</td><td>No</td><td>$0</td></tr>
+<tr><th scope="row">Team</th><td>25</td><td>500 GB</td><td>Email</td><td>No</td><td>$29</td></tr>
+<tr><th scope="row">Business</th><td>250</td><td>5 TB</td><td>Priority</td><td>Yes</td><td>$99</td></tr>
+</tbody>
+</table>
+</div>
+<button type="button" class="btn">Get started</button>
+<section aria-labelledby="faq">
+<h2 id="faq">FAQ</h2>
+<details><summary>Can I change plans later?</summary><p>Yes. Upgrade or downgrade at any time from account settings.</p></details>
+<details><summary>Is there a free trial?</summary><p>Starter is free with no time limit. Paid plans can be tried before you commit.</p></details>
+<details><summary>How is storage counted?</summary><p>Storage is pooled across all seats in your workspace.</p></details>
+</section>
+</main>
+<footer>
+<nav aria-label="Footer">
+<ul>
+<li><a href="#">About</a></li><li><a href="#">Blog</a></li><li><a href="#">Careers</a></li><li><a href="#">Contact</a></li>
+<li><a href="#">Docs</a></li><li><a href="#">Status</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li>
+</ul>
+</nav>
+</footer>
+</body>
+</html>

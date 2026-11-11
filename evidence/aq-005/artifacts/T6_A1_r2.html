@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slow mornings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f4f1ec;color:#2b2a28;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px}
+.hero{background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(60,50,30,.10);padding:48px 28px;text-align:center}
+h1{font-size:clamp(1.8rem,5vw,3rem);line-height:1.15;margin:0 0 16px}
+.sub{font-size:1.15rem;color:#5b5750;max-width:36em;margin:0 auto 28px}
+.btn{display:inline-block;background:#d9822b;color:#fff;border:0;border-radius:999px;padding:14px 32px;font-size:1.05rem;font-weight:600;text-decoration:none;box-shadow:0 4px 14px rgba(217,130,43,.35);cursor:pointer}
+.btn:hover,.btn:focus{background:#b96d20}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:28px 0}
+.card{background:#fff;border-radius:20px;box-shadow:0 6px 20px rgba(60,50,30,.09);padding:26px}
+.card h2{font-size:1.2rem;margin:0 0 8px}
+.card p{margin:0;color:#5b5750}
+.signup{background:#fff;border-radius:24px;box-shadow:0 8px 30px rgba(60,50,30,.10);padding:32px 28px;text-align:center}
+.signup h2{margin:0 0 16px}
+form{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+label{position:absolute;left:-9999px}
+input[type=email]{flex:1 1 240px;max-width:380px;padding:14px 18px;border:1px solid #d8d2c8;border-radius:999px;font-size:1rem}
+footer{margin-top:28px;background:#fff;border-radius:20px;box-shadow:0 6px 20px rgba(60,50,30,.09);padding:20px}
+footer ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 16px;text-align:center}
+footer a{color:#5b5750;text-decoration:none}
+footer a:hover{text-decoration:underline}
+@media(max-width:700px){
+.cards{grid-template-columns:1fr}
+footer ul{grid-template-columns:repeat(2,1fr)}
+.hero{padding:36px 18px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<h1>Why slow mornings change everything</h1>
+<p class="sub">Trade the rush for a calmer start and watch the rest of your day fall into place.</p>
+<a class="btn" href="#signup">Get started</a>
+</header>
+<main>
+<section class="cards" aria-label="Features">
+<article class="card"><h2>Calmer minds</h2><p>Begin without alarms racing and carry steady focus into every task.</p></article>
+<article class="card"><h2>Better habits</h2><p>Make room for movement, a real breakfast and a few quiet minutes.</p></article>
+<article class="card"><h2>More time</h2><p>Unhurried starts mean fewer mistakes, less stress and richer days.</p></article>
+</section>
+<section class="signup" id="signup">
+<h2>Get gentle tips in your inbox</h2>
+<form action="#" onsubmit="return false">
+<label for="email">Email address</label>
+<input type="email" id="email" name="email" placeholder="you@example.com" required>
+<button class="btn" type="submit">Sign up</button>
+</form>
+</section>
+</main>
+<footer>
+<ul>
+<li><a href="#">About</a></li>
+<li><a href="#">Blog</a></li>
+<li><a href="#">Recipes</a></li>
+<li><a href="#">Routines</a></li>
+<li><a href="#">Community</a></li>
+<li><a href="#">Contact</a></li>
+<li><a href="#">Privacy</a></li>
+<li><a href="#">Terms</a></li>
+</ul>
+</footer>
+</div>
+</body>
+</html>

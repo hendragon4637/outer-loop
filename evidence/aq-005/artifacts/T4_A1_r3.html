@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orders</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2433;background:#f3f5f8}
+header{background:#1f2a3d;padding:8px 12px}
+nav ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px}
+nav a{display:block;padding:5px 10px;color:#cfd8e6;text-decoration:none;border-radius:3px}
+nav a:hover,nav a:focus{background:#34445f;color:#fff}
+nav a[aria-current]{background:#3d6fd1;color:#fff}
+main{max-width:1100px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.card{background:#fff;border:1px solid #d7dce5;border-radius:4px;padding:8px 10px}
+.card .l{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#5b667a}
+.card .v{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto;background:#fff;border:1px solid #d7dce5;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:5px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid #e6e9ef}
+th{background:#eef1f6;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#43506a}
+th:last-child,td:last-child{text-align:right}
+tbody tr:nth-child(even){background:#fafbfd}
+tbody tr:hover{background:#eef4ff}
+.s{display:inline-block;padding:0 6px;border-radius:8px;font-size:11px;font-weight:600}
+.paid{background:#d9f2e0;color:#17652e}.ship{background:#dce8fb;color:#1c4a9c}
+.pend{background:#fdf0cc;color:#80590a}.ref{background:#fbdcdc;color:#9b1c1c}
+@media(max-width:520px){
+main{padding:8px}
+.stats{grid-template-columns:1fr;gap:6px}
+.card{display:flex;justify-content:space-between;align-items:baseline}
+th,td{padding:4px 8px}
+}
+</style>
+</head>
+<body>
+<header>
+<nav aria-label="Main">
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#orders" aria-current="page">Orders</a></li>
+<li><a href="#customers">Customers</a></li>
+<li><a href="#reports">Reports</a></li>
+</ul>
+</nav>
+</header>
+<main>
+<h1>Order management</h1>
+<section class="stats" aria-label="Summary">
+<div class="card"><div class="l">Open orders</div><div class="v">42</div></div>
+<div class="card"><div class="l">Revenue</div><div class="v">$18,240</div></div>
+<div class="card"><div class="l">Refunds</div><div class="v">3</div></div>
+</section>
+<div class="wrap" id="orders" tabindex="0" role="region" aria-label="Orders table">
+<table>
+<thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col">Date</th><th scope="col">Total</th></tr></thead>
+<tbody>
+<tr><td>#1042</td><td>Acme Corp</td><td><span class="s paid">Paid</span></td><td>2026-11-10</td><td>$1,240.00</td></tr>
+<tr><td>#1041</td><td>Birch &amp; Co</td><td><span class="s ship">Shipped</span></td><td>2026-11-10</td><td>$386.50</td></tr>
+<tr><td>#1040</td><td>Cedar Labs</td><td><span class="s pend">Pending</span></td><td>2026-11-09</td><td>$2,015.00</td></tr>
+<tr><td>#1039</td><td>Delta Foods</td><td><span class="s paid">Paid</span></td><td>2026-11-09</td><td>$744.25</td></tr>
+<tr><td>#1038</td><td>Everett Ltd</td><td><span class="s ref">Refunded</span></td><td>2026-11-08</td><td>$129.99</td></tr>
+<tr><td>#1037</td><td>Fjord Systems</td><td><span class="s ship">Shipped</span></td><td>2026-11-07</td><td>$3,480.00</td></tr>
+<tr><td>#1036</td><td>Granite Works</td><td><span class="s paid">Paid</span></td><td>2026-11-07</td><td>$562.80</td></tr>
+<tr><td>#1035</td><td>Harbor Retail</td><td><span class="s pend">Pending</span></td><td>2026-11-06</td><td>$918.40</td></tr>
+<tr><td>#1034</td><td>Iris Studio</td><td><span class="s paid">Paid</span></td><td>2026-11-05</td><td>$275.00</td></tr>
+<tr><td>#1033</td><td>Juniper Health</td><td><span class="s ship">Shipped</span></td><td>2026-11-05</td><td>$1,610.30</td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</body>
+</html>
