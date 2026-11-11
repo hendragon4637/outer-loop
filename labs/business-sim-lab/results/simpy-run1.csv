@@ -1,0 +1,3 @@
+policy,arrived,completed,rejected,mean_queue_delay,max_queue_delay,slot_utilization,budget_units_used
+conservative,25,22,0,39.0393,76.1663,0.8994,156.7016
+throughput,25,25,0,4.3248,12.1591,0.5305,185.1206

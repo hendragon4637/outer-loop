@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-11T16:13:18+07:00",
+  "lab_root": "/home/aipc/business-sim-lab",
+  "constraints": {
+    "cpu_quota": "200%",
+    "memory_max": "3G",
+    "swap_max": 0,
+    "gpu": false,
+    "production_credentials": false,
+    "display_98": false
+  },
+  "tools": [
+    {
+      "id": "vending-bench",
+      "source": "https://github.com/ProsusAI/vending-bench",
+      "commit": "f9a1d7efde193de2242ed5afb1f3a326e362c75d",
+      "license": "Apache-2.0",
+      "environment": "environments/vending/.venv",
+      "tested": "scripted provider-free baseline"
+    },
+    {
+      "id": "mesa",
+      "source": "https://github.com/projectmesa/mesa",
+      "version": "3.3.0",
+      "license": "Apache-2.0",
+      "environment": "environments/mesa/.venv",
+      "tested": "official-style Boltzmann wealth and synthetic market"
+    },
+    {
+      "id": "simpy",
+      "source": "https://simpy.readthedocs.io/en/stable/",
+      "version": "4.1.1",
+      "license": "MIT",
+      "environment": "environments/simpy/.venv",
+      "tested": "factory capacity policies"
+    },
+    {
+      "id": "magentic-marketplace",
+      "source": "https://github.com/microsoft/multi-agent-marketplace",
+      "commit": "9a651c7632685e4aeb2956dfe315df0cec6e8a92",
+      "version": "0.1.0",
+      "license": "MIT",
+      "environment": "environments/marketplace/.venv",
+      "tested": "provider-free protocol, lexical discovery, SQLite-capable platform tests",
+      "not_tested": [
+        "live LLM negotiation",
+        "PostgreSQL compose",
+        "UI"
+      ]
+    }
+  ],
+  "feasibility_only": [
+    {
+      "id": "erpnext",
+      "source_commit": "c73022a517c6dfb8858fc2cd6bc95e542aa51723",
+      "frappe_docker_commit": "adb65c3e6bea083095bb88dc45f589ab37ead072",
+      "deployed": false
+    }
+  ]
+}

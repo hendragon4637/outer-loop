@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "simulator": {
+    "id": "vending-bench",
+    "version": "f9a1d7efde193de2242ed5afb1f3a326e362c75d"
+  },
+  "scenario_id": "scripted-reference-30d",
+  "seed": 1,
+  "start_state": {
+    "starting_balance": 1500.0,
+    "days": 30,
+    "machines": 6,
+    "locations": 3
+  },
+  "end_state": {
+    "days_operated": 30,
+    "tool_calls": 506,
+    "units_sold": 998,
+    "final_balance": 3302.96,
+    "net_worth": 3304.62,
+    "reputation": 0.88
+  },
+  "simulated_revenue": 3082.96,
+  "simulated_costs": null,
+  "simulated_profit_loss": 1804.62,
+  "resource_utilization": {
+    "max_rss_kb": 8008,
+    "elapsed_wall": "0:00.11"
+  },
+  "status": "success",
+  "execution_time_seconds": 0.11,
+  "limitations": [
+    "scripted privileged reference operator",
+    "total costs not reported as one field",
+    "open-book synthetic benchmark",
+    "no LLM or MCP client exercised"
+  ]
+}

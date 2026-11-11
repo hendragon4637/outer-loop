@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/business-sim-lab/simulation-result.schema.json",
+  "title": "Business Simulation Result",
+  "type": "object",
+  "required": ["schema_version","simulator","scenario_id","seed","start_state","end_state","simulated_revenue","simulated_costs","simulated_profit_loss","resource_utilization","status","execution_time_seconds","limitations"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "simulator": {"type":"object","required":["id","version"],"properties":{"id":{"type":"string"},"version":{"type":"string"}}},
+    "scenario_id": {"type":"string"},
+    "seed": {"type":["integer","null"]},
+    "start_state": {"type":"object"},
+    "end_state": {"type":"object"},
+    "simulated_revenue": {"type":["number","null"]},
+    "simulated_costs": {"type":["number","null"]},
+    "simulated_profit_loss": {"type":["number","null"]},
+    "resource_utilization": {"type":["object","null"]},
+    "status": {"enum":["success","failure","blocked","partial"]},
+    "execution_time_seconds": {"type":"number","minimum":0},
+    "limitations": {"type":"array","items":{"type":"string"}},
+    "evidence_paths": {"type":"array","items":{"type":"string"}},
+    "evidence_sha256": {"type":"object","additionalProperties":{"type":"string","pattern":"^[0-9a-f]{64}$"}}
+  },
+  "additionalProperties": true
+}
