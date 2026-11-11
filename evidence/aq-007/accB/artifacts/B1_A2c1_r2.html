@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User search</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#595959;--line:#6b6b6b;--btn:#0b4f9e;--btnfg:#fff;--chip:#eef1f5;--err:#9b1c1c;--focus:#0b4f9e;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#f0f0f0;--muted:#b8b8b8;--line:#8c8c8c;--btn:#8ab8ff;--btnfg:#101010;--chip:#262a30;--err:#ff9a9a;--focus:#8ab8ff;--field:#222}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:12px;max-width:640px;overflow-wrap:anywhere}
+h1{font-size:24px;margin:0 0 8px}
+h2{font-size:16px;margin:12px 0 4px}
+form{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:2px;flex:1 1 200px;min-width:0}
+label{font-size:14px}
+input,button{font:inherit;color:var(--fg);min-height:44px;min-width:44px}
+input{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:0 8px;width:100%}
+input::placeholder{color:var(--muted)}
+button{display:inline-flex;align-items:center;justify-content:center;padding:0 14px;background:var(--btn);color:var(--btnfg);border:1px solid var(--btn);border-radius:4px;cursor:pointer}
+button.chip{background:var(--chip);color:var(--fg);border-color:var(--line)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+#status{margin:8px 0 0;min-height:1.4em}
+#status.err{color:var(--err)}
+#retry{margin-top:4px}
+ul{list-style:none;margin:4px 0;padding:0}
+#results li{padding:6px 0;border-bottom:1px solid var(--line)}
+#recent{display:flex;flex-wrap:wrap;gap:6px}
+#recent li{margin:0}
+.muted{color:var(--muted)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>User search</h1>
+<form id="f" novalidate>
+  <div class="f"><label for="q">Search users</label><input id="q" type="text" autocomplete="off"></div>
+  <button type="submit">Search</button>
+</form>
+<div id="status" role="status">Type a name to search</div>
+<button id="retry" type="button" hidden>Retry</button>
+<div id="out" hidden>
+  <p id="count" role="status" style="margin:8px 0 0"></p>
+  <ul id="results"></ul>
+</div>
+<h2>Recent searches</h2>
+<ul id="recent"></ul>
+<script>
+(function(){
+var USERS=["Ana Silva","Ben Okoye","Carla Mendes","Dan Petrov","Eva Silva","Finn Olsen"];
+var KEY="recentSearches";
+var q=document.getElementById("q"),st=document.getElementById("status"),
+    retry=document.getElementById("retry"),out=document.getElementById("out"),
+    count=document.getElementById("count"),res=document.getElementById("results"),
+    rec=document.getElementById("recent");
+var seq=0,errorUsed=false,lastQuery="",recent=[];
+try{var s=JSON.parse(sessionStorage.getItem(KEY)||"[]");if(Array.isArray(s))recent=s.filter(function(x){return typeof x==="string"}).slice(0,3)}catch(e){}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(recent))}catch(e){}}
+function renderRecent(){
+  rec.innerHTML="";
+  if(!recent.length){var li=document.createElement("li");li.className="muted";li.textContent="None yet";rec.appendChild(li);return}
+  recent.forEach(function(r){
+    var li=document.createElement("li"),b=document.createElement("button");
+    b.type="button";b.className="chip";b.textContent=r;
+    b.addEventListener("click",function(){q.value=r;search(r)});
+    li.appendChild(b);rec.appendChild(li);
+  });
+}
+function remember(t){
+  t=t.trim().toLowerCase();
+  recent=recent.filter(function(x){return x!==t});
+  recent.unshift(t);recent=recent.slice(0,3);save();renderRecent();
+}
+function setStatus(t,isErr){st.textContent=t;st.className=isErr?"err":""}
+function clearResults(){out.hidden=true;res.innerHTML="";count.textContent="";retry.hidden=true}
+function search(raw){
+  var query=raw.trim(),my=++seq;
+  clearResults();
+  if(!query){setStatus("Enter a name to search");return}
+  lastQuery=query;
+  setStatus("Searching");
+  var low=query.toLowerCase(),fail=false;
+  if(low==="error"&&!errorUsed){errorUsed=true;fail=true}
+  var delay=(low.indexOf("silva")>-1)?700:200;
+  setTimeout(function(){
+    if(my!==seq)return;
+    if(fail){setStatus("Search failed. Please try again.",true);retry.hidden=false;return}
+    var m=USERS.filter(function(u){return u.toLowerCase().indexOf(low)>-1});
+    remember(query);
+    if(!m.length){setStatus('No users found for "'+query+'"');return}
+    setStatus("");
+    count.textContent=m.length===1?"1 result":m.length+" results";
+    m.forEach(function(u){var li=document.createElement("li");li.textContent=u;res.appendChild(li)});
+    out.hidden=false;
+  },delay);
+}
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();search(q.value)});
+retry.addEventListener("click",function(){search(lastQuery)});
+renderRecent();
+})();
+</script>
+</body>
+</html>

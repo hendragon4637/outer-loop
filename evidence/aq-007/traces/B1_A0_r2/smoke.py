@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/B1_A0_r2/index.html')
+    def S(): return pg.inner_text('#status')+'|'+pg.inner_text('#alert')+'|'+pg.inner_text('#count')+'|'+pg.inner_text('#results').replace('\n',',')
+    print(S())
+    pg.fill('#q','  ');pg.click('text=Search >> nth=-1' if False else 'button[type=submit]');print('blank',S())
+    pg.fill('#q','silva');pg.press('#q','Enter');print('pending',S())
+    pg.fill('#q','ben');pg.press('#q','Enter');pg.wait_for_timeout(1000);print('overlap',S())
+    pg.fill('#q','error');pg.press('#q','Enter');pg.wait_for_timeout(400);print('err',S())
+    pg.click('text=Retry');pg.wait_for_timeout(400);print('retry',S())
+    pg.fill('#q','Zed');pg.press('#q','Enter');pg.wait_for_timeout(400);print('none',S())
+    pg.fill('#q','a');pg.press('#q','Enter');pg.wait_for_timeout(400);print(S())
+    print('recent',pg.inner_text('#recent').replace('\n',','))
+    pg.reload();print('after reload',pg.inner_text('#recent').replace('\n',','))
+    print('hscroll',pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
+    b.close()

@@ -1,0 +1,18 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/B1_A0_r3/index.html')
+    st=lambda:pg.inner_text('#status')
+    print(st())
+    pg.click('text=Search'); print(st())
+    pg.fill('#q','silva'); pg.press('#q','Enter'); print(st(), pg.locator('#results li').count())
+    pg.fill('#q','ben'); pg.press('#q','Enter'); pg.wait_for_timeout(400); print(pg.inner_text('#count'))
+    pg.wait_for_timeout(600); print('after stale', pg.inner_text('#count'), pg.locator('#results li').count())
+    pg.fill('#q','error'); pg.press('#q','Enter'); pg.wait_for_timeout(400); print(st())
+    pg.click('text=Retry'); pg.wait_for_timeout(400); print(pg.inner_text('#count'), pg.locator('#results li').count())
+    pg.fill('#q','zzz'); pg.press('#q','Enter'); pg.wait_for_timeout(400); print(st())
+    print([x.inner_text() for x in pg.locator('#recent button').all()])
+    pg.reload(); print([x.inner_text() for x in pg.locator('#recent button').all()])
+    pg.click('#recent button >> nth=1'); print(pg.input_value('#q')); pg.wait_for_timeout(400)
+    print(pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
+    b.close()

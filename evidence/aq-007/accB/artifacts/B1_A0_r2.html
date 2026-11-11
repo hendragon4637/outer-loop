@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User search</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--mut:#555;--bd:#999;--ac:#0b57d0;--er:#b00020}
+@media (prefers-color-scheme:dark){:root{--bg:#161616;--fg:#eee;--mut:#aaa;--bd:#666;--ac:#8ab4f8;--er:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;padding:8px;background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,sans-serif}
+main{max-width:480px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+h2{font-size:13px;margin:10px 0 4px;color:var(--mut)}
+form{display:flex;flex-wrap:wrap;gap:4px;align-items:flex-end}
+.f{flex:1 1 160px;min-width:0}
+label{display:block;font-size:12px;color:var(--mut)}
+input{width:100%;padding:4px 6px;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:3px}
+button{font:inherit;padding:4px 10px;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:3px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#status{margin:8px 0 4px;min-height:1.3em;overflow-wrap:anywhere}
+#status.err{color:var(--er)}
+ul{list-style:none;margin:0;padding:0}
+#results li{padding:3px 0;border-bottom:1px solid var(--bd)}
+#recent{display:flex;flex-wrap:wrap;gap:4px}
+.none{color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>User search</h1>
+<form id="form">
+<div class="f"><label for="q">Search users</label><input id="q" type="text" autocomplete="off"></div>
+<button type="submit">Search</button>
+</form>
+<div id="status" role="status" aria-live="polite">Type a name to search</div>
+<div id="alert" role="alert" aria-live="assertive"></div>
+<div id="count"></div>
+<ul id="results"></ul>
+<h2>Recent searches</h2>
+<ul id="recent"></ul>
+</main>
+<script>
+(function(){
+var USERS=["Ana Silva","Ben Okoye","Carla Mendes","Dan Petrov","Eva Silva","Finn Olsen"];
+var KEY="recentSearches";
+var q=document.getElementById("q"),st=document.getElementById("status"),al=document.getElementById("alert"),
+cnt=document.getElementById("count"),res=document.getElementById("results"),rec=document.getElementById("recent");
+var reqId=0,errorUsed=false,recent=[];
+try{var s=JSON.parse(sessionStorage.getItem(KEY)||"[]");if(Array.isArray(s))recent=s.filter(function(x){return typeof x==="string"}).slice(0,3)}catch(e){}
+function saveRecent(){try{sessionStorage.setItem(KEY,JSON.stringify(recent))}catch(e){}}
+function renderRecent(){
+ rec.innerHTML="";
+ recent.forEach(function(t){var li=document.createElement("li"),b=document.createElement("button");
+  b.type="button";b.textContent=t;b.addEventListener("click",function(){q.value=t;search(t)});
+  li.appendChild(b);rec.appendChild(li)});
+}
+function clearOut(){al.textContent="";cnt.textContent="";res.innerHTML="";st.className=""}
+function addRecent(t){recent=recent.filter(function(x){return x!==t});recent.unshift(t);recent=recent.slice(0,3);saveRecent();renderRecent()}
+function search(raw){
+ var query=raw.trim(),id=++reqId;
+ clearOut();
+ if(!query){st.textContent="";al.textContent="Enter a name to search";return}
+ st.textContent="Searching";
+ var lc=query.toLowerCase(),fail=false;
+ if(lc==="error"&&!errorUsed){errorUsed=true;fail=true}
+ var delay=(!fail&&lc.indexOf("silva")>=0)?700:200;
+ setTimeout(function(){
+  if(id!==reqId)return;
+  clearOut();
+  if(fail){st.textContent="";
+   var m=document.createElement("span");m.textContent="Search failed. Please try again. ";
+   var b=document.createElement("button");b.type="button";b.textContent="Retry";
+   b.addEventListener("click",function(){search(query)});
+   al.appendChild(m);al.appendChild(b);al.className="err";return}
+  al.className="";
+  var hits=USERS.filter(function(u){return u.toLowerCase().indexOf(lc)>=0});
+  if(!hits.length){st.textContent='No users found for "'+query+'"'}
+  else{st.textContent="";cnt.textContent=hits.length===1?"1 result":hits.length+" results";
+   hits.forEach(function(u){var li=document.createElement("li");li.textContent=u;res.appendChild(li)})}
+  addRecent(lc);
+ },delay);
+}
+document.getElementById("form").addEventListener("submit",function(e){e.preventDefault();search(q.value)});
+renderRecent();
+})();
+</script>
+</body>
+</html>

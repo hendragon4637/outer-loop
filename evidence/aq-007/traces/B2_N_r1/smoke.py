@@ -1,0 +1,15 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':1280,'height':800}); pg.goto('file:///tmp/aq007x/run/B2_N_r1/index.html')
+    pg.evaluate("localStorage.clear()"); pg.reload()
+    t=lambda:pg.inner_text('#sum')
+    print(t())
+    pg.fill('#code','save10'); pg.click('#apply'); print(pg.inner_text('#pmsg')); print(t())
+    pg.fill('#code','fiveoff'); pg.click('#apply'); print(pg.inner_text('#pmsg'))
+    pg.fill('[aria-label="Quantity for Bag"]','12'); pg.press('[aria-label="Quantity for Bag"]','Tab'); print(pg.inner_text('#err2'))
+    pg.check('#gw'); pg.reload(); print(t())
+    pg.click('[data-rm="2"]'); print(pg.inner_text('#pmsg'),t())
+    for k in (0,1): pg.click(f'[data-rm="{k}"]')
+    print(pg.inner_text('#empty'), pg.is_visible('#sum'))
+    b.close()

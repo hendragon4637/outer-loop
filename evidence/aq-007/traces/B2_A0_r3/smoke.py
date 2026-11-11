@@ -1,0 +1,18 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/B2_A0_r3/index.html')
+    t=lambda:pg.inner_text('#summary').replace('\n',' | ')
+    print(t())
+    print('hscroll',pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
+    pg.fill('#promo','save10');pg.click('#apply');print(t(),pg.inner_text('#pmsg'))
+    pg.fill('#promo','fiveoff');pg.click('#apply');print(t(),pg.inner_text('#pmsg'))
+    pg.fill('#q-bag','12');pg.dispatch_event('#q-bag','change');print(pg.inner_text('#items').count('Quantity must be 1-9'))
+    pg.fill('#q-bag','1.5');pg.dispatch_event('#q-bag','change');print(t())
+    pg.click('text=Remove Bag');print(t(),pg.inner_text('#pmsg'))
+    pg.check('#gift');print(t())
+    pg.reload();print('reload',t())
+    pg.fill('#promo','x');pg.click('#apply');print(pg.inner_text('#pmsg'))
+    for n in ['Notebook','Pen']: pg.click('text=Remove '+n)
+    print(pg.inner_text('body').replace('\n',' | '),pg.is_visible('#summary'))
+    b.close()

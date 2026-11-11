@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:48px 0;font-family:system-ui,sans-serif;font-size:16px;color:#222;background:#fff}
+#wrap{width:1000px;margin:0 auto;padding:0 40px}
+h1{font-size:28px;font-weight:600;margin:0 0 32px}
+.row{display:flex;align-items:center;gap:24px;padding:20px 0;border-top:1px solid #eee}
+.row .name{width:200px;font-size:16px}
+.row .meta{width:140px;font-size:10px;color:#aaa}
+.row .lt{width:160px}
+input{font:inherit;padding:8px 10px;border:1px solid #ddd;border-radius:4px;outline:none;background:#fff}
+input::placeholder{color:#aaa}
+input[type=number]{width:90px}
+input[type=checkbox]{width:auto}
+.btn{display:inline-block;cursor:pointer;padding:8px 14px;border:1px solid #ccc;border-radius:4px;font-size:14px;user-select:none}
+.err{font-size:10px;color:#aaa;width:140px}
+#promo{margin:32px 0 8px;display:flex;gap:12px;align-items:center}
+#pmsg{font-size:10px;color:#aaa;min-height:14px;margin-bottom:24px}
+#gift{margin:16px 0;font-size:14px}
+#sum div{padding:6px 0}
+#sum .total{font-weight:600;border-top:1px solid #eee;margin-top:8px;padding-top:14px}
+</style>
+</head>
+<body>
+<div id="wrap">
+<h1>Cart</h1>
+<div id="empty" style="display:none">Your cart is empty</div>
+<div id="rows"></div>
+<div id="ctl">
+ <div id="promo">
+  <input id="code" type="text" placeholder="Promo code" aria-label="Promo code" autocomplete="off">
+  <div class="btn" id="apply">Apply</div>
+  <div class="btn" id="rmpromo">Remove promo</div>
+ </div>
+ <div id="pmsg"></div>
+ <div id="gift"><label><input type="checkbox" id="gw"> Gift wrap (+$3.00)</label></div>
+ <div id="sum"></div>
+</div>
+</div>
+<script>
+var KEY='aq007_cart_v1';
+var DEF={items:[{n:'Notebook',p:1250,q:2,r:0},{n:'Pen',p:320,q:5,r:0},{n:'Bag',p:4800,q:1,r:0}],promo:null,gift:false};
+var S;
+try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){S=null;}
+if(!S||!Array.isArray(S.items))S=JSON.parse(JSON.stringify(DEF));
+var pmsg='';
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function $(i){return document.getElementById(i)}
+function m(c){return '$'+(c/100).toFixed(2)}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function sub(){var t=0;S.items.forEach(function(i){if(!i.r)t+=i.p*i.q});return t}
+function disc(s){
+ if(S.promo==='SAVE10')return Math.floor((s*10+50)/100);
+ if(S.promo==='FIVEOFF')return 500;
+ return 0}
+function checkPromo(){
+ if(S.promo==='FIVEOFF'&&sub()<5000){S.promo=null;pmsg='FIVEOFF no longer applies';}
+}
+function render(){
+ var live=S.items.filter(function(i){return !i.r});
+ var h='';
+ S.items.forEach(function(i,k){
+  if(i.r)return;
+  h+='<div class="row"><div class="name">'+esc(i.n)+'<div class="meta">'+m(i.p)+' each</div></div>'+
+  '<input type="number" step="1" data-k="'+k+'" value="'+i.q+'" placeholder="Quantity for '+esc(i.n)+'" aria-label="Quantity for '+esc(i.n)+'">'+
+  '<div class="lt">Line total: '+m(i.p*i.q)+'</div>'+
+  '<div class="btn" data-rm="'+k+'" aria-label="Remove '+esc(i.n)+'">Remove '+esc(i.n)+'</div>'+
+  '<div class="err" id="err'+k+'"></div></div>';
+ });
+ $('rows').innerHTML=h;
+ var empty=live.length===0;
+ $('empty').style.display=empty?'block':'none';
+ $('ctl').style.display=empty?'none':'block';
+ $('gw').checked=!!S.gift;
+ $('pmsg').textContent=pmsg;
+ $('rmpromo').style.display=S.promo?'inline-block':'none';
+ if(empty)return;
+ var s=sub(),d=disc(s),ds=s-d;
+ var ship=(ds>=7500||S.promo==='FREESHIP')?0:600;
+ var g=S.gift?300:0;
+ var tax=Math.floor(((ds+g)*8+50)/100);
+ var tot=ds+g+tax+ship;
+ var o='<div>Subtotal: '+m(s)+'</div>';
+ if(S.promo&&d>0)o+='<div>Discount: -'+m(d)+'</div>';
+ if(S.gift)o+='<div>Gift wrap: $3.00</div>';
+ o+='<div>Shipping: '+m(ship)+'</div><div>Tax: '+m(tax)+'</div><div class="total">Total: '+m(tot)+'</div>';
+ $('sum').innerHTML=o;
+}
+$('rows').addEventListener('change',function(e){
+ var t=e.target;if(t.getAttribute('data-k')===null)return;
+ var k=+t.getAttribute('data-k'),v=t.value.trim();
+ if(!/^[1-9]$/.test(v)){$('err'+k).textContent='Quantity must be 1-9';return;}
+ S.items[k].q=+v;pmsg='';checkPromo();save();render();
+});
+$('rows').addEventListener('click',function(e){
+ var t=e.target;if(t.getAttribute('data-rm')===null)return;
+ S.items[+t.getAttribute('data-rm')].r=1;pmsg='';checkPromo();save();render();
+});
+$('apply').addEventListener('click',function(){
+ var c=$('code').value.trim().toUpperCase();
+ if(c==='SAVE10'||c==='FREESHIP'){S.promo=c;pmsg='Applied '+c;}
+ else if(c==='FIVEOFF'){
+  if(sub()<5000){pmsg='FIVEOFF needs a subtotal of at least $50.00';}
+  else{S.promo=c;pmsg='Applied '+c;}
+ }else pmsg='Invalid promo code';
+ save();render();
+});
+$('rmpromo').addEventListener('click',function(){S.promo=null;pmsg='';save();render();});
+$('gw').addEventListener('change',function(){S.gift=$('gw').checked;save();render();});
+render();
+</script>
+</body>
+</html>

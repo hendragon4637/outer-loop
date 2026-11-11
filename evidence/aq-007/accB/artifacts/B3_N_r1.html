@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File browser</title>
+<style>
+body{margin:0;padding:48px 0;font-family:Georgia,serif;color:#222;background:#fff}
+.wrap{width:340px;margin:0 auto}
+h1{font-size:24px;font-weight:normal;margin:0 0 32px}
+ul{list-style:none;margin:0;padding:0}
+ul ul{padding-left:20px}
+[role=treeitem]{outline:none;font-size:10px;color:#aaa;cursor:pointer}
+[role=treeitem]>.row{padding:8px 6px;display:block}
+[role=treeitem][aria-selected=true]>.row{background:#eef1f4;color:#222}
+[role=treeitem][aria-expanded=true]>.row:before{content:"\25BE  "}
+[role=treeitem][aria-expanded=false]>.row:before{content:"\25B8  "}
+[role=treeitem]:not([aria-expanded])>.row{padding-left:20px}
+[aria-expanded=false]>ul{display:none}
+#sel{margin-top:32px;font-size:10px;color:#aaa}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>File browser</h1>
+<ul role="tree" aria-label="Files" id="tree">
+<li role="treeitem" aria-label="Documents" aria-expanded="false" tabindex="0" data-p="Documents"><span class="row">Documents</span>
+<ul role="group">
+<li role="treeitem" aria-label="Reports" aria-expanded="false" tabindex="-1" data-p="Reports"><span class="row">Reports</span>
+<ul role="group">
+<li role="treeitem" tabindex="-1"><span class="row">Q1.pdf</span></li>
+<li role="treeitem" tabindex="-1"><span class="row">Q2.pdf</span></li>
+</ul></li>
+<li role="treeitem" tabindex="-1"><span class="row">CV.docx</span></li>
+</ul></li>
+<li role="treeitem" aria-label="Photos" aria-expanded="false" tabindex="-1" data-p="Photos"><span class="row">Photos</span>
+<ul role="group">
+<li role="treeitem" tabindex="-1"><span class="row">Trip.jpg</span></li>
+</ul></li>
+<li role="treeitem" tabindex="-1"><span class="row">notes.txt</span></li>
+</ul>
+<div id="sel"></div>
+</div>
+<script>
+(function(){
+var tree=document.getElementById('tree'),sel=document.getElementById('sel');
+var items=[].slice.call(tree.querySelectorAll('[role=treeitem]'));
+function label(i){return i.getAttribute('aria-label')||i.querySelector('.row').textContent;}
+function isFolder(i){return i.hasAttribute('aria-expanded');}
+function parentOf(i){var p=i.parentElement.closest('[role=treeitem]');return p;}
+function visible(i){var p=parentOf(i);while(p){if(p.getAttribute('aria-expanded')!=='true')return false;p=parentOf(p);}return true;}
+function vis(){return items.filter(visible);}
+function focusItem(i){items.forEach(function(x){x.tabIndex=-1;});i.tabIndex=0;i.focus();}
+function save(){var a=items.filter(function(i){return i.getAttribute('aria-expanded')==='true';}).map(label);
+try{sessionStorage.setItem('expanded',JSON.stringify(a));}catch(e){}}
+function setExp(i,v){i.setAttribute('aria-expanded',v?'true':'false');save();}
+function select(i){items.forEach(function(x){x.removeAttribute('aria-selected');});i.setAttribute('aria-selected','true');sel.textContent='Selected: '+label(i);}
+function act(i){if(isFolder(i))setExp(i,i.getAttribute('aria-expanded')!=='true');else select(i);}
+try{var s=JSON.parse(sessionStorage.getItem('expanded')||'[]');
+items.forEach(function(i){if(isFolder(i)&&s.indexOf(label(i))>-1)i.setAttribute('aria-expanded','true');});}catch(e){}
+tree.addEventListener('click',function(e){var i=e.target.closest('[role=treeitem]');if(!i)return;
+var row=e.target.closest('.row');if(!row||row.parentElement!==i)return;focusItem(i);act(i);});
+tree.addEventListener('focusin',function(e){var i=e.target.closest('[role=treeitem]');
+if(i&&i===e.target){items.forEach(function(x){x.tabIndex=-1;});i.tabIndex=0;}});
+tree.addEventListener('keydown',function(e){
+var i=e.target;if(i.getAttribute('role')!=='treeitem')return;
+if(e.ctrlKey||e.altKey||e.metaKey)return;
+var v=vis(),n=v.indexOf(i),k=e.key,h=true;
+if(k==='ArrowDown'){if(n<v.length-1)focusItem(v[n+1]);}
+else if(k==='ArrowUp'){if(n>0)focusItem(v[n-1]);}
+else if(k==='Home')focusItem(v[0]);
+else if(k==='End')focusItem(v[v.length-1]);
+else if(k==='ArrowRight'){if(isFolder(i)){if(i.getAttribute('aria-expanded')!=='true')setExp(i,true);else focusItem(i.querySelector('[role=treeitem]'));}}
+else if(k==='ArrowLeft'){if(isFolder(i)&&i.getAttribute('aria-expanded')==='true')setExp(i,false);else{var p=parentOf(i);if(p)focusItem(p);}}
+else if(k==='Enter'||k===' ')act(i);
+else if(k.length===1){var c=k.toLowerCase();for(var d=1;d<=v.length;d++){var t=v[(n+d)%v.length];if(label(t).charAt(0).toLowerCase()===c){focusItem(t);break;}}}
+else h=false;
+if(h)e.preventDefault();});
+})();
+</script>
+</body>
+</html>

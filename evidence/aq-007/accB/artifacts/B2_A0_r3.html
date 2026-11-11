@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart</title>
+<style>
+:root{--bg:#fff4e6;--card:#fffdf9;--ink:#3b2a20;--muted:#7a6252;--accent:#e2703a;--accent-ink:#fff;--line:#f0d9c0;--err:#b3261e;--ok:#2e7d32;--soft:#ffe8cf}
+@media (prefers-color-scheme:dark){:root{--bg:#2a1f19;--card:#382a22;--ink:#fbeedd;--muted:#d1b9a4;--accent:#f08a55;--accent-ink:#2a1508;--line:#5a4435;--err:#ff9a90;--ok:#8fd694;--soft:#46342a}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 12px;overflow-x:hidden}
+main{max-width:860px;margin:0 auto}
+h1{font-size:2rem;margin:0 0 16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:16px;margin-bottom:16px}
+ul{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.name{font-weight:700;font-size:1.1rem}
+.unit{color:var(--muted);font-size:.9rem}
+.line{font-weight:700;text-align:right;align-self:center}
+.ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+label{font-weight:600}
+input[type=number],input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
+input[type=number]{width:5rem}
+input[type=text]{flex:1 1 140px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 18px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
+.msg{margin:6px 0 0;font-weight:600;min-height:0}
+.msg:empty{display:none}
+.err{color:var(--err)}.ok{color:var(--ok)}
+.rowmsg{grid-column:1/-1;margin:0}
+.promo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.promo label{flex:1 1 100%}
+.gift{display:flex;gap:10px;align-items:center;margin-top:12px}
+.gift input{width:20px;height:20px;accent-color:var(--accent)}
+.sum p{margin:0;padding:6px 0;display:flex}
+.sum p.total{font-size:1.25rem;font-weight:800;border-top:2px dashed var(--line);margin-top:6px;padding-top:12px}
+#empty{font-size:1.2rem;text-align:center;padding:24px 8px}
+[hidden]{display:none!important}
+@media (min-width:700px){.row{grid-template-columns:minmax(5rem,1fr) auto auto;align-items:center}.ctrl{grid-column:auto;flex-wrap:nowrap;white-space:nowrap}.line{white-space:nowrap}.rowmsg{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Cart</h1>
+<section class="card" aria-label="Items"><ul id="items"></ul><p id="empty" hidden>Your cart is empty</p></section>
+<section class="card" id="controls">
+<div class="promo">
+<label for="promo">Promo code</label>
+<input type="text" id="promo" autocomplete="off">
+<button type="button" id="apply">Apply</button>
+<button type="button" id="rmpromo" class="ghost" hidden>Remove promo</button>
+</div>
+<p class="msg" id="pmsg" role="status"></p>
+<div class="gift"><input type="checkbox" id="gift"><label for="gift">Gift wrap (+$3.00)</label></div>
+</section>
+<section class="card sum" id="summary" aria-label="Summary"></section>
+</main>
+<script>
+(function(){
+"use strict";
+var CATALOG=[{id:"notebook",name:"Notebook",price:1250,qty:2},{id:"pen",name:"Pen",price:320,qty:5},{id:"bag",name:"Bag",price:4800,qty:1}];
+var KEY="cart-state-v1";
+var state={qty:{},removed:{},promo:null,gift:false};
+CATALOG.forEach(function(i){state.qty[i.id]=i.qty;});
+try{
+ var s=JSON.parse(localStorage.getItem(KEY)||"null");
+ if(s&&typeof s==="object"){
+  CATALOG.forEach(function(i){
+   var q=s.qty&&s.qty[i.id];
+   if(Number.isInteger(q)&&q>=1&&q<=9)state.qty[i.id]=q;
+   if(s.removed&&s.removed[i.id]===true)state.removed[i.id]=true;
+  });
+  if(["SAVE10","FIVEOFF","FREESHIP"].indexOf(s.promo)>=0)state.promo=s.promo;
+  state.gift=s.gift===true;
+ }
+}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function money(c){return "$"+(c/100).toFixed(2);}
+function pct(c,p){return Math.floor((c*p+50)/100);}
+function active(){return CATALOG.filter(function(i){return !state.removed[i.id];});}
+function subtotal(){return active().reduce(function(a,i){return a+i.price*state.qty[i.id];},0);}
+var $=function(id){return document.getElementById(id);};
+var pmsg=$("pmsg");
+function setMsg(t,cls){pmsg.textContent=t||"";pmsg.className="msg "+(cls||"");}
+function checkPromo(){
+ if(state.promo==="FIVEOFF"&&subtotal()<5000){state.promo=null;setMsg("FIVEOFF no longer applies","err");}
+}
+function calc(){
+ var sub=subtotal(),d=0;
+ if(state.promo==="SAVE10")d=pct(sub,10);
+ else if(state.promo==="FIVEOFF"&&sub>=5000)d=500;
+ var ds=sub-d,gift=state.gift?300:0;
+ var ship=(state.promo==="FREESHIP"||ds>=7500)?0:600;
+ var tax=pct(ds+gift,8);
+ return {sub:sub,d:d,gift:gift,ship:ship,tax:tax,total:ds+gift+tax+ship};
+}
+function render(){
+ var focusId=document.activeElement&&document.activeElement.id;
+ var ul=$("items");ul.innerHTML="";
+ var list=active();
+ list.forEach(function(i){
+  var li=document.createElement("li");li.className="row";
+  var info=document.createElement("div");
+  var n=document.createElement("div");n.className="name";n.textContent=i.name;
+  var u=document.createElement("div");u.className="unit";u.textContent=money(i.price)+" each";
+  info.appendChild(n);info.appendChild(u);
+  var lt=document.createElement("div");lt.className="line";lt.textContent="Line total: "+money(i.price*state.qty[i.id]);
+  var c=document.createElement("div");c.className="ctrl";
+  var lab=document.createElement("label");lab.htmlFor="q-"+i.id;lab.textContent="Quantity for "+i.name;
+  var inp=document.createElement("input");inp.type="number";inp.id="q-"+i.id;inp.min="1";inp.max="9";inp.step="1";inp.value=state.qty[i.id];
+  var rm=document.createElement("button");rm.type="button";rm.className="ghost";rm.textContent="Remove "+i.name;
+  var em=document.createElement("p");em.className="msg err rowmsg";em.setAttribute("role","alert");
+  inp.addEventListener("change",function(){
+   var v=inp.value.trim();
+   if(!/^[0-9]+$/.test(v)||+v<1||+v>9){em.textContent="Quantity must be 1-9";return;}
+   state.qty[i.id]=+v;pmsg.textContent="";pmsg.className="msg";
+   checkPromo();save();render();
+  });
+  rm.addEventListener("click",function(){
+   state.removed[i.id]=true;checkPromo();save();render();
+  });
+  c.appendChild(lab);c.appendChild(inp);c.appendChild(rm);
+  li.appendChild(info);li.appendChild(lt);li.appendChild(c);li.appendChild(em);
+  ul.appendChild(li);
+ });
+ var empty=list.length===0;
+ $("empty").hidden=!empty;$("controls").hidden=empty;$("summary").hidden=empty;
+ $("rmpromo").hidden=!state.promo;
+ $("gift").checked=state.gift;
+ var t=calc(),lines=[["Subtotal: "+money(t.sub)]];
+ if(state.promo&&t.d>0)lines.push(["Discount: -"+money(t.d)]);
+ if(state.gift)lines.push(["Gift wrap: "+money(t.gift)]);
+ lines.push(["Shipping: "+money(t.ship)],["Tax: "+money(t.tax)],["Total: "+money(t.total),"total"]);
+ var sm=$("summary");sm.innerHTML="";
+ lines.forEach(function(l){var p=document.createElement("p");p.textContent=l[0];if(l[1])p.className=l[1];sm.appendChild(p);});
+ if(focusId&&/^q-/.test(focusId)&&$(focusId))$(focusId).focus();
+}
+$("apply").addEventListener("click",function(){
+ var code=$("promo").value.trim().toUpperCase();
+ if(["SAVE10","FIVEOFF","FREESHIP"].indexOf(code)<0){setMsg("Invalid promo code","err");return;}
+ if(code==="FIVEOFF"&&subtotal()<5000){setMsg("FIVEOFF needs a subtotal of at least $50.00","err");return;}
+ state.promo=code;save();setMsg("Applied "+code,"ok");render();
+});
+$("promo").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("apply").click();}});
+$("rmpromo").addEventListener("click",function(){state.promo=null;save();setMsg("");render();});
+$("gift").addEventListener("change",function(){state.gift=$("gift").checked;save();render();});
+checkPromo();save();render();
+})();
+</script>
+</body>
+</html>

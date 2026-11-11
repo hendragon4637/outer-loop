@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#222;--mut:#6b6b66;--line:#d9d9d3;--acc:#2f5d8a;--err:#b3261e;--ok:#2e6b3a;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#18191b;--fg:#e8e8e4;--mut:#a0a09a;--line:#3a3b3e;--acc:#7fb0e0;--err:#ff8a80;--ok:#8fd19e;--card:#202124}}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:32px 16px}
+main{max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:32px 28px}
+h1{font-size:1.5rem;font-weight:600;margin:0 0 28px}
+.row{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.row label{cursor:pointer}
+.group{margin:0 0 24px;padding:0 0 0 0;border:0}
+.sub{margin:0 0 16px 28px}
+.field{display:flex;flex-direction:column;gap:6px;margin:0 0 16px}
+.field[hidden]{display:none}
+input[type=text],input[type=time],select{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:8px 10px;max-width:100%;width:100%}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0}
+.times{display:flex;gap:16px;flex-wrap:wrap;margin:0 0 24px 28px}
+.times .field{margin:0;flex:1 1 120px}
+:disabled{opacity:.45;cursor:not-allowed}
+input:disabled+label{opacity:.45}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;padding:9px 18px;border-radius:6px;border:1px solid var(--acc);cursor:pointer;background:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){button{color:#101214}}
+button.secondary{background:transparent;color:var(--acc)}
+.msgs{min-height:3.2em;margin-top:20px}
+#error{color:var(--err)}
+#status{color:var(--ok)}
+#unsaved{color:var(--mut);font-size:.9rem;margin:4px 0 0}
+#unsaved[hidden]{display:none}
+@media (max-width:420px){main{padding:24px 18px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<form id="f" novalidate>
+<div class="row"><input type="checkbox" id="master"><label for="master">Enable notifications</label></div>
+<div class="group">
+ <div class="row"><input type="checkbox" id="email"><label for="email">Email</label></div>
+ <div class="field sub" id="emailWrap" hidden><label for="emailAddr">Email address</label><input type="text" id="emailAddr" inputmode="email" autocomplete="email"></div>
+ <div class="row"><input type="checkbox" id="sms"><label for="sms">SMS</label></div>
+ <div class="field sub" id="smsWrap" hidden><label for="phone">Phone number</label><input type="text" id="phone" inputmode="tel" autocomplete="tel"></div>
+ <div class="row"><input type="checkbox" id="push"><label for="push">Push</label></div>
+</div>
+<div class="field"><label for="digest">Digest frequency</label>
+ <select id="digest"><option value="Instant">Instant</option><option value="Hourly">Hourly</option><option value="Daily" selected>Daily</option></select></div>
+<div class="row"><input type="checkbox" id="quiet"><label for="quiet">Quiet hours</label></div>
+<div class="times">
+ <div class="field"><label for="from">From</label><input type="time" id="from" value="22:00"></div>
+ <div class="field"><label for="to">To</label><input type="time" id="to" value="07:00"></div>
+</div>
+<div class="actions">
+ <button type="submit" id="save">Save settings</button>
+ <button type="button" id="reset" class="secondary">Reset to defaults</button>
+</div>
+<div class="msgs">
+ <div id="error" role="alert"></div>
+ <div id="status" role="status"></div>
+ <p id="unsaved" hidden>Unsaved changes</p>
+</div>
+</form>
+</main>
+<script>
+(function(){
+var KEY='aq007.notification-settings';
+var $=function(i){return document.getElementById(i)};
+var DEF={master:false,email:false,sms:false,push:false,digest:'Daily',quiet:false,from:'22:00',to:'07:00',emailAddr:'',phone:''};
+var BOOL=['master','email','sms','push','quiet'],VAL=['digest','from','to','emailAddr','phone'];
+var saved=Object.assign({},DEF);
+function read(){var s={};BOOL.forEach(function(k){s[k]=$(k).checked});VAL.forEach(function(k){s[k]=$(k).value});return s}
+function write(s){BOOL.forEach(function(k){$(k).checked=!!s[k]});VAL.forEach(function(k){$(k).value=s[k]})}
+function same(a,b){return BOOL.concat(VAL).every(function(k){return a[k]===b[k]})}
+function sanitize(o){var s=Object.assign({},DEF);if(!o||typeof o!=='object')return s;
+ BOOL.forEach(function(k){if(typeof o[k]==='boolean')s[k]=o[k]});
+ VAL.forEach(function(k){if(typeof o[k]==='string')s[k]=o[k]});
+ if(['Instant','Hourly','Daily'].indexOf(s.digest)<0)s.digest='Daily';return s}
+function sync(){
+ var on=$('master').checked,any=$('email').checked||$('sms').checked||$('push').checked;
+ ['email','sms','push','quiet'].forEach(function(k){$(k).disabled=!on});
+ $('digest').disabled=!(on&&any);
+ $('from').disabled=$('to').disabled=!(on&&$('quiet').checked);
+ $('emailWrap').hidden=!(on&&$('email').checked);
+ $('smsWrap').hidden=!(on&&$('sms').checked);
+ $('unsaved').hidden=same(read(),saved);
+}
+function clearMsgs(){$('error').textContent='';$('status').textContent=''}
+function fail(msg,id){$('status').textContent='';$('error').textContent=msg;$(id).focus()}
+function onChange(){clearMsgs();sync()}
+$('f').addEventListener('input',onChange);
+$('f').addEventListener('change',onChange);
+$('f').addEventListener('submit',function(e){
+ e.preventDefault();clearMsgs();
+ var s=read();
+ if(s.master){
+  if(s.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.emailAddr.trim()))return fail('Enter a valid email address','emailAddr');
+  if(s.sms&&!/^\d{7,15}$/.test(s.phone.trim()))return fail('Enter a valid phone number','phone');
+  if(s.quiet&&s.from===s.to)return fail('Choose different start and end times','from');
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(s))}catch(x){}
+ saved=s;sync();
+ $('status').textContent='Settings saved';
+});
+$('reset').addEventListener('click',function(){
+ try{localStorage.removeItem(KEY)}catch(x){}
+ write(DEF);saved=Object.assign({},DEF);clearMsgs();sync();
+});
+try{var raw=localStorage.getItem(KEY);if(raw){saved=sanitize(JSON.parse(raw));write(saved)}}catch(x){}
+sync();
+})();
+</script>
+</body>
+</html>

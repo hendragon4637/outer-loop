@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafafa;--fg:#1a1a1a;--muted:#595959;--card:#fff;--border:#767676;--line:#e0e0e0;--accent:#1a56b0;--accent-fg:#fff;--dis-bg:#ececec;--dis-fg:#595959;--err:#b00020;--ok:#1b6e2e;--focus:#1a56b0}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ededed;--muted:#b3b3b3;--card:#1c1c1c;--border:#8a8a8a;--line:#333;--accent:#8ab4f8;--accent-fg:#101010;--dis-bg:#2a2a2a;--dis-fg:#b3b3b3;--err:#ff8a9b;--ok:#7ddc92;--focus:#8ab4f8}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:32px 16px}
+main{max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 20px}
+h1{font-size:1.5rem;margin:0 0 24px;font-weight:600}
+fieldset{border:0;margin:24px 0 0;padding:0;min-width:0}
+legend{font-size:14px;color:var(--muted);padding:0;margin-bottom:4px}
+.row{display:flex;align-items:center;gap:8px;min-height:44px;flex-wrap:wrap}
+.row label,.field label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:16px}
+input[type=checkbox]{font-size:16px;width:44px;height:44px;margin:0;accent-color:var(--accent);flex:none}
+.field{display:flex;flex-direction:column;margin-top:12px}
+.field[hidden],.row[hidden]{display:none}
+.field label{min-height:0;margin-bottom:4px}
+input[type=text],input[type=time],select{min-height:44px;min-width:44px;width:100%;font:inherit;padding:8px 12px;color:var(--fg);background:var(--card);border:1px solid var(--border);border-radius:8px}
+input::placeholder{color:var(--muted)}
+.times{display:flex;gap:16px;flex-wrap:wrap}
+.times .field{flex:1 1 140px;margin-top:4px}
+:disabled{opacity:1;-webkit-text-fill-color:var(--dis-fg);background:var(--dis-bg);color:var(--dis-fg);cursor:not-allowed}
+label.off{color:var(--dis-fg)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 20px;font:inherit;font-weight:600;border-radius:8px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg)}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.msgs{margin-top:20px}
+.msgs p{margin:0;min-height:0;font-size:16px}
+#err{color:var(--err);font-weight:600}
+#status{color:var(--ok);font-weight:600}
+#unsaved{color:var(--muted);font-size:14px;margin:8px 0 0}
+#unsaved[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<form id="f" novalidate>
+<div class="row"><label for="enabled"><input type="checkbox" id="enabled">Enable notifications</label></div>
+
+<fieldset>
+<legend>Channels</legend>
+<div class="row"><label for="email"><input type="checkbox" id="email">Email</label></div>
+<div class="field" id="emailWrap" hidden><label for="emailAddr">Email address</label><input type="text" id="emailAddr" inputmode="email" autocomplete="email"></div>
+<div class="row"><label for="sms"><input type="checkbox" id="sms">SMS</label></div>
+<div class="field" id="phoneWrap" hidden><label for="phone">Phone number</label><input type="text" id="phone" inputmode="tel" autocomplete="tel"></div>
+<div class="row"><label for="push"><input type="checkbox" id="push">Push</label></div>
+</fieldset>
+
+<div class="field"><label for="digest">Digest frequency</label>
+<select id="digest"><option>Instant</option><option>Hourly</option><option selected>Daily</option></select></div>
+
+<fieldset>
+<div class="row"><label for="quiet"><input type="checkbox" id="quiet">Quiet hours</label></div>
+<div class="times">
+<div class="field"><label for="from">From</label><input type="time" id="from" value="22:00"></div>
+<div class="field"><label for="to">To</label><input type="time" id="to" value="07:00"></div>
+</div>
+</fieldset>
+
+<div class="actions">
+<button type="submit" class="primary" id="save">Save settings</button>
+<button type="button" id="reset">Reset to defaults</button>
+</div>
+</form>
+<div class="msgs">
+<p id="err" role="alert"></p>
+<p id="status" role="status"></p>
+<p id="unsaved" hidden>Unsaved changes</p>
+</div>
+</main>
+<script>
+(function(){
+var KEY='notificationSettings';
+var $=function(i){return document.getElementById(i)};
+var ids=['enabled','email','sms','push','quiet'],texts=['emailAddr','phone','digest','from','to'];
+var DEF={enabled:false,email:false,sms:false,push:false,quiet:false,emailAddr:'',phone:'',digest:'Daily',from:'22:00',to:'07:00'};
+function read(){var s={};ids.forEach(function(i){s[i]=$(i).checked});texts.forEach(function(i){s[i]=$(i).value});return s}
+function write(s){ids.forEach(function(i){$(i).checked=!!s[i]});texts.forEach(function(i){$(i).value=s[i]})}
+function same(a,b){return Object.keys(DEF).every(function(k){return a[k]===b[k]})}
+var saved=DEF;
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw),m={};Object.keys(DEF).forEach(function(k){m[k]=(typeof o[k]===typeof DEF[k])?o[k]:DEF[k]});saved=m}}catch(e){}
+write(saved);
+function dim(id,off){var l=document.querySelector('label[for='+id+']');if(l)l.className=off?'off':''}
+function update(){
+ var on=$('enabled').checked,any=$('email').checked||$('sms').checked||$('push').checked;
+ ['email','sms','push','quiet'].forEach(function(i){$(i).disabled=!on;dim(i,!on)});
+ $('digest').disabled=!(on&&any);dim('digest',!(on&&any));
+ var q=on&&$('quiet').checked;
+ $('from').disabled=!q;$('to').disabled=!q;dim('from',!q);dim('to',!q);
+ $('emailWrap').hidden=!(on&&$('email').checked);
+ $('phoneWrap').hidden=!(on&&$('sms').checked);
+ $('unsaved').hidden=same(read(),saved);
+}
+function clearMsg(){$('err').textContent='';$('status').textContent=''}
+function fail(msg,id){$('status').textContent='';$('err').textContent=msg;$(id).focus()}
+$('f').addEventListener('input',function(){update()});
+$('f').addEventListener('change',function(){update()});
+$('f').addEventListener('submit',function(e){
+ e.preventDefault();clearMsg();
+ var s=read();
+ if(s.enabled){
+  if(s.email&&!/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(s.emailAddr.trim()))return fail('Enter a valid email address','emailAddr');
+  if(s.sms&&!/^\d{7,15}$/.test(s.phone.replace(/[\s\-().]/g,'').replace(/^\+/,'')))return fail('Enter a valid phone number','phone');
+  if(s.quiet&&s.from===s.to)return fail('Choose different start and end times','from');
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(s))}catch(x){}
+ saved=s;update();
+ $('status').textContent='Settings saved';
+});
+$('reset').addEventListener('click',function(){
+ write(DEF);saved=DEF;try{localStorage.removeItem(KEY)}catch(x){}
+ clearMsg();update();
+});
+update();
+})();
+</script>
+</body>
+</html>

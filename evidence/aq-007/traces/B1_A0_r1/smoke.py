@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800})
+    pg.goto('file:///tmp/aq007x/run/B1_A0_r1/index.html')
+    t=lambda:pg.inner_text('#out')
+    print('init',t())
+    pg.click('text=Search');print('blank',t())
+    pg.fill('#q','silva');pg.press('#q','Enter');print('pend',t())
+    pg.fill('#q','ben');pg.press('#q','Enter');pg.wait_for_timeout(300);print('ben',t())
+    pg.wait_for_timeout(700);print('after stale',t())
+    pg.fill('#q','error');pg.press('#q','Enter');pg.wait_for_timeout(300);print('err',t())
+    pg.click('text=Retry');pg.wait_for_timeout(300);print('retry',t())
+    pg.fill('#q','Silva');pg.press('#q','Enter');pg.wait_for_timeout(800);print(t())
+    pg.reload();print('recent',pg.inner_text('#recent'))
+    print('scroll',pg.evaluate('document.documentElement.scrollWidth>innerWidth'))
+    b.close()

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--fg:#1a1d21;--card:#fff;--bd:#b8bec6;--ac:#0b5cad;--err:#b00020;--ok:#0a6b2d;--mut:#555d66}
+@media (prefers-color-scheme:dark){:root{--bg:#15181c;--fg:#e6e8eb;--card:#1f2328;--bd:#4a525c;--ac:#6aaeff;--err:#ff8a9a;--ok:#6fd58f;--mut:#a0a8b2}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:8px;overflow-x:hidden}
+main{max-width:480px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:4px;padding:10px 12px}
+h1{font-size:18px;margin:0 0 8px}
+fieldset{border:1px solid var(--bd);border-radius:3px;margin:8px 0;padding:6px 8px;min-width:0}
+legend{font-size:12px;color:var(--mut);padding:0 4px}
+.row{display:flex;align-items:center;gap:6px;margin:3px 0;min-height:24px;flex-wrap:wrap}
+.row label{cursor:pointer}
+.field{display:flex;flex-direction:column;gap:2px;margin:4px 0}
+.field[hidden],[hidden]{display:none!important}
+input[type=text],input[type=time],select{font:inherit;padding:4px 6px;border:1px solid var(--bd);border-radius:3px;background:var(--card);color:var(--fg);max-width:100%;min-height:30px}
+input[type=text]{width:100%}
+input[type=checkbox]{width:16px;height:16px;margin:0}
+:disabled{opacity:.5}
+label:has(:disabled){opacity:.6;cursor:default}
+.times{display:flex;gap:10px;flex-wrap:wrap}
+.times .field{margin:2px 0}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+button{font:inherit;padding:6px 12px;border:1px solid var(--ac);border-radius:3px;background:var(--ac);color:#fff;cursor:pointer;min-height:32px}
+@media (prefers-color-scheme:dark){button{color:#10151a}}
+button.sec{background:transparent;color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#error{color:var(--err);font-weight:600;min-height:0;margin-top:6px}
+#status{color:var(--ok);font-weight:600;margin-top:4px}
+#unsaved{color:var(--mut);font-style:italic;margin-top:4px}
+#error:empty,#status:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Notification settings</h1>
+<form id="f" novalidate>
+<div class="row"><input type="checkbox" id="enabled"><label for="enabled">Enable notifications</label></div>
+<fieldset>
+<legend>Channels</legend>
+<div class="row"><input type="checkbox" id="email"><label for="email">Email</label></div>
+<div class="field" id="emailWrap" hidden><label for="emailAddr">Email address</label><input type="text" id="emailAddr" inputmode="email" autocomplete="email"></div>
+<div class="row"><input type="checkbox" id="sms"><label for="sms">SMS</label></div>
+<div class="field" id="phoneWrap" hidden><label for="phone">Phone number</label><input type="text" id="phone" inputmode="tel" autocomplete="tel"></div>
+<div class="row"><input type="checkbox" id="push"><label for="push">Push</label></div>
+</fieldset>
+<div class="field"><label for="digest">Digest frequency</label>
+<select id="digest"><option value="Instant">Instant</option><option value="Hourly">Hourly</option><option value="Daily" selected>Daily</option></select></div>
+<fieldset>
+<legend>Schedule</legend>
+<div class="row"><input type="checkbox" id="quiet"><label for="quiet">Quiet hours</label></div>
+<div class="times">
+<div class="field"><label for="from">From</label><input type="time" id="from" value="22:00"></div>
+<div class="field"><label for="to">To</label><input type="time" id="to" value="07:00"></div>
+</div>
+</fieldset>
+<div class="btns"><button type="submit" id="save">Save settings</button><button type="button" id="reset" class="sec">Reset to defaults</button></div>
+<div id="error" role="alert"></div>
+<div id="status" role="status"></div>
+<div id="unsaved" hidden>Unsaved changes</div>
+</form>
+</main>
+<script>
+(function(){
+var KEY='notificationSettings';
+var DEF={enabled:false,email:false,sms:false,push:false,digest:'Daily',quiet:false,from:'22:00',to:'07:00',emailAddr:'',phone:''};
+var $=function(i){return document.getElementById(i)};
+var ids=['enabled','email','sms','push','digest','quiet','from','to','emailAddr','phone'];
+var bools={enabled:1,email:1,sms:1,push:1,quiet:1};
+var saved=load();
+function load(){
+  try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r),s={};
+    ids.forEach(function(k){s[k]=(k in bools)?(typeof o[k]==='boolean'?o[k]:DEF[k]):(typeof o[k]==='string'?o[k]:DEF[k])});
+    if(['Instant','Hourly','Daily'].indexOf(s.digest)<0)s.digest='Daily';
+    return s;}}catch(e){}
+  return Object.assign({},DEF);
+}
+function read(){var s={};ids.forEach(function(k){s[k]=(k in bools)?$(k).checked:$(k).value});return s}
+function write(s){ids.forEach(function(k){if(k in bools)$(k).checked=s[k];else $(k).value=s[k]})}
+function same(a,b){return ids.every(function(k){return a[k]===b[k]})}
+function sync(){
+  var on=$('enabled').checked,any=$('email').checked||$('sms').checked||$('push').checked;
+  ['email','sms','push','quiet'].forEach(function(k){$(k).disabled=!on});
+  $('digest').disabled=!(on&&any);
+  $('from').disabled=$('to').disabled=!(on&&$('quiet').checked);
+  $('emailWrap').hidden=!(on&&$('email').checked);
+  $('phoneWrap').hidden=!(on&&$('sms').checked);
+  $('unsaved').hidden=same(read(),saved);
+}
+function msg(t,field){$('status').textContent='';$('error').textContent=t;if(field)field.focus()}
+function clearMsgs(){$('error').textContent='';$('status').textContent=''}
+function validate(){
+  var s=read();if(!s.enabled)return null;
+  if(s.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.emailAddr.trim()))return['Enter a valid email address',$('emailAddr')];
+  if(s.sms){var p=s.phone.trim();if(!/^\+?[\d\s\-().]*$/.test(p)||!/^\d{7,15}$/.test(p.replace(/\D/g,'')))return['Enter a valid phone number',$('phone')];}
+  if(s.quiet&&s.from===s.to)return['Choose different start and end times',$('from')];
+  return null;
+}
+$('f').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=validate();
+  if(v){msg(v[0],v[1]);return}
+  saved=read();
+  try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(x){}
+  $('error').textContent='';$('status').textContent='Settings saved';
+  sync();
+});
+$('reset').addEventListener('click',function(){
+  write(DEF);saved=Object.assign({},DEF);
+  try{localStorage.removeItem(KEY)}catch(x){}
+  clearMsgs();sync();
+});
+$('f').addEventListener('input',function(){clearMsgs();sync()});
+$('f').addEventListener('change',function(){clearMsgs();sync()});
+write(saved);sync();
+})();
+</script>
+</body>
+</html>

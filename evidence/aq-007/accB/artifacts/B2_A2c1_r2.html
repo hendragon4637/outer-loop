@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cart</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--muted:#595959;--line:#767676;--panel:#f3f3f3;--btn:#1a1a1a;--btnfg:#fff;--err:#b00020;--ok:#0b6b2b;--focus:#0050c8;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--fg:#ececec;--muted:#b8b8b8;--line:#8c8c8c;--panel:#1e1e1e;--btn:#ececec;--btnfg:#111;--err:#ff8a98;--ok:#7fdc9a;--focus:#8ab8ff;--field:#1e1e1e}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,sans-serif;padding:8px;max-width:640px;margin:0 auto;overflow-wrap:anywhere}
+h1{font-size:24px;margin:4px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+.row{border-top:1px solid var(--line);padding:6px 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.info{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:0 12px;font-weight:600}
+.info span{font-weight:400;color:var(--muted)}
+.qty{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+input[type=number],input[type=text]{min-width:64px;min-height:44px;padding:4px 8px;font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:4px}
+input[type=text]{min-width:120px;flex:1 1 120px}
+input::placeholder{color:var(--muted)}
+input[type=checkbox]{font-size:14px;width:44px;height:44px;margin:0;accent-color:var(--focus)}
+button{min-width:44px;min-height:44px;padding:4px 12px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-weight:600;color:var(--btnfg);background:var(--btn);border:1px solid var(--btn);border-radius:4px;cursor:pointer}
+button.sec{color:var(--fg);background:transparent;border-color:var(--line)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.msg{color:var(--err);flex:1 1 100%;margin:0}
+.msg:empty{display:none}
+.ok{color:var(--ok)}
+.promo,.gift{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.gift label{display:inline-flex;align-items:center;min-height:44px;gap:4px}
+.promo label{flex:1 1 100%}
+.sum{border-top:1px solid var(--line);background:var(--panel);padding:6px 8px;margin-top:4px}
+.sum p{margin:2px 0}
+.sum .total{font-size:19px;font-weight:700}
+#empty{font-size:19px;font-weight:700;margin:12px 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Cart</h1>
+<ul id="items"></ul>
+<p id="empty" role="status" hidden>Your cart is empty</p>
+<div id="ctl">
+<div class="promo">
+<label for="promo">Promo code</label>
+<input type="text" id="promo" autocomplete="off">
+<button type="button" id="apply">Apply</button>
+<button type="button" class="sec" id="rmpromo" hidden>Remove promo</button>
+<p class="msg" id="pmsg" role="status"></p>
+</div>
+<div class="gift"><label><input type="checkbox" id="gift"> Gift wrap (+$3.00)</label></div>
+<div class="sum" id="sum">
+<p id="l-sub"></p><p id="l-disc" hidden></p><p id="l-gift" hidden></p><p id="l-ship"></p><p id="l-tax"></p><p id="l-tot" class="total"></p>
+</div>
+</div>
+<script>
+(function(){
+var KEY='aq007cart';
+var ITEMS=[{id:'n',name:'Notebook',p:1250,q:2},{id:'p',name:'Pen',p:320,q:5},{id:'b',name:'Bag',p:4800,q:1}];
+var st={q:{},gone:{},promo:null,gift:false};
+ITEMS.forEach(function(i){st.q[i.id]=i.q;st.gone[i.id]=false;});
+try{var s=JSON.parse(localStorage.getItem(KEY)||'null');
+ if(s&&typeof s==='object'){ITEMS.forEach(function(i){
+  var v=s.q&&s.q[i.id];if(Number.isInteger(v)&&v>=1&&v<=9)st.q[i.id]=v;
+  st.gone[i.id]=!!(s.gone&&s.gone[i.id]);});
+  if(['SAVE10','FIVEOFF','FREESHIP'].indexOf(s.promo)>=0)st.promo=s.promo;
+  st.gift=!!s.gift;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function m(c){return '$'+Math.floor(c/100)+'.'+('0'+(c%100)).slice(-2);}
+function pct(c,n){return Math.floor((c*n+50)/100);}
+var ul=$('items'),rows={};
+ITEMS.forEach(function(i){
+ var li=document.createElement('li');li.className='row';
+ li.innerHTML='<div class="info"><b></b><span class="unit"></span><span class="lt"></span></div>'+
+ '<label class="qty">Quantity for '+i.name+' <input type="number" step="1" inputmode="numeric"></label>'+
+ '<button type="button" class="sec">Remove '+i.name+'</button><p class="msg" role="status"></p>';
+ li.querySelector('b').textContent=i.name;
+ li.querySelector('.unit').textContent=m(i.p)+' each';
+ var inp=li.querySelector('input'),msg=li.querySelector('.msg');
+ inp.addEventListener('change',function(){
+  var v=inp.value.trim();
+  if(/^[1-9]$/.test(v)){st.q[i.id]=parseInt(v,10);msg.textContent='';update();}
+  else{msg.textContent='Quantity must be 1-9';}
+ });
+ li.querySelector('button').addEventListener('click',function(){st.gone[i.id]=true;update();var f=ul.querySelector('button:not([hidden])');
+  var vis=ITEMS.filter(function(x){return !st.gone[x.id];});
+  if(vis.length)rows[vis[0].id].li.querySelector('input').focus();else $('empty').setAttribute('tabindex','-1'),$('empty').focus();});
+ ul.appendChild(li);rows[i.id]={li:li,inp:inp,msg:msg};
+});
+function sub(){return ITEMS.reduce(function(a,i){return a+(st.gone[i.id]?0:i.p*st.q[i.id]);},0);}
+function update(note){
+ var s=sub(),any=ITEMS.some(function(i){return !st.gone[i.id];});
+ var note2=note||'';
+ if(st.promo==='FIVEOFF'&&s<5000){st.promo=null;note2='FIVEOFF no longer applies';}
+ if(!any&&st.promo){st.promo=null;}
+ ITEMS.forEach(function(i){var r=rows[i.id];r.li.hidden=st.gone[i.id];
+  if(!st.gone[i.id]){if(document.activeElement!==r.inp&&!r.msg.textContent)r.inp.value=st.q[i.id];
+   if(!r.msg.textContent)r.inp.value=st.q[i.id];
+   r.li.querySelector('.lt').textContent='Line total: '+m(i.p*st.q[i.id]);}});
+ $('empty').hidden=any;$('ctl').hidden=!any;
+ var d=0;if(st.promo==='SAVE10')d=pct(s,10);else if(st.promo==='FIVEOFF')d=500;
+ var ds=s-d,g=st.gift?300:0;
+ var ship=(ds>=7500||st.promo==='FREESHIP')?0:600;
+ var tax=pct(ds+g,8);
+ $('l-sub').textContent='Subtotal: '+m(s);
+ $('l-disc').hidden=!(st.promo&&d>0);$('l-disc').textContent='Discount: -'+m(d);
+ $('l-gift').hidden=!st.gift;$('l-gift').textContent='Gift wrap: $3.00';
+ $('l-ship').textContent='Shipping: '+m(ship);
+ $('l-tax').textContent='Tax: '+m(tax);
+ $('l-tot').textContent='Total: '+m(ds+g+tax+ship);
+ $('gift').checked=st.gift;
+ $('rmpromo').hidden=!st.promo;
+ if(note2)setMsg(note2,false);
+ save();
+}
+function setMsg(t,ok){var p=$('pmsg');p.textContent=t;p.className='msg'+(ok?' ok':'');}
+$('apply').addEventListener('click',function(){
+ var c=$('promo').value.trim().toUpperCase();
+ if(c==='SAVE10'||c==='FREESHIP'){st.promo=c;update();setMsg('Applied '+c,true);}
+ else if(c==='FIVEOFF'){
+  if(sub()>=5000){st.promo=c;update();setMsg('Applied '+c,true);}
+  else setMsg('FIVEOFF needs a subtotal of at least $50.00',false);}
+ else setMsg('Invalid promo code',false);
+});
+$('promo').addEventListener('keydown',function(e){if(e.key==='Enter')$('apply').click();});
+$('rmpromo').addEventListener('click',function(){st.promo=null;update();setMsg('',false);$('promo').focus();});
+$('gift').addEventListener('change',function(){st.gift=$('gift').checked;update();});
+update();
+})();
+</script>
+</body>
+</html>

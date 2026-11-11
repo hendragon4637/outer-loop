@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User search</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{margin:0;font-family:sans-serif;color:#222;background:#fff}
+#app{width:1000px;margin:40px auto;padding:0 24px;box-sizing:border-box}
+h1{font-size:28px;font-weight:600;margin:0 0 32px}
+.row{display:flex;gap:12px;margin-bottom:32px}
+input{width:400px;padding:10px;border:1px solid #ccc;font-size:14px;outline:none}
+input::placeholder{color:#aaa}
+.btn{display:inline-block;padding:10px 20px;background:#345;color:#fff;cursor:pointer;font-size:14px}
+.sec{font-size:10px;color:#aaa;margin:0 0 8px}
+.recent .btn{background:#fff;color:#aaa;border:1px solid #ddd;font-size:10px;padding:4px 8px;margin-right:6px}
+ul{padding-left:20px}li{margin:6px 0}
+#status{margin-bottom:24px}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>User search</h1>
+<div class="row">
+<input id="q" type="text" placeholder="Search users" aria-label="Search users" autocomplete="off">
+<span class="btn" id="go">Search</span>
+</div>
+<div id="status" aria-live="polite">Type a name to search</div>
+<div id="out"></div>
+<div class="recent">
+<p class="sec">Recent searches</p>
+<div id="recent"></div>
+</div>
+</div>
+<script>
+var USERS=["Ana Silva","Ben Okoye","Carla Mendes","Dan Petrov","Eva Silva","Finn Olsen"];
+var q=document.getElementById('q'),st=document.getElementById('status'),out=document.getElementById('out'),rec=document.getElementById('recent');
+var seq=0,errUsed=false,recent=[];
+try{recent=JSON.parse(sessionStorage.getItem('recent')||'[]')}catch(e){}
+function saveRecent(s){recent=recent.filter(function(x){return x!==s});recent.unshift(s);recent=recent.slice(0,3);
+try{sessionStorage.setItem('recent',JSON.stringify(recent))}catch(e){}drawRecent()}
+function drawRecent(){rec.innerHTML='';recent.forEach(function(s){var d=document.createElement('span');d.className='btn';d.textContent=s;
+d.onclick=function(){q.value=s;search()};rec.appendChild(d)})}
+function search(){
+var raw=q.value.trim();var id=++seq;out.innerHTML='';
+if(!raw){st.setAttribute('role','alert');st.textContent='Enter a name to search';return}
+st.removeAttribute('role');st.textContent='Searching';
+var low=raw.toLowerCase();var fail=false;
+if(low==='error'&&!errUsed){errUsed=true;fail=true}
+setTimeout(function(){
+if(id!==seq)return;
+if(fail){st.setAttribute('role','alert');st.textContent='Search failed. Please try again.';
+var b=document.createElement('span');b.className='btn';b.textContent='Retry';b.onclick=search;out.appendChild(b);return}
+var m=USERS.filter(function(u){return u.toLowerCase().indexOf(low)>-1});
+if(!m.length){st.textContent='No users found for "'+raw+'"'}
+else{st.textContent=m.length+(m.length===1?' result':' results');
+var ul=document.createElement('ul');m.forEach(function(u){var li=document.createElement('li');li.textContent=u;ul.appendChild(li)});out.appendChild(ul)}
+saveRecent(low)},low.indexOf('silva')>-1?700:200)}
+document.getElementById('go').onclick=search;
+q.addEventListener('keydown',function(e){if(e.key==='Enter')search()});
+drawRecent();
+</script>
+</body>
+</html>

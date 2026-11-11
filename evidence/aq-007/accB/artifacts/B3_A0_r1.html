@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File browser</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#222;--mute:#6b6b66;--line:#e2e1dc;--acc:#3b5b7a;--sel:#e6edf3}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1c1e;--fg:#e8e8e4;--mute:#9a9a94;--line:#34353a;--acc:#8fb0cf;--sel:#28333d}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden}
+main{max-width:36rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}
+h1{font-size:1.5rem;font-weight:600;margin:0 0 2rem;letter-spacing:-.01em}
+ul{list-style:none;margin:0;padding:0}
+ul[role=group]{margin-left:1.25rem;border-left:1px solid var(--line);padding-left:.5rem}
+ul[role=group][hidden]{display:none}
+li{margin:0;outline:none}
+.row{display:flex;align-items:center;gap:.6rem;padding:.45rem .75rem;border-radius:6px;cursor:pointer;min-height:2.5rem;word-break:break-word}
+.row:hover{background:var(--sel)}
+li:focus>.row{outline:2px solid var(--acc);outline-offset:-2px}
+li[aria-selected=true]>.row{background:var(--sel);font-weight:600}
+.ic{width:1rem;color:var(--mute);text-align:center;flex:none;font-size:.8rem}
+#status{margin:2rem 0 0;color:var(--mute);min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>File browser</h1>
+<ul role="tree" aria-label="Files" id="tree">
+<li role="treeitem" aria-label="Documents" aria-expanded="false" tabindex="0" data-label="Documents"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Documents</span></div>
+<ul role="group" hidden>
+<li role="treeitem" aria-label="Reports" aria-expanded="false" tabindex="-1" data-label="Reports"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Reports</span></div>
+<ul role="group" hidden>
+<li role="treeitem" aria-label="Q1.pdf" tabindex="-1" data-label="Q1.pdf"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Q1.pdf</span></div></li>
+<li role="treeitem" aria-label="Q2.pdf" tabindex="-1" data-label="Q2.pdf"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Q2.pdf</span></div></li>
+</ul></li>
+<li role="treeitem" aria-label="CV.docx" tabindex="-1" data-label="CV.docx"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">CV.docx</span></div></li>
+</ul></li>
+<li role="treeitem" aria-label="Photos" aria-expanded="false" tabindex="-1" data-label="Photos"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Photos</span></div>
+<ul role="group" hidden>
+<li role="treeitem" aria-label="Trip.jpg" tabindex="-1" data-label="Trip.jpg"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">Trip.jpg</span></div></li>
+</ul></li>
+<li role="treeitem" aria-label="notes.txt" tabindex="-1" data-label="notes.txt"><div class="row"><span class="ic" aria-hidden="true"></span><span class="t">notes.txt</span></div></li>
+</ul>
+<p id="status" role="status" aria-live="polite"></p>
+</main>
+<script>
+(function(){
+  var tree=document.getElementById('tree'),status=document.getElementById('status');
+  var KEY='fb-expanded';
+  var items=[].slice.call(tree.querySelectorAll('[role=treeitem]'));
+  function isFolder(li){return li.hasAttribute('aria-expanded');}
+  function group(li){return li.querySelector(':scope > [role=group]');}
+  function parentItem(li){var p=li.parentElement.closest('[role=treeitem]');return p;}
+  function visible(){return items.filter(function(li){
+    for(var p=parentItem(li);p;p=parentItem(p)) if(p.getAttribute('aria-expanded')!=='true') return false;
+    return true;});}
+  function save(){
+    var a=items.filter(function(l){return l.getAttribute('aria-expanded')==='true';}).map(function(l){return l.dataset.label;});
+    try{sessionStorage.setItem(KEY,JSON.stringify(a));}catch(e){}
+  }
+  function setExp(li,v){
+    li.setAttribute('aria-expanded',v?'true':'false');
+    group(li).hidden=!v;
+    save();
+  }
+  function focusItem(li){
+    items.forEach(function(i){i.tabIndex=-1;});
+    li.tabIndex=0;li.focus();
+  }
+  function select(li){
+    items.forEach(function(i){i.removeAttribute('aria-selected');});
+    li.setAttribute('aria-selected','true');
+    status.textContent='Selected: '+li.dataset.label;
+  }
+  function activate(li){if(isFolder(li)) setExp(li,li.getAttribute('aria-expanded')!=='true'); else select(li);}
+  try{
+    var s=JSON.parse(sessionStorage.getItem(KEY)||'[]');
+    items.forEach(function(li){
+      if(isFolder(li)&&s.indexOf(li.dataset.label)>-1){li.setAttribute('aria-expanded','true');group(li).hidden=false;}
+    });
+  }catch(e){}
+  tree.addEventListener('click',function(e){
+    var row=e.target.closest('.row');if(!row)return;
+    var li=row.parentElement;
+    focusItem(li);activate(li);
+  });
+  tree.addEventListener('keydown',function(e){
+    var li=e.target.closest('[role=treeitem]');
+    if(!li||e.target!==li||e.ctrlKey||e.metaKey||e.altKey)return;
+    var vis=visible(),i=vis.indexOf(li),k=e.key,h=true;
+    if(k==='ArrowDown'){if(i<vis.length-1)focusItem(vis[i+1]);}
+    else if(k==='ArrowUp'){if(i>0)focusItem(vis[i-1]);}
+    else if(k==='Home')focusItem(vis[0]);
+    else if(k==='End')focusItem(vis[vis.length-1]);
+    else if(k==='ArrowRight'){
+      if(isFolder(li)){
+        if(li.getAttribute('aria-expanded')!=='true')setExp(li,true);
+        else{var c=group(li).querySelector(':scope > [role=treeitem]');if(c)focusItem(c);}
+      }
+    }else if(k==='ArrowLeft'){
+      if(isFolder(li)&&li.getAttribute('aria-expanded')==='true')setExp(li,false);
+      else{var p=parentItem(li);if(p)focusItem(p);}
+    }else if(k==='Enter'||k===' '||k==='Spacebar')activate(li);
+    else if(k.length===1){
+      h=false;
+      var ch=k.toLowerCase();
+      for(var n=1;n<=vis.length;n++){
+        var c2=vis[(i+n)%vis.length];
+        if(c2.dataset.label.toLowerCase().charAt(0)===ch){if(c2!==li)focusItem(c2);break;}
+      }
+      e.preventDefault();return;
+    }else h=false;
+    if(h)e.preventDefault();
+  });
+  var st=document.createElement('style');
+  st.textContent='.ic::before{content:"\\00a0"}li[aria-expanded=false]>.row>.ic::before{content:"\\25B8"}li[aria-expanded=true]>.row>.ic::before{content:"\\25BE"}';
+  document.head.appendChild(st);
+})();
+</script>
+</body>
+</html>

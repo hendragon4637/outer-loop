@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notification settings</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;overflow-x:hidden}
+body{font-family:system-ui,sans-serif;background:#fff;color:#222;font-size:16px}
+.wrap{width:340px;margin:48px auto}
+h1{font-size:24px;font-weight:600;margin:0 0 32px}
+.row{margin:0 0 20px}
+label{font-size:10px;color:#aaa}
+.row label{display:inline-block;margin-left:8px}
+input,select{outline:none;font:inherit;font-size:14px}
+input[type=text],input[type=time],select{width:340px;padding:10px;border:1px solid #ddd;border-radius:4px;background:#fff;margin-top:6px}
+input[type=text]::placeholder{color:#aaa}
+input:disabled,select:disabled{opacity:.5}
+.sub{margin-left:24px}
+.times{display:flex;gap:16px;margin-left:24px}
+.times div{width:150px}
+.times input{width:150px}
+.hidden{display:none}
+.actions{display:flex;gap:12px;margin-top:32px}
+.btn{outline:none;cursor:pointer;padding:10px 16px;border:1px solid #ccc;border-radius:4px;font-size:14px;user-select:none}
+.btn.primary{background:#333;color:#fff;border-color:#333}
+#msg{font-size:10px;color:#aaa;margin-top:20px;min-height:12px}
+#dirty{font-size:10px;color:#aaa;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Notification settings</h1>
+<div class="row"><input type="checkbox" id="enabled"><label for="enabled">Enable notifications</label></div>
+<div class="row"><input type="checkbox" id="email"><label for="email">Email</label></div>
+<div class="row sub hidden" id="emailRow"><input type="text" id="emailAddr" placeholder="Email address" autocomplete="off"></div>
+<div class="row"><input type="checkbox" id="sms"><label for="sms">SMS</label></div>
+<div class="row sub hidden" id="smsRow"><input type="text" id="phone" placeholder="Phone number" autocomplete="off"></div>
+<div class="row"><input type="checkbox" id="push"><label for="push">Push</label></div>
+<div class="row"><label for="digest" style="margin-left:0">Digest frequency</label><br>
+<select id="digest"><option value="Instant">Instant</option><option value="Hourly">Hourly</option><option value="Daily" selected>Daily</option></select></div>
+<div class="row"><input type="checkbox" id="quiet"><label for="quiet">Quiet hours</label></div>
+<div class="times"><div><label for="from">From</label><br><input type="time" id="from" value="22:00"></div>
+<div><label for="to">To</label><br><input type="time" id="to" value="07:00"></div></div>
+<div class="actions"><div class="btn primary" id="save">Save settings</div><div class="btn" id="reset">Reset to defaults</div></div>
+<div id="msg" aria-live="assertive"></div>
+<div id="dirty" class="hidden">Unsaved changes</div>
+</div>
+<script>
+(function(){
+var KEY='notifSettings';
+var $=function(i){return document.getElementById(i)};
+var DEF={enabled:false,email:false,sms:false,push:false,emailAddr:'',phone:'',digest:'Daily',quiet:false,from:'22:00',to:'07:00'};
+var ids=['enabled','email','sms','push','emailAddr','phone','digest','quiet','from','to'];
+var bools={enabled:1,email:1,sms:1,push:1,quiet:1};
+function read(){var o={};ids.forEach(function(k){o[k]=bools[k]?$(k).checked:$(k).value});return o}
+function write(o){ids.forEach(function(k){if(bools[k])$(k).checked=!!o[k];else $(k).value=o[k]})}
+function same(a,b){return ids.every(function(k){return a[k]===b[k]})}
+var saved=null;
+try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object'){saved={};ids.forEach(function(k){saved[k]=(k in s)?s[k]:DEF[k]})}}catch(e){}
+if(!saved)saved=JSON.parse(JSON.stringify(DEF));
+function msg(t){$('msg').textContent=t}
+function refresh(){
+ var v=read(),on=v.enabled,any=v.email||v.sms||v.push;
+ ['email','sms','push','quiet'].forEach(function(k){$(k).disabled=!on});
+ $('digest').disabled=!(on&&any);
+ $('from').disabled=$('to').disabled=!(on&&v.quiet);
+ $('emailRow').classList.toggle('hidden',!(on&&v.email));
+ $('smsRow').classList.toggle('hidden',!(on&&v.sms));
+ $('dirty').classList.toggle('hidden',same(v,saved));
+}
+function fail(t,f){msg(t);$(f).focus()}
+function doSave(){
+ var v=read();
+ if(v.enabled){
+  if(v.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.emailAddr.trim()))return fail('Enter a valid email address','emailAddr');
+  if(v.sms){var p=v.phone.trim(),d=p.replace(/\D/g,'');
+   if(/[^\d\s\-+().]/.test(p)||d.length<7||d.length>15)return fail('Enter a valid phone number','phone');}
+  if(v.quiet&&v.from===v.to)return fail('Choose different start and end times','from');
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}
+ saved=v;msg('Settings saved');refresh();
+}
+function doReset(){
+ write(DEF);try{localStorage.removeItem(KEY)}catch(e){}
+ saved=JSON.parse(JSON.stringify(DEF));msg('');refresh();
+}
+ids.forEach(function(k){$(k).addEventListener('input',refresh);$(k).addEventListener('change',refresh)});
+$('save').addEventListener('click',doSave);
+$('reset').addEventListener('click',doReset);
+write(saved);refresh();
+})();
+</script>
+</body>
+</html>

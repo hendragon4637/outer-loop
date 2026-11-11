@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User search</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf9;--fg:#1c1c1e;--mute:#6b6b70;--line:#d9d9de;--acc:#2f5d8a;--err:#a1262c;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececee;--mute:#9a9aa2;--line:#3a3a40;--acc:#8ab4e0;--err:#ff8a8f;--card:#1f1f22}}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:3rem 1.25rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+h2{font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:2.5rem 0 .75rem}
+label{display:block;font-size:.9rem;color:var(--mute);margin-bottom:.4rem}
+.row{display:flex;gap:.75rem}
+input{flex:1;min-width:0;padding:.65rem .8rem;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px}
+button{font:inherit;padding:.65rem 1.1rem;border-radius:6px;border:1px solid var(--acc);background:var(--acc);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#out{margin-top:2rem;min-height:3rem;overflow-wrap:anywhere}
+.err{color:var(--err)}
+.mute{color:var(--mute)}
+ul{list-style:none;margin:.5rem 0 0;padding:0}
+#list li{padding:.6rem 0;border-bottom:1px solid var(--line)}
+#recent{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
+#recent li{max-width:100%}
+#recent button{padding:.35rem .8rem;max-width:100%;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>User search</h1>
+<form id="f" novalidate>
+<label for="q">Search users</label>
+<div class="row"><input id="q" type="text" autocomplete="off"><button type="submit">Search</button></div>
+</form>
+<div id="out">
+<div id="status" role="status" aria-live="polite" class="mute">Type a name to search</div>
+<div id="alert" role="alert"></div>
+<div id="results"></div>
+</div>
+<h2>Recent searches</h2>
+<ul id="recent"></ul>
+</main>
+<script>
+(function(){
+var USERS=["Ana Silva","Ben Okoye","Carla Mendes","Dan Petrov","Eva Silva","Finn Olsen"];
+var KEY="recentSearches";
+var seq=0,errorUsed=false,recent=[];
+var q=document.getElementById("q"),st=document.getElementById("status"),
+    al=document.getElementById("alert"),res=document.getElementById("results"),
+    rc=document.getElementById("recent");
+try{var s=JSON.parse(sessionStorage.getItem(KEY)||"[]");if(Array.isArray(s))recent=s.filter(function(x){return typeof x==="string"}).slice(0,3)}catch(e){}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(recent))}catch(e){}}
+function renderRecent(){
+  rc.textContent="";
+  recent.forEach(function(r){
+    var li=document.createElement("li"),b=document.createElement("button");
+    b.type="button";b.className="ghost";b.textContent=r;
+    b.addEventListener("click",function(){q.value=r;search(r)});
+    li.appendChild(b);rc.appendChild(li);
+  });
+}
+function clear(){al.textContent="";res.textContent=""}
+function setStatus(t){st.textContent=t}
+function remember(k){
+  k=k.toLowerCase();
+  recent=recent.filter(function(x){return x!==k});
+  recent.unshift(k);recent=recent.slice(0,3);save();renderRecent();
+}
+function search(raw){
+  var query=raw.trim(),my=++seq;
+  clear();
+  if(!query){setStatus("Enter a name to search");return}
+  setStatus("Searching");
+  var low=query.toLowerCase(),fail=false;
+  if(low==="error"&&!errorUsed){errorUsed=true;fail=true}
+  var delay=fail?200:(low.indexOf("silva")>-1?700:200);
+  setTimeout(function(){
+    if(my!==seq)return;
+    clear();
+    if(fail){
+      setStatus("");
+      var p=document.createElement("p");p.className="err";p.textContent="Search failed. Please try again.";
+      var b=document.createElement("button");b.type="button";b.textContent="Retry";
+      b.addEventListener("click",function(){search(query)});
+      al.appendChild(p);al.appendChild(b);
+      return;
+    }
+    var m=USERS.filter(function(u){return u.toLowerCase().indexOf(low)>-1});
+    remember(query);
+    if(!m.length){setStatus('No users found for "'+query+'"');return}
+    setStatus(m.length===1?"1 result":m.length+" results");
+    var ul=document.createElement("ul");ul.id="list";
+    m.forEach(function(u){var li=document.createElement("li");li.textContent=u;ul.appendChild(li)});
+    res.appendChild(ul);
+  },delay);
+}
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();search(q.value)});
+renderRecent();
+})();
+</script>
+</body>
+</html>
