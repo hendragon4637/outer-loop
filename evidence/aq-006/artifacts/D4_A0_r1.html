@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;color:#222;background:#fafaf8}
+main{max-width:36rem;margin:0 auto;padding:4rem 1.5rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 1.5rem}
+p{margin:0 0 2rem;color:#555}
+button{font:inherit;padding:.65rem 1.25rem;border-radius:6px;border:1px solid #bbb;background:#fff;color:#222;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid #3b5ba9;outline-offset:2px}
+.danger{background:#a33a2f;border-color:#a33a2f;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{margin-top:2rem;color:#2f6b3f;min-height:1.6em}
+#backdrop{position:fixed;inset:0;background:rgba(20,20,20,.45);display:flex;align-items:center;justify-content:center;padding:1rem}
+#backdrop[hidden]{display:none}
+[role=dialog]{background:#fff;border-radius:10px;padding:2rem;width:100%;max-width:26rem;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+[role=dialog] h2{margin:0 0 1rem;font-size:1.25rem}
+[role=dialog] p{margin:0 0 1.25rem}
+label{display:block;margin-bottom:.4rem;font-size:.95rem}
+input{width:100%;font:inherit;padding:.6rem .75rem;border:1px solid #aaa;border-radius:6px;min-height:44px}
+.actions{display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main id="page">
+<h1>Account settings</h1>
+<p>Manage your account. Deleting your account removes all of your data.</p>
+<button type="button" id="open">Delete account</button>
+<div id="status" role="status" aria-live="polite"></div>
+</main>
+<div id="backdrop" hidden>
+<div role="dialog" aria-modal="true" aria-labelledby="dlg-title" id="dlg">
+<h2 id="dlg-title">Delete account?</h2>
+<p>This cannot be undone.</p>
+<label for="confirm">Type DELETE to confirm</label>
+<input type="text" id="confirm" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="actions">
+<button type="button" id="cancel">Cancel</button>
+<button type="button" id="del" class="danger" disabled>Delete</button>
+</div>
+</div>
+</div>
+<script>
+(function(){
+var page=document.getElementById('page'),open=document.getElementById('open'),
+bd=document.getElementById('backdrop'),dlg=document.getElementById('dlg'),
+inp=document.getElementById('confirm'),del=document.getElementById('del'),
+cancel=document.getElementById('cancel'),status=document.getElementById('status');
+function isOpen(){return !bd.hidden}
+function show(){
+status.textContent='';inp.value='';del.disabled=true;
+bd.hidden=false;page.setAttribute('inert','');page.setAttribute('aria-hidden','true');
+inp.focus();
+}
+function hide(){
+bd.hidden=true;page.removeAttribute('inert');page.removeAttribute('aria-hidden');
+open.focus();
+}
+open.addEventListener('click',show);
+inp.addEventListener('input',function(){del.disabled=inp.value!=='DELETE'});
+cancel.addEventListener('click',hide);
+del.addEventListener('click',function(){
+if(inp.value!=='DELETE')return;
+hide();status.textContent='Account deleted';
+});
+bd.addEventListener('mousedown',function(e){if(e.target===bd)hide()});
+document.addEventListener('keydown',function(e){
+if(!isOpen())return;
+if(e.key==='Escape'){e.preventDefault();hide();return}
+if(e.key==='Tab'){
+var f=[inp,cancel,del].filter(function(x){return !x.disabled});
+var first=f[0],last=f[f.length-1],a=document.activeElement;
+if(!dlg.contains(a)){e.preventDefault();first.focus();return}
+if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
+else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}
+}
+});
+})();
+</script>
+</body>
+</html>

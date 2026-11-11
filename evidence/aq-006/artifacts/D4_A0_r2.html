@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.35 system-ui,Arial,sans-serif;color:#1a1a1a;background:#f2f3f5}
+main{max-width:640px;margin:0 auto;padding:8px 10px}
+h1{font-size:16px;margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #bbb}
+section{background:#fff;border:1px solid #c8c8c8;padding:6px 8px;margin:0 0 6px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin:0 0 4px;color:#444}
+dl{margin:0;display:grid;grid-template-columns:90px 1fr;gap:2px 6px}
+dt{color:#555}dd{margin:0}
+button,input{font:inherit}
+button{padding:3px 10px;border:1px solid #777;background:#eee;border-radius:2px;cursor:pointer;min-height:28px}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.danger{background:#b3261e;color:#fff;border-color:#8c1d18}
+button:focus-visible,input:focus-visible{outline:2px solid #0b57d0;outline-offset:1px}
+#status{margin:6px 0 0;min-height:1.35em;font-weight:600;color:#1b5e20}
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:10px}
+#overlay[hidden]{display:none}
+#dlg{background:#fff;border:1px solid #444;padding:10px;width:100%;max-width:340px}
+#dlg h2{font-size:14px;text-transform:none;letter-spacing:0;color:#000;margin:0 0 4px}
+#dlg p{margin:0 0 6px}
+#dlg label{display:block;margin-bottom:2px}
+#dlg input{width:100%;padding:4px;border:1px solid #777;min-height:28px}
+.row{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<main id="page">
+<h1>Account settings</h1>
+<section>
+<h2>Profile</h2>
+<dl><dt>Name</dt><dd>Sam Example</dd><dt>Email</dt><dd>sam@example.com</dd><dt>Plan</dt><dd>Standard</dd></dl>
+</section>
+<section>
+<h2>Danger zone</h2>
+<button type="button" id="open" class="danger">Delete account</button>
+<p id="status" role="status"></p>
+</section>
+</main>
+<div id="overlay" hidden>
+<div id="dlg" role="dialog" aria-modal="true" aria-labelledby="dt">
+<h2 id="dt">Delete account?</h2>
+<p>This cannot be undone.</p>
+<label for="confirm">Type DELETE to confirm</label>
+<input type="text" id="confirm" autocomplete="off" spellcheck="false">
+<div class="row">
+<button type="button" id="cancel">Cancel</button>
+<button type="button" id="del" class="danger" disabled>Delete</button>
+</div>
+</div>
+</div>
+<script>
+(function(){
+var page=document.getElementById('page'),ov=document.getElementById('overlay'),
+dlg=document.getElementById('dlg'),openBtn=document.getElementById('open'),
+inp=document.getElementById('confirm'),del=document.getElementById('del'),
+cancel=document.getElementById('cancel'),status=document.getElementById('status');
+function isOpen(){return !ov.hidden}
+function open(){
+  status.textContent='';
+  inp.value='';del.disabled=true;
+  ov.hidden=false;
+  page.setAttribute('inert','');page.setAttribute('aria-hidden','true');
+  inp.focus();
+}
+function close(){
+  ov.hidden=true;
+  page.removeAttribute('inert');page.removeAttribute('aria-hidden');
+  openBtn.focus();
+}
+openBtn.addEventListener('click',open);
+cancel.addEventListener('click',close);
+inp.addEventListener('input',function(){del.disabled=inp.value!=='DELETE'});
+del.addEventListener('click',function(){
+  if(inp.value!=='DELETE')return;
+  close();status.textContent='Account deleted';
+});
+ov.addEventListener('mousedown',function(e){if(e.target===ov)close()});
+document.addEventListener('keydown',function(e){
+  if(!isOpen())return;
+  if(e.key==='Escape'){e.preventDefault();close();return}
+  if(e.key==='Tab'){
+    var f=[inp,cancel,del].filter(function(x){return !x.disabled});
+    var first=f[0],last=f[f.length-1],a=document.activeElement;
+    if(f.indexOf(a)<0){e.preventDefault();first.focus();return}
+    if(e.shiftKey&&a===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&a===last){e.preventDefault();first.focus()}
+  }
+});
+})();
+</script>
+</body>
+</html>

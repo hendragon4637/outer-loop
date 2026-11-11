@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:13px/1.3 Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:100%}
+main{max-width:720px;margin:0 auto}
+h1{font-size:18px;margin:0 0 6px}
+.controls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.controls div{display:flex;flex-direction:column;flex:1 1 140px;min-width:0}
+label{font-size:11px;font-weight:bold;margin-bottom:2px}
+input,select,button{font:inherit;padding:3px 4px;border:1px solid #666;border-radius:2px;min-width:0;width:100%}
+button{width:auto;background:#eee;cursor:pointer;padding:3px 8px}
+:focus-visible{outline:2px solid #05c;outline-offset:1px}
+#count{margin:4px 0;font-weight:bold}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid #ccc}
+li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;padding:3px 2px;border-bottom:1px solid #ccc}
+.n{font-weight:bold;flex:1 1 120px}
+.c{color:#444;flex:0 0 80px}
+.p{flex:0 0 50px;text-align:right}
+#empty{margin:6px 0}
+#empty p{margin:0 0 4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Catalog</h1>
+<div class="controls">
+<div><label for="q">Search products</label><input id="q" type="text" autocomplete="off"></div>
+<div><label for="cat">Category</label><select id="cat"><option>All</option><option>Lighting</option><option>Furniture</option><option>Audio</option></select></div>
+<div><label for="sort">Sort by</label><select id="sort"><option value="az">Name A-Z</option><option value="lo">Price low to high</option><option value="hi">Price high to low</option></select></div>
+</div>
+<p id="count" role="status" aria-live="polite">8 products</p>
+<div id="empty" hidden><p>No products match your filters</p><button type="button" id="clear">Clear filters</button></div>
+<ul id="list"></ul>
+</main>
+<script>
+(function(){
+var P=[["Aero Lamp","Lighting",45],["Beam Desk","Furniture",320],["Cove Chair","Furniture",180],["Dusk Lamp","Lighting",60],["Echo Speaker","Audio",130],["Flux Headset","Audio",90],["Grid Shelf","Furniture",75],["Halo Light","Lighting",30]];
+var q=document.getElementById("q"),cat=document.getElementById("cat"),sort=document.getElementById("sort"),
+list=document.getElementById("list"),count=document.getElementById("count"),empty=document.getElementById("empty");
+function render(){
+var t=q.value.trim().toLowerCase(),c=cat.value,s=sort.value;
+var r=P.filter(function(p){return p[0].toLowerCase().indexOf(t)>-1&&(c==="All"||p[1]===c)});
+r.sort(function(a,b){return s==="lo"?a[2]-b[2]:s==="hi"?b[2]-a[2]:a[0].localeCompare(b[0])});
+list.textContent="";
+r.forEach(function(p){
+var li=document.createElement("li");
+[["n",p[0]],["c",p[1]],["p","$"+p[2]]].forEach(function(x){var s=document.createElement("span");s.className=x[0];s.textContent=x[1];li.appendChild(s)});
+list.appendChild(li)});
+count.textContent=r.length+(r.length===1?" product":" products");
+empty.hidden=r.length>0;
+}
+q.addEventListener("input",render);cat.addEventListener("change",render);sort.addEventListener("change",render);
+document.getElementById("clear").addEventListener("click",function(){q.value="";cat.value="All";sort.value="az";render();q.focus()});
+render();
+})();
+</script>
+</body>
+</html>

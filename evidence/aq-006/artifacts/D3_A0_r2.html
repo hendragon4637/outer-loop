@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your profile</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:14px/1.35 system-ui,Arial,sans-serif;color:#111;background:#f2f2f2}
+main{max-width:480px;margin:0 auto;background:#fff;border:1px solid #bbb;padding:10px 12px}
+h1{font-size:18px;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid #ccc}
+dl{margin:0 0 8px;display:grid;grid-template-columns:60px 1fr;gap:2px 8px}
+dt{font-weight:600;color:#444}
+dd{margin:0;overflow-wrap:anywhere}
+label{display:block;font-weight:600;margin:6px 0 2px}
+input,textarea{width:100%;font:inherit;padding:3px 5px;border:1px solid #777;border-radius:2px}
+textarea{min-height:64px;resize:vertical}
+input[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:#b00020;background:#fff4f4}
+.err{color:#b00020;font-size:13px;min-height:0;margin:2px 0 0}
+.count{font-size:12px;color:#444;text-align:right;margin-top:1px}
+.row{display:flex;gap:6px;margin-top:8px}
+button{font:inherit;padding:3px 10px;border:1px solid #444;background:#e8e8e8;border-radius:2px;cursor:pointer}
+button.primary{background:#1a4f8b;color:#fff;border-color:#1a4f8b}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #e07b00;outline-offset:1px}
+#status{margin-top:6px;color:#0a6b2a;font-weight:600}
+[hidden]{display:none!important}
+@media (max-width:420px){body{padding:4px}main{padding:8px}.row button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<h1>Your profile</h1>
+<div id="view">
+<dl>
+<dt>Name</dt><dd id="v-name">Jordan Lee</dd>
+<dt>Email</dt><dd id="v-email">jordan@example.com</dd>
+<dt>Bio</dt><dd id="v-bio">Designer from Lisbon.</dd>
+</dl>
+<button type="button" id="edit">Edit profile</button>
+</div>
+<form id="form" novalidate hidden>
+<label for="f-name">Name</label>
+<input type="text" id="f-name" autocomplete="name" aria-describedby="e-name">
+<p class="err" id="e-name" role="alert"></p>
+<label for="f-email">Email</label>
+<input type="text" id="f-email" inputmode="email" autocomplete="email" aria-describedby="e-email">
+<p class="err" id="e-email" role="alert"></p>
+<label for="f-bio">Bio</label>
+<textarea id="f-bio" maxlength="160" aria-describedby="count"></textarea>
+<div class="count" id="count">0/160</div>
+<div class="row">
+<button type="submit" class="primary">Save changes</button>
+<button type="button" id="cancel">Cancel</button>
+</div>
+</form>
+<div id="status" role="status"></div>
+</main>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var data={name:"Jordan Lee",email:"jordan@example.com",bio:"Designer from Lisbon."};
+var view=$("view"),form=$("form"),editBtn=$("edit"),status=$("status");
+var fn=$("f-name"),fe=$("f-email"),fb=$("f-bio");
+var en=$("e-name"),ee=$("e-email"),count=$("count");
+function updateCount(){count.textContent=fb.value.length+"/160"}
+function clearErrors(){
+en.textContent="";ee.textContent="";
+fn.removeAttribute("aria-invalid");fe.removeAttribute("aria-invalid");
+}
+function openEdit(){
+status.textContent="";
+fn.value=data.name;fe.value=data.email;fb.value=data.bio;
+clearErrors();updateCount();
+view.hidden=true;form.hidden=false;
+fn.focus();
+}
+function closeEdit(){
+form.hidden=true;view.hidden=false;
+editBtn.focus();
+}
+function editing(){return !form.hidden}
+editBtn.addEventListener("click",openEdit);
+fb.addEventListener("input",updateCount);
+$("cancel").addEventListener("click",function(){clearErrors();closeEdit()});
+document.addEventListener("keydown",function(e){
+if(e.key==="Escape"&&editing()){e.preventDefault();clearErrors();closeEdit()}
+});
+form.addEventListener("submit",function(e){
+e.preventDefault();
+var name=fn.value.trim(),email=fe.value.trim(),first=null;
+clearErrors();
+if(!name){en.textContent="Name is required";fn.setAttribute("aria-invalid","true");first=first||fn}
+if(!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(email)){ee.textContent="Enter a valid email address";fe.setAttribute("aria-invalid","true");first=first||fe}
+if(first){first.focus();return}
+data.name=name;data.email=email;data.bio=fb.value;
+$("v-name").textContent=data.name;
+$("v-email").textContent=data.email;
+$("v-bio").textContent=data.bio;
+closeEdit();
+status.textContent="Profile saved";
+});
+updateCount();
+})();
+</script>
+</body>
+</html>

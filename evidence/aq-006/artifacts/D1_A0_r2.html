@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workspace setup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:8px;font:14px/1.35 system-ui,Arial,sans-serif;color:#111;background:#f2f2f2}
+main{max-width:420px;margin:0 auto;background:#fff;border:1px solid #888;padding:10px}
+h1{font-size:18px;margin:0 0 4px}
+h2{font-size:16px;margin:0 0 6px}
+#progress{margin:0 0 8px;font-size:12px;color:#333}
+fieldset{border:1px solid #aaa;margin:0 0 6px;padding:4px 8px}
+legend{font-weight:600;padding:0 4px}
+label{display:block;margin:2px 0}
+input[type=text]{width:100%;padding:4px;border:1px solid #555;font:inherit}
+fieldset label{display:inline-block;margin-right:12px}
+.err{color:#b00020;font-weight:600;min-height:1.2em;margin:2px 0}
+.btns{display:flex;gap:6px;margin-top:6px}
+button{padding:5px 12px;font:inherit;border:1px solid #444;background:#e6e6e6;cursor:pointer}
+button:focus,input:focus{outline:2px solid #05c;outline-offset:1px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Workspace setup</h1>
+<div id="wizard">
+<p id="progress" aria-live="polite">Step 1 of 3</p>
+<form id="s1" novalidate>
+<label for="name">Workspace name</label>
+<input type="text" id="name" name="name" required aria-describedby="e1" autocomplete="off">
+<div class="err" id="e1" role="alert"></div>
+<div class="btns"><button type="submit">Next</button></div>
+</form>
+<form id="s2" novalidate hidden>
+<fieldset aria-describedby="e2">
+<legend>Team size</legend>
+<label><input type="radio" name="size" value="1-10" required> 1-10</label>
+<label><input type="radio" name="size" value="11-50"> 11-50</label>
+<label><input type="radio" name="size" value="51+"> 51+</label>
+</fieldset>
+<div class="err" id="e2" role="alert"></div>
+<div class="btns"><button type="button" id="b2">Back</button><button type="submit">Next</button></div>
+</form>
+<form id="s3" novalidate hidden>
+<label><input type="checkbox" id="upd" name="upd"> Send me product updates</label>
+<div class="btns"><button type="button" id="b3">Back</button><button type="submit">Finish</button></div>
+</form>
+</div>
+<section id="done" hidden>
+<h2 id="doneh" tabindex="-1">All set</h2>
+<p id="dn"></p>
+<p id="ds"></p>
+</section>
+</main>
+<script>
+(function(){
+var step=1,forms=[null,document.getElementById('s1'),document.getElementById('s2'),document.getElementById('s3')];
+var name=document.getElementById('name'),e1=document.getElementById('e1'),e2=document.getElementById('e2');
+function show(n){
+  step=n;
+  for(var i=1;i<=3;i++)forms[i].hidden=(i!==n);
+  document.getElementById('progress').textContent='Step '+n+' of 3';
+}
+function size(){var r=document.querySelector('input[name=size]:checked');return r?r.value:'';}
+forms[1].addEventListener('submit',function(ev){
+  ev.preventDefault();
+  if(!name.value.trim()){
+    e1.textContent='Enter a workspace name';
+    name.setAttribute('aria-invalid','true');
+    name.focus();return;
+  }
+  e1.textContent='';name.removeAttribute('aria-invalid');
+  show(2);
+  var r=document.querySelector('input[name=size]:checked')||document.querySelector('input[name=size]');
+  r.focus();
+});
+forms[2].addEventListener('submit',function(ev){
+  ev.preventDefault();
+  if(!size()){
+    e2.textContent='Choose a team size';
+    document.querySelector('input[name=size]').focus();return;
+  }
+  e2.textContent='';
+  show(3);
+  document.getElementById('upd').focus();
+});
+forms[3].addEventListener('submit',function(ev){
+  ev.preventDefault();
+  document.getElementById('wizard').hidden=true;
+  document.getElementById('dn').textContent='Workspace: '+name.value.trim();
+  document.getElementById('ds').textContent='Team size: '+size();
+  document.getElementById('done').hidden=false;
+  document.getElementById('doneh').focus();
+});
+document.getElementById('b2').addEventListener('click',function(){show(1);name.focus();});
+document.getElementById('b3').addEventListener('click',function(){show(2);});
+document.querySelectorAll('input[name=size]').forEach(function(r){r.addEventListener('change',function(){e2.textContent='';});});
+name.addEventListener('input',function(){if(name.value.trim()){e1.textContent='';name.removeAttribute('aria-invalid');}});
+})();
+</script>
+</body>
+</html>

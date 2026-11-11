@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your profile</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 48px 20px;
+    background: #fafaf8;
+    color: #2b2b2b;
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.75rem; font-weight: 600; margin: 0 0 32px; }
+  dl { margin: 0 0 32px; }
+  dt { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #6b6b6b; margin-top: 24px; }
+  dt:first-child { margin-top: 0; }
+  dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+  .field { margin-bottom: 24px; }
+  label { display: block; font-weight: 500; margin-bottom: 6px; }
+  input, textarea {
+    width: 100%;
+    font: inherit;
+    color: inherit;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #bdbdb8;
+    border-radius: 6px;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  input:focus, textarea:focus, button:focus-visible {
+    outline: 2px solid #3d5a80;
+    outline-offset: 2px;
+  }
+  [aria-invalid="true"] { border-color: #a63d2f; }
+  .error { color: #a63d2f; font-size: .9rem; margin: 6px 0 0; min-height: 0; }
+  .counter { font-size: .85rem; color: #6b6b6b; text-align: right; margin: 4px 0 0; }
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  button {
+    font: inherit;
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: 1px solid #3d5a80;
+    background: #3d5a80;
+    color: #fff;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  button.secondary { background: transparent; color: #3d5a80; }
+  button:hover { filter: brightness(1.1); }
+  #status { margin-top: 24px; color: #2f6b45; min-height: 1.6em; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your profile</h1>
+
+  <section id="view" aria-label="Profile details">
+    <dl>
+      <dt>Name</dt><dd id="v-name">Jordan Lee</dd>
+      <dt>Email</dt><dd id="v-email">jordan@example.com</dd>
+      <dt>Bio</dt><dd id="v-bio">Designer from Lisbon.</dd>
+    </dl>
+    <button type="button" id="edit-btn">Edit profile</button>
+  </section>
+
+  <form id="edit" novalidate hidden>
+    <div class="field">
+      <label for="f-name">Name</label>
+      <input type="text" id="f-name" name="name" autocomplete="name" aria-describedby="e-name">
+      <p class="error" id="e-name" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="f-email">Email</label>
+      <input type="text" id="f-email" name="email" autocomplete="email" inputmode="email" aria-describedby="e-email">
+      <p class="error" id="e-email" role="alert"></p>
+    </div>
+    <div class="field">
+      <label for="f-bio">Bio</label>
+      <textarea id="f-bio" name="bio" maxlength="160" aria-describedby="c-bio"></textarea>
+      <p class="counter" id="c-bio">0/160</p>
+    </div>
+    <div class="actions">
+      <button type="submit">Save changes</button>
+      <button type="button" class="secondary" id="cancel-btn">Cancel</button>
+    </div>
+  </form>
+
+  <div id="status" role="status"></div>
+</main>
+
+<script>
+(function () {
+  var data = { name: "Jordan Lee", email: "jordan@example.com", bio: "Designer from Lisbon." };
+  var $ = function (id) { return document.getElementById(id); };
+  var view = $("view"), form = $("edit"), editBtn = $("edit-btn"), status = $("status");
+  var fName = $("f-name"), fEmail = $("f-email"), fBio = $("f-bio");
+  var eName = $("e-name"), eEmail = $("e-email"), counter = $("c-bio");
+
+  function updateCounter() { counter.textContent = fBio.value.length + "/160"; }
+
+  function clearErrors() {
+    [[fName, eName], [fEmail, eEmail]].forEach(function (p) {
+      p[0].removeAttribute("aria-invalid");
+      p[1].textContent = "";
+    });
+  }
+
+  function render() {
+    $("v-name").textContent = data.name;
+    $("v-email").textContent = data.email;
+    $("v-bio").textContent = data.bio;
+  }
+
+  function openEdit() {
+    status.textContent = "";
+    fName.value = data.name;
+    fEmail.value = data.email;
+    fBio.value = data.bio;
+    updateCounter();
+    clearErrors();
+    view.hidden = true;
+    form.hidden = false;
+    fName.focus();
+  }
+
+  function closeEdit() {
+    form.hidden = true;
+    view.hidden = false;
+    clearErrors();
+    editBtn.focus();
+  }
+
+  function isEditing() { return !form.hidden; }
+
+  editBtn.addEventListener("click", openEdit);
+  fBio.addEventListener("input", updateCounter);
+
+  $("cancel-btn").addEventListener("click", function () {
+    status.textContent = "";
+    closeEdit();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "Escape" || e.key === "Esc") && isEditing()) {
+      e.preventDefault();
+      status.textContent = "";
+      closeEdit();
+    }
+  });
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    clearErrors();
+    var name = fName.value.trim();
+    var email = fEmail.value.trim();
+    var first = null;
+    if (!name) {
+      eName.textContent = "Name is required";
+      fName.setAttribute("aria-invalid", "true");
+      first = first || fName;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      eEmail.textContent = "Enter a valid email address";
+      fEmail.setAttribute("aria-invalid", "true");
+      first = first || fEmail;
+    }
+    if (first) { first.focus(); return; }
+    data.name = name;
+    data.email = email;
+    data.bio = fBio.value.slice(0, 160);
+    render();
+    closeEdit();
+    status.textContent = "";
+    setTimeout(function () { status.textContent = "Profile saved"; }, 50);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
