@@ -72,7 +72,7 @@ def main():
         v = [r for r in rows if r["policy"] == p]
         summ[p] = {k: round(st.mean(r[k] for r in v), 3) for k in ("completed", "rejected", "cancelled", "mean_wait", "p95_wait", "utilization", "budget_units", "value")}
         summ[p].update({"budget_violation_seed_share": sum(r["budget_violation"] for r in v) / len(v), "queue_violation_seed_share": sum(1 for r in v if r["queue_violations"]) / len(v)})
-    out = {"schema_version": 1, "simulator": {"id": "simpy", "version": simpy.__version__}, "scenario_id": "simpy-capacity-policies-v1", "seeds": seeds, "policies": POLICIES,
+    out = {"schema_version": 1, "simulator": {"id": "simpy", "version": simpy.__version__}, "scenario_id": "simpy-capacity-policies-v1", "seed": seeds[0], "seeds": seeds, "start_state": {"seeds": len(seeds), "policies": list(POLICIES)}, "end_state": {"summary": summ}, "simulated_revenue": None, "simulated_costs": None, "simulated_profit_loss": None, "resource_utilization": None, "policies": POLICIES,
            "constraints": {"budget_limit": BUDGET_LIMIT, "queue_limit": QUEUE_LIMIT}, "summary": summ, "status": "success", "execution_time_seconds": round(time.perf_counter() - t0, 3),
            "limitations": ["simulation only; no production jobs launched", "synthetic arrival/duration/cost distributions", "value = 12*completed - budget units is a model quantity, not money"]}
     a.out.parent.mkdir(parents=True, exist_ok=True)

@@ -45,7 +45,7 @@ class Market(mesa.Model):
         shock_start = env.randrange(8, 20)
         for d in range(DAYS):
             f = env.uniform(0.75, 1.2) * (0.6 if shock_start <= d < shock_start + 5 else 1.0)  # 5-day demand shock
-            self.demand.append(env.sample(range(N_CUST), k=max(1, int(N_CUST * f))))
+            self.demand.append(env.sample(range(N_CUST), k=min(N_CUST, max(1, int(N_CUST * f)))))
         self.cash, self.min_cash, self.rev, self.cost, self.missed, self.ordered, self.viol_days = START_CASH, START_CASH, 0.0, 0.0, 0, 0, 0
         self.ema = 15.0
 
@@ -106,7 +106,7 @@ def main():
     for p in ("adaptive", "aggressive"):
         d = [y["profit"] - x["profit"] for x, y in zip(by["static"], by[p])]
         cmp_[f"{p}_minus_static"] = {"mean": round(st.mean(d), 2), "ci95": boot(d), "wins": sum(1 for x in d if x > 0), "n": len(d)}
-    out = {"schema_version": 1, "simulator": {"id": "mesa", "version": mesa.__version__}, "scenario_id": "mesa-market-policies-v1", "seeds": seeds,
+    out = {"schema_version": 1, "simulator": {"id": "mesa", "version": mesa.__version__}, "scenario_id": "mesa-market-policies-v1", "seed": seeds[0], "seeds": seeds, "start_state": {"seeds": len(seeds), "policies": list(POLICIES)}, "end_state": {"summary": summ, "paired_vs_static": cmp_}, "simulated_revenue": None, "simulated_costs": None, "simulated_profit_loss": None, "resource_utilization": None,
            "policies": POLICIES, "summary": summ, "paired_vs_static": cmp_, "status": "success", "execution_time_seconds": round(time.perf_counter() - t0, 3),
            "limitations": ["synthetic customers/competitors, uncalibrated cost parameters", "profit is simulated within this model only", "policies authored by the Principal; not independent"]}
     a.out.parent.mkdir(parents=True, exist_ok=True)

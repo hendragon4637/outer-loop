@@ -32,7 +32,7 @@ def _sha(p: Path) -> str:
 
 
 def cmd_list(_):
-    print(json.dumps([{"simulator": s, "venv_present": (LAB / "environments" / s.split("-")[0] / ".venv").exists() or (LAB / "environments" / v / ".venv").exists()}
+    print(json.dumps([{"simulator": s, "venv_present": (LAB / "environments" / v / ".venv").exists()}
                       for s, v in (("vending-bench", "vending"), ("mesa", "mesa"), ("simpy", "simpy"), ("magentic-marketplace", "marketplace"))], indent=1))
 
 
