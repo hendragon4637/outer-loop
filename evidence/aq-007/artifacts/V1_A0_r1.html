@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay in the loop</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1f2328;--muted:#5c636b;--line:#c9ccd0;--accent:#2f5d50;--accent-fg:#fff;--err:#a4262c;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#16181a;--fg:#e8e8e6;--muted:#a0a6ad;--line:#3a3f44;--accent:#7fb8a4;--accent-fg:#101314;--err:#ff8a8f;--card:#1e2123}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;overflow-x:hidden}
+main{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:40px 32px}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 32px;letter-spacing:-.01em}
+.field{margin-bottom:24px}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:8px}
+input,select{width:100%;font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[aria-invalid="true"]{border-color:var(--err)}
+button{font:inherit;font-weight:500;background:var(--accent);color:var(--accent-fg);border:0;border-radius:8px;padding:12px 24px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.msg{min-height:1.6em;margin:0 0 16px;font-size:.95rem;overflow-wrap:anywhere}
+.msg.error{color:var(--err)}
+.result{overflow-wrap:anywhere;margin:0}
+</style>
+</head>
+<body>
+<main>
+<h1>Stay in the loop</h1>
+<div id="content">
+<form id="form" novalidate>
+<div class="field">
+<label for="email">Email address</label>
+<input id="email" name="email" type="text" inputmode="email" autocomplete="email" aria-describedby="status">
+</div>
+<div class="field">
+<label for="freq">Frequency</label>
+<select id="freq" name="freq">
+<option>Daily</option>
+<option selected>Weekly</option>
+<option>Monthly</option>
+</select>
+</div>
+<p id="status" class="msg" role="alert" aria-live="assertive"></p>
+<button type="submit" id="submit">Subscribe</button>
+<button type="button" id="retry" hidden>Try again</button>
+</form>
+</div>
+</main>
+<script>
+(function(){
+var form=document.getElementById('form'),email=document.getElementById('email'),
+freq=document.getElementById('freq'),status=document.getElementById('status'),
+submit=document.getElementById('submit'),retry=document.getElementById('retry'),
+content=document.getElementById('content');
+var failedOnce=false,busy=false;
+function say(t,isErr){
+  status.className='msg'+(isErr?' error':'');
+  status.textContent=t;
+}
+function valid(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+function attempt(){
+  if(busy)return;
+  var v=email.value.trim();
+  if(!valid(v)){
+    email.setAttribute('aria-invalid','true');
+    say('Enter a valid email address',true);
+    email.focus();
+    return;
+  }
+  email.removeAttribute('aria-invalid');
+  busy=true;
+  submit.disabled=true;retry.disabled=true;retry.hidden=true;
+  status.className='msg';status.textContent='Subscribing';
+  var f=freq.value;
+  setTimeout(function(){
+    busy=false;
+    if(v.indexOf('fail')!==-1&&!failedOnce){
+      failedOnce=true;
+      submit.disabled=false;submit.hidden=true;
+      retry.disabled=false;retry.hidden=false;
+      say('Could not subscribe. Try again.',true);
+      retry.focus();
+      return;
+    }
+    content.innerHTML='';
+    var p=document.createElement('p');
+    p.className='result';p.setAttribute('role','status');
+    p.textContent='Subscribed: '+v+' ('+f+')';
+    content.appendChild(p);
+  },800);
+}
+form.addEventListener('submit',function(e){e.preventDefault();attempt();});
+retry.addEventListener('click',attempt);
+})();
+</script>
+</body>
+</html>

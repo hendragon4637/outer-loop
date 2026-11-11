@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping list</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f5;--fg:#18181b;--mut:#52525b;--bd:#a1a1aa;--card:#fff;--acc:#1d4ed8;--err:#b91c1c}
+@media (prefers-color-scheme:dark){:root{--bg:#18181b;--fg:#f4f4f5;--mut:#a1a1aa;--bd:#52525b;--card:#27272a;--acc:#60a5fa;--err:#f87171}}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,sans-serif;padding:8px}
+main{max-width:480px;margin:0 auto;background:var(--card);border:1px solid var(--bd);padding:8px}
+h1{font-size:16px;margin:0 0 6px}
+form{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+label{font-size:13px}
+form label{flex:0 0 100%}
+input[type=text]{flex:1 1 0;min-width:0;padding:4px 6px;font:inherit;border:1px solid var(--bd);background:var(--bg);color:var(--fg)}
+button{font:inherit;padding:3px 8px;border:1px solid var(--bd);background:var(--bg);color:var(--fg);cursor:pointer;min-height:28px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+ul{list-style:none;margin:6px 0;padding:0;border-top:1px solid var(--bd)}
+li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--bd)}
+li label{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px;min-height:26px}
+li input:checked+span{text-decoration:line-through;color:var(--mut)}
+#err{color:var(--err);min-height:1.3em;margin:4px 0 0;font-size:13px}
+#sum{font-weight:600;margin:4px 0}
+#st{min-height:1.5em;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>Shopping list</h1>
+<form id="f" novalidate>
+<label for="ni">New item</label>
+<input type="text" id="ni" autocomplete="off">
+<button type="submit">Add</button>
+</form>
+<div id="err" role="alert"></div>
+<ul id="list"></ul>
+<div id="sum" role="status" aria-live="polite"></div>
+<div id="st" role="status" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+var KEY='shopping-list-v1';
+var items;
+try{var s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))items=s.filter(function(x){return x&&typeof x.name==='string'}).map(function(x){return{name:x.name,done:!!x.done}})}catch(e){}
+if(!items)items=[{name:'Milk',done:false},{name:'Eggs',done:false},{name:'Bread',done:false}];
+var undo=null;
+var $=function(i){return document.getElementById(i)};
+var list=$('list'),ni=$('ni'),err=$('err'),sum=$('sum'),st=$('st');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+function render(){
+ list.textContent='';
+ items.forEach(function(it,i){
+  var li=document.createElement('li');
+  var lb=document.createElement('label');
+  var cb=document.createElement('input');cb.type='checkbox';cb.checked=it.done;
+  var sp=document.createElement('span');sp.textContent=it.name;
+  cb.addEventListener('change',function(){it.done=cb.checked;save();render();cb.focus&&0});
+  lb.appendChild(cb);lb.appendChild(sp);
+  var b=document.createElement('button');b.type='button';b.textContent='Remove '+it.name;
+  b.addEventListener('click',function(){
+   var idx=items.indexOf(it);items.splice(idx,1);undo={item:it,idx:idx};
+   save();render();showUndo(it.name);
+  });
+  li.appendChild(lb);li.appendChild(b);list.appendChild(li);
+ });
+ var n=items.filter(function(x){return!x.done}).length;
+ sum.textContent=n===0?'All done':n===1?'1 item left':n+' items left';
+}
+function showUndo(name){
+ st.textContent='Removed '+name+' ';
+ var u=document.createElement('button');u.type='button';u.textContent='Undo';
+ u.addEventListener('click',function(){
+  if(!undo)return;
+  items.splice(Math.min(undo.idx,items.length),0,undo.item);undo=null;
+  save();render();st.textContent='';ni.focus();
+ });
+ st.appendChild(u);
+}
+$('f').addEventListener('submit',function(e){
+ e.preventDefault();
+ var v=ni.value.trim();
+ err.textContent='';
+ if(!v){err.textContent='Enter an item name';ni.focus();return}
+ var l=v.toLowerCase();
+ if(items.some(function(x){return x.name.toLowerCase()===l})){err.textContent='Already on the list';ni.focus();return}
+ items.push({name:v,done:false});undo=null;st.textContent='';
+ save();render();ni.value='';ni.focus();
+});
+ni.addEventListener('input',function(){err.textContent=''});
+render();
+})();
+</script>
+</body>
+</html>

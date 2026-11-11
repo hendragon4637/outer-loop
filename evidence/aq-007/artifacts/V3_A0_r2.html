@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help center</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a1a;--bd:#b8bec6;--acc:#0b5cad;--tab:#eef1f4}
+@media (prefers-color-scheme:dark){:root{--bg:#16181b;--fg:#e8eaed;--bd:#444b54;--acc:#6db1ff;--tab:#23272c}}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,sans-serif;padding:8px;max-width:100%;overflow-x:hidden}
+main{max-width:640px}
+h1{font-size:18px;margin:0 0 6px;padding:0}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--bd)}
+[role=tab]{font:inherit;background:var(--tab);color:var(--fg);border:1px solid var(--bd);border-bottom:0;padding:4px 10px;margin:0;cursor:pointer;border-radius:3px 3px 0 0}
+[role=tab][aria-selected=true]{background:var(--bg);color:var(--acc);font-weight:600;box-shadow:inset 0 2px 0 var(--acc)}
+[role=tab]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+[role=tabpanel]{border:1px solid var(--bd);border-top:0;padding:8px}
+[role=tabpanel][hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Help center</h1>
+<div role="tablist" aria-label="Topics">
+<button type="button" role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="true" tabindex="0">Billing</button>
+<button type="button" role="tab" id="tab-security" aria-controls="panel-security" aria-selected="false" tabindex="-1">Security</button>
+<button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Shipping</button>
+</div>
+<div role="tabpanel" id="panel-billing" aria-labelledby="tab-billing">Billing panel content</div>
+<div role="tabpanel" id="panel-security" aria-labelledby="tab-security" hidden>Security panel content</div>
+<div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" hidden>Shipping panel content</div>
+</main>
+<script>
+(function(){
+var tabs=Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+function select(i,focus){
+tabs.forEach(function(t,j){
+var on=j===i;
+t.setAttribute('aria-selected',on?'true':'false');
+t.tabIndex=on?0:-1;
+document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+});
+if(focus)tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+t.addEventListener('click',function(){select(i,false);});
+t.addEventListener('keydown',function(e){
+var n=tabs.length,k=e.key,j=null;
+if(k==='ArrowRight')j=(i+1)%n;
+else if(k==='ArrowLeft')j=(i-1+n)%n;
+else if(k==='Home')j=0;
+else if(k==='End')j=n-1;
+if(j!==null){e.preventDefault();select(j,true);}
+});
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help center</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf9;--fg:#1c1c1a;--muted:#6b6b66;--line:#dcdcd6;--accent:#3b5b8c}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecece8;--muted:#9a9a93;--line:#34342f;--accent:#8fb0e0}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:40rem;margin:0 auto;padding:3rem 1.5rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+[role=tablist]{display:flex;gap:.25rem;border-bottom:1px solid var(--line);overflow-x:auto}
+[role=tab]{font:inherit;color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:.75rem 1rem;cursor:pointer}
+[role=tab][aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+[role=tab]:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+[role=tabpanel]{padding:2rem 0}
+[role=tabpanel][hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Help center</h1>
+<div role="tablist" aria-label="Topics">
+<button role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="true" tabindex="0">Billing</button>
+<button role="tab" id="tab-security" aria-controls="panel-security" aria-selected="false" tabindex="-1">Security</button>
+<button role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1">Shipping</button>
+</div>
+<div role="tabpanel" id="panel-billing" aria-labelledby="tab-billing" tabindex="0"><p>Billing panel content</p></div>
+<div role="tabpanel" id="panel-security" aria-labelledby="tab-security" tabindex="0" hidden><p>Security panel content</p></div>
+<div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" tabindex="0" hidden><p>Shipping panel content</p></div>
+</main>
+<script>
+(function(){
+var tabs=Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+function select(i,focus){
+tabs.forEach(function(t,j){
+var on=i===j;
+t.setAttribute('aria-selected',on?'true':'false');
+t.tabIndex=on?0:-1;
+document.getElementById(t.getAttribute('aria-controls')).hidden=!on;
+});
+if(focus)tabs[i].focus();
+}
+tabs.forEach(function(t,i){
+t.addEventListener('click',function(){select(i,false)});
+t.addEventListener('keydown',function(e){
+var n=tabs.length,k=e.key,j=null;
+if(k==='ArrowRight')j=(i+1)%n;
+else if(k==='ArrowLeft')j=(i-1+n)%n;
+else if(k==='Home')j=0;
+else if(k==='End')j=n-1;
+if(j!==null){e.preventDefault();select(j,true)}
+});
+});
+})();
+</script>
+</body>
+</html>
