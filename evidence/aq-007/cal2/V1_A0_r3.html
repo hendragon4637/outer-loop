@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay in the loop</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#fff3e6;color:#3b2a20;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;overflow-x:hidden}
+main{width:100%;max-width:440px;background:#fffaf4;border-radius:24px;padding:28px 24px;box-shadow:0 8px 24px rgba(180,100,40,.18)}
+h1{margin:0 0 20px;font-size:1.9rem;line-height:1.2;color:#b4501e}
+label{display:block;font-weight:600;margin:0 0 6px}
+.field{margin-bottom:16px}
+input,select{width:100%;font:inherit;padding:12px 14px;border:2px solid #e8c9a8;border-radius:14px;background:#fff;color:#3b2a20}
+input:focus,select:focus,button:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+input[aria-invalid="true"]{border-color:#b42318}
+button{font:inherit;font-weight:700;padding:12px 22px;border:0;border-radius:999px;background:#d9622b;color:#fff;cursor:pointer;width:100%}
+button:hover:not(:disabled){background:#b4501e}
+button:disabled{opacity:.6;cursor:not-allowed}
+.msg{min-height:1.4em;margin:12px 0 0;font-weight:600}
+.err{color:#b42318}
+.ok{font-size:1.2rem;font-weight:700;color:#2f6b2f;word-break:break-word;margin:0}
+#retry{margin-top:12px}
+@media (prefers-color-scheme:dark){
+body{background:#2a1c14;color:#f6e6d6}
+main{background:#3a281d;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+h1{color:#ffb47e}
+input,select{background:#2a1c14;color:#f6e6d6;border-color:#7a5238}
+input[aria-invalid="true"]{border-color:#ff8a80}
+.err{color:#ff9a90}
+.ok{color:#9be29b}
+button{background:#e8743a;color:#1d1109}
+button:hover:not(:disabled){background:#ff9159}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Stay in the loop</h1>
+<div id="content">
+<form id="form" novalidate>
+<div class="field">
+<label for="email">Email address</label>
+<input type="text" id="email" name="email" inputmode="email" autocomplete="email" aria-describedby="status">
+</div>
+<div class="field">
+<label for="freq">Frequency</label>
+<select id="freq" name="freq">
+<option value="Daily">Daily</option>
+<option value="Weekly" selected>Weekly</option>
+<option value="Monthly">Monthly</option>
+</select>
+</div>
+<button type="submit" id="submit">Subscribe</button>
+</form>
+<p id="status" class="msg" role="alert" aria-live="assertive"></p>
+<button type="button" id="retry" hidden>Try again</button>
+</div>
+</main>
+<script>
+(function(){
+var KEY='aq007.frequency';
+var form=document.getElementById('form'),email=document.getElementById('email'),
+freq=document.getElementById('freq'),btn=document.getElementById('submit'),
+status=document.getElementById('status'),retry=document.getElementById('retry'),
+content=document.getElementById('content');
+var pending=false,attempts=0;
+try{var s=localStorage.getItem(KEY);if(s==='Daily'||s==='Weekly'||s==='Monthly')freq.value=s;}catch(e){}
+function say(t,isErr){status.textContent=t;status.className='msg'+(isErr?' err':'');}
+function start(){
+ if(pending)return;
+ var v=email.value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){
+  email.setAttribute('aria-invalid','true');
+  say('Enter a valid email address',true);
+  email.focus();return;
+ }
+ email.removeAttribute('aria-invalid');
+ email.value=v;
+ pending=true;attempts++;
+ var n=attempts,f=freq.value;
+ btn.disabled=true;retry.hidden=true;
+ say('Subscribing',false);
+ setTimeout(function(){
+  pending=false;
+  if(n===1&&v.toLowerCase().indexOf('fail')!==-1){
+   btn.disabled=false;
+   say('Could not subscribe. Try again.',true);
+   retry.hidden=false;retry.focus();return;
+  }
+  try{localStorage.setItem(KEY,f);}catch(e){}
+  content.textContent='';
+  var p=document.createElement('p');p.className='ok';p.setAttribute('role','status');
+  p.textContent='Subscribed: '+v+' ('+f+')';
+  content.appendChild(p);
+ },800);
+}
+form.addEventListener('submit',function(e){e.preventDefault();start();});
+retry.addEventListener('click',start);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopping list</title>
+<style>
+:root{--bg:#fff4e6;--card:#fffaf3;--ink:#3b2a20;--muted:#7a5f4d;--accent:#d9622b;--accent-ink:#fff;--line:#f0d5b8;--err:#b3261e;--ok:#2f6b3a}
+@media (prefers-color-scheme:dark){:root{--bg:#2a1f18;--card:#382a20;--ink:#fbeee0;--muted:#d4b9a2;--accent:#f0905a;--accent-ink:#2a1608;--line:#5a4333;--err:#ff9d94;--ok:#9fdca8}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;line-height:1.4;padding:16px;overflow-x:hidden}
+main{max-width:520px;margin:24px auto;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:24px;box-shadow:0 8px 24px rgba(120,60,20,.12)}
+h1{margin:0 0 16px;font-size:2rem;color:var(--accent)}
+form{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.field{flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:4px}
+label.lbl{font-weight:600;font-size:.9rem;color:var(--muted)}
+input[type=text]{width:100%;font:inherit;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+button{font:inherit;cursor:pointer;border-radius:14px;border:2px solid var(--accent);padding:10px 16px;background:var(--accent);color:var(--accent-ink);font-weight:600}
+button.sec{background:transparent;color:var(--accent);padding:6px 12px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.msg{min-height:1.5em;margin:10px 0 0;font-weight:600;overflow-wrap:anywhere}
+.msg.err{color:var(--err)}
+.msg.ok{color:var(--ok)}
+ul{list-style:none;margin:16px 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+li{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--bg);border:2px solid var(--line);border-radius:16px;padding:8px 12px}
+li label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;overflow-wrap:anywhere;cursor:pointer}
+li input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--accent)}
+li.done label span{text-decoration:line-through;color:var(--muted)}
+#summary{font-weight:700;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Shopping list</h1>
+<form id="f" novalidate>
+<div class="field"><label class="lbl" for="new">New item</label>
+<input type="text" id="new" autocomplete="off"></div>
+<button type="submit">Add</button>
+</form>
+<p id="err" class="msg err" role="alert"></p>
+<ul id="list"></ul>
+<p id="summary" aria-live="polite" aria-atomic="true"></p>
+<p id="status" class="msg ok" role="status" aria-live="polite"><span id="stext"></span> <button type="button" class="sec" id="undo" hidden>Undo</button></p>
+</main>
+<script>
+(function(){
+var KEY="shopping-list-v1",MAX=20;
+var items,nextId=1,undoInfo=null;
+var list=document.getElementById("list"),input=document.getElementById("new"),
+err=document.getElementById("err"),summary=document.getElementById("summary"),
+stext=document.getElementById("stext"),undoBtn=document.getElementById("undo");
+function load(){
+ try{var raw=localStorage.getItem(KEY);if(raw!==null){var a=JSON.parse(raw);
+  if(Array.isArray(a))return a.filter(function(x){return x&&typeof x.name==="string"}).slice(0,MAX).map(function(x){return{name:x.name,checked:!!x.checked}})}}catch(e){}
+ return [{name:"Milk",checked:false},{name:"Eggs",checked:false},{name:"Bread",checked:false}];
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}}
+items=load();items.forEach(function(i){i.id=nextId++});
+function clearUndo(){undoInfo=null;undoBtn.hidden=true;stext.textContent=""}
+function render(){
+ list.innerHTML="";
+ items.forEach(function(it){
+  var li=document.createElement("li");if(it.checked)li.className="done";
+  var lab=document.createElement("label");
+  var cb=document.createElement("input");cb.type="checkbox";cb.checked=it.checked;
+  var sp=document.createElement("span");sp.textContent=it.name;
+  lab.appendChild(cb);lab.appendChild(sp);
+  cb.addEventListener("change",function(){it.checked=cb.checked;clearUndo();err.textContent="";save();render();
+   var again=list.querySelectorAll("input")[items.indexOf(it)];if(again)again.focus()});
+  var rm=document.createElement("button");rm.type="button";rm.className="sec";rm.textContent="Remove "+it.name;
+  rm.addEventListener("click",function(){
+   var idx=items.indexOf(it);items.splice(idx,1);undoInfo={item:it,index:idx};
+   err.textContent="";save();render();stext.textContent="Removed "+it.name;undoBtn.hidden=false;
+   input.focus()});
+  li.appendChild(lab);li.appendChild(rm);list.appendChild(li);
+ });
+ var n=items.filter(function(i){return!i.checked}).length;
+ summary.textContent=n===0?"All done":n===1?"1 item left":n+" items left";
+}
+function add(){
+ var name=input.value.trim().replace(/\s+/g," ");
+ clearUndo();
+ if(!name){err.textContent="Enter an item name";input.focus();return}
+ var low=name.toLowerCase();
+ if(items.some(function(i){return i.name.trim().toLowerCase()===low})){err.textContent="Already on the list";input.focus();return}
+ if(items.length>=MAX){err.textContent="List is full (20 items)";input.focus();return}
+ err.textContent="";
+ items.push({name:name,checked:false,id:nextId++});
+ input.value="";save();render();input.focus();
+}
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();add()});
+input.addEventListener("keydown",function(e){if(e.key==="Escape"){input.value="";err.textContent=""}});
+undoBtn.addEventListener("click",function(){
+ if(!undoInfo)return;
+ var i=Math.min(undoInfo.index,items.length);items.splice(i,0,undoInfo.item);
+ clearUndo();save();render();input.focus();
+});
+render();
+})();
+</script>
+</body>
+</html>

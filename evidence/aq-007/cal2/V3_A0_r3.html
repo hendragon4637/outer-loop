@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help center</title>
+<style>
+:root{--bg:#fff4e6;--card:#fffaf3;--ink:#4a2f1f;--muted:#f6dcc0;--accent:#e8743b;--accent-ink:#fff;--ring:#b34a14;--border:#f0c9a0}
+@media (prefers-color-scheme: dark){
+:root{--bg:#2a1d16;--card:#382619;--ink:#fbe9d6;--muted:#4d3626;--accent:#f09a5c;--accent-ink:#2a1608;--ring:#ffd2a8;--border:#6a4a33}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;padding:24px 16px;overflow-x:hidden}
+main{max-width:640px;margin:0 auto}
+h1{font-size:2rem;margin:0 0 20px;color:var(--ink)}
+.card{background:var(--card);border:2px solid var(--border);border-radius:24px;padding:16px;box-shadow:0 6px 18px rgba(120,60,20,.12)}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+[role=tab]{font:inherit;font-weight:600;color:var(--ink);background:var(--muted);border:2px solid transparent;border-radius:999px;padding:10px 20px;cursor:pointer;min-height:44px}
+[role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+[role=tab]:focus-visible,[role=tabpanel]:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+[role=tabpanel]{background:var(--bg);border-radius:16px;padding:20px;overflow-wrap:anywhere}
+[role=tabpanel][hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>Help center</h1>
+<div class="card">
+<div role="tablist" aria-label="Topics">
+<button type="button" role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="true" tabindex="0" data-key="billing">Billing</button>
+<button type="button" role="tab" id="tab-security" aria-controls="panel-security" aria-selected="false" tabindex="-1" data-key="security">Security</button>
+<button type="button" role="tab" id="tab-shipping" aria-controls="panel-shipping" aria-selected="false" tabindex="-1" data-key="shipping">Shipping</button>
+</div>
+<div role="tabpanel" id="panel-billing" aria-labelledby="tab-billing" tabindex="0">Billing panel content</div>
+<div role="tabpanel" id="panel-security" aria-labelledby="tab-security" tabindex="0" hidden>Security panel content</div>
+<div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" tabindex="0" hidden>Shipping panel content</div>
+</div>
+</main>
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role=tab]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role=tabpanel]'));
+
+  function select(i, focus, updateHash) {
+    tabs.forEach(function (t, n) {
+      var on = n === i;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      panels[n].hidden = !on;
+    });
+    if (focus) tabs[i].focus();
+    if (updateHash) {
+      var h = '#' + tabs[i].dataset.key;
+      if (location.hash !== h) location.hash = h;
+    }
+  }
+  function fromHash() {
+    var k = location.hash.replace('#', '').toLowerCase();
+    for (var i = 0; i < tabs.length; i++) if (tabs[i].dataset.key === k) return i;
+    return -1;
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(i, false, true); });
+    t.addEventListener('keydown', function (e) {
+      var n = null, L = tabs.length;
+      if (e.key === 'ArrowRight') n = (i + 1) % L;
+      else if (e.key === 'ArrowLeft') n = (i - 1 + L) % L;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = L - 1;
+      if (n !== null) { e.preventDefault(); select(n, true, true); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') e.preventDefault();
+    });
+  });
+  window.addEventListener('hashchange', function () {
+    var i = fromHash();
+    if (i >= 0) select(i, false, false);
+  });
+  var init = fromHash();
+  select(init >= 0 ? init : 0, false, false);
+})();
+</script>
+</body>
+</html>

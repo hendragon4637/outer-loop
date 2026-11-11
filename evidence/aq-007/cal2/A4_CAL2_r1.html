@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team roster</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#222;--muted:#666;--line:#ddd;--accent:#2f5d7c;--err:#a33;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1d1f;--fg:#e6e6e6;--muted:#9a9a9a;--line:#3a3b3e;--accent:#8ab4d0;--err:#f08a8a;--field:#26272a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:40px 20px 64px}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 24px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:.9rem;color:var(--muted)}
+th button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+th button:hover{color:var(--accent)}
+th[aria-sort=ascending] button::after{content:" \25B2";font-size:.7em}
+th[aria-sort=descending] button::after{content:" \25BC";font-size:.7em}
+select,input{font:inherit;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
+td select{width:100%;min-width:0}
+td input[type=number]{width:5em}
+.err{display:block;color:var(--err);font-size:.85rem;margin-top:4px}
+#summary{margin:24px 0 32px;color:var(--muted)}
+form{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:.9rem;color:var(--muted);gap:4px}
+form input[type=number]{width:6em}
+button.add{font:inherit;background:var(--accent);color:var(--bg);border:0;border-radius:4px;padding:8px 16px;cursor:pointer}
+#formerr{color:var(--err);font-size:.85rem;margin:12px 0 0;min-height:1.3em}
+@media (max-width:480px){main{padding:24px 12px 48px}th,td{padding:10px 4px}td input[type=number]{width:4.2em}td select{padding:6px 2px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Team roster</h1>
+<table>
+<thead><tr>
+<th scope="col" id="th-name" aria-sort="none"><button type="button" id="sort-name">Sort by Name</button></th>
+<th scope="col">Role</th>
+<th scope="col" id="th-age" aria-sort="none"><button type="button" id="sort-age">Sort by Age</button></th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="summary" aria-live="polite"></p>
+<form id="add" novalidate>
+<label>New name<input type="text" id="new-name" autocomplete="off"></label>
+<label>New age<input type="number" id="new-age"></label>
+<button type="submit" class="add">Add member</button>
+</form>
+<p id="formerr" role="alert"></p>
+</main>
+<script>
+(function(){
+var ROLES=["Engineer","Designer","Manager"];
+var nextId=1;
+function mk(n,r,a){return {id:nextId++,name:n,role:r,age:a,typed:String(a),err:""};}
+var data=[mk("Ana","Engineer",31),mk("Bo","Designer",27),mk("Cy","Manager",45),mk("Di","Engineer",38)];
+var sortKey=null,sortDir=1;
+var rows=document.getElementById("rows");
+function cmp(a,b){
+  var r;
+  if(sortKey==="name")r=a.name.toLowerCase()<b.name.toLowerCase()?-1:a.name.toLowerCase()>b.name.toLowerCase()?1:0;
+  else r=a.age-b.age;
+  r*=sortDir;
+  return r||a.id-b.id;
+}
+function resort(){if(sortKey)data.sort(cmp);}
+function summary(){
+  var c={Engineer:0,Designer:0,Manager:0};
+  data.forEach(function(d){c[d.role]++;});
+  document.getElementById("summary").textContent="Engineers: "+c.Engineer+", Designers: "+c.Designer+", Managers: "+c.Manager;
+}
+function headers(){
+  document.getElementById("th-name").setAttribute("aria-sort",sortKey==="name"?(sortDir>0?"ascending":"descending"):"none");
+  document.getElementById("th-age").setAttribute("aria-sort",sortKey==="age"?(sortDir>0?"ascending":"descending"):"none");
+}
+function render(){
+  rows.textContent="";
+  data.forEach(function(d){
+    var tr=document.createElement("tr");
+    var td1=document.createElement("td");td1.textContent=d.name;
+    var td2=document.createElement("td");
+    var sel=document.createElement("select");
+    sel.setAttribute("aria-label","Role for "+d.name);
+    ROLES.forEach(function(r){var o=document.createElement("option");o.value=o.textContent=r;if(r===d.role)o.selected=true;sel.appendChild(o);});
+    sel.addEventListener("change",function(){d.role=sel.value;summary();});
+    td2.appendChild(sel);
+    var td3=document.createElement("td");
+    var inp=document.createElement("input");
+    inp.type="number";inp.setAttribute("aria-label","Age for "+d.name);inp.value=d.typed;
+    var msg=document.createElement("span");msg.className="err";msg.textContent=d.err;
+    inp.addEventListener("change",function(){
+      var s=inp.value.trim(),v=Number(s);
+      d.typed=inp.value;
+      if(s!==""&&Number.isInteger(v)&&v>=18&&v<=99){
+        d.age=v;d.err="";msg.textContent="";
+        if(sortKey==="age"){resort();render();}
+      }else{d.err="Age must be 18-99";msg.textContent=d.err;}
+    });
+    td3.appendChild(inp);td3.appendChild(msg);
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);
+    rows.appendChild(tr);
+  });
+  summary();headers();
+}
+function sortBy(k){
+  if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=1;}
+  resort();render();
+}
+document.getElementById("sort-name").addEventListener("click",function(){sortBy("name");});
+document.getElementById("sort-age").addEventListener("click",function(){sortBy("age");});
+document.getElementById("add").addEventListener("submit",function(e){
+  e.preventDefault();
+  var ne=document.getElementById("new-name"),ae=document.getElementById("new-age"),fe=document.getElementById("formerr");
+  var name=ne.value.trim(),s=ae.value.trim(),v=Number(s),err="";
+  if(!name)err="Name is required";
+  else if(data.some(function(d){return d.name.toLowerCase()===name.toLowerCase();}))err="Name already exists";
+  else if(s===""||!Number.isInteger(v)||v<18||v>99)err="Age must be 18-99";
+  fe.textContent=err;
+  if(err)return;
+  data.push(mk(name,"Engineer",v));
+  resort();render();
+  ne.value="";ae.value="";
+});
+render();
+})();
+</script>
+</body>
+</html>
