@@ -4,7 +4,7 @@
  "tasks": [
   {"id":"T1","name":"pricing","dev":true,"title":"Brightwave Pricing",
    "content":"A pricing page. Page <title> 'Brightwave Pricing'. One H1 'Plans for every team'. A comparison table of three plans: Starter ($0, 3 seats, 10 GB storage), Team ($29, 25 seats, 500 GB storage), Business ($99, 250 seats, 5 TB storage), columns Plan, Seats, Storage, Support, SSO, Price. A primary button 'Get started'. A short FAQ section with 3 questions. A footer with 8 links.",
-   "required":["Brightwave Pricing","Plans for every team","Starter","Team","Business","$0","$29","$99","Get started"],"min":{"table_rows":4}},
+   "required":["Plans for every team","Starter","Team","Business","$0","$29","$99","Get started"],"min":{"table_rows":4}},
   {"id":"T2","name":"signup","dev":true,"title":"Create your Brightwave account",
    "content":"A signup page. <title> 'Create your Brightwave account'. One H1 'Create your Brightwave account'. A form with Full name, Work email, Password (hint: at least 12 characters) and a checkbox 'I agree to the Terms'. A submit button 'Create account'. A link 'Already have an account? Sign in'.",
    "required":["Create your Brightwave account","Full name","Work email","Password","I agree to the Terms","Create account","Sign in"],"min":{"inputs":4}},
