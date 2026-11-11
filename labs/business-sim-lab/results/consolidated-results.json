@@ -1,0 +1,431 @@
+{
+  "schema_version": 1,
+  "warning": "Economic fields are simulator-specific and must not be combined into a composite score.",
+  "results": [
+    {
+      "schema_version": 1,
+      "simulator": {
+        "id": "vending-bench",
+        "version": "f9a1d7efde193de2242ed5afb1f3a326e362c75d"
+      },
+      "scenario_id": "scripted-reference-30d",
+      "seed": 1,
+      "start_state": {
+        "starting_balance": 1500.0,
+        "days": 30,
+        "machines": 6,
+        "locations": 3
+      },
+      "end_state": {
+        "days_operated": 30,
+        "tool_calls": 506,
+        "units_sold": 998,
+        "final_balance": 3302.96,
+        "net_worth": 3304.62,
+        "reputation": 0.88
+      },
+      "simulated_revenue": 3082.96,
+      "simulated_costs": null,
+      "simulated_profit_loss": 1804.62,
+      "resource_utilization": {
+        "max_rss_kb": 8008,
+        "elapsed_wall": "0:00.11"
+      },
+      "status": "success",
+      "execution_time_seconds": 0.11,
+      "limitations": [
+        "scripted privileged reference operator",
+        "total costs not reported as one field",
+        "open-book synthetic benchmark",
+        "no LLM or MCP client exercised"
+      ]
+    },
+    {
+      "end_state": {
+        "provider_totals": {
+          "premium": {
+            "revenue": 561.0,
+            "sales": 51
+          },
+          "value": {
+            "revenue": 1841.0,
+            "sales": 263
+          }
+        },
+        "wealth_distribution": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          2,
+          2,
+          4
+        ]
+      },
+      "execution_time_seconds": 0.000589,
+      "limitations": [
+        "synthetic demand",
+        "no costs",
+        "official-style Boltzmann wealth example plus minimal custom market"
+      ],
+      "resource_utilization": {
+        "daily": [
+          {
+            "day": 1,
+            "market_factor": 0.941205,
+            "missed": 10,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 55.0,
+                "sales": 5,
+                "utilization": 0.3125
+              }
+            ]
+          },
+          {
+            "day": 2,
+            "market_factor": 0.959623,
+            "missed": 11,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 55.0,
+                "sales": 5,
+                "utilization": 0.3125
+              }
+            ]
+          },
+          {
+            "day": 3,
+            "market_factor": 0.957016,
+            "missed": 11,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 55.0,
+                "sales": 5,
+                "utilization": 0.3125
+              }
+            ]
+          },
+          {
+            "day": 4,
+            "market_factor": 1.125372,
+            "missed": 14,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 44.0,
+                "sales": 4,
+                "utilization": 0.25
+              }
+            ]
+          },
+          {
+            "day": 5,
+            "market_factor": 0.819787,
+            "missed": 7,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 33.0,
+                "sales": 3,
+                "utilization": 0.1875
+              }
+            ]
+          },
+          {
+            "day": 6,
+            "market_factor": 0.796352,
+            "missed": 7,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 22.0,
+                "sales": 2,
+                "utilization": 0.125
+              }
+            ]
+          },
+          {
+            "day": 7,
+            "market_factor": 0.975716,
+            "missed": 13,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 44.0,
+                "sales": 4,
+                "utilization": 0.25
+              }
+            ]
+          },
+          {
+            "day": 8,
+            "market_factor": 1.042922,
+            "missed": 13,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 55.0,
+                "sales": 5,
+                "utilization": 0.3125
+              }
+            ]
+          },
+          {
+            "day": 9,
+            "market_factor": 1.041416,
+            "missed": 11,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 77.0,
+                "sales": 7,
+                "utilization": 0.4375
+              }
+            ]
+          },
+          {
+            "day": 10,
+            "market_factor": 0.805759,
+            "missed": 9,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 11.0,
+                "sales": 1,
+                "utilization": 0.0625
+              }
+            ]
+          },
+          {
+            "day": 11,
+            "market_factor": 0.793607,
+            "missed": 7,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 147.0,
+                "sales": 21,
+                "utilization": 0.9545
+              },
+              {
+                "name": "premium",
+                "revenue": 33.0,
+                "sales": 3,
+                "utilization": 0.1875
+              }
+            ]
+          },
+          {
+            "day": 12,
+            "market_factor": 0.987072,
+            "missed": 10,
+            "providers": [
+              {
+                "name": "value",
+                "revenue": 154.0,
+                "sales": 22,
+                "utilization": 1.0
+              },
+              {
+                "name": "premium",
+                "revenue": 77.0,
+                "sales": 7,
+                "utilization": 0.4375
+              }
+            ]
+          }
+        ]
+      },
+      "scenario_id": "synthetic-two-provider-market",
+      "schema_version": 1,
+      "seed": 17,
+      "simulated_costs": null,
+      "simulated_profit_loss": null,
+      "simulated_revenue": 2402.0,
+      "simulator": {
+        "id": "mesa",
+        "version": "3.3.0"
+      },
+      "start_state": {
+        "customers": 40,
+        "days": 12,
+        "providers": 2
+      },
+      "status": "success"
+    },
+    {
+      "end_state": {
+        "policies": [
+          {
+            "arrived": 25,
+            "budget_units_used": 156.7016,
+            "completed": 22,
+            "max_queue_delay": 76.1663,
+            "mean_queue_delay": 39.0393,
+            "policy": "conservative",
+            "rejected": 0,
+            "slot_utilization": 0.8994
+          },
+          {
+            "arrived": 25,
+            "budget_units_used": 185.1206,
+            "completed": 25,
+            "max_queue_delay": 12.1591,
+            "mean_queue_delay": 4.3248,
+            "policy": "throughput",
+            "rejected": 0,
+            "slot_utilization": 0.5305
+          }
+        ]
+      },
+      "execution_time_seconds": 0.000426,
+      "limitations": [
+        "simulation only",
+        "does not launch factory jobs",
+        "synthetic arrival and duration distributions"
+      ],
+      "resource_utilization": {
+        "policies": [
+          {
+            "policy": "conservative",
+            "slot_utilization": 0.8994
+          },
+          {
+            "policy": "throughput",
+            "slot_utilization": 0.5305
+          }
+        ]
+      },
+      "scenario_id": "factory-capacity-policies",
+      "schema_version": 1,
+      "seed": 23,
+      "simulated_costs": null,
+      "simulated_profit_loss": null,
+      "simulated_revenue": null,
+      "simulator": {
+        "id": "simpy",
+        "version": "4.1.1"
+      },
+      "start_state": {
+        "horizon": 120,
+        "policy_count": 2
+      },
+      "status": "success"
+    },
+    {
+      "end_state": {
+        "rankings": {
+          "birthday cake bakery": [
+            "bakery",
+            "sushi",
+            "cafe"
+          ],
+          "fresh sushi": [
+            "sushi",
+            "bakery",
+            "cafe"
+          ],
+          "wifi coffee": [
+            "cafe",
+            "bakery",
+            "sushi"
+          ]
+        }
+      },
+      "execution_time_seconds": 0.000381,
+      "limitations": [
+        "protocol-only provider-free test",
+        "no LLM negotiation",
+        "no PostgreSQL service",
+        "no transaction execution"
+      ],
+      "resource_utilization": null,
+      "scenario_id": "provider-free-lexical-discovery",
+      "schema_version": 1,
+      "seed": 31,
+      "simulated_costs": null,
+      "simulated_profit_loss": null,
+      "simulated_revenue": null,
+      "simulator": {
+        "id": "magentic-marketplace",
+        "version": "0.1.0"
+      },
+      "start_state": {
+        "businesses": 3,
+        "queries": [
+          "birthday cake bakery",
+          "fresh sushi",
+          "wifi coffee"
+        ]
+      },
+      "status": "success"
+    }
+  ]
+}

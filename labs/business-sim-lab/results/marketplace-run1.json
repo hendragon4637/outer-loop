@@ -1,0 +1,48 @@
+{
+  "end_state": {
+    "rankings": {
+      "birthday cake bakery": [
+        "bakery",
+        "sushi",
+        "cafe"
+      ],
+      "fresh sushi": [
+        "sushi",
+        "bakery",
+        "cafe"
+      ],
+      "wifi coffee": [
+        "cafe",
+        "bakery",
+        "sushi"
+      ]
+    }
+  },
+  "execution_time_seconds": 0.000381,
+  "limitations": [
+    "protocol-only provider-free test",
+    "no LLM negotiation",
+    "no PostgreSQL service",
+    "no transaction execution"
+  ],
+  "resource_utilization": null,
+  "scenario_id": "provider-free-lexical-discovery",
+  "schema_version": 1,
+  "seed": 31,
+  "simulated_costs": null,
+  "simulated_profit_loss": null,
+  "simulated_revenue": null,
+  "simulator": {
+    "id": "magentic-marketplace",
+    "version": "0.1.0"
+  },
+  "start_state": {
+    "businesses": 3,
+    "queries": [
+      "birthday cake bakery",
+      "fresh sushi",
+      "wifi coffee"
+    ]
+  },
+  "status": "success"
+}

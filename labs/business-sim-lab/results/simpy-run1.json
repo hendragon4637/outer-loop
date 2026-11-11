@@ -1,0 +1,59 @@
+{
+  "end_state": {
+    "policies": [
+      {
+        "arrived": 25,
+        "budget_units_used": 156.7016,
+        "completed": 22,
+        "max_queue_delay": 76.1663,
+        "mean_queue_delay": 39.0393,
+        "policy": "conservative",
+        "rejected": 0,
+        "slot_utilization": 0.8994
+      },
+      {
+        "arrived": 25,
+        "budget_units_used": 185.1206,
+        "completed": 25,
+        "max_queue_delay": 12.1591,
+        "mean_queue_delay": 4.3248,
+        "policy": "throughput",
+        "rejected": 0,
+        "slot_utilization": 0.5305
+      }
+    ]
+  },
+  "execution_time_seconds": 0.000426,
+  "limitations": [
+    "simulation only",
+    "does not launch factory jobs",
+    "synthetic arrival and duration distributions"
+  ],
+  "resource_utilization": {
+    "policies": [
+      {
+        "policy": "conservative",
+        "slot_utilization": 0.8994
+      },
+      {
+        "policy": "throughput",
+        "slot_utilization": 0.5305
+      }
+    ]
+  },
+  "scenario_id": "factory-capacity-policies",
+  "schema_version": 1,
+  "seed": 23,
+  "simulated_costs": null,
+  "simulated_profit_loss": null,
+  "simulated_revenue": null,
+  "simulator": {
+    "id": "simpy",
+    "version": "4.1.1"
+  },
+  "start_state": {
+    "horizon": 120,
+    "policy_count": 2
+  },
+  "status": "success"
+}
