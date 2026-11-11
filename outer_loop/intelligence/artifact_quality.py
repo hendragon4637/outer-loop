@@ -271,26 +271,168 @@ def tally(results: list[str]) -> dict:
             "significant_at_0.05": bool(p is not None and p < 0.05), "note": "owner label is the tie-breaker of record; small n is never proof"}
 
 
-def refinement_decision(history: list[dict], *, max_iterations: int = MAX_ITERATIONS) -> dict:
-    """history: oldest first, each {'iteration','artifact_sha256','scores','gates','tasks_passed'}; index 0 is the frozen baseline.
+# ------------------------------------------------------------------ v2 score policy (AQ-006B, artifact-quality/2)
+# A policy is declared IN CODE and pinned by sha256 in the graph input. A submission (benchmark output) can only carry raw
+# per-dimension counts; it can never carry, select or alter policy, weights or thresholds. Legacy (artifact-quality/1)
+# decisions are unchanged: refinement_decision(history) without a policy runs the original rules byte for byte.
+SCORE_CONTRACT_V2 = "artifact-quality/2"
+SCORE_POLICIES: dict[str, dict] = {
+    "ui-behavior/1": {
+        "contract": SCORE_CONTRACT_V2,
+        # group: dimensions sharing a group are POOLED and counted once (use it for correlated metrics, never double count)
+        "dimensions": {
+            "functional": {"class": "primary", "group": "functional"},
+            "interaction": {"class": "primary", "group": "interaction"},
+            "error_states": {"class": "primary", "group": "error_states"},
+            "accessibility": {"class": "secondary", "group": "accessibility"},
+            "keyboard": {"class": "secondary", "group": "keyboard"},
+            "responsive": {"class": "secondary", "group": "responsive"},
+            "text": {"class": "secondary", "group": "text"},
+            "cross": {"class": "secondary", "group": "cross"},
+        },
+        "class_weights": {"primary": 0.6, "secondary": 0.4},
+        "min_improvement": 0.02,                                   # composite units (0..1)
+        "regression_tolerance": {"primary": 0.0, "secondary": 0.2},  # allowed group pass-rate drop
+    },
+}
+
+
+def policy_sha256(policy_id: str) -> str:
+    return sha256_text(json.dumps({"id": policy_id, **SCORE_POLICIES[policy_id]}, sort_keys=True))
+
+
+FORBIDDEN_SUBMISSION_KEYS = ("policy", "policy_id", "weights", "class_weights", "min_improvement", "regression_tolerance", "thresholds")
+
+
+def _count_ok(v) -> bool:
+    """Strict raw-count validation: real ints (not bool/str/float/NaN), 0 <= passed <= total."""
+    return (isinstance(v, dict) and type(v.get("passed")) is int and type(v.get("total")) is int and 0 <= v["passed"] <= v["total"])
+
+
+def _evaluator_ok(ev) -> bool:
+    return (isinstance(ev, dict) and isinstance(ev.get("id"), str) and 0 < len(ev["id"]) <= 120 and isinstance(ev.get("version"), str) and 0 < len(ev["version"]) <= 120
+            and isinstance(ev.get("sha256"), str) and bool(re.fullmatch(r"[0-9a-f]{64}", ev["sha256"])) and len(json.dumps(ev, default=str)) <= 1000)
+
+
+def _invalid_dims(dims: dict | None, policy: dict) -> list[str]:
+    bad = []
+    for d in policy["dimensions"]:
+        v = (dims or {}).get(d)
+        if isinstance(v, dict) and v.get("abstain"):
+            continue
+        if v is not None and not _count_ok(v):
+            bad.append(d)
+    return bad
+
+
+def _group_rates(dims: dict | None, policy: dict) -> dict:
+    """{group: (class, rate)} over MEASURED groups only. A dimension is unmeasured if absent, abstained, malformed or total == 0."""
+    acc: dict[str, list] = {}
+    for d, spec in policy["dimensions"].items():
+        v = (dims or {}).get(d)
+        if not isinstance(v, dict) or v.get("abstain") or not _count_ok(v) or not v["total"]:
+            continue
+        a = acc.setdefault(spec["group"], [spec["class"], 0, 0])
+        a[1] += v["passed"]; a[2] += v["total"]
+    return {g: (c, p / t) for g, (c, p, t) in acc.items() if t > 0}
+
+
+def _group_totals(dims: dict | None, policy: dict) -> dict:
+    out: dict[str, int] = {}
+    for d, spec in policy["dimensions"].items():
+        v = (dims or {}).get(d)
+        if isinstance(v, dict) and not v.get("abstain") and _count_ok(v) and v["total"]:
+            out[spec["group"]] = out.get(spec["group"], 0) + v["total"]
+    return out
+
+
+def composite_v2(dims: dict | None, policy: dict, only_groups: set | None = None) -> dict:
+    rates = {g: v for g, v in _group_rates(dims, policy).items() if only_groups is None or g in only_groups}
+    by_class: dict[str, float] = {}
+    for c in ("primary", "secondary"):
+        xs = [r for (cc, r) in rates.values() if cc == c]
+        if xs:
+            by_class[c] = sum(xs) / len(xs)
+    w = {c: policy["class_weights"][c] for c in by_class}
+    tot = sum(w.values())
+    comp = sum(by_class[c] * w[c] for c in by_class) / tot if tot else None
+    return {"composite": comp, "by_class": by_class, "by_group": {g: r for g, (c, r) in rates.items()}}
+
+
+def _insufficient_v2(prev: dict, cur: dict, policy: dict) -> list[str]:
+    why = []
+    for name, e in (("baseline", prev), ("candidate", cur)):
+        if not _evaluator_ok(e.get("evaluator")):
+            why.append(f"{name} has no valid evaluator provenance (id, version, 64-hex sha256)")
+        bad = _invalid_dims(e.get("dimensions"), policy)
+        if bad:
+            why.append(f"{name} has malformed dimension counts: {bad}")
+    pg, cg = _group_rates(prev.get("dimensions"), policy), _group_rates(cur.get("dimensions"), policy)
+    if not any(c == "primary" for c, _ in pg.values()):
+        why.append("baseline has no measured primary dimension")
+    why += [f"group {g} measured in baseline but not in candidate" for g in pg if g not in cg]
+    if not any(c == "primary" for c, _ in cg.values()):
+        why.append("candidate has no measured primary dimension")
+    pt, ct = _group_totals(prev.get("dimensions"), policy), _group_totals(cur.get("dimensions"), policy)
+    why += [f"group {g} total checks differ (baseline {pt[g]}, candidate {ct[g]}): not the same frozen task set" for g in pt if g in ct and pt[g] != ct[g]]
+    return why
+
+
+def regression_check_v2(prev: dict, cur: dict, policy: dict) -> list[str]:
+    why = []
+    for g, s in prev.get("gates", {}).items():           # structural gates keep their legacy meaning
+        if s == "pass" and cur.get("gates", {}).get(g) == "fail":
+            why.append(f"gate {g} pass->fail")
+    pg, cg = _group_rates(prev.get("dimensions"), policy), _group_rates(cur.get("dimensions"), policy)
+    for g, (c, r) in pg.items():
+        if g in cg and cg[g][1] < r - policy["regression_tolerance"][c] - 1e-9:
+            why.append(f"{c} group {g} dropped {r:.3f}->{cg[g][1]:.3f}")
+    return why
+
+
+def improvement_v2(prev: dict, cur: dict, policy: dict) -> dict:
+    insuff = _insufficient_v2(prev, cur, policy)
+    common = set(_group_rates(prev.get("dimensions"), policy)) & set(_group_rates(cur.get("dimensions"), policy))
+    a, b = composite_v2(prev.get("dimensions"), policy, common), composite_v2(cur.get("dimensions"), policy, common)
+    gain = None if a["composite"] is None or b["composite"] is None else b["composite"] - a["composite"]
+    gates_fixed = [g for g, s in prev.get("gates", {}).items() if s == "fail" and cur.get("gates", {}).get(g) == "pass"]
+    # a fixed structural gate counts as improvement only if measured behaviour did not get worse
+    improved = not insuff and ((gain is not None and gain >= policy["min_improvement"] - 1e-9) or (bool(gates_fixed) and (gain is None or gain >= -1e-9)))
+    return {"improved": improved, "insufficient": insuff, "composite_gain": gain, "base": a, "cand": b, "gates_fixed": gates_fixed}
+
+
+def refinement_decision(history: list[dict], *, max_iterations: int = MAX_ITERATIONS, policy: dict | None = None) -> dict:
+    """history: oldest first, each {'iteration','artifact_sha256','scores','gates','tasks_passed'[, 'dimensions','evaluator']}; index 0 is the
+    frozen baseline. policy=None => legacy artifact-quality/1 rules (unchanged). policy=SCORE_POLICIES[...] => v2 rules.
     Returns the next action. Never lets a regression become 'best'."""
+    if policy is None:
+        reg = regression_check
+        imp = improvement
+    else:
+        def reg(a, b):  # also bounded against the frozen baseline (index 0): tolerated secondary drops cannot accumulate across steps
+            return regression_check_v2(a, b, policy) + [f"vs frozen baseline: {w}" for w in regression_check_v2(history[0], b, policy) if a is not history[0]]
+        def imp(a, b): return improvement_v2(a, b, policy)
     if len(history) < 2:
         return {"action": "continue", "reason": "baseline only", "best_index": 0}
     best = 0
     for i in range(1, len(history)):
-        if not regression_check(history[best], history[i]) and improvement(history[best], history[i])["improved"]:
+        if not reg(history[best], history[i]) and imp(history[best], history[i])["improved"]:
             best = i
     cur = history[-1]
     if len(history) >= 3 and cur["artifact_sha256"] == history[-3]["artifact_sha256"]:
         return {"action": "stop", "reason": "hash_repeat (oscillation)", "best_index": best}
-    if regression_check(history[best], cur) and best != len(history) - 1:
-        reasons = regression_check(history[best], cur)
+    if reg(history[best], cur) and best != len(history) - 1:
+        reasons = reg(history[best], cur)
         if len(history) - 1 >= max_iterations:
             return {"action": "stop", "reason": "max_iterations", "best_index": best, "rejected": reasons}
         return {"action": "revert_and_retry", "reason": "regression", "best_index": best, "rejected": reasons}
+    if policy is not None and best != len(history) - 1:
+        ins = imp(history[best], cur)["insufficient"]
+        if ins:
+            return {"action": "stop", "reason": "insufficient_evidence", "best_index": best, "insufficient": ins}
     if len(history) - 1 >= max_iterations:
         return {"action": "stop", "reason": "max_iterations", "best_index": best, "final_is_best": best == len(history) - 1}
-    if best != len(history) - 1 and not improvement(history[best], cur)["improved"]:
+    if best != len(history) - 1 and not imp(history[best], cur)["improved"]:
         return {"action": "stop", "reason": "no_improvement", "best_index": best}
     return {"action": "continue", "reason": "improving", "best_index": best}
 
