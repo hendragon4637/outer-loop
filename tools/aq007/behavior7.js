@@ -9,16 +9,19 @@ const arg = k => { const i = process.argv.indexOf('--' + k); return i < 0 ? null
 const man = JSON.parse(fs.readFileSync(arg('manifest'), 'utf8')), T = JSON.parse(fs.readFileSync(arg('tasks'), 'utf8')), MAP = JSON.parse(fs.readFileSync(arg('map'), 'utf8'));
 const tasks = Object.fromEntries(T.tasks.map(t => [t.id, t])); const TO = 1500;
 const re = s => new RegExp(s, 'i');
+// Label regexes are matched against the raw label text, which keeps source whitespace (e.g. '<input> Email'). Anchors must tolerate it.
+// Regression: AQ-007 B4_A2c1_r2/B4_A2c2_r3 scored 5/24 and 6/24 because /^Email$/ never matched ' Email'; with this fix both score 24/24.
+const lre = s => re(s.replace(/^\^/, '^\\s*').replace(/\$$/, '\\s*$'));
 function loc(p, L) {
   let l;
   if (L.role) l = p.getByRole(L.role, L.name ? { name: re(L.name) } : {});
-  else if (L.label) l = p.getByLabel(re(L.label));
+  else if (L.label) l = p.getByLabel(lre(L.label));
   else if (L.text) l = p.getByText(re(L.text));
   else if (L.css) l = p.locator(L.css);
   else throw new Error('bad locator ' + JSON.stringify(L));
   return L.nth !== undefined ? l.nth(L.nth) : l.first();
 }
-const all = (p, L) => { let l; if (L.role) l = p.getByRole(L.role, L.name ? { name: re(L.name) } : {}); else if (L.label) l = p.getByLabel(re(L.label)); else if (L.css) l = p.locator(L.css); else l = p.getByText(re(L.text)); return l; };
+const all = (p, L) => { let l; if (L.role) l = p.getByRole(L.role, L.name ? { name: re(L.name) } : {}); else if (L.label) l = p.getByLabel(lre(L.label)); else if (L.css) l = p.locator(L.css); else l = p.getByText(re(L.text)); return l; };
 async function step(p, s) {
   if (s.click) return loc(p, s.click).click({ timeout: TO });
   if (s.fill) return loc(p, s.fill).fill(String(s.value), { timeout: TO });

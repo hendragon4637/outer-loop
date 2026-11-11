@@ -1,0 +1,1 @@
+{"tasks":[{"id":"FX","checks":[{"id":"initial","dim":"functional","vp":1280,"settle":0,"steps":[],"assert":[{"disabled":{"label":"^Email$"}}]},{"id":"enable","dim":"interaction","vp":1280,"settle":0,"steps":[{"check":{"label":"Enable notifications"}}],"assert":[{"enabled":{"label":"^Email$"}}]}]}]}

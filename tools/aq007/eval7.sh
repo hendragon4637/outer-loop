@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: eval7.sh LABEL ARTIFACT_DIR TASKFILE... ; artifact files <task>_<arm>_r<rep>.html ; env CROSSFLAG=--cross ; run on the AI device
-set -e; L=$1; A=$2; shift 2; R=/home/aipc/aq007run; NODE=/home/aipc/.nvm/versions/node/v22.22.1/bin/node; H=${H7:-/home/aipc/aq007run/h7}
+set -e; L=$1; A=$2; shift 2; [[ "$L" =~ ^[A-Za-z0-9_]+$ ]] || { echo "bad LABEL: $L" >&2; exit 2; }; R=/home/aipc/aq007run; NODE=/home/aipc/.nvm/versions/node/v22.22.1/bin/node; H=${H7:-/home/aipc/aq007run/h7}
 rm -rf $R/pages_$L $R/out_$L; mkdir -p $R/pages_$L $R/out_$L; cp $A/*.html $R/pages_$L/
 python3 - $R $L "$@" <<'PY'
 import json,glob,os,sys

@@ -14,4 +14,8 @@ s = (f"Disposable scratch task (lane E experiment AQ-007). Build ONE self-contai
 if pb != "-":
     s += "\nPlaybook to follow:\n" + open(pb).read().strip() + "\n"
 s += "\nReturn: file path, sha256 of the file, whether you viewed the screenshots and ran interactions, and a one-line note of any requirement you could not meet."
+sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
+from brief_lint import find_unfilled_placeholders  # noqa: E402
+_bad = find_unfilled_placeholders(s)
+if _bad: sys.exit(f"refusing to write brief with unfilled placeholder(s): {_bad}")
 open(f"{root}/briefs/{tid}_{arm}_r{rep}.txt", "w").write(s)
