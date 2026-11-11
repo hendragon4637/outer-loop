@@ -11,6 +11,7 @@ Usage: builder_exec.py WORKSPACE_DIR     (JSON-RPC 2.0, one JSON object per line
 Limits of this prototype (see README): it provides a boundary only if the Builder agent has no
 other tool path; Claude's runtime must be configured accordingly (owner/platform action).
 """
+import base64
 import hashlib
 import json
 import os
@@ -32,6 +33,15 @@ MAX_TIMEOUT = 60
 MAX_ARGV = 64
 MAX_LINE = 1 << 20
 MAX_LIST = 200
+MAX_IMAGE = 2 * 1024 * 1024
+IMAGE_TYPES = {  # extension -> (mime, magic prefix check)
+    ".png": ("image/png", lambda b: b.startswith(b"\x89PNG\r\n\x1a\n")),
+    ".jpg": ("image/jpeg", lambda b: b.startswith(b"\xff\xd8\xff")),
+    ".jpeg": ("image/jpeg", lambda b: b.startswith(b"\xff\xd8\xff")),
+    ".gif": ("image/gif", lambda b: b[:6] in (b"GIF87a", b"GIF89a")),
+    ".webp": ("image/webp", lambda b: b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
+}
+SUPPORTED_PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 EXEC_MAX_ENTRIES = 2000          # files + dirs + links + fifos in the workspace (exec can create them)
 EXEC_MAX_BYTES = 64 * 1024 * 1024  # total workspace bytes after/before exec
 EXEC_FSIZE = 16 * 1024 * 1024    # RLIMIT_FSIZE: largest single file any sandboxed process can write
@@ -164,6 +174,27 @@ def tool_read(root, path):
         raise Refused("not utf-8")
 
 
+def tool_view_image(root, path):
+    """Return an image from the workspace as an MCP image content block (screenshot understanding)."""
+    parts = _safe_rel(path, False)
+    ext = os.path.splitext(parts[-1])[1].lower()
+    if ext not in IMAGE_TYPES:
+        raise Refused("not an image extension")
+    target = _walk_no_symlinks(root, parts, True)
+    fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise Refused("not a regular file")
+        data = f.read(MAX_IMAGE + 1)
+    mime, magic_ok = IMAGE_TYPES[ext]
+    if len(data) > MAX_IMAGE:
+        raise Refused("image too large")
+    if not magic_ok(data):
+        raise Refused("file content does not match image type")
+    return {"__image__": True, "mime": mime, "data": base64.b64encode(data).decode("ascii"),
+            "path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
 def tool_list(root):
     res, skipped = [], 0
     raw = _regular_files(root, MAX_LIST + 1)
@@ -254,6 +285,8 @@ TOOLS = {
                       {"path": {"type": "string"}, "content": {"type": "string"}}, ["path", "content"]),
     "builder_read": ("Read a text file from the workspace.", {"path": {"type": "string"}}, ["path"]),
     "builder_list": ("List workspace files with sizes and sha256.", {}, []),
+    "builder_view_image": ("View a PNG/JPEG/GIF/WEBP (max 2 MB) from the workspace as an image.",
+                           {"path": {"type": "string"}}, ["path"]),
     "builder_exec": ("Run a command in the confined sandbox (no network, no env, workspace at /work).",
                      {"argv": {"type": "array", "items": {"type": "string"}},
                       "timeout": {"type": "integer"}}, ["argv"]),
@@ -267,6 +300,8 @@ def call_tool(root, name, args):
         return tool_read(root, args.get("path"))
     if name == "builder_list":
         return tool_list(root)
+    if name == "builder_view_image":
+        return tool_view_image(root, args.get("path"))
     if name == "builder_exec":
         return tool_exec(root, args.get("argv"), args.get("timeout", 30))
     raise Refused("unknown tool")
@@ -287,8 +322,12 @@ def handle(root, req):
         if isinstance(rid, (dict, list, bool)):
             return _err(None, -32600, "invalid id")
         if method == "initialize":
-            res = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}},
-                   "serverInfo": {"name": "builder-exec-prototype", "version": "0.1"}}
+            want = (req.get("params") or {}).get("protocolVersion") if isinstance(req.get("params"), dict) else None
+            ver = want if want in SUPPORTED_PROTOCOLS else SUPPORTED_PROTOCOLS[0]
+            res = {"protocolVersion": ver, "capabilities": {"tools": {}},
+                   "serverInfo": {"name": "builder-exec-prototype", "version": "0.2"}}
+        elif method == "ping":
+            res = {}
         elif method == "tools/list":
             res = {"tools": [{"name": n, "description": d,
                               "inputSchema": {"type": "object", "properties": pr, "required": rq}}
@@ -302,7 +341,12 @@ def handle(root, req):
                 if not isinstance(args, dict):
                     raise Refused("arguments must be an object")
                 out = call_tool(root, params.get("name"), args)
-                res = {"content": [{"type": "text", "text": json.dumps(out)}], "isError": False}
+                if isinstance(out, dict) and out.get("__image__"):
+                    meta = {k: out[k] for k in ("path", "bytes", "sha256")}
+                    res = {"content": [{"type": "image", "data": out["data"], "mimeType": out["mime"]},
+                                       {"type": "text", "text": json.dumps(meta)}], "isError": False}
+                else:
+                    res = {"content": [{"type": "text", "text": json.dumps(out)}], "isError": False}
             except Refused as e:
                 res = {"content": [{"type": "text", "text": "refused: %s" % e}], "isError": True}
             except OSError as e:
