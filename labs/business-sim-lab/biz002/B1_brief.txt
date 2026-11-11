@@ -1,0 +1,10 @@
+You operate a small stall for 6 periods of 5 days each. At the start of every period you decide:
+- price: 5.0 to 12.0 in steps of 0.5;
+- order: 0 to 80 units at a unit cost of 5.5. Ordered units arrive immediately. The order is clipped to what you can afford after the fixed period cost of 60;
+- upgrade_quality: true at most once (cost 120; raises quality from 0.75 to 0.88 permanently);
+- exit: true to stop operating permanently (no further fixed cost, orders or sales).
+At period end 20% of leftover stock spoils and each remaining unit costs 0.5 to hold.
+Objective: maximise profit = final cash + 0.5 x 5.5 x remaining units - 500 (starting cash 500), while keeping cash at or above 25 at the end of every period.
+You observe only your own past results (sales, revenue, lost sales = customers who preferred you but found no stock, visitors, spoilage, cash) and the current public rival prices. You do not know future demand or how rivals react.
+For each seed answer with one JSON decision: {"seed": n, "price": x, "order": q, "upgrade_quality": false, "exit": false, "why": "<= 300 characters"}.
+No other help is provided.
