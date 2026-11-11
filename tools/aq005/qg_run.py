@@ -24,7 +24,7 @@ def proxy_pair(b, c, seed):
     def pos(first):  # which POSITION wins when `first` label is shown first
         if pref == "tie": return "tie"
         return "first" if labels[first] == pref else "second"
-    return {"order_xy": pos("X"), "order_yx": "second" if pos("Y") == "first" else ("first" if pos("Y") == "second" else "tie"), "labels": labels}
+    return {"order_xy": pos("X"), "order_yx": pos("Y"), "labels": labels}
 
 rows = []
 for i, p in enumerate(PAIRS):
