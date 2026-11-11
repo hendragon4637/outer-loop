@@ -304,16 +304,46 @@ def policy_sha256(policy_id: str) -> str:
 FORBIDDEN_SUBMISSION_KEYS = ("policy", "policy_id", "weights", "class_weights", "min_improvement", "regression_tolerance", "thresholds")
 
 
+def _count_ok(v) -> bool:
+    """Strict raw-count validation: real ints (not bool/str/float/NaN), 0 <= passed <= total."""
+    return (isinstance(v, dict) and type(v.get("passed")) is int and type(v.get("total")) is int and 0 <= v["passed"] <= v["total"])
+
+
+def _evaluator_ok(ev) -> bool:
+    return (isinstance(ev, dict) and isinstance(ev.get("id"), str) and 0 < len(ev["id"]) <= 120 and isinstance(ev.get("version"), str) and 0 < len(ev["version"]) <= 120
+            and isinstance(ev.get("sha256"), str) and bool(re.fullmatch(r"[0-9a-f]{64}", ev["sha256"])) and len(json.dumps(ev, default=str)) <= 1000)
+
+
+def _invalid_dims(dims: dict | None, policy: dict) -> list[str]:
+    bad = []
+    for d in policy["dimensions"]:
+        v = (dims or {}).get(d)
+        if isinstance(v, dict) and v.get("abstain"):
+            continue
+        if v is not None and not _count_ok(v):
+            bad.append(d)
+    return bad
+
+
 def _group_rates(dims: dict | None, policy: dict) -> dict:
-    """{group: (class, rate)} over MEASURED groups only. A dimension is unmeasured if absent, abstained, or total == 0."""
+    """{group: (class, rate)} over MEASURED groups only. A dimension is unmeasured if absent, abstained, malformed or total == 0."""
     acc: dict[str, list] = {}
     for d, spec in policy["dimensions"].items():
         v = (dims or {}).get(d)
-        if not isinstance(v, dict) or v.get("abstain") or not v.get("total"):
+        if not isinstance(v, dict) or v.get("abstain") or not _count_ok(v) or not v["total"]:
             continue
         a = acc.setdefault(spec["group"], [spec["class"], 0, 0])
-        a[1] += int(v["passed"]); a[2] += int(v["total"])
+        a[1] += v["passed"]; a[2] += v["total"]
     return {g: (c, p / t) for g, (c, p, t) in acc.items() if t > 0}
+
+
+def _group_totals(dims: dict | None, policy: dict) -> dict:
+    out: dict[str, int] = {}
+    for d, spec in policy["dimensions"].items():
+        v = (dims or {}).get(d)
+        if isinstance(v, dict) and not v.get("abstain") and _count_ok(v) and v["total"]:
+            out[spec["group"]] = out.get(spec["group"], 0) + v["total"]
+    return out
 
 
 def composite_v2(dims: dict | None, policy: dict, only_groups: set | None = None) -> dict:
@@ -331,14 +361,20 @@ def composite_v2(dims: dict | None, policy: dict, only_groups: set | None = None
 
 def _insufficient_v2(prev: dict, cur: dict, policy: dict) -> list[str]:
     why = []
-    if not cur.get("evaluator"):
-        why.append("candidate has no evaluator provenance")
+    for name, e in (("baseline", prev), ("candidate", cur)):
+        if not _evaluator_ok(e.get("evaluator")):
+            why.append(f"{name} has no valid evaluator provenance (id, version, 64-hex sha256)")
+        bad = _invalid_dims(e.get("dimensions"), policy)
+        if bad:
+            why.append(f"{name} has malformed dimension counts: {bad}")
     pg, cg = _group_rates(prev.get("dimensions"), policy), _group_rates(cur.get("dimensions"), policy)
     if not any(c == "primary" for c, _ in pg.values()):
         why.append("baseline has no measured primary dimension")
     why += [f"group {g} measured in baseline but not in candidate" for g in pg if g not in cg]
     if not any(c == "primary" for c, _ in cg.values()):
         why.append("candidate has no measured primary dimension")
+    pt, ct = _group_totals(prev.get("dimensions"), policy), _group_totals(cur.get("dimensions"), policy)
+    why += [f"group {g} total checks differ (baseline {pt[g]}, candidate {ct[g]}): not the same frozen task set" for g in pt if g in ct and pt[g] != ct[g]]
     return why
 
 
@@ -360,7 +396,8 @@ def improvement_v2(prev: dict, cur: dict, policy: dict) -> dict:
     a, b = composite_v2(prev.get("dimensions"), policy, common), composite_v2(cur.get("dimensions"), policy, common)
     gain = None if a["composite"] is None or b["composite"] is None else b["composite"] - a["composite"]
     gates_fixed = [g for g, s in prev.get("gates", {}).items() if s == "fail" and cur.get("gates", {}).get(g) == "pass"]
-    improved = not insuff and ((gain is not None and gain >= policy["min_improvement"] - 1e-9) or bool(gates_fixed))
+    # a fixed structural gate counts as improvement only if measured behaviour did not get worse
+    improved = not insuff and ((gain is not None and gain >= policy["min_improvement"] - 1e-9) or (bool(gates_fixed) and (gain is None or gain >= -1e-9)))
     return {"improved": improved, "insufficient": insuff, "composite_gain": gain, "base": a, "cand": b, "gates_fixed": gates_fixed}
 
 
@@ -372,7 +409,8 @@ def refinement_decision(history: list[dict], *, max_iterations: int = MAX_ITERAT
         reg = regression_check
         imp = improvement
     else:
-        def reg(a, b): return regression_check_v2(a, b, policy)
+        def reg(a, b):  # also bounded against the frozen baseline (index 0): tolerated secondary drops cannot accumulate across steps
+            return regression_check_v2(a, b, policy) + [f"vs frozen baseline: {w}" for w in regression_check_v2(history[0], b, policy) if a is not history[0]]
         def imp(a, b): return improvement_v2(a, b, policy)
     if len(history) < 2:
         return {"action": "continue", "reason": "baseline only", "best_index": 0}

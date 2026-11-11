@@ -8,6 +8,8 @@ from outer_loop.intelligence import artifact_quality as q
 IN = pathlib.Path("/scratch/in"); OUT = pathlib.Path("/scratch/out"); OUT.mkdir(exist_ok=True)
 PAIRS = json.load(open(IN / "pairs.json"))
 PID = "ui-behavior/1"; POL = q.SCORE_POLICIES[PID]
+PINNED_POLICY_SHA = "5d92671daf22d907c2e07ff2285b98f620bec3f23128bf5af422f7cedbbb2b3a"  # frozen literal: code drift fails loudly
+assert q.policy_sha256(PID) == PINNED_POLICY_SHA, "policy drifted from pinned sha"
 def sub(html, r): return {"html": html, "scores": {"clean_gates": r["gates_passed"]}, "tasks_passed": r["tasks_passed"], "layout": {"h_overflow": r["h_overflow"]}}
 def sub2(html, r): return {"html": html, "layout": {"h_overflow": r["h_overflow"]}, "dimensions": r["dimensions"], "evaluator": r["evaluator"]}
 def proxy2(b, c, seed):
@@ -25,7 +27,7 @@ def verified(p):
         h = hashlib.sha256(open(IN / (p[side] + ".html"), "rb").read()).hexdigest()
         if h != p[side + "_rec"]["sha256"]: return f"{side} artifact sha256 mismatch"
     return None
-def inputs2(p, rid): return {"project_id": "aq006b-shadow", "run_id": rid, "artifact_ref": "aq006b-" + p["run"], "profile": "interactive_widget", "tasks_sha256": hashlib.sha256(json.dumps(p["task"]).encode()).hexdigest(), "max_iterations": 3, "policy_id": PID, "policy_sha256": q.policy_sha256(PID)}
+def inputs2(p, rid): return {"project_id": "aq006b-shadow", "run_id": rid, "artifact_ref": "aq006b-" + p["run"], "profile": "interactive_widget", "tasks_sha256": hashlib.sha256(json.dumps(p["task"]).encode()).hexdigest(), "max_iterations": 3, "policy_id": PID, "policy_sha256": PINNED_POLICY_SHA}
 def inputs1(p, rid): return {k: v for k, v in inputs2(p, rid).items() if k not in ("policy_id", "policy_sha256")}
 def stage2(stage, p, i):
     bh = open(IN / (p["base"] + ".html")).read(); ch = open(IN / (p["cand"] + ".html")).read()

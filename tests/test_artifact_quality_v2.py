@@ -152,3 +152,49 @@ def test_graph_legacy_payload_has_no_policy_fields(tmp_path):
     g.invoke(Command(resume=WIN), cfg)
     p = store.list_events(event_type="artifact_quality.refinement_decision", limit=5)[0]["payload"]
     assert "policy_id" not in p and set(p["history"][0]) == {"iteration", "artifact_sha256", "gates", "tasks_passed"}
+
+
+# ---- security-review regressions (F1-F4, F5)
+def test_policy_sha_is_pinned_to_a_literal_so_code_drift_is_visible():
+    assert q.policy_sha256(PID) == "5d92671daf22d907c2e07ff2285b98f620bec3f23128bf5af422f7cedbbb2b3a"
+
+
+def _bad(**kw):
+    d = copy.deepcopy(BASE); d.update(kw); return h(1, "b", d)
+
+
+def test_v2_forged_or_malformed_counts_never_improve():
+    a = h(0, "a", BASE)
+    for forged in ({"functional": {"passed": 1000, "total": 8}}, {"functional": {"passed": "8", "total": 8}}, {"functional": {"passed": float("nan"), "total": 8}},
+                   {"functional": {"passed": True, "total": 8}}, {"functional": {"passed": -1, "total": 8}}, {"functional": {"passed": 9, "total": 8}}):
+        r = q.refinement_decision([a, _bad(**forged)], policy=POL)
+        assert r["action"] in ("stop", "revert_and_retry") and r.get("reason") != "improving", (forged, r)
+
+
+def test_v2_total_check_count_must_match_frozen_task_set():
+    a = h(0, "a", BASE)
+    small = dims(functional=(1, 1), interaction=(1, 1), error_states=(1, 1), accessibility=(1, 1), keyboard=(1, 1), cross=(1, 1))
+    r = q.refinement_decision([a, h(1, "b", small)], policy=POL)
+    assert r["action"] == "stop" and r["reason"] == "insufficient_evidence"
+
+
+def test_v2_evaluator_must_be_structured_and_baseline_is_checked_too():
+    for ev in ("anything", {"x": 1}, {"id": "a", "version": "1", "sha256": "zz"}, {"id": "a" * 500, "version": "1", "sha256": "0" * 64}):
+        assert q.refinement_decision([h(0, "a", BASE), h(1, "b", BASE, ev=ev)], policy=POL)["reason"] == "insufficient_evidence"
+        assert q.refinement_decision([h(0, "a", BASE, ev=ev), h(1, "b", BASE)], policy=POL)["reason"] == "insufficient_evidence"
+
+
+def test_v2_secondary_drift_is_bounded_against_frozen_baseline():
+    b0 = dims(functional=(8, 8), accessibility=(10, 10), keyboard=(10, 10))
+    s1 = dims(functional=(8, 8), accessibility=(8, 10), keyboard=(10, 10))
+    s2 = dims(functional=(8, 8), accessibility=(6, 10), keyboard=(10, 10))
+    # each step alone is within the 0.2 tolerance; cumulatively s2 is 0.4 below the frozen baseline
+    assert not q.regression_check_v2(h(1, "s1", s1), h(2, "s2", s2), POL)
+    r = q.refinement_decision([h(0, "a", b0), h(1, "s1", dims(functional=(8, 8), accessibility=(10, 10), keyboard=(10, 10), cross=(5, 5))), h(2, "s2", s2)], policy=POL)
+    assert r["action"] != "continue"
+
+
+def test_v2_fixed_gate_cannot_mask_behaviour_loss():
+    a = h(0, "a", BASE, {"U1": "fail"})
+    b = h(1, "b", dims(functional=(8, 8), interaction=(4, 4), error_states=(2, 2), accessibility=(3, 3), keyboard=(3, 5), cross=(3, 5)), {"U1": "pass"})
+    assert not q.improvement_v2(a, b, POL)["improved"]

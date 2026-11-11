@@ -119,7 +119,7 @@ def build_quality_graph(checkpointer, store=None):
                "independent_review": "not done; FR-001 stays external"}
         if policy is not None:  # v2 audit trace: policy identity + the composites that drove the rule
             dec["policy"] = {"id": s["policy_id"], "sha256": s["policy_sha256"], "contract": q.SCORE_CONTRACT_V2,
-                             "comparison": q.improvement_v2(s["history"][0], s["history"][-1], policy)}
+                             "comparison": q.improvement_v2(s["history"][0], s["history"][rule.get("best_index", len(s["history"]) - 1) or len(s["history"]) - 1], policy)}
         return {"decision": dec}
 
     def persist(s: QualityState) -> dict:
@@ -133,7 +133,7 @@ def build_quality_graph(checkpointer, store=None):
                 return {}  # replay/retry after a crash: identical decision already recorded
             q.record(store, "artifact_quality.refinement_decision",
                      {"idempotency_key": key, "decision": s["decision"], "playbook_ref": s.get("playbook_ref", "none"), "tasks_sha256": s.get("tasks_sha256"), "artifact_ref": s.get("artifact_ref"),
-                      "history": [{k: h[k] for k in ("iteration", "artifact_sha256", "gates", "tasks_passed", "dimensions", "evaluator") if k in h} for h in s["history"]],
+                      "history": [{k: h[k] for k in ("iteration", "artifact_sha256", "gates", "tasks_passed", "dimensions", "evaluator", "policy_override_attempt") if k in h} for h in s["history"]],
                       **({"policy_id": s["policy_id"], "policy_sha256": s.get("policy_sha256")} if s.get("policy_id") else {})},
                      project_id=s.get("project_id"), run_id=s.get("run_id"), artifact_id=s.get("artifact_ref") or s["history"][-1]["artifact_sha256"][:16])
         return {}
