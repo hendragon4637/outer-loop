@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for builder_exec.py (AQ-005 prototype). Run: python3 -I tools/builder_isolation/verify_builder_exec.py
 
-Part A (pure Python) runs anywhere. Part B (confined exec) needs bubblewrap + `systemd-run --user`
+Part A (pure Python) runs anywhere (set AQ005_REQUIRE_CONFINEMENT=1 to make a missing sandbox fail). Part B (confined exec) needs bubblewrap + `systemd-run --user`
 and is skipped otherwise. Prints no secret values; the canary is random and only checked for absence.
 """
 import json
@@ -144,6 +144,69 @@ class PartA(Base):
         self.assertEqual(len(rs), 7 + 2)  # 7 requests with ids + parse error + invalid request; notification silent
         self.assertNotIn(self.canary, out)
 
+    def test_lone_surrogates_refused_not_crash(self):
+        for fn, args in [(be.tool_write, ("a.txt", "\ud800")), (be.tool_write, ("a\ud800.txt", "x")),
+                         (be.tool_read, ("a\ud800.txt",)), (be.tool_exec, (["x\ud800"],))]:
+            with self.assertRaises(be.Refused):
+                fn(self.root, *args)
+
+    def _serve(self, payload):
+        p = subprocess.run([sys.executable, "-I", os.path.join(HERE, "builder_exec.py"), self.root],
+                           input=payload, capture_output=True, timeout=60)
+        return p.returncode, [json.loads(x) for x in p.stdout.decode().splitlines()]
+
+    def test_server_survives_malformed_requests(self):
+        good = json.dumps({"jsonrpc": "2.0", "id": 99, "method": "tools/list"}).encode() + b"\n"
+        bad = [b'{"jsonrpc":"2.0","id":1,"method":"tools/call","params":[1]}\n',
+               b'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"builder_write","arguments":{"path":"a.txt","content":"\\ud800"}}}\n',
+               b'{"jsonrpc":"2.0","id":{"x":1},"method":"tools/list"}\n',
+               b'{"jsonrpc":"2.0","id":3,"method":5}\n',
+               b"[" * 100000 + b"\n",
+               b"\xff\xfe\x00garbage\n",
+               b'{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"builder_exec","arguments":{"argv":["x\\ud800"]}}}\n',
+               b"x" * (be.MAX_LINE + 5000) + b"\n"]
+        rc, rs = self._serve(b"".join(bad) + good)
+        self.assertEqual(rc, 0)
+        self.assertEqual(rs[-1]["id"], 99)  # still alive and answering after every bad input
+        self.assertEqual(len(rs[-1]["result"]["tools"]), 4)
+
+    def test_list_edge_cases(self):
+        be.tool_write(self.root, "ok.txt", "ok")
+        big = os.path.join(self.root, "big.txt")
+        with open(big, "wb") as f:
+            f.write(b"a" * (be.MAX_FILE + 10))
+        unread = os.path.join(self.root, "noperm.txt")
+        with open(unread, "w") as f:
+            f.write("x")
+        os.chmod(unread, 0)
+        entries = {x["path"]: x for x in be.tool_list(self.root)["files"]}
+        self.assertEqual(entries["ok.txt"]["sha256"], be.tool_write(self.root, "ok.txt", "ok")["sha256"])
+        self.assertTrue(entries["big.txt"]["oversize"])
+        self.assertNotIn("sha256", entries["big.txt"])
+        if os.geteuid() != 0:
+            self.assertNotIn("noperm.txt", entries)
+        for i in range(be.MAX_LIST + 20):
+            with open(os.path.join(self.root, "m%d.txt" % i), "w") as f:
+                f.write("x")
+        r = be.tool_list(self.root)
+        self.assertLessEqual(len(r["files"]), be.MAX_LIST)
+        self.assertTrue(r["truncated"])
+
+    def test_quota_blocks_write_and_exec(self):
+        for i in range(be.EXEC_MAX_ENTRIES + 5):
+            os.mkdir(os.path.join(self.root, "d%d" % i))
+        with self.assertRaises(be.Refused):
+            be.tool_write(self.root, "a.txt", "x")
+        with self.assertRaises(be.Refused):
+            be.tool_exec(self.root, ["/usr/bin/true"])
+
+    def test_tmp_write_collision_and_no_leftovers(self):
+        open(os.path.join(self.root, "a.txt.tmp-write"), "w").close()
+        be.tool_write(self.root, "a.txt", "x")
+        be.tool_write(self.root, "a.txt", "y")
+        self.assertEqual([n for n in os.listdir(self.root) if n.startswith(".tmp-")], [])
+        self.assertEqual(be.tool_read(self.root, "a.txt")["content"], "y")
+
     def test_bad_workspace_args(self):
         for args in ([], [self.tmp + "/nonexistent"], [self.root, "extra"]):
             r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "builder_exec.py")] + args,
@@ -154,6 +217,14 @@ class PartA(Base):
         r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "builder_exec.py"), link],
                            stdin=subprocess.DEVNULL, capture_output=True)
         self.assertEqual(r.returncode, 2)
+
+
+class RequireConfinement(unittest.TestCase):
+    """With AQ005_REQUIRE_CONFINEMENT=1 (device/CI) a missing sandbox is a failure, not a silent skip."""
+
+    @unittest.skipUnless(os.environ.get("AQ005_REQUIRE_CONFINEMENT") == "1", "not required here")
+    def test_confinement_available(self):
+        self.assertTrue(CAN_CONFINE, "bubblewrap + systemd-run --user unusable: Part B cannot run")
 
 
 @unittest.skipUnless(CAN_CONFINE, "needs bubblewrap + systemd-run --user")
@@ -216,6 +287,32 @@ class PartB(Base):
     def test_process_bomb_bounded(self):
         r = self.run_py("import os\nn=0\nfor _ in range(3000):\n try:\n  if os.fork()==0:\n   import time;time.sleep(5);os._exit(0)\n  n+=1\n except OSError: break\nprint(n<=400)", 20)
         self.assertEqual(r["stdout"].strip().splitlines()[-1] if r["stdout"].strip() else "", "True")
+
+    def test_huge_output_not_buffered_and_capped(self):
+        import resource
+        before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        r = be.tool_exec(self.root, ["/usr/bin/yes"], 5)
+        after = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        self.assertTrue(r["truncated"])
+        self.assertLessEqual(len(r["stdout"]), be.MAX_OUT)
+        self.assertLess(after - before, 100 * 1024)  # KB: server heap grew < 100 MB
+
+    def test_single_file_size_capped(self):
+        r = self.run_py("f=open('/work/fill.bin','wb')\ntry:\n f.write(b'0'*(300*1024*1024));f.flush();print('WROTE')\nexcept Exception as e:\n print('capped')", 30)
+        self.assertNotIn("WROTE", r["stdout"])
+        self.assertLessEqual(os.path.getsize(os.path.join(self.root, "fill.bin")), be.EXEC_FSIZE)
+
+    def test_inode_bomb_detected_and_blocks_further_work(self):
+        r = self.run_py("import os\nfor i in range(%d): os.mkdir('/work/d%%d' %% i)" % (be.EXEC_MAX_ENTRIES + 50), 40)
+        self.assertTrue(r["workspace_over_quota"])
+        with self.assertRaises(be.Refused):
+            be.tool_exec(self.root, ["/usr/bin/true"])
+        with self.assertRaises(be.Refused):
+            be.tool_write(self.root, "a.txt", "x")
+
+    def test_tmp_is_size_limited(self):
+        r = self.run_py("try:\n open('/tmp/big','wb').write(b'0'*(200*1024*1024));print('WROTE')\nexcept Exception:\n print('capped')", 30)
+        self.assertNotIn("WROTE", r["stdout"])
 
     def test_workspace_survives_for_revision(self):
         be.tool_write(self.root, "index.html", "<h1>v1</h1>")
