@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team roster</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf8;--fg:#222;--muted:#666;--line:#ddd;--accent:#2f5d8a;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#18191b;--fg:#e6e6e6;--muted:#a0a0a0;--line:#3a3b3e;--accent:#8ab4e0;--err:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:2rem 1rem 3rem}
+h1{font-size:1.6rem;font-weight:600;margin:0 0 1.5rem}
+#summary{color:var(--muted);margin:0 0 1.5rem}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:.75rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+th button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;padding:.25rem 0;cursor:pointer}
+th button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+th[aria-sort=ascending] button::after{content:" \25B2";font-size:.7em}
+th[aria-sort=descending] button::after{content:" \25BC";font-size:.7em}
+select,input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.35rem .4rem;max-width:100%}
+input{width:5rem}
+.err{display:block;color:var(--err);font-size:.875rem;margin-top:.25rem}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:480px){th,td{padding:.6rem .25rem}select{width:100%}input{width:4.5rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>Team roster</h1>
+<p id="summary" aria-live="polite"></p>
+<div class="wrap">
+<table>
+<thead><tr>
+<th scope="col" id="th-name" aria-sort="none"><button type="button" id="sort-name">Sort by Name</button><span class="vh">Name</span></th>
+<th scope="col">Role</th>
+<th scope="col" id="th-age" aria-sort="none"><button type="button" id="sort-age">Sort by Age</button><span class="vh">Age</span></th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</main>
+<script>
+(function(){
+var ROLES=["Engineer","Designer","Manager"];
+var data=[
+{name:"Ana",role:"Engineer",age:31},
+{name:"Bo",role:"Designer",age:27},
+{name:"Cy",role:"Manager",age:45},
+{name:"Di",role:"Engineer",age:38}
+];
+data.forEach(function(r){r.typed=String(r.age);r.error=false;});
+var sortKey=null,sortDir=1;
+var tbody=document.getElementById("rows");
+
+function summary(){
+  var c={Engineer:0,Designer:0,Manager:0};
+  data.forEach(function(r){c[r.role]++;});
+  document.getElementById("summary").textContent="Engineers: "+c.Engineer+", Designers: "+c.Designer+", Managers: "+c.Manager;
+}
+function sorted(){
+  var a=data.slice();
+  if(sortKey){
+    a.sort(function(x,y){
+      var r=sortKey==="name"?x.name.localeCompare(y.name):x.age-y.age;
+      return r*sortDir;
+    });
+  }
+  return a;
+}
+function render(){
+  tbody.textContent="";
+  sorted().forEach(function(r){
+    var tr=document.createElement("tr");
+    var td1=document.createElement("td");td1.textContent=r.name;
+    var td2=document.createElement("td");
+    var sel=document.createElement("select");
+    sel.setAttribute("aria-label","Role for "+r.name);
+    ROLES.forEach(function(o){var op=document.createElement("option");op.value=o;op.textContent=o;if(o===r.role)op.selected=true;sel.appendChild(op);});
+    sel.addEventListener("change",function(){r.role=sel.value;summary();});
+    td2.appendChild(sel);
+    var td3=document.createElement("td");
+    var inp=document.createElement("input");
+    inp.type="number";inp.setAttribute("aria-label","Age for "+r.name);
+    inp.value=r.typed;
+    var msg=document.createElement("span");
+    msg.className="err";msg.setAttribute("role","alert");
+    msg.textContent=r.error?"Age must be 18-99":"";
+    msg.hidden=!r.error;
+    inp.addEventListener("change",function(){
+      var s=inp.value.trim();
+      var n=Number(s);
+      r.typed=inp.value;
+      if(s!==""&&Number.isInteger(n)&&n>=18&&n<=99){
+        r.age=n;r.error=false;msg.textContent="";msg.hidden=true;
+        if(sortKey==="age")render();
+      }else{
+        r.error=true;msg.textContent="Age must be 18-99";msg.hidden=false;
+      }
+    });
+    td3.appendChild(inp);td3.appendChild(msg);
+    tr.appendChild(td1);tr.appendChild(td2);tr.appendChild(td3);
+    tbody.appendChild(tr);
+  });
+}
+function setSort(k){
+  if(sortKey===k)sortDir=-sortDir;else{sortKey=k;sortDir=1;}
+  ["name","age"].forEach(function(c){
+    document.getElementById("th-"+c).setAttribute("aria-sort",c===sortKey?(sortDir===1?"ascending":"descending"):"none");
+  });
+  render();
+}
+document.getElementById("sort-name").addEventListener("click",function(){setSort("name");});
+document.getElementById("sort-age").addEventListener("click",function(){setSort("age");});
+summary();render();
+})();
+</script>
+</body>
+</html>

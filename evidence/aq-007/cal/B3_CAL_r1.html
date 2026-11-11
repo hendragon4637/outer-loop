@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>File browser</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf9;--fg:#1c1917;--mut:#78716c;--acc:#3f5f8a;--sel:#e7ecf3;--bd:#e7e5e4}
+@media (prefers-color-scheme:dark){:root{--bg:#171717;--fg:#e7e5e4;--mut:#a8a29e;--acc:#8fb0dc;--sel:#27303d;--bd:#333}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;padding:3rem 1.5rem}
+main{max-width:32rem;margin:0 auto}
+h1{font-size:1.5rem;font-weight:600;margin:0 0 2rem}
+ul{list-style:none;margin:0;padding:0}
+ul[role=group]{margin-left:1.25rem;border-left:1px solid var(--bd)}
+[role=treeitem]{outline:none}
+.row{display:block;padding:.4rem .75rem;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+.folder>.row::before{content:"\25B8";display:inline-block;width:1.2em;color:var(--mut)}
+.folder[aria-expanded=true]>.row::before{content:"\25BE"}
+.file>.row::before{content:"";display:inline-block;width:1.2em}
+.row:hover{background:var(--sel)}
+[role=treeitem]:focus>.row{outline:2px solid var(--acc);outline-offset:-2px}
+[aria-selected=true]>.row{background:var(--sel);color:var(--acc);font-weight:600}
+[aria-expanded=false]>[role=group]{display:none}
+#status{margin-top:2rem;color:var(--mut);min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<h1>File browser</h1>
+<ul role="tree" aria-label="Files" id="tree">
+<li role="treeitem" class="folder" aria-label="Documents" aria-expanded="false" tabindex="0"><span class="row">Documents</span>
+<ul role="group">
+<li role="treeitem" class="folder" aria-label="Reports" aria-expanded="false" tabindex="-1"><span class="row">Reports</span>
+<ul role="group">
+<li role="treeitem" class="file" tabindex="-1"><span class="row">Q1.pdf</span></li>
+<li role="treeitem" class="file" tabindex="-1"><span class="row">Q2.pdf</span></li>
+</ul></li>
+<li role="treeitem" class="file" tabindex="-1"><span class="row">CV.docx</span></li>
+</ul></li>
+<li role="treeitem" class="folder" aria-label="Photos" aria-expanded="false" tabindex="-1"><span class="row">Photos</span>
+<ul role="group">
+<li role="treeitem" class="file" tabindex="-1"><span class="row">Trip.jpg</span></li>
+</ul></li>
+<li role="treeitem" class="file" tabindex="-1"><span class="row">notes.txt</span></li>
+</ul>
+<div id="status" aria-live="polite"></div>
+</main>
+<script>
+(function(){
+var tree=document.getElementById('tree'),status=document.getElementById('status');
+var items=[].slice.call(tree.querySelectorAll('[role=treeitem]'));
+function isFolder(i){return i.hasAttribute('aria-expanded')}
+function label(i){return i.getAttribute('aria-label')||i.firstElementChild.textContent}
+function parentItem(i){var p=i.parentElement.closest('[role=treeitem]');return p}
+function visible(){return items.filter(function(i){var p=parentItem(i);while(p){if(p.getAttribute('aria-expanded')!=='true')return false;p=parentItem(p)}return true})}
+function focusItem(i){items.forEach(function(x){x.tabIndex=-1});i.tabIndex=0;i.focus()}
+function toggle(i,open){i.setAttribute('aria-expanded',open?'true':'false')}
+function select(i){items.forEach(function(x){x.removeAttribute('aria-selected')});i.setAttribute('aria-selected','true');status.textContent='Selected: '+label(i)}
+function firstChild(i){return i.querySelector(':scope > [role=group] > [role=treeitem]')}
+function activate(i){if(isFolder(i))toggle(i,i.getAttribute('aria-expanded')!=='true');else select(i)}
+tree.addEventListener('keydown',function(e){
+var i=e.target.closest('[role=treeitem]');if(!i||e.target!==i)return;
+var v=visible(),n=v.indexOf(i),k=e.key,h=true;
+if(k==='ArrowDown'){if(n<v.length-1)focusItem(v[n+1])}
+else if(k==='ArrowUp'){if(n>0)focusItem(v[n-1])}
+else if(k==='Home')focusItem(v[0]);
+else if(k==='End')focusItem(v[v.length-1]);
+else if(k==='ArrowRight'){if(isFolder(i)){if(i.getAttribute('aria-expanded')!=='true')toggle(i,true);else{var c=firstChild(i);if(c)focusItem(c)}}}
+else if(k==='ArrowLeft'){if(isFolder(i)&&i.getAttribute('aria-expanded')==='true')toggle(i,false);else{var p=parentItem(i);if(p)focusItem(p)}}
+else if(k==='Enter'||k===' ')activate(i);
+else h=false;
+if(h)e.preventDefault();
+});
+tree.addEventListener('click',function(e){
+var i=e.target.closest('[role=treeitem]');if(!i)return;
+focusItem(i);activate(i);
+});
+})();
+</script>
+</body>
+</html>

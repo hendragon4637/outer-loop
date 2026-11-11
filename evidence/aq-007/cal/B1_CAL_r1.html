@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User search</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf9;--fg:#1c1917;--muted:#6b6560;--line:#d6d3d1;--accent:#2f4f6f;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#161514;--fg:#ecebe9;--muted:#a8a29e;--line:#3a3836;--accent:#8fb3d6;--card:#1e1d1c}}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:hidden}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:34rem;margin:0 auto;padding:3rem 1.25rem}
+h1{font-size:1.75rem;font-weight:600;margin:0 0 2rem}
+label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.5rem}
+.row{display:flex;gap:.75rem}
+input{flex:1;min-width:0;padding:.65rem .75rem;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px}
+button{padding:.65rem 1.1rem;font:inherit;color:var(--bg);background:var(--accent);border:1px solid var(--accent);border-radius:6px;cursor:pointer}
+button:hover{opacity:.9}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#out{margin-top:2rem;overflow-wrap:anywhere}
+.msg{color:var(--muted);margin:0}
+.err{color:#b42318;margin:0 0 1rem}
+@media (prefers-color-scheme:dark){.err{color:#f97066}}
+#err button{background:transparent;color:var(--accent)}
+.count{margin:0 0 .75rem;color:var(--muted);font-size:.9rem}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+li{padding:.75rem 0;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>User search</h1>
+<form id="f" role="search" novalidate>
+<label for="q">Search users</label>
+<div class="row"><input id="q" type="text" autocomplete="off"><button type="submit" id="go">Search</button></div>
+</form>
+<div id="out">
+<p class="msg" id="status" role="status" aria-live="polite">Type a name to search</p>
+<div id="err" hidden role="alert"><p class="err" id="errmsg"></p><button type="button" id="retry">Retry</button></div>
+<div id="res"></div>
+</div>
+</main>
+<script>
+(function(){
+var USERS=["Ana Silva","Ben Okoye","Carla Mendes","Dan Petrov","Eva Silva","Finn Olsen"];
+var seq=0,errUsed=false,lastQuery="";
+var q=document.getElementById("q"),st=document.getElementById("status"),
+    err=document.getElementById("err"),errmsg=document.getElementById("errmsg"),
+    res=document.getElementById("res");
+function clear(){res.textContent="";err.hidden=true;errmsg.textContent=""}
+function setStatus(t){st.textContent=t;st.hidden=false}
+function run(query){
+  var id=++seq;lastQuery=query;
+  clear();setStatus("Searching");
+  var low=query.toLowerCase();
+  var fail=false;
+  if(low==="error"&&!errUsed){errUsed=true;fail=true}
+  var delay=low.indexOf("silva")>-1?700:200;
+  setTimeout(function(){
+    if(id!==seq)return;
+    if(fail){
+      st.textContent="";st.hidden=true;
+      errmsg.textContent="Search failed. Please try again.";
+      err.hidden=false;return;
+    }
+    var m=USERS.filter(function(u){return u.toLowerCase().indexOf(low)>-1});
+    if(!m.length){setStatus('No users found for "'+query+'"');return}
+    setStatus(m.length+(m.length===1?" result":" results"));
+    st.className="count";
+    var ul=document.createElement("ul");
+    m.forEach(function(u){var li=document.createElement("li");li.textContent=u;ul.appendChild(li)});
+    res.appendChild(ul);
+  },delay);
+}
+function submit(){
+  var v=q.value.trim();
+  st.className="msg";
+  if(!v){seq++;clear();setStatus("Enter a name to search");return}
+  run(v);
+}
+document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();submit()});
+document.getElementById("retry").addEventListener("click",function(){st.className="msg";run(lastQuery)});
+})();
+</script>
+</body>
+</html>

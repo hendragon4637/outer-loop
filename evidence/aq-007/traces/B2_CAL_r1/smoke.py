@@ -1,0 +1,18 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800})
+    pg.goto('file:///tmp/aq007x/run/B2_CAL_r1/index.html')
+    t=lambda:pg.inner_text('#summary')
+    print(t())
+    pg.fill('#promo','save10');pg.click('text=Apply');print(pg.inner_text('#pmsg'));print(t())
+    pg.fill('#promo','fiveoff');pg.click('text=Apply');print(t())
+    pg.fill('#q1','10');pg.press('#q1','Tab');print(pg.inner_text('li.row'),t())
+    pg.fill('#q1','1');pg.press('#q1','Tab')
+    pg.click('text=Remove Bag');print(t(),pg.inner_text('#pmsg'))
+    pg.fill('#promo','x');pg.click('text=Apply');print(pg.inner_text('#pmsg'))
+    pg.fill('#promo','fiveoff');pg.click('text=Apply');print(pg.inner_text('#pmsg'))
+    print(pg.evaluate('document.documentElement.scrollWidth<=innerWidth'))
+    for n in ['Notebook','Pen']: pg.click('text=Remove '+n)
+    print(pg.inner_text('main'))
+    b.close()

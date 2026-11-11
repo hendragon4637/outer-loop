@@ -1,0 +1,17 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':800}); pg.goto('file:///tmp/aq007x/run/B1_CAL_r1/index.html')
+    t=lambda s=None:pg.inner_text('#out').replace('\n',' | ')
+    print('init',t())
+    pg.fill('#q','  ');pg.click('#go');print('blank',t())
+    pg.fill('#q','Silva');pg.click('#go');pg.wait_for_timeout(100);print('pending',t())
+    pg.fill('#q','ben');pg.press('#q','Enter');pg.wait_for_timeout(300);print('ben',t())
+    pg.wait_for_timeout(700);print('after silva stale?',t())
+    pg.fill('#q','SILVA');pg.press('#q','Enter');pg.wait_for_timeout(900);print('silva',t())
+    pg.fill('#q','zzz');pg.press('#q','Enter');pg.wait_for_timeout(300);print('none',t())
+    pg.fill('#q','Error');pg.press('#q','Enter');pg.wait_for_timeout(300);print('err1',t())
+    pg.click('#retry');pg.wait_for_timeout(300);print('retry',t())
+    pg.fill('#q','error');pg.press('#q','Enter');pg.wait_for_timeout(300);print('err2',t())
+    print('scrollW',pg.evaluate('document.documentElement.scrollWidth'))
+    b.close()
