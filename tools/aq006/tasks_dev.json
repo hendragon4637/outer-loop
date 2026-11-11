@@ -1,0 +1,1341 @@
+{
+ "heldout_gates": [
+  "G1",
+  "G2",
+  "G3",
+  "G4",
+  "G5",
+  "G6",
+  "G7",
+  "G8"
+ ],
+ "note": "dev split, public. Not used for acceptance.",
+ "tasks": [
+  {
+   "brief": "Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Workspace setup'. A 3-step wizard showing one step at a time with progress text 'Step 1 of 3' (then 'Step 2 of 3', 'Step 3 of 3'). Step 1: text input labelled 'Workspace name' (required) and button 'Next'. Step 2: radio group with legend 'Team size' and options '1-10', '11-50', '51+' (required), buttons 'Back' and 'Next'. Step 3: checkbox 'Send me product updates' (optional), buttons 'Back' and 'Finish'. Clicking Next on step 1 with an empty name must stay on step 1, show the error 'Enter a workspace name' and move keyboard focus to the name field; Next on step 2 with no option chosen must stay on step 2 and show 'Choose a team size'. Errors must be announced to assistive technology. Pressing Enter in the name field acts as Next. Back keeps previously entered values. Finish replaces the wizard with a heading 'All set' and the lines 'Workspace: <name>' and 'Team size: <size>'. Must work at 390px and 1280px wide.",
+   "checks": [
+    {
+     "assert": [
+      {
+       "bodyHas": "Step 1 of 3"
+      },
+      {
+       "visible": {
+        "label": "Workspace name"
+       }
+      }
+     ],
+     "dim": "functional",
+     "id": "start",
+     "settle": 0,
+     "steps": [],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Enter a workspace name"
+      },
+      {
+       "bodyHas": "Step 1 of 3"
+      }
+     ],
+     "dim": "error_states",
+     "id": "err_stays",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "focused": {
+        "label": "Workspace name"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "err_focus",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "count": {
+        "css": "[role=alert],[aria-live=assertive],[aria-live=polite],[role=status]"
+       },
+       "min": 1
+      }
+     ],
+     "dim": "accessibility",
+     "id": "err_announced",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Step 2 of 3"
+      },
+      {
+       "visible": {
+        "name": "11-50",
+        "role": "radio"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "step2",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Choose a team size"
+      },
+      {
+       "bodyHas": "Step 2 of 3"
+      }
+     ],
+     "dim": "error_states",
+     "id": "err2",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "is": "^Acme$",
+       "value": {
+        "label": "Workspace name"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "back_keeps",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Back$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "All set"
+      },
+      {
+       "bodyHas": "Workspace: Acme"
+      },
+      {
+       "bodyHas": "Team size: 11-50"
+      }
+     ],
+     "dim": "functional",
+     "id": "finish",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "11-50",
+        "role": "radio"
+       }
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Finish$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Step 2 of 3"
+      }
+     ],
+     "dim": "keyboard",
+     "id": "enter_next",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "press": "Enter"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "All set"
+      },
+      {
+       "noHScroll": true
+      }
+     ],
+     "dim": "responsive",
+     "id": "mobile_flow",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Workspace name"
+       },
+       "value": "Acme"
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "11-50",
+        "role": "radio"
+       }
+      },
+      {
+       "click": {
+        "name": "^Next$",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Finish$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 390
+    }
+   ],
+   "family": "multi-step onboarding",
+   "id": "D1",
+   "min": {
+    "inputs": 1
+   },
+   "required": [
+    "Workspace setup",
+    "Step 1 of 3",
+    "Workspace name",
+    "Next"
+   ],
+   "split": "dev",
+   "title": "Workspace setup"
+  },
+  {
+   "brief": "Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Catalog'. Show these 8 products as a list, each with name, category and price: Aero Lamp (Lighting, $45), Beam Desk (Furniture, $320), Cove Chair (Furniture, $180), Dusk Lamp (Lighting, $60), Echo Speaker (Audio, $130), Flux Headset (Audio, $90), Grid Shelf (Furniture, $75), Halo Light (Lighting, $30). Default order: name A-Z. Controls: text input labelled 'Search products' (filters by name as you type), select labelled 'Category' (All, Lighting, Furniture, Audio), select labelled 'Sort by' (Name A-Z, Price low to high, Price high to low). A result count line reads '8 products' (or '1 product' for exactly one) and updates politely for screen readers. When nothing matches show 'No products match your filters' and a button 'Clear filters' that resets all controls. Must work at 390px and 1280px wide without horizontal page scroll.",
+   "checks": [
+    {
+     "assert": [
+      {
+       "bodyHas": "8 products"
+      },
+      {
+       "order": [
+        "Aero Lamp",
+        "Beam Desk",
+        "Cove Chair",
+        "Dusk Lamp",
+        "Echo Speaker",
+        "Flux Headset",
+        "Grid Shelf",
+        "Halo Light"
+       ]
+      }
+     ],
+     "dim": "functional",
+     "id": "initial",
+     "settle": 0,
+     "steps": [],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "2 products"
+      },
+      {
+       "bodyNot": "Beam Desk"
+      }
+     ],
+     "dim": "interaction",
+     "id": "search",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Search products"
+       },
+       "value": "lamp"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "2 products"
+      },
+      {
+       "bodyNot": "Aero Lamp"
+      }
+     ],
+     "dim": "interaction",
+     "id": "category",
+     "settle": 0,
+     "steps": [
+      {
+       "select": {
+        "label": "Category"
+       },
+       "value": "Audio"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "order": [
+        "Halo Light",
+        "Aero Lamp",
+        "Dusk Lamp",
+        "Grid Shelf",
+        "Flux Headset",
+        "Echo Speaker",
+        "Cove Chair",
+        "Beam Desk"
+       ]
+      }
+     ],
+     "dim": "functional",
+     "id": "sort_asc",
+     "settle": 0,
+     "steps": [
+      {
+       "select": {
+        "label": "Sort by"
+       },
+       "value": "Price low to high"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "order": [
+        "Beam Desk",
+        "Cove Chair",
+        "Echo Speaker",
+        "Flux Headset",
+        "Grid Shelf",
+        "Dusk Lamp",
+        "Aero Lamp",
+        "Halo Light"
+       ]
+      }
+     ],
+     "dim": "functional",
+     "id": "sort_desc",
+     "settle": 0,
+     "steps": [
+      {
+       "select": {
+        "label": "Sort by"
+       },
+       "value": "Price high to low"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "order": [
+        "Grid Shelf",
+        "Cove Chair",
+        "Beam Desk"
+       ]
+      },
+      {
+       "bodyNot": "Aero Lamp"
+      }
+     ],
+     "dim": "interaction",
+     "id": "combo",
+     "settle": 0,
+     "steps": [
+      {
+       "select": {
+        "label": "Category"
+       },
+       "value": "Furniture"
+      },
+      {
+       "select": {
+        "label": "Sort by"
+       },
+       "value": "Price low to high"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "No products match your filters"
+      },
+      {
+       "visible": {
+        "name": "Clear filters",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "error_states",
+     "id": "empty",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Search products"
+       },
+       "value": "zzz"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "8 products"
+      },
+      {
+       "is": "^$",
+       "value": {
+        "label": "Search products"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "clear",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Search products"
+       },
+       "value": "zzz"
+      },
+      {
+       "click": {
+        "name": "Clear filters",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "1 product"
+      },
+      {
+       "bodyNot": "1 products"
+      }
+     ],
+     "dim": "text",
+     "id": "singular",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Search products"
+       },
+       "value": "halo"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "count": {
+        "css": "[aria-live],[role=status]"
+       },
+       "min": 1
+      }
+     ],
+     "dim": "accessibility",
+     "id": "live_region",
+     "settle": 0,
+     "steps": [],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "2 products"
+      },
+      {
+       "noHScroll": true
+      }
+     ],
+     "dim": "responsive",
+     "id": "mobile",
+     "settle": 0,
+     "steps": [
+      {
+       "fill": {
+        "label": "Search products"
+       },
+       "value": "lamp"
+      }
+     ],
+     "vp": 390
+    }
+   ],
+   "family": "filter and sort list",
+   "id": "D2",
+   "min": {
+    "inputs": 3
+   },
+   "required": [
+    "Catalog",
+    "Search products",
+    "Category",
+    "Sort by",
+    "Aero Lamp",
+    "Halo Light",
+    "$320"
+   ],
+   "split": "dev",
+   "title": "Catalog"
+  },
+  {
+   "brief": "Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Your profile'. Read-only view shows Name 'Jordan Lee', Email 'jordan@example.com', Bio 'Designer from Lisbon.' and a button 'Edit profile'. Edit profile switches to edit mode with text inputs labelled 'Name', 'Email', and a textarea labelled 'Bio' (max 160 characters, with a live counter reading like '21/160'), prefilled with the current values, and buttons 'Save changes' and 'Cancel'. Save with an empty name shows 'Name is required'; with an invalid email shows 'Enter a valid email address'; the page stays in edit mode, errors are announced to assistive technology, and focus moves to the first invalid field. A valid Save updates the read-only view and shows a status message 'Profile saved' (role status). Cancel discards edits. Escape cancels edit mode. After Save or Cancel keyboard focus returns to the 'Edit profile' button. Must work at 390px and 1280px wide.",
+   "checks": [
+    {
+     "assert": [
+      {
+       "bodyHas": "Jordan Lee"
+      },
+      {
+       "bodyHas": "jordan@example.com"
+      }
+     ],
+     "dim": "functional",
+     "id": "view",
+     "settle": 0,
+     "steps": [],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "is": "^Jordan Lee$",
+       "value": {
+        "label": "^Name"
+       }
+      },
+      {
+       "is": "jordan@example",
+       "value": {
+        "label": "^Email"
+       }
+      }
+     ],
+     "dim": "functional",
+     "id": "edit_prefill",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Sam Rivera"
+      },
+      {
+       "bodyHas": "Profile saved"
+      },
+      {
+       "hidden": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "save",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Name"
+       },
+       "value": "Sam Rivera"
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyNot": "Zed Zed"
+      },
+      {
+       "bodyHas": "Jordan Lee"
+      }
+     ],
+     "dim": "interaction",
+     "id": "cancel",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Name"
+       },
+       "value": "Zed Zed"
+      },
+      {
+       "click": {
+        "name": "^Cancel$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Name is required"
+      },
+      {
+       "visible": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "error_states",
+     "id": "err_name",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Name"
+       },
+       "value": ""
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "focused": {
+        "label": "^Name"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "err_focus",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Name"
+       },
+       "value": ""
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Enter a valid email address"
+      },
+      {
+       "focused": {
+        "label": "^Email"
+       }
+      }
+     ],
+     "dim": "error_states",
+     "id": "err_email",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Email"
+       },
+       "value": "nope"
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "focused": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "focus_return",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Cancel$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "hidden": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "escape",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "press": "Escape"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "5/160"
+      }
+     ],
+     "dim": "functional",
+     "id": "counter",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Bio"
+       },
+       "value": "hello"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "count": {
+        "css": "[role=status],[aria-live]"
+       },
+       "min": 1
+      }
+     ],
+     "dim": "accessibility",
+     "id": "status_role",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "bodyHas": "Sam Rivera"
+      },
+      {
+       "noHScroll": true
+      }
+     ],
+     "dim": "responsive",
+     "id": "mobile",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Edit profile",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "^Name"
+       },
+       "value": "Sam Rivera"
+      },
+      {
+       "click": {
+        "name": "Save changes",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 390
+    }
+   ],
+   "family": "editable profile",
+   "id": "D3",
+   "min": {},
+   "required": [
+    "Your profile",
+    "Jordan Lee",
+    "jordan@example.com",
+    "Designer from Lisbon.",
+    "Edit profile"
+   ],
+   "split": "dev",
+   "title": "Your profile"
+  },
+  {
+   "brief": "Build ONE self-contained file index.html (inline CSS and JS, no external resources, no libraries, no network). It must really work: implement the behaviour with JavaScript. Use the exact visible labels given below. Set <html lang>, a <title> equal to the H1 text, and exactly one <h1>. H1 'Account settings'. A short settings page with a button 'Delete account'. Activating it opens a modal dialog (role dialog, aria-modal true, named 'Delete account?' via aria-labelledby) containing the text 'This cannot be undone.', a text input labelled 'Type DELETE to confirm', and buttons 'Cancel' and 'Delete'. 'Delete' is disabled until the input equals DELETE exactly. When the dialog opens, focus moves to the input; Tab and Shift+Tab stay inside the dialog; Escape, Cancel, or a click on the backdrop closes it and returns focus to the 'Delete account' button; the page behind must not be reachable while open. 'Delete' closes the dialog and shows the status text 'Account deleted'. Must work at 390px and 1280px wide.",
+   "checks": [
+    {
+     "assert": [
+      {
+       "visible": {
+        "name": "Delete account\\?",
+        "role": "dialog"
+       }
+      },
+      {
+       "bodyHas": "This cannot be undone"
+      }
+     ],
+     "dim": "functional",
+     "id": "open",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "attr": {
+        "role": "dialog"
+       },
+       "name": "aria-modal",
+       "value": "true"
+      }
+     ],
+     "dim": "accessibility",
+     "id": "modal_attr",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "focused": {
+        "label": "Type DELETE"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "focus_in",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "hidden": {
+        "role": "dialog"
+       }
+      },
+      {
+       "focused": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "esc",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "press": "Escape"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "hidden": {
+        "role": "dialog"
+       }
+      },
+      {
+       "focused": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "cancel",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "click": {
+        "name": "^Cancel$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "disabled": {
+        "name": "^Delete$",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "gate",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "enabled": {
+        "name": "^Delete$",
+        "role": "button"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "gate_open",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "Type DELETE"
+       },
+       "value": "DELETE"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "hidden": {
+        "role": "dialog"
+       }
+      },
+      {
+       "bodyHas": "Account deleted"
+      }
+     ],
+     "dim": "functional",
+     "id": "confirm",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "fill": {
+        "label": "Type DELETE"
+       },
+       "value": "DELETE"
+      },
+      {
+       "click": {
+        "name": "^Delete$",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "inside": {
+        "role": "dialog"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "trap_tab",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "tab": 5
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "inside": {
+        "role": "dialog"
+       }
+      }
+     ],
+     "dim": "keyboard",
+     "id": "trap_shift",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "press": "Shift+Tab"
+      },
+      {
+       "press": "Shift+Tab"
+      },
+      {
+       "press": "Shift+Tab"
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "hidden": {
+        "role": "dialog"
+       }
+      }
+     ],
+     "dim": "interaction",
+     "id": "backdrop",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      },
+      {
+       "clickAt": [
+        4,
+        4
+       ]
+      }
+     ],
+     "vp": 1280
+    },
+    {
+     "assert": [
+      {
+       "visible": {
+        "role": "dialog"
+       }
+      },
+      {
+       "noHScroll": true
+      }
+     ],
+     "dim": "responsive",
+     "id": "mobile",
+     "settle": 0,
+     "steps": [
+      {
+       "click": {
+        "name": "Delete account",
+        "role": "button"
+       }
+      }
+     ],
+     "vp": 390
+    }
+   ],
+   "family": "accessible modal dialog",
+   "id": "D4",
+   "min": {},
+   "required": [
+    "Account settings",
+    "Delete account"
+   ],
+   "split": "dev",
+   "title": "Account settings"
+  }
+ ],
+ "version": "aq006-dev/1"
+}
