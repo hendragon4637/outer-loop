@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import html
 import json
+import math
 import os
 import re
 import shutil
@@ -21,6 +22,7 @@ from . import principal_artifact_evolution as sealed
 
 SCHEMA = "outer-loop.artifact-evolution-evidence/1"
 HASH = re.compile(r"^[0-9a-f]{64}$")
+GIT_SHA = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")  # SHA-1 or SHA-256 object format
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_JSON = 2_000_000
 MAX_IMAGE = 8_000_000
@@ -58,15 +60,22 @@ def _json(path: Path) -> Any:
 
 
 def _git_head(root: Path) -> str | None:
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
     try:
+        top = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--show-toplevel"],
+            check=True, capture_output=True, text=True, timeout=10, env=env,
+        ).stdout.strip()
+        # Only a repository rooted exactly at the source: never adopt a parent repository's commit.
+        if not top or Path(top).resolve() != root.resolve():
+            return None
         value = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "HEAD"],
-            check=True, capture_output=True, text=True, timeout=10,
-            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+            check=True, capture_output=True, text=True, timeout=10, env=env,
         ).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None
-    return value if HASH.fullmatch(value) else None
+    return value if GIT_SHA.fullmatch(value) else None
 
 
 def import_project(root: Path) -> tuple[dict[str, Any], list[tuple[str, bytes]]]:
@@ -176,9 +185,17 @@ def import_experiment(path: Path) -> tuple[dict[str, Any], list[tuple[str, bytes
     required = {"experiment_id", "baseline", "candidate", "threshold", "decision"}
     if not isinstance(data, dict) or not required <= data.keys():
         raise ValueError("experiment record is missing required fields")
-    baseline = float(data["baseline"])
-    candidate = float(data["candidate"])
-    threshold = float(data["threshold"])
+    if any(isinstance(data[k], bool) for k in ("baseline", "candidate", "threshold")):
+        raise ValueError("experiment scores must be finite numbers")
+    try:
+        baseline = float(data["baseline"])
+        candidate = float(data["candidate"])
+        threshold = float(data["threshold"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("experiment scores must be finite numbers") from exc
+    # NaN compares false with everything, which would otherwise yield ACCEPTED.
+    if not all(math.isfinite(v) for v in (baseline, candidate, threshold)):
+        raise ValueError("experiment scores must be finite numbers")
     delta = round(candidate - baseline, 12)
     decision = "REJECTED" if delta < threshold else "ACCEPTED"
     if decision != data["decision"]:
