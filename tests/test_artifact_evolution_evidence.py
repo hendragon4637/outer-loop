@@ -156,5 +156,51 @@ class EvidenceBundleTest(unittest.TestCase):
             self.assertEqual(sorted(p.name for p in root.iterdir()), ["experiment.json"])
 
 
+class CorrectiveRegressionTest(unittest.TestCase):
+    def test_git_head_returns_real_sha1_and_ignores_parent_repository(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / "inner").mkdir(parents=True)
+            def git(*args):
+                return subprocess.run(["git", "-C", str(repo), "-c", "user.email=t@example.invalid", "-c", "user.name=t", *args],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+            git("init", "-q")
+            (repo / "f").write_text("x")
+            git("add", "f")
+            git("commit", "-q", "-m", "x")
+            head = git("rev-parse", "HEAD")
+            self.assertEqual(len(head), 40)
+            self.assertEqual(aee._git_head(repo), head)
+            # A plain subdirectory is not its own repository: never report the parent's commit.
+            self.assertIsNone(aee._git_head(repo / "inner"))
+
+    def test_project_import_records_unmocked_source_revision(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            root = project(Path(tmp) / "project")
+            run = lambda *a: subprocess.run(["git", "-C", str(root), "-c", "user.email=t@example.invalid", "-c", "user.name=t", *a],
+                                            check=True, capture_output=True, text=True).stdout.strip()
+            run("init", "-q"); run("add", "."); run("commit", "-q", "-m", "snapshot")
+            case, _ = aee.import_project(root)
+            self.assertEqual(case["source_revision"], run("rev-parse", "HEAD"))
+
+    def test_nonfinite_experiment_values_are_rejected_not_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for field in ("baseline", "candidate", "threshold"):
+                for bad in ("NaN", "Infinity", "-Infinity"):
+                    path = root / "e.json"
+                    values = {"baseline": "0.5", "candidate": "0.9", "threshold": "0.15"}
+                    values[field] = bad
+                    path.write_text('{"experiment_id":"X","baseline":%s,"candidate":%s,"threshold":%s,"decision":"ACCEPTED"}'
+                                    % (values["baseline"], values["candidate"], values["threshold"]))
+                    with self.assertRaisesRegex(ValueError, "finite", msg=field + "=" + bad):
+                        aee.import_experiment(path)
+            boolean = experiment(root, baseline=True)
+            with self.assertRaisesRegex(ValueError, "finite"):
+                aee.import_experiment(boolean)
+
+
 if __name__ == "__main__":
     unittest.main()
