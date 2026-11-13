@@ -47,6 +47,7 @@ REVIEWER_ALLOWED_TOOLS = frozenset({
     "capability_status",
     "capability_artifact_lineage",
     "real_project_learning_candidates",
+    "real_project_learning_attach_findings",
 })
 
 
@@ -60,7 +61,7 @@ def authorize_tool(tool_name: str) -> None:
     from mcp.server.auth.middleware.auth_context import get_access_token
     token = get_access_token()
     if token is None:
-        if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings", "capability_execute"}:
+        if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings", "capability_execute", "real_project_learning_attach_findings"}:
             raise RuntimeGuardViolation("STRICT_AUTH_REQUIRED: protected lifecycle mutation requires HTTP token")
         return
     scopes = set(token.scopes)
@@ -69,5 +70,5 @@ def authorize_tool(tool_name: str) -> None:
             raise RuntimeGuardViolation("MCP role conflict: builder and reviewer scopes cannot be combined")
         if tool_name not in REVIEWER_ALLOWED_TOOLS:
             raise RuntimeGuardViolation(f"REVIEWER_SCOPE_DENIED: {tool_name}")
-    if "factory-builder" in scopes and tool_name in {"run_submit_external_review", "northstar_audit_submit_findings"}:
+    if "factory-builder" in scopes and tool_name in {"run_submit_external_review", "northstar_audit_submit_findings", "real_project_learning_attach_findings"}:
         raise RuntimeGuardViolation(f"BUILDER_SCOPE_DENIED: {tool_name}")

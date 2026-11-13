@@ -1195,13 +1195,10 @@ def run_submit_external_review(project_id: str, run_number: int, receipt: dict) 
     """
     authenticated = require_role("factory-reviewer")
     verify_review_actor(receipt, authenticated)
-    submitted_receipt = dict(receipt)
-    if authenticated is not None:
-        # Server-authenticated provenance; a caller-supplied label is insufficient.
-        submitted_receipt["_authenticated_reviewer_client_id"] = authenticated
     g = _get_run_graph()
     config = _run_config(project_id, run_number)
-    result = graph_mod.resume_external_review(g, config, submitted_receipt)
+    # Reviewer identity is bound inside the graph from the authenticated token only.
+    result = graph_mod.resume_external_review(g, config, receipt, authenticated_client=authenticated)
     state = g.get_state(config).values
     if graph_mod.is_paused(result):
         return {"phase": "retry", "pending": graph_mod.pending_interrupt(result)}
@@ -2589,16 +2586,21 @@ def promote_from_github(project_id: str, branch_name: str) -> dict:
             sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
         except git_ops.GitHubPromoteError as exc:
             raise ValueError(str(exc)) from exc
-        from . import learning_evidence
-        learning = learning_evidence.safe_capture(
-            BASE_DIR,
-            project_id=project_id, source_kind="promotion",
-            source_id=f"{branch_name}:{sha[:12]}", milestone_kind="ungated_promotion_observed",
-            base_sha=None, head_sha=sha, verification="not_run", independent_review="not_run",
-            provenance_hashes={"merged_result_sha": sha},
-        )
-        return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha,
-                "gated": False, "learning_evidence": learning}
+        response = {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha, "gated": False}
+        try:
+            from . import learning_evidence
+            learning = learning_evidence.capture_if_enabled(
+                BASE_DIR,
+                project_id=project_id, source_kind="promotion",
+                source_id=f"{branch_name}:{sha[:12]}", milestone_kind="ungated_promotion_observed",
+                base_sha=None, head_sha=sha, verification="not_run", independent_review="not_run",
+                provenance_hashes={"merged_result_sha": sha},
+            )
+        except Exception as exc:  # noqa: promotion already happened
+            learning = {"status": "recording_failed", "recorded": False, "error": type(exc).__name__}
+        if learning is not None:
+            response["learning_evidence"] = learning
+        return response
     try:
         rec = promoter_mod.promote(BASE_DIR, project_id, branch_name)
     except promoter_mod.PromotionRefused as exc:
@@ -2958,6 +2960,25 @@ def real_project_learning_candidates(
     """
     from . import learning_evidence
     return learning_evidence.query_candidates(BASE_DIR, status=status, limit=limit, cursor=cursor)
+
+
+@_tool()
+@_ve
+def real_project_learning_attach_findings(receipt_id: str, reviewed_head_sha: str, findings: list) -> dict:
+    """Authenticated factory-reviewer only: attach independently attributed findings to a
+    verified milestone receipt and recompute its eligibility decision.
+
+    Reviewer identity comes from the authenticated MCP token, never from arguments.
+    Rejected in stdio/non-strict/unauthenticated contexts. Launches no experiment,
+    changes no playbook and does not touch promotion.
+    """
+    reviewer = require_role("factory-reviewer")
+    if reviewer is None:
+        raise ValueError("REVIEWER_AUTH_REQUIRED: findings can only be attached by an authenticated factory-reviewer")
+    from . import learning_evidence
+    return learning_evidence.attach_findings(
+        BASE_DIR, receipt_id=receipt_id, reviewer_client_id=reviewer,
+        reviewed_head_sha=reviewed_head_sha, findings=findings)
 
 
 @_tool()
