@@ -95,6 +95,25 @@ class FIESStore:
               approver TEXT NOT NULL, rationale TEXT NOT NULL,
               created_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS milestone_receipts (
+              receipt_id TEXT PRIMARY KEY, idempotency_key TEXT NOT NULL UNIQUE,
+              project_id TEXT NOT NULL, source_kind TEXT NOT NULL,
+              source_id TEXT NOT NULL, head_sha TEXT NOT NULL,
+              payload_json TEXT NOT NULL, payload_sha256 TEXT NOT NULL,
+              created_at TEXT NOT NULL, recorded_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_milestone_receipts_source
+              ON milestone_receipts(project_id, source_kind, source_id);
+            CREATE TABLE IF NOT EXISTS learning_decisions (
+              decision_id TEXT PRIMARY KEY, replay_key TEXT NOT NULL UNIQUE,
+              receipt_id TEXT NOT NULL, status TEXT NOT NULL,
+              reason TEXT NOT NULL, policy_hash TEXT NOT NULL,
+              payload_json TEXT NOT NULL, payload_sha256 TEXT NOT NULL,
+              created_at TEXT NOT NULL, recorded_at TEXT NOT NULL,
+              FOREIGN KEY(receipt_id) REFERENCES milestone_receipts(receipt_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_learning_decisions_status_time
+              ON learning_decisions(status, created_at DESC, decision_id DESC);
             """)
             c.execute("INSERT OR IGNORE INTO metadata(key,value) VALUES('schema_version',?)", (str(SCHEMA_VERSION),))
 
@@ -351,10 +370,135 @@ class FIESStore:
         return {"experiment_id": experiment_id, "decision": decision,
                 "approver": approver, "approved_at": now}
 
+    def record_milestone_receipt(self, receipt: dict[str, Any]) -> dict[str, Any]:
+        """Insert an immutable receipt once; exact replays return the stored row."""
+        body = canonical_json(receipt)
+        digest = sha256_text(body)
+        now = utc_now()
+        with self._connect() as c:
+            existing = c.execute(
+                "SELECT * FROM milestone_receipts WHERE idempotency_key=?",
+                (receipt["idempotency_key"],),
+            ).fetchone()
+            if existing:
+                if existing["payload_sha256"] != digest:
+                    raise ValueError("milestone receipt replay conflict: immutable evidence changed")
+                item = json.loads(existing["payload_json"])
+                return {**item, "recorded_at": existing["recorded_at"], "duplicate": True}
+            inserted = c.execute(
+                """INSERT OR IGNORE INTO milestone_receipts
+                   (receipt_id,idempotency_key,project_id,source_kind,source_id,head_sha,
+                    payload_json,payload_sha256,created_at,recorded_at)
+                   VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (receipt["receipt_id"], receipt["idempotency_key"], receipt["project_id"],
+                 receipt["source_kind"], receipt["source_id"], receipt["head_sha"], body,
+                 digest, receipt["created_at"], now),
+            ).rowcount == 1
+            row = c.execute(
+                "SELECT * FROM milestone_receipts WHERE idempotency_key=?",
+                (receipt["idempotency_key"],),
+            ).fetchone()
+            if row["payload_sha256"] != digest:
+                raise ValueError("milestone receipt replay conflict: immutable evidence changed")
+            if not inserted:
+                return {**json.loads(row["payload_json"]), "recorded_at": row["recorded_at"],
+                        "duplicate": True}
+        return {**receipt, "payload_sha256": digest, "recorded_at": now, "duplicate": False}
+
+    def record_learning_decision(self, decision: dict[str, Any]) -> dict[str, Any]:
+        """Insert one deterministic decision for a receipt/policy replay key."""
+        body = canonical_json(decision)
+        digest = sha256_text(body)
+        now = utc_now()
+        with self._connect() as c:
+            existing = c.execute(
+                "SELECT * FROM learning_decisions WHERE replay_key=?", (decision["replay_key"],)
+            ).fetchone()
+            if existing:
+                if existing["payload_sha256"] != digest:
+                    raise ValueError("learning decision replay conflict: immutable decision changed")
+                item = json.loads(existing["payload_json"])
+                return {**item, "recorded_at": existing["recorded_at"], "duplicate": True}
+            if not c.execute(
+                "SELECT 1 FROM milestone_receipts WHERE receipt_id=?", (decision["receipt_id"],)
+            ).fetchone():
+                raise ValueError("learning decision references an unknown milestone receipt")
+            inserted = c.execute(
+                """INSERT OR IGNORE INTO learning_decisions
+                   (decision_id,replay_key,receipt_id,status,reason,policy_hash,payload_json,
+                    payload_sha256,created_at,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (decision["decision_id"], decision["replay_key"], decision["receipt_id"],
+                 decision["status"], decision["reason"], decision["policy_hash"], body,
+                 digest, decision["created_at"], now),
+            ).rowcount == 1
+            row = c.execute(
+                "SELECT * FROM learning_decisions WHERE replay_key=?", (decision["replay_key"],)
+            ).fetchone()
+            if row["payload_sha256"] != digest:
+                raise ValueError("learning decision replay conflict: immutable decision changed")
+            if not inserted:
+                return {**json.loads(row["payload_json"]), "recorded_at": row["recorded_at"],
+                        "duplicate": True}
+        return {**decision, "payload_sha256": digest, "recorded_at": now, "duplicate": False}
+
+    def list_learning_candidates(self, *, status: str | None = None, limit: int = 50,
+                                 cursor: str | None = None) -> tuple[list[dict[str, Any]], str | None]:
+        """Stable keyset pagination over decisions joined to immutable receipts."""
+        if limit < 1 or limit > 200:
+            raise ValueError("limit must be between 1 and 200")
+        where: list[str] = []
+        args: list[Any] = []
+        if status:
+            where.append("d.status=?")
+            args.append(status)
+        if cursor:
+            with self._connect() as c:
+                marker = c.execute(
+                    "SELECT created_at,decision_id FROM learning_decisions WHERE decision_id=?", (cursor,)
+                ).fetchone()
+            if not marker:
+                raise ValueError("unknown learning candidate cursor")
+            where.append("(d.created_at < ? OR (d.created_at = ? AND d.decision_id < ?))")
+            args.extend([marker["created_at"], marker["created_at"], marker["decision_id"]])
+        query = """SELECT d.payload_json AS decision_json, r.payload_json AS receipt_json,
+                          d.recorded_at AS decision_recorded_at
+                   FROM learning_decisions d
+                   JOIN milestone_receipts r ON r.receipt_id=d.receipt_id"""
+        if where:
+            query += " WHERE " + " AND ".join(where)
+        query += " ORDER BY d.created_at DESC,d.decision_id DESC LIMIT ?"
+        args.append(limit + 1)
+        with self._connect() as c:
+            rows = c.execute(query, tuple(args)).fetchall()
+        more = len(rows) > limit
+        rows = rows[:limit]
+        result = []
+        for row in rows:
+            decision = json.loads(row["decision_json"])
+            receipt = json.loads(row["receipt_json"])
+            result.append({
+                "decision_id": decision["decision_id"], "receipt_id": decision["receipt_id"],
+                "status": decision["status"], "reason": decision["reason"],
+                "policy_version": decision["policy_version"], "policy_hash": decision["policy_hash"],
+                "project_id": receipt["project_id"], "source_kind": receipt["source_kind"],
+                "source_id": receipt["source_id"], "base_sha": receipt["base_sha"],
+                "head_sha": receipt["head_sha"], "verification": receipt["verification"],
+                "independent_review": receipt["independent_review"],
+                "evidence_refs": {
+                    "tests": receipt["test_evidence_refs"], "screenshots": receipt["screenshot_refs"],
+                    "telemetry": receipt["telemetry_refs"], "evaluations": receipt["evaluation_refs"],
+                },
+                "created_at": decision["created_at"], "recorded_at": row["decision_recorded_at"],
+                "handoff": decision["handoff"],
+            })
+        next_cursor = result[-1]["decision_id"] if more and result else None
+        return result, next_cursor
+
     def summary(self) -> dict[str, Any]:
         with self._connect() as c:
             counts = {}
-            for table in ("events", "dataset_versions", "assessments", "experiments", "approvals"):
+            for table in ("events", "dataset_versions", "assessments", "experiments", "approvals",
+                          "milestone_receipts", "learning_decisions"):
                 counts[table] = c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
         return {"schema_version": SCHEMA_VERSION, "database": str(self.db_path),
                 "counts": counts, "datasets": self.list_datasets()}

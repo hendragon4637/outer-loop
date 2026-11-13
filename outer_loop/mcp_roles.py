@@ -46,6 +46,7 @@ REVIEWER_ALLOWED_TOOLS = frozenset({
     "capability_list",
     "capability_status",
     "capability_artifact_lineage",
+    "real_project_learning_candidates",
 })
 
 

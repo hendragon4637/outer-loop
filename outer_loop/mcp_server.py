@@ -1195,9 +1195,13 @@ def run_submit_external_review(project_id: str, run_number: int, receipt: dict) 
     """
     authenticated = require_role("factory-reviewer")
     verify_review_actor(receipt, authenticated)
+    submitted_receipt = dict(receipt)
+    if authenticated is not None:
+        # Server-authenticated provenance; a caller-supplied label is insufficient.
+        submitted_receipt["_authenticated_reviewer_client_id"] = authenticated
     g = _get_run_graph()
     config = _run_config(project_id, run_number)
-    result = graph_mod.resume_external_review(g, config, dict(receipt))
+    result = graph_mod.resume_external_review(g, config, submitted_receipt)
     state = g.get_state(config).values
     if graph_mod.is_paused(result):
         return {"phase": "retry", "pending": graph_mod.pending_interrupt(result)}
@@ -2585,7 +2589,16 @@ def promote_from_github(project_id: str, branch_name: str) -> dict:
             sha = git_ops.promote_from_github(BASE_DIR, project_id, branch_name)
         except git_ops.GitHubPromoteError as exc:
             raise ValueError(str(exc)) from exc
-        return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha, "gated": False}
+        from . import learning_evidence
+        learning = learning_evidence.safe_capture(
+            BASE_DIR,
+            project_id=project_id, source_kind="promotion",
+            source_id=f"{branch_name}:{sha[:12]}", milestone_kind="ungated_promotion_observed",
+            base_sha=None, head_sha=sha, verification="not_run", independent_review="not_run",
+            provenance_hashes={"merged_result_sha": sha},
+        )
+        return {"project_id": project_id, "branch_name": branch_name, "commit_sha": sha,
+                "gated": False, "learning_evidence": learning}
     try:
         rec = promoter_mod.promote(BASE_DIR, project_id, branch_name)
     except promoter_mod.PromotionRefused as exc:
@@ -2931,6 +2944,20 @@ def fies_event(event_type: str, payload: Optional[dict] = None, project_id: Opti
 def fies_events(event_type: Optional[str] = None, limit: int = 100) -> dict:
     """List recent captured events (newest first). Read-only."""
     return {"events": _fies().list_events(event_type=event_type, limit=max(1, min(limit, 10000)))}
+
+
+@_tool()
+@_ve
+def real_project_learning_candidates(
+    status: Optional[str] = None, limit: int = 50, cursor: Optional[str] = None
+) -> dict:
+    """Read-only paginated delivery evidence and deterministic learning eligibility.
+
+    This does not launch an experiment, invoke an agent, or authorize a
+    production playbook change.
+    """
+    from . import learning_evidence
+    return learning_evidence.query_candidates(BASE_DIR, status=status, limit=limit, cursor=cursor)
 
 
 @_tool()
