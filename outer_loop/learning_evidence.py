@@ -246,9 +246,9 @@ def decide_eligibility(receipt: dict[str, Any], attached_findings: Iterable[dict
     gap_count = len(independent) + len(attached)
     reasons: list[str] = []
     status = "not_eligible"
-    if receipt["verification"] != "pass":
+    if receipt.get("verification") != "pass":
         reasons.append("milestone verification did not pass")
-    elif receipt["base_sha"] is None or not receipt["provenance_hashes"]:
+    elif receipt.get("base_sha") is None or not receipt.get("provenance_hashes"):
         status = "escalate"
         reasons.append("verified milestone has incomplete source provenance")
     elif gap_count == 0 and not unattributed:
@@ -262,19 +262,19 @@ def decide_eligibility(receipt: dict[str, Any], attached_findings: Iterable[dict
         status = "candidate_eligible"
         reasons.append("verified milestone has an independently attributed gap and positive trusted budget")
     replay_key = sha256_text(canonical_json({
-        "receipt_id": receipt["receipt_id"], "head_sha": receipt["head_sha"], "policy_hash": POLICY_HASH,
+        "receipt_id": receipt.get("receipt_id"), "head_sha": receipt.get("head_sha"), "policy_hash": POLICY_HASH,
         "findings_digest": findings_digest, "budget_used": used,
     }))
     return {
         "schema_version": SCHEMA_VERSION,
         "decision_id": "ld-" + replay_key[:32],
         "replay_key": replay_key,
-        "receipt_id": receipt["receipt_id"],
+        "receipt_id": receipt.get("receipt_id"),
         "status": status,
         "reason": "; ".join(reasons),
         "policy_version": ELIGIBILITY_POLICY["version"],
         "policy_hash": POLICY_HASH,
-        "source_head_sha": receipt["head_sha"],
+        "source_head_sha": receipt.get("head_sha"),
         "independent_gap_count": gap_count,
         "attached_finding_ids": attached_ids,
         "findings_digest": findings_digest,
@@ -285,7 +285,7 @@ def decide_eligibility(receipt: dict[str, Any], attached_findings: Iterable[dict
             "launch_authorized": False,
             "production_playbook_promotion": False,
         },
-        "created_at": receipt["created_at"],
+        "created_at": receipt.get("created_at"),
     }
 
 
@@ -348,6 +348,9 @@ def safe_capture(base_dir: str | Path, **receipt_fields: Any) -> dict[str, Any]:
     return result
 
 
+MAX_FINDINGS_PER_RECEIPT = 50
+
+
 def attach_findings(base_dir: str | Path, *, receipt_id: str, reviewer_client_id: str,
                     reviewed_head_sha: str, findings: Any, selected_mode: str | None = None) -> dict[str, Any]:
     """Attach independently attributed findings to a verified receipt.
@@ -389,10 +392,14 @@ def attach_findings(base_dir: str | Path, *, receipt_id: str, reviewer_client_id
     receipt = store.get_milestone_receipt(receipt_id)
     if receipt is None:
         raise ValueError("unknown milestone receipt")
-    if receipt["verification"] != "pass":
+    if receipt.get("verification") != "pass":
         raise ValueError("findings can only be attached to a verified (pass) milestone")
-    if receipt["head_sha"] != head:
+    if receipt.get("head_sha") != head:
         raise ValueError("reviewed_head_sha does not match the receipt head_sha")
+    existing_ids = {f["finding_id"] for f in store.list_learning_findings(receipt_id)}
+    total = len(existing_ids | {r["finding_id"] for r in rows})
+    if total > MAX_FINDINGS_PER_RECEIPT:
+        raise ValueError(f"at most {MAX_FINDINGS_PER_RECEIPT} findings may be attached per receipt")
     try:
         results, decision = store.record_findings_and_decision(receipt_id, rows, decide_eligibility)
     except ValueError as exc:

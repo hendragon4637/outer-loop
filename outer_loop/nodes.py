@@ -718,7 +718,7 @@ def _capture_run_learning(
         evaluator = None
         if review:
             evaluator = {
-                "identity": authenticated or str(review.get("reviewer_actor") or "unverified-reviewer"),
+                "identity": authenticated or _sanitize_reviewer_label(review.get("reviewer_actor")),
                 "evidence_ref": "review:" + learning_evidence.sha256_text(str(evidence_ref or "not-supplied")),
             }
         grounded = []
@@ -783,6 +783,13 @@ def promote(state: dict, config: RunnableConfig) -> dict:
     return result
 
 
+def _sanitize_reviewer_label(label: Any) -> str:
+    import re
+
+    cleaned = re.sub(r"[^A-Za-z0-9._:-]", "_", str(label or ""))[:80]
+    return cleaned or "unverified-reviewer"
+
+
 def escalate(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
     git_ops.write_and_commit_outer_loop_files(
@@ -795,7 +802,9 @@ def escalate(state: dict, config: RunnableConfig) -> dict:
     )
     base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
     reason = (state.get("escalation") or {}).get("trigger_reason", "escalated")
-    verification = "fail" if state.get("precondition_status") == "failed" or state.get("evaluation_findings") else "unknown"
+    failed = state.get("precondition_status") == "failed" or any(
+        isinstance(f, dict) and f.get("pass") is False for f in state.get("evaluation_findings") or [])
+    verification = "fail" if failed else "unknown"
     _rails_finish(base_dir, state, "escalated", detail=str(reason))  # release the lock BEFORE capture
     result = {"outcome": "escalated"}
     learning = _capture_run_learning(state, base_dir, verification=verification)

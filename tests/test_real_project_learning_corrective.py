@@ -679,3 +679,145 @@ def test_error_strings_are_short_and_path_free():
     err = le.failure_result(OSError("cannot open /home/user/.secret/db.sqlite3 for write " + "x" * 300))["error"]
     assert "/home" not in err and err.startswith("OSError") and len(err) <= 140
     assert le.failure_result(ValueError("boom"), type_only=True)["error"] == "ValueError"
+
+
+# ---- round-3 corrective tests ----
+def _receipt(**over):
+    values = {
+        "project_id": "project-1", "source_kind": "promotion", "source_id": "feature/demo:bbbbbbbbbbbb",
+        "milestone_kind": "gated_promotion", "base_sha": SHA_A, "head_sha": SHA_B,
+        "verification": "pass", "independent_review": "not_run",
+        "test_evidence_refs": ["test:make-test"], "provenance_hashes": {"candidate": SHA_B},
+        "test_outcomes": {"passed": 2, "failed": 0, "skipped": 0, "total": 2},
+        "created_at": "2026-11-13T00:00:00+00:00",
+    }
+    values.update(over)
+    return le.build_receipt(**values)
+
+
+def _db(base: Path) -> Path:
+    return FIESStore(base).db_path
+
+
+def test_candidates_query_tolerates_partial_legacy_rows(tmp_path):
+    result = le.record_receipt(tmp_path, _receipt(), selected_mode="observe")
+    rid = result["receipt_id"]
+    conn = sqlite3.connect(_db(tmp_path))
+    conn.execute("UPDATE milestone_receipts SET payload_json=?", (json.dumps({"project_id": "project-1"}),))
+    conn.execute("UPDATE learning_decisions SET payload_json=?",
+                 (json.dumps({"decision_id": result["decision_id"], "receipt_id": rid}),))
+    conn.commit()
+    conn.close()
+    items = le.query_candidates(tmp_path)["items"]
+    assert len(items) == 1
+    assert items[0]["receipt_id"] == rid
+    assert items[0]["base_sha"] is None and items[0]["handoff"] == {}
+    assert items[0]["evidence_refs"]["tests"] == []
+
+
+def test_decide_eligibility_tolerates_partial_receipt():
+    decision = le.decide_eligibility({"receipt_id": "mr-x"}, budget=0)
+    assert decision["status"] == "not_eligible"
+
+
+def _verified_receipt(tmp_path):
+    return le.record_receipt(tmp_path, _receipt(), selected_mode="observe")["receipt_id"]
+
+
+def _findings(start, n):
+    return [{"kind": "verified_defect", "evidence_ref": f"review:d-{i}", "summary": "s"}
+            for i in range(start, start + n)]
+
+
+def test_attach_findings_cap_50_counts_existing(tmp_path):
+    rid = _verified_receipt(tmp_path)
+    kw = dict(receipt_id=rid, reviewer_client_id="rev-1", reviewed_head_sha=SHA_B, selected_mode="observe")
+    for start in (0, 20):
+        le.attach_findings(tmp_path, findings=_findings(start, 20), **kw)
+    le.attach_findings(tmp_path, findings=_findings(40, 10), **kw)  # exactly 50
+    with pytest.raises(ValueError, match="at most 50"):
+        le.attach_findings(tmp_path, findings=_findings(50, 1), **kw)
+    # replay of an existing finding does not count twice
+    le.attach_findings(tmp_path, findings=_findings(0, 1), **kw)
+    assert len(FIESStore(tmp_path).list_learning_findings(rid)) == 50
+
+
+def _escalate(monkeypatch, tmp_path, state):
+    captured = {}
+    monkeypatch.setattr(nodes.git_ops, "write_and_commit_outer_loop_files", lambda *a, **k: None)
+    monkeypatch.setattr(nodes, "_rails_finish", lambda *a, **k: None)
+    monkeypatch.setattr(nodes, "_capture_run_learning",
+                        lambda st, bd, verification: captured.setdefault("v", verification) and None)
+    state = {"worktree_path": str(tmp_path), **state}
+    nodes.escalate(state, {"configurable": {"base_dir": str(tmp_path)}})
+    return captured["v"]
+
+
+def test_escalate_verification_semantics(monkeypatch, tmp_path):
+    assert _escalate(monkeypatch, tmp_path, {"evaluation_findings": [{"pass": True}]}) == "unknown"
+    monkeypatch.undo()
+    assert _escalate(monkeypatch, tmp_path, {"evaluation_findings": [{"pass": True}, {"pass": False}]}) == "fail"
+    monkeypatch.undo()
+    assert _escalate(monkeypatch, tmp_path, {"precondition_status": "failed"}) == "fail"
+
+
+def test_reviewer_label_sanitized_and_capture_succeeds(tmp_path, monkeypatch):
+    workspace = tmp_path / "workspace" / "p1"
+    workspace.mkdir(parents=True)
+    monkeypatch.setenv("OUTER_LOOP_REAL_PROJECT_LEARNING_MODE", "observe")
+    monkeypatch.setattr(nodes.git_ops, "run_git", lambda *a, **k: SHA_A)
+    state = {
+        "project_id": "p1", "run_number": 1, "workspace_path": str(workspace),
+        "submission": {"commit_sha": SHA_B},
+        "external_review_receipt": {"reviewer_actor": "Bad Label / with spaces!", "review_evidence_ref": "x"},
+    }
+    result = nodes._capture_run_learning(state, tmp_path, verification="pass")
+    assert result["recorded"] is True
+    assert nodes._sanitize_reviewer_label("a b/c") == "a_b_c"
+    assert nodes._sanitize_reviewer_label("") == "unverified-reviewer"
+    assert nodes._sanitize_reviewer_label(None) == "unverified-reviewer"
+    assert len(nodes._sanitize_reviewer_label("x" * 200)) == 80
+    row = FIESStore(tmp_path).get_milestone_receipt(result["receipt_id"])
+    assert row["independent_review"] == "pending"
+
+
+def _insert_v1(base: Path, **over):
+    """Hand-build a receipt exactly as master (v1 key, v1 payload) would store it."""
+    new = _receipt(**over)
+    key = le.sha256_text("milestone-v1:" + le.canonical_json(
+        {k: new[k] for k in ("project_id", "source_kind", "source_id", "head_sha")}))
+    payload = {k: v for k, v in new.items() if k not in ("receipt_id", "idempotency_key")}
+    payload.update({"receipt_id": "mr-" + key[:32], "idempotency_key": key})
+    legacy_digest = le.sha256_text(le.canonical_json(payload))  # v1 hashed the whole payload
+    store = FIESStore(base)
+    with store._txn() as c:
+        c.execute(
+            """INSERT INTO milestone_receipts
+               (receipt_id,idempotency_key,project_id,source_kind,source_id,head_sha,
+                payload_json,payload_sha256,created_at,recorded_at) VALUES(?,?,?,?,?,?,?,?,?,?)""",
+            (payload["receipt_id"], key, payload["project_id"], payload["source_kind"], payload["source_id"],
+             payload["head_sha"], le.canonical_json(payload), legacy_digest, payload["created_at"], "2026-11-12T00:00:00+00:00"))
+        dec = le.decide_eligibility(payload, budget=0)
+        store._insert_decision(c, dec)
+    return payload["receipt_id"], dec["decision_id"]
+
+
+def _counts(base):
+    return FIESStore(base).summary()["counts"]
+
+
+def test_v1_receipt_dedupes_same_milestone_under_v2(tmp_path):
+    old_id, old_dec = _insert_v1(tmp_path)
+    before = _counts(tmp_path)
+    result = le.record_receipt(tmp_path, _receipt(created_at="2026-11-14T09:00:00+00:00"), selected_mode="observe")
+    assert result["duplicate"] is True
+    assert result["receipt_id"] == old_id and result["decision_id"] == old_dec
+    assert _counts(tmp_path) == before
+
+
+def test_v1_receipt_with_different_milestone_kind_inserts_new(tmp_path):
+    old_id, _ = _insert_v1(tmp_path)
+    result = le.record_receipt(tmp_path, _receipt(milestone_kind="other_milestone"), selected_mode="observe")
+    assert result["duplicate"] is False
+    assert result["receipt_id"] != old_id
+    assert _counts(tmp_path)["milestone_receipts"] == 2

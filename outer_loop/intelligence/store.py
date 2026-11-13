@@ -429,6 +429,18 @@ class FIESStore:
             if not self._matches(existing, digest, RECEIPT_VOLATILE):
                 raise ValueError("milestone receipt replay conflict: immutable evidence changed")
             return {**json.loads(existing["payload_json"]), "recorded_at": existing["recorded_at"], "duplicate": True}
+        # Receipts written by the v1 key scheme (no milestone_kind in the key) must still dedupe
+        # a retry of the same milestone under the v2 scheme.
+        v1_key = sha256_text("milestone-v1:" + canonical_json(
+            {k: receipt.get(k) for k in ("project_id", "source_kind", "source_id", "head_sha")}))
+        legacy = c.execute("SELECT * FROM milestone_receipts WHERE idempotency_key=?", (v1_key,)).fetchone()
+        if legacy is not None:
+            try:
+                legacy_kind = json.loads(legacy["payload_json"]).get("milestone_kind")
+            except (ValueError, TypeError, AttributeError):
+                legacy_kind = None
+            if legacy_kind is not None and legacy_kind == receipt.get("milestone_kind"):
+                return {**json.loads(legacy["payload_json"]), "recorded_at": legacy["recorded_at"], "duplicate": True}
         now = utc_now()
         c.execute(
             """INSERT INTO milestone_receipts
@@ -587,24 +599,26 @@ class FIESStore:
                 decision = json.loads(row["decision_json"])
                 receipt = json.loads(row["receipt_json"])
                 found = [self._finding_row(r) for r in c.execute(
-                    "SELECT * FROM learning_findings WHERE receipt_id=? ORDER BY rowid", (decision["receipt_id"],))]
+                    "SELECT * FROM learning_findings WHERE receipt_id=? ORDER BY rowid", (decision.get("receipt_id"),))]
                 result.append({
-                    "decision_id": decision["decision_id"], "receipt_id": decision["receipt_id"],
-                    "status": decision["status"], "reason": decision["reason"],
-                    "policy_version": decision["policy_version"], "policy_hash": decision["policy_hash"],
-                    "project_id": receipt["project_id"], "source_kind": receipt["source_kind"],
-                    "source_id": receipt["source_id"], "base_sha": receipt["base_sha"],
-                    "head_sha": receipt["head_sha"], "verification": receipt["verification"],
-                    "independent_review": receipt["independent_review"],
+                    "decision_id": decision.get("decision_id"), "receipt_id": decision.get("receipt_id"),
+                    "status": decision.get("status"), "reason": decision.get("reason", ""),
+                    "policy_version": decision.get("policy_version"), "policy_hash": decision.get("policy_hash"),
+                    "project_id": receipt.get("project_id"), "source_kind": receipt.get("source_kind"),
+                    "source_id": receipt.get("source_id"), "base_sha": receipt.get("base_sha"),
+                    "head_sha": receipt.get("head_sha"), "verification": receipt.get("verification"),
+                    "independent_review": receipt.get("independent_review"),
                     "independent_gap_count": decision.get("independent_gap_count", 0),
                     "findings": [{k: f[k] for k in ("finding_id", "kind", "evidence_ref", "reviewer_client_id", "summary")}
                                  for f in found],
                     "evidence_refs": {
-                        "tests": receipt["test_evidence_refs"], "screenshots": receipt["screenshot_refs"],
-                        "telemetry": receipt["telemetry_refs"], "evaluations": receipt["evaluation_refs"],
+                        "tests": receipt.get("test_evidence_refs") or [],
+                        "screenshots": receipt.get("screenshot_refs") or [],
+                        "telemetry": receipt.get("telemetry_refs") or [],
+                        "evaluations": receipt.get("evaluation_refs") or [],
                     },
-                    "created_at": decision["created_at"], "recorded_at": row["decision_recorded_at"],
-                    "handoff": decision["handoff"],
+                    "created_at": decision.get("created_at"), "recorded_at": row["decision_recorded_at"],
+                    "handoff": decision.get("handoff") or {},
                 })
         next_cursor = result[-1]["decision_id"] if more and result else None
         return result, next_cursor

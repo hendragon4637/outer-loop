@@ -19,3 +19,13 @@ Hardening: broader secret screen, strict reference charset, path-free short erro
 - Reviewer identity is the authenticated MCP client id; it does not prove the reviewer is distinct from the builder beyond existing token-role separation.
 - Nothing here launches experiments, calls `quality_graph`/`principal_evolution`, or changes playbooks or promotion gates.
 - No independent review of this change has been performed.
+
+## Known limits
+
+- Attach evidence refs are syntactically validated only. Reviewer authority is token possession: the reviewer id is a static client id and is not proof that the reviewer is distinct from the builder.
+- An invalid `OUTER_LOOP_REAL_PROJECT_LEARNING_MODE` value yields a `recording_failed` result key rather than being inert. Only unset or `disabled` is inert.
+- Promoter-path capture runs before the promotion lock release in its `finally` block (contained, never raises), unlike the node path, which captures after `_rails_finish`.
+- List pagination keys on `(created_at, decision_id)`, so a superseded cursor may reorder equal-timestamp neighbours.
+- Findings cannot be amended once attached, and at most 50 findings may be attached per receipt.
+- The read tool opens or creates the FIES file, like `fies_status`.
+- A receipt stored under the legacy v1 key is treated as a duplicate of the same milestone only when its stored `milestone_kind` matches; a different `milestone_kind` inserts a new receipt.
