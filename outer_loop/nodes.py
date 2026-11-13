@@ -687,69 +687,78 @@ def _rails_finish(base_dir: Path, state: dict, outcome: str, detail: str = "") -
 
 def _capture_run_learning(
     state: dict, base_dir: Path, *, verification: str, promoted_sha: str | None = None
-) -> dict:
-    """Build one run-linked receipt without changing the run's outcome."""
-    from . import learning_evidence
+) -> dict | None:
+    """Build one run-linked receipt. Fully contained and inert when disabled.
 
-    workspace = Path(state["workspace_path"])
-    head_sha = promoted_sha or (state.get("submission") or {}).get("commit_sha")
-    if not head_sha:
-        head_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
-    if promoted_sha:
-        try:
-            base_sha = git_ops.run_git(["rev-parse", f"{promoted_sha}^1"], cwd=workspace)
-        except RuntimeError:
-            base_sha = None
-    else:
-        base_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
-    criteria = (state.get("task_spec") or {}).get("acceptance_criteria") or []
-    criteria_hash = learning_evidence.sha256_text(learning_evidence.canonical_json(criteria))
-    review = state.get("external_review_receipt") or {}
-    authenticated = review.get("_authenticated_reviewer_client_id")
-    independence = "verified" if authenticated else ("pending" if review else "not_run")
-    evidence_ref = review.get("review_evidence_ref")
-    evaluator = None
-    if review:
-        evaluator = {
-            "identity": authenticated or str(review.get("reviewer_actor") or "unverified-reviewer"),
-            "evidence_ref": "review:" + learning_evidence.sha256_text(str(evidence_ref or "not-supplied")),
-        }
-    grounded = []
-    for finding in state.get("evaluation_findings") or []:
-        if finding.get("pass") is False:
-            grounded.append({
-                "kind": "verified_defect",
-                "evidence_ref": "review:" + learning_evidence.sha256_text(str(finding.get("evidence_ref") or finding)),
-                "summary": str(finding.get("reason") or "evaluation finding")[:300],
-                "source": authenticated or "internal-evaluation",
-                "independently_attributed": bool(authenticated),
-            })
+    Returns None when disabled (no git or state access at all); never raises.
+    """
     try:
-        budget = int(os.environ.get("OUTER_LOOP_REAL_PROJECT_LEARNING_BUDGET", "0"))
-    except ValueError:
-        budget = 0
-    budget = max(0, min(budget, 100))
-    created_at = (state.get("submission") or {}).get("submitted_at")
-    return learning_evidence.safe_capture(
-        base_dir,
-        project_id=state["project_id"],
-        source_kind="run",
-        source_id=f"{state['project_id']}/run-{state['run_number']}",
-        milestone_kind="full_run_promoted" if verification == "pass" else "full_run_escalated",
-        base_sha=base_sha,
-        head_sha=head_sha,
-        verification=verification,
-        independent_review=independence,
-        task_spec_id=(state.get("task_spec") or {}).get("task_spec_id"),
-        acceptance_criteria_ref="sha256:" + criteria_hash,
-        test_evidence_refs=[],
-        evaluation_refs=["file:.outer_loop/evaluation_findings.json"] if state.get("evaluation_findings") else [],
-        provenance_hashes={"acceptance_criteria": criteria_hash},
-        evaluator=evaluator,
-        grounded_findings=grounded,
-        experiment_budget=budget,
-        created_at=created_at,
-    )
+        from . import learning_evidence
+
+        if learning_evidence.mode() == "disabled":
+            return None
+        workspace = Path(state["workspace_path"])
+        head_sha = promoted_sha or (state.get("submission") or {}).get("commit_sha")
+        if not head_sha:
+            head_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
+        if promoted_sha:
+            try:
+                base_sha = git_ops.run_git(["rev-parse", f"{promoted_sha}^1"], cwd=workspace)
+            except RuntimeError:
+                base_sha = None
+        else:
+            base_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
+        criteria = (state.get("task_spec") or {}).get("acceptance_criteria") or []
+        criteria_hash = learning_evidence.sha256_text(learning_evidence.canonical_json(criteria))
+        review = state.get("external_review_receipt") or {}
+        # Only the server-bound key counts; a caller-supplied label never does.
+        authenticated = review.get("_authenticated_reviewer_client_id")
+        independence = "verified" if authenticated else ("pending" if review else "not_run")
+        evidence_ref = review.get("review_evidence_ref")
+        evaluator = None
+        if review:
+            evaluator = {
+                "identity": authenticated or _sanitize_reviewer_label(review.get("reviewer_actor")),
+                "evidence_ref": "review:" + learning_evidence.sha256_text(str(evidence_ref or "not-supplied")),
+            }
+        grounded = []
+        for finding in state.get("evaluation_findings") or []:
+            if finding.get("pass") is False:
+                # Never independently attributed here: independence comes only from the
+                # authenticated reviewer attach path.
+                grounded.append({
+                    "kind": "verified_defect",
+                    "evidence_ref": "review:" + learning_evidence.sha256_text(str(finding.get("evidence_ref") or finding)),
+                    "summary": str(finding.get("reason") or "evaluation finding")[:300],
+                    "source": "internal-evaluation",
+                    "independently_attributed": False,
+                })
+        created_at = (state.get("submission") or {}).get("submitted_at")
+        return learning_evidence.capture_if_enabled(
+            base_dir,
+            project_id=state["project_id"],
+            source_kind="run",
+            source_id=f"{state['project_id']}/run-{state['run_number']}",
+            milestone_kind="full_run_promoted" if verification == "pass" else "full_run_escalated",
+            base_sha=base_sha,
+            head_sha=head_sha,
+            verification=verification,
+            independent_review=independence,
+            task_spec_id=(state.get("task_spec") or {}).get("task_spec_id"),
+            acceptance_criteria_ref="sha256:" + criteria_hash,
+            test_evidence_refs=[],
+            evaluation_refs=["file:.outer_loop/evaluation_findings.json"] if state.get("evaluation_findings") else [],
+            provenance_hashes={"acceptance_criteria": criteria_hash},
+            evaluator=evaluator,
+            grounded_findings=grounded,
+            created_at=created_at,
+        )
+    except Exception as exc:  # noqa: learning capture must never affect delivery
+        try:
+            from . import learning_evidence as _le
+            return _le.failure_result(exc, type_only=True)
+        except Exception:  # noqa
+            return {"mode": "unknown", "status": "recording_failed", "recorded": False, "error": type(exc).__name__}
 
 
 def promote(state: dict, config: RunnableConfig) -> dict:
@@ -766,9 +775,19 @@ def promote(state: dict, config: RunnableConfig) -> dict:
     configurable = config.get("configurable") or {}
     base_dir = Path(configurable["base_dir"])
     commit_sha = git_ops.promote_run(base_dir, state["project_id"], state["run_branch"])
+    _rails_finish(base_dir, state, "promoted")  # release the run lock BEFORE optional learning capture
+    result = {"outcome": "promoted", "promoted_commit_sha": commit_sha}
     learning = _capture_run_learning(state, base_dir, verification="pass", promoted_sha=commit_sha)
-    _rails_finish(base_dir, state, "promoted")
-    return {"outcome": "promoted", "promoted_commit_sha": commit_sha, "learning_evidence": learning}
+    if learning is not None:
+        result["learning_evidence"] = learning
+    return result
+
+
+def _sanitize_reviewer_label(label: Any) -> str:
+    import re
+
+    cleaned = re.sub(r"[^A-Za-z0-9._:-]", "_", str(label or ""))[:80]
+    return cleaned or "unverified-reviewer"
 
 
 def escalate(state: dict, config: RunnableConfig) -> dict:
@@ -783,7 +802,12 @@ def escalate(state: dict, config: RunnableConfig) -> dict:
     )
     base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
     reason = (state.get("escalation") or {}).get("trigger_reason", "escalated")
-    verification = "fail" if state.get("precondition_status") == "failed" or state.get("evaluation_findings") else "unknown"
+    failed = state.get("precondition_status") == "failed" or any(
+        isinstance(f, dict) and f.get("pass") is False for f in state.get("evaluation_findings") or [])
+    verification = "fail" if failed else "unknown"
+    _rails_finish(base_dir, state, "escalated", detail=str(reason))  # release the lock BEFORE capture
+    result = {"outcome": "escalated"}
     learning = _capture_run_learning(state, base_dir, verification=verification)
-    _rails_finish(base_dir, state, "escalated", detail=str(reason))
-    return {"outcome": "escalated", "learning_evidence": learning}
+    if learning is not None:
+        result["learning_evidence"] = learning
+    return result

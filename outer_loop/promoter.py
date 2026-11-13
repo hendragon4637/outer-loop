@@ -161,6 +161,21 @@ def _verify(base_dir: Path, project_id: str, label: str) -> dict[str, Any]:
     return {"status": "passed", "tail": out[-300:]}
 
 
+_LEARNING_REFUSAL_CODES = frozenset({"SENSOR", "VERIFY_FAILED"})
+
+
+def _learning_capture(base_dir: Path, rec: dict[str, Any], **fields: Any) -> None:
+    """Contained optional learning capture. Adds rec["learning_evidence"] only when the
+    feature is enabled; never raises and never alters a disabled promotion record."""
+    try:
+        from . import learning_evidence
+        learning = learning_evidence.capture_if_enabled(base_dir, **fields)
+        if learning is not None:
+            rec["learning_evidence"] = learning
+    except Exception:  # noqa: delivery outcome is already decided
+        pass
+
+
 def promote(base_dir: Path, project_id: str, branch_name: str, *, source: str = "github") -> dict[str, Any]:
     """Run the full gate and, only if it passes, advance master. Returns a
     record with ``status == "promoted"``; raises :class:`PromotionRefused`
@@ -233,9 +248,8 @@ def promote(base_dir: Path, project_id: str, branch_name: str, *, source: str = 
         git_ops._maybe_push(ws)
         outcome = "promoted"
         rec.update(status="promoted", master_after=result_sha)
-        from . import learning_evidence
-        learning = learning_evidence.safe_capture(
-            base_dir,
+        _learning_capture(
+            base_dir, rec,
             project_id=project_id,
             source_kind="promotion",
             source_id=f"{branch_name}:{head[:12]}",
@@ -248,31 +262,30 @@ def promote(base_dir: Path, project_id: str, branch_name: str, *, source: str = 
             provenance_hashes={"candidate_sha": head, "merged_result_sha": result_sha},
             created_at=rec["at"],
         )
-        rec["learning_evidence"] = learning
         _log(base_dir, rec)
         return rec
     except PromotionRefused as exc:
         rec.update(status="refused", code=exc.code, message=exc.message)
-        # Record a failed verified attempt only after a candidate SHA exists.
-        # FETCH/rails failures have no trustworthy milestone identity.
-        if rec.get("candidate"):
-            from . import learning_evidence
-            failed_head = rec.get("result") or rec["candidate"]
-            learning = learning_evidence.safe_capture(
-            base_dir,
+        # Only SENSOR and VERIFY_FAILED are verified-attempt refusals with a real candidate;
+        # every other refusal (rails, fetch, race, policy) has no trustworthy milestone.
+        if exc.code in _LEARNING_REFUSAL_CODES and rec.get("candidate"):
+            provenance = {"candidate_sha": rec["candidate"]}
+            if rec.get("result"):
+                provenance["merge_result_sha"] = rec["result"]
+            _learning_capture(
+                base_dir, rec,
                 project_id=project_id,
                 source_kind="promotion",
                 source_id=f"{branch_name}:{rec['candidate'][:12]}",
                 milestone_kind="gated_promotion_rejected",
                 base_sha=rec.get("master_before"),
-                head_sha=failed_head,
+                head_sha=rec["candidate"],
                 verification="fail",
                 independent_review="not_run",
                 test_evidence_refs=["test:make-test"] if rec.get("verify") else [],
-                provenance_hashes={"candidate_sha": rec["candidate"]},
+                provenance_hashes=provenance,
                 created_at=rec["at"],
             )
-            rec["learning_evidence"] = learning
         _log(base_dir, rec)
         raise
     finally:

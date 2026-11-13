@@ -92,6 +92,17 @@ def test_passing_run_records_learning_receipt_in_observe_mode(env, monkeypatch):
     assert rows[0]["status"] == "not_eligible"
 
 
+def test_strict_lifecycle_observe_mode_releases_lock_and_records_receipt(env, monkeypatch):
+    from outer_loop import learning_evidence, rails
+
+    monkeypatch.setenv("OUTER_LOOP_REAL_PROJECT_LEARNING_MODE", "observe")
+    g, cfg, base, sha = _run(env, "lockp", [True, True])
+    assert g.get_state(cfg).values["outcome"] == "promoted"
+    assert rails.get_lock(base, "lockp") is None  # run lock released despite learning capture
+    rows = learning_evidence.query_candidates(base)["items"]
+    assert [r["source_id"] for r in rows] == ["lockp/run-1"]
+
+
 def test_failing_review_escalates_with_reason_and_no_ubuntu_llm(env, monkeypatch):
     import subprocess as sp
     spawned = []

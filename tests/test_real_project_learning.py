@@ -52,7 +52,9 @@ def test_clean_success_is_not_eligible_and_never_launches(tmp_path):
     assert row["handoff"]["production_playbook_promotion"] is False
 
 
-def test_grounded_gap_requires_independent_review_then_becomes_candidate(tmp_path):
+def test_grounded_gap_requires_independent_review_then_becomes_candidate(tmp_path, monkeypatch):
+    # v2 policy: budget is the trusted server env value, not the receipt field.
+    monkeypatch.setenv("OUTER_LOOP_REAL_PROJECT_LEARNING_BUDGET", "1")
     finding = [{
         "kind": "verified_defect", "evidence_ref": "review:defect-7",
         "summary": "repeatable correctness defect", "source": "auditor-1",

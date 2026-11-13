@@ -425,6 +425,7 @@ class OuterLoopState(TypedDict, total=False):
     external_findings: Optional[list[dict]]  # strict-mode independent client findings
     external_review_receipt: Optional[dict]  # strict-mode reviewer identity/evidence
     evaluation_findings: Optional[list[dict]]  # EvaluationFinding.model_dump(by_alias=True)
+    learning_evidence: Optional[dict]  # contained real-project learning capture result (only when enabled)
 
     runtime_guard_mode: Optional[str]  # pinned execution-policy mode at run creation
     evaluation_plan_enabled: bool  # set once at start_run() and

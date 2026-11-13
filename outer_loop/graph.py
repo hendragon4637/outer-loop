@@ -371,13 +371,20 @@ def resume_evaluation_plan(graph, config: dict[str, Any], plan: dict[str, Any]) 
     return graph.invoke(Command(resume=validated.model_dump()), config=config)
 
 
-def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any]) -> dict[str, Any]:
+def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any],
+                           authenticated_client: Optional[str] = None) -> dict[str, Any]:
     """Validate an approved-client review receipt before resuming a strict run.
 
     A distinct session and evidence references are required. The MCP identity
     and evidence refs still require independent authentication at the tool
     boundary. No false claim of cryptographic reviewer independence.
+
+    Keys starting with "_" are reserved for server-bound provenance and are rejected
+    in caller input; the authenticated reviewer id can only arrive through the
+    ``authenticated_client`` parameter.
     """
+    if any(isinstance(k, str) and k.startswith("_") for k in receipt):
+        raise ValueError("receipt contains reserved keys")
     from .runtime_guardrails import mode, validate_external_review
     if mode() != "strict":
         raise ValueError("external review requires strict runtime mode")
@@ -397,7 +404,10 @@ def resume_external_review(graph, config: dict[str, Any], receipt: dict[str, Any
     if errors:
         raise ValueError("external review rejected: " + "; ".join(errors))
     _touch_run_lock(config)
-    return graph.invoke(Command(resume=receipt), config=config)
+    bound = dict(receipt)
+    if authenticated_client:
+        bound["_authenticated_reviewer_client_id"] = authenticated_client
+    return graph.invoke(Command(resume=bound), config=config)
 
 
 def is_paused(result: dict[str, Any]) -> bool:
