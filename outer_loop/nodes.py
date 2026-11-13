@@ -685,6 +685,73 @@ def _rails_finish(base_dir: Path, state: dict, outcome: str, detail: str = "") -
         pass
 
 
+def _capture_run_learning(
+    state: dict, base_dir: Path, *, verification: str, promoted_sha: str | None = None
+) -> dict:
+    """Build one run-linked receipt without changing the run's outcome."""
+    from . import learning_evidence
+
+    workspace = Path(state["workspace_path"])
+    head_sha = promoted_sha or (state.get("submission") or {}).get("commit_sha")
+    if not head_sha:
+        head_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
+    if promoted_sha:
+        try:
+            base_sha = git_ops.run_git(["rev-parse", f"{promoted_sha}^1"], cwd=workspace)
+        except RuntimeError:
+            base_sha = None
+    else:
+        base_sha = git_ops.run_git(["rev-parse", "master"], cwd=workspace)
+    criteria = (state.get("task_spec") or {}).get("acceptance_criteria") or []
+    criteria_hash = learning_evidence.sha256_text(learning_evidence.canonical_json(criteria))
+    review = state.get("external_review_receipt") or {}
+    authenticated = review.get("_authenticated_reviewer_client_id")
+    independence = "verified" if authenticated else ("pending" if review else "not_run")
+    evidence_ref = review.get("review_evidence_ref")
+    evaluator = None
+    if review:
+        evaluator = {
+            "identity": authenticated or str(review.get("reviewer_actor") or "unverified-reviewer"),
+            "evidence_ref": "review:" + learning_evidence.sha256_text(str(evidence_ref or "not-supplied")),
+        }
+    grounded = []
+    for finding in state.get("evaluation_findings") or []:
+        if finding.get("pass") is False:
+            grounded.append({
+                "kind": "verified_defect",
+                "evidence_ref": "review:" + learning_evidence.sha256_text(str(finding.get("evidence_ref") or finding)),
+                "summary": str(finding.get("reason") or "evaluation finding")[:300],
+                "source": authenticated or "internal-evaluation",
+                "independently_attributed": bool(authenticated),
+            })
+    try:
+        budget = int(os.environ.get("OUTER_LOOP_REAL_PROJECT_LEARNING_BUDGET", "0"))
+    except ValueError:
+        budget = 0
+    budget = max(0, min(budget, 100))
+    created_at = (state.get("submission") or {}).get("submitted_at")
+    return learning_evidence.safe_capture(
+        base_dir,
+        project_id=state["project_id"],
+        source_kind="run",
+        source_id=f"{state['project_id']}/run-{state['run_number']}",
+        milestone_kind="full_run_promoted" if verification == "pass" else "full_run_escalated",
+        base_sha=base_sha,
+        head_sha=head_sha,
+        verification=verification,
+        independent_review=independence,
+        task_spec_id=(state.get("task_spec") or {}).get("task_spec_id"),
+        acceptance_criteria_ref="sha256:" + criteria_hash,
+        test_evidence_refs=[],
+        evaluation_refs=["file:.outer_loop/evaluation_findings.json"] if state.get("evaluation_findings") else [],
+        provenance_hashes={"acceptance_criteria": criteria_hash},
+        evaluator=evaluator,
+        grounded_findings=grounded,
+        experiment_budget=budget,
+        created_at=created_at,
+    )
+
+
 def promote(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
     # Record the outcome on the run branch itself, before it's merged, so
@@ -699,8 +766,9 @@ def promote(state: dict, config: RunnableConfig) -> dict:
     configurable = config.get("configurable") or {}
     base_dir = Path(configurable["base_dir"])
     commit_sha = git_ops.promote_run(base_dir, state["project_id"], state["run_branch"])
+    learning = _capture_run_learning(state, base_dir, verification="pass", promoted_sha=commit_sha)
     _rails_finish(base_dir, state, "promoted")
-    return {"outcome": "promoted", "promoted_commit_sha": commit_sha}
+    return {"outcome": "promoted", "promoted_commit_sha": commit_sha, "learning_evidence": learning}
 
 
 def escalate(state: dict, config: RunnableConfig) -> dict:
@@ -715,5 +783,7 @@ def escalate(state: dict, config: RunnableConfig) -> dict:
     )
     base_dir = Path((config.get("configurable") or {}).get("base_dir", "."))
     reason = (state.get("escalation") or {}).get("trigger_reason", "escalated")
+    verification = "fail" if state.get("precondition_status") == "failed" or state.get("evaluation_findings") else "unknown"
+    learning = _capture_run_learning(state, base_dir, verification=verification)
     _rails_finish(base_dir, state, "escalated", detail=str(reason))
-    return {"outcome": "escalated"}
+    return {"outcome": "escalated", "learning_evidence": learning}

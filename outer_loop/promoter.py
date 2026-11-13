@@ -233,10 +233,46 @@ def promote(base_dir: Path, project_id: str, branch_name: str, *, source: str = 
         git_ops._maybe_push(ws)
         outcome = "promoted"
         rec.update(status="promoted", master_after=result_sha)
+        from . import learning_evidence
+        learning = learning_evidence.safe_capture(
+            base_dir,
+            project_id=project_id,
+            source_kind="promotion",
+            source_id=f"{branch_name}:{head[:12]}",
+            milestone_kind="gated_promotion",
+            base_sha=base,
+            head_sha=result_sha,
+            verification="pass",
+            independent_review="not_run",
+            test_evidence_refs=["test:make-test"] if ver["status"] == "passed" else [],
+            provenance_hashes={"candidate_sha": head, "merged_result_sha": result_sha},
+            created_at=rec["at"],
+        )
+        rec["learning_evidence"] = learning
         _log(base_dir, rec)
         return rec
     except PromotionRefused as exc:
         rec.update(status="refused", code=exc.code, message=exc.message)
+        # Record a failed verified attempt only after a candidate SHA exists.
+        # FETCH/rails failures have no trustworthy milestone identity.
+        if rec.get("candidate"):
+            from . import learning_evidence
+            failed_head = rec.get("result") or rec["candidate"]
+            learning = learning_evidence.safe_capture(
+            base_dir,
+                project_id=project_id,
+                source_kind="promotion",
+                source_id=f"{branch_name}:{rec['candidate'][:12]}",
+                milestone_kind="gated_promotion_rejected",
+                base_sha=rec.get("master_before"),
+                head_sha=failed_head,
+                verification="fail",
+                independent_review="not_run",
+                test_evidence_refs=["test:make-test"] if rec.get("verify") else [],
+                provenance_hashes={"candidate_sha": rec["candidate"]},
+                created_at=rec["at"],
+            )
+            rec["learning_evidence"] = learning
         _log(base_dir, rec)
         raise
     finally:

@@ -78,6 +78,20 @@ def test_passing_review_promotes_and_records_fies(env):
     assert ev and ev[0]["artifact_id"] == sha
 
 
+def test_passing_run_records_learning_receipt_in_observe_mode(env, monkeypatch):
+    from outer_loop import learning_evidence
+
+    monkeypatch.setenv("OUTER_LOOP_REAL_PROJECT_LEARNING_MODE", "observe")
+    g, cfg, base, _ = _run(env, "learning-run", [True, True])
+    state = g.get_state(cfg).values
+    assert state["outcome"] == "promoted"
+    rows = learning_evidence.query_candidates(base)["items"]
+    assert len(rows) == 1
+    assert rows[0]["source_kind"] == "run"
+    assert rows[0]["source_id"] == "learning-run/run-1"
+    assert rows[0]["status"] == "not_eligible"
+
+
 def test_failing_review_escalates_with_reason_and_no_ubuntu_llm(env, monkeypatch):
     import subprocess as sp
     spawned = []
