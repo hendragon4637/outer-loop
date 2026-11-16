@@ -1,0 +1,35 @@
+{
+  "scope": "same-session deterministic audit",
+  "findings": [
+    {
+      "severity": "high",
+      "status": "remediated-in-staging",
+      "finding": "Two asset families had restrictive rights",
+      "action": "Removed Poser-EULA and CC-BY-NC items from accepted catalog; retained rejection ledger"
+    },
+    {
+      "severity": "medium",
+      "status": "known-upstream",
+      "finding": "MCP AuthSettings validate_token_resource deprecation warning",
+      "action": "Not changed by this PR; existing token verifier behavior retained and regression tests pass"
+    },
+    {
+      "severity": "low",
+      "status": "isolated",
+      "finding": "FiftyOne has no factory authority",
+      "action": "On-demand loopback app stopped; canonical RAIB remains authoritative"
+    }
+  ],
+  "controls": {
+    "content_addressed_objects": true,
+    "all_canonical_hashes_verified": true,
+    "archive_traversal_denied": true,
+    "archive_expansion_limit": true,
+    "worker_original_role_gate": true,
+    "hidden_evaluator_denial": true,
+    "swap_total_kb": 0,
+    "production_checkout_modified": false,
+    "production_deployed": false,
+    "lessons_promoted": false
+  }
+}

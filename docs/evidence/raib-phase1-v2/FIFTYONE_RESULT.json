@@ -1,0 +1,35 @@
+{
+  "version": "1.22.1",
+  "dataset": "raib_phase1_v2_gallery",
+  "samples": 34,
+  "domains": [
+    "3d",
+    "3d-game-assets",
+    "audio-media",
+    "cad-engineering",
+    "data-analytics",
+    "data-visualization",
+    "desktop-gui",
+    "game-engine",
+    "ml-evaluation",
+    "scientific-reproducibility",
+    "security-testing",
+    "software",
+    "software-api",
+    "technical-documentation",
+    "technical-documents",
+    "visual-art",
+    "web-ui"
+  ],
+  "filtered_domains": [
+    "3d-game-assets",
+    "data-visualization",
+    "security-testing",
+    "web-ui"
+  ],
+  "filtered_samples": 8,
+  "all_files_exist": true,
+  "screenshot_sha256": "a3440450b7913892b3fc56256929cf4286c1357ec45c626825a878e674589f67",
+  "authoritative_storage": false,
+  "canonical_link_field": "reference_id + source_sha256"
+}

@@ -741,9 +741,9 @@ def _reference_bank() -> ReferenceBank:
 
 
 @_tool()
-def reference_search(query: str = "", domain: Optional[str] = None, modality: Optional[str] = None, license: Optional[str] = None, max_results: int = 20) -> dict:
-    """Search rights-filtered reference metadata; never grants access by discovery alone."""
-    return {"references": _reference_bank().search(query, actor="principal", domain=domain, modality=modality, license=license, max_results=max_results)}
+def reference_search(query: str = "", domain: Optional[str] = None, modality: Optional[str] = None, license: Optional[str] = None, max_results: int = 20, facets: Optional[dict] = None) -> dict:
+    """Search rights-filtered reference metadata with optional v2 facets."""
+    return {"references": _reference_bank().search(query, actor="principal", domain=domain, modality=modality, license=license, max_results=max_results, facets=facets)}
 
 
 @_tool()

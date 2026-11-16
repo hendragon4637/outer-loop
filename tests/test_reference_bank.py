@@ -118,3 +118,35 @@ def test_bundle_is_pending_and_hashed(tmp_path):
         bank.review_history("ref-001")[0]["plannotator_thread_id"] == "msg-review-001"
     )
     assert bank.related("ref-001") == []
+
+
+def test_v2_facets_are_additive_searchable_and_validated(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "model.glb"
+    src.write_bytes(b"glTF" + b"\x00" * 32)
+    bank.ingest(src, manifest("model-001"))
+    record = bank.set_facets(
+        "model-001",
+        {
+            "subdomain": "sample-model",
+            "artifact_type": "3d-model",
+            "native_tool": "gltf-header-validator",
+            "right_scope": "authorized-read-only",
+            "validation_status": "native-parsed",
+            "quality_evidence": "bronze-reference",
+            "provenance_depth": 1,
+            "supported_platform": "cross-platform",
+            "language": "",
+            "format": "glb",
+            "tags": ["3d", "sample"],
+            "original_kind": "full-original",
+            "extraction_ready": True,
+        },
+    )
+    assert record["facets"]["format"] == "glb"
+    found = bank.search("", facets={"format": "glb", "extraction_ready": 1})
+    assert [item["reference_id"] for item in found] == ["model-001"]
+    with pytest.raises(ReferenceBankError):
+        bank.set_facets("model-001", {"not_a_facet": "x"})
+    with pytest.raises(ReferenceBankError):
+        bank.search("", facets={"not_a_facet": "x"})
