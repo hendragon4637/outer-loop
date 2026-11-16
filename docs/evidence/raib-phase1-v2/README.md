@@ -16,7 +16,7 @@
 - Accepted real artifacts: **102** across **17** domains
 - Canonical object integrity: **102/102** SHA-256 checks passed
 - Prior Phase 1 preservation: **PASS**
-- Native validation records: **40**; extraction-ready v2 candidates: **88**
+- Replayable native validation contracts: **24 across 12 domains**; extraction-ready v2 candidates: **88**
 - Idempotency: **PASS** (three repeated imports, no row increase)
 - Role and evaluator isolation: **PASS**
 - Retrieval latency: search p50 18.73 ms / p95 23.99 ms; preview p50 3.04 ms / p95 4.90 ms
