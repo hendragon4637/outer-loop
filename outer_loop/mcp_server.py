@@ -138,6 +138,7 @@ from . import authority as authority_mod
 from . import drift as drift_mod
 from . import jobstore as jobstore_mod
 from . import promoter as promoter_mod
+from .reference_bank import ReferenceBank
 from . import references as references_mod
 from . import review as review_mod
 from . import status as status_mod
@@ -733,6 +734,53 @@ def capability_execute(project_id: str, capability_id: str, operation: str, rela
 def capability_artifact_lineage(artifact_sha256: str) -> dict:
     """Read content-addressed artifact metadata and its canonical FIES registration events."""
     return capabilities_mod.lineage(BASE_DIR, artifact_sha256)
+
+
+def _reference_bank() -> ReferenceBank:
+    return ReferenceBank(BASE_DIR / "reference_bank")
+
+
+@_tool()
+def reference_search(query: str = "", domain: Optional[str] = None, modality: Optional[str] = None, license: Optional[str] = None, max_results: int = 20) -> dict:
+    """Search rights-filtered reference metadata; never grants access by discovery alone."""
+    return {"references": _reference_bank().search(query, actor="principal", domain=domain, modality=modality, license=license, max_results=max_results)}
+
+
+@_tool()
+def reference_get(reference_id: str) -> dict:
+    """Get one rights-filtered immutable reference manifest and representation list."""
+    return _reference_bank().get(reference_id, actor="principal")
+
+
+@_tool()
+def reference_preview(reference_id: str, representation_id: str) -> dict:
+    """Return actual bounded preview bytes with MIME type and SHA-256."""
+    return _reference_bank().preview(reference_id, representation_id, actor="principal")
+
+
+@_tool()
+def reference_evidence_bundle(reference_ids: list[str]) -> dict:
+    """Assemble an immutable PENDING review bundle; this never records approval."""
+    return _reference_bank().bundle(reference_ids, actor="principal")
+
+
+@_tool()
+def reference_related(reference_id: str) -> dict:
+    """Return authorized typed relationships for an immutable reference."""
+    return {"relationships": _reference_bank().related(reference_id, actor="principal")}
+
+
+@_tool()
+def reference_review_history(reference_id: str) -> dict:
+    """Return explicit evidence-bundle review records; never infer approval."""
+    return {"reviews": _reference_bank().review_history(reference_id, actor="principal")}
+
+
+@_tool()
+def reference_materialize(reference_id: str, worker_task_id: str, ttl_seconds: int = 3600) -> dict:
+    """Materialize authorized original bytes read-only for an authenticated builder worker."""
+    require_role("factory-builder")
+    return _reference_bank().materialize(reference_id, worker_task_id, actor="worker", ttl_seconds=ttl_seconds)
 
 
 @_tool()

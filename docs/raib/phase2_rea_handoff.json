@@ -1,0 +1,15 @@
+{
+  "schema_version": "raib-extraction-request-v1",
+  "phase": 2,
+  "status": "NOT_RUN",
+  "requested_by": "Claude Desktop Principal",
+  "worker": "Claude Code + REA",
+  "input_contract": {
+    "reference_id": "required",
+    "pinned_original_sha256": "required",
+    "requested_scope": ["read_only_structure", "behavior_observation"],
+    "rights_recheck": "required"
+  },
+  "output_contract": "observations, claims, sources, uncertainty and tool version; no automatic lesson/playbook/Gold promotion",
+  "approval": "SEPARATE_PHASE_2_APPROVAL_REQUIRED"
+}
