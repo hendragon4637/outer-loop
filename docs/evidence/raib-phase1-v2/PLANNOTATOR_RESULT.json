@@ -1,0 +1,12 @@
+{
+  "thread_id": "msg_01M7JCX814TKA2K65T4HTZS5GC",
+  "subject": "RAIB Phase 1 v2 \u2014 Multimodal Reference Bank Expansion \u2014 Human Review",
+  "messages": 4,
+  "attachments": 38,
+  "restart_persisted": true,
+  "url": "http://localhost:40861/#thread=msg_01M7JCX814TKA2K65T4HTZS5GC&artifacts",
+  "screenshots": {
+    "plannotator-artifacts-grid-before-restart.png": "f121d3f3c1e63e8e28de752f65023c51d05392e7aad6eef810c5f2b1f7d215bb",
+    "plannotator-artifacts-grid-after-restart.png": "ed1325a8ad5e32e27d43a0bb801d2964b5b40db3919e761cbede69a3f9ff2de9"
+  }
+}

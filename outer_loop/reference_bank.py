@@ -101,8 +101,18 @@ class ReferenceBank:
               bundle_id TEXT PRIMARY KEY, reference_ids_json TEXT NOT NULL,
               manifest_sha256 TEXT NOT NULL, path TEXT NOT NULL, review_status TEXT NOT NULL,
               plannotator_thread_id TEXT, created_at TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS reference_facets(
+              reference_id TEXT PRIMARY KEY, subdomain TEXT NOT NULL DEFAULT '',
+              artifact_type TEXT NOT NULL DEFAULT '', native_tool TEXT NOT NULL DEFAULT '',
+              right_scope TEXT NOT NULL DEFAULT '', validation_status TEXT NOT NULL DEFAULT '',
+              quality_evidence TEXT NOT NULL DEFAULT '', provenance_depth INTEGER NOT NULL DEFAULT 0,
+              supported_platform TEXT NOT NULL DEFAULT '', language TEXT NOT NULL DEFAULT '',
+              format TEXT NOT NULL DEFAULT '', tags_json TEXT NOT NULL DEFAULT '[]',
+              original_kind TEXT NOT NULL DEFAULT 'full-original', extraction_ready INTEGER NOT NULL DEFAULT 0,
+              FOREIGN KEY(reference_id) REFERENCES reference_artifact(reference_id));
             CREATE TABLE IF NOT EXISTS schema_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            INSERT OR IGNORE INTO schema_meta VALUES('schema_version','1');
+            INSERT OR IGNORE INTO schema_meta VALUES('schema_version','2');
+            UPDATE schema_meta SET value='2' WHERE key='schema_version';
             """)
 
     def _object_path(self, digest: str) -> Path:
@@ -303,6 +313,67 @@ class ReferenceBank:
             "path": str(dest),
         }
 
+    def set_facets(self, reference_id: str, facets: dict[str, Any]):
+        self._row(reference_id)
+        keys = (
+            "subdomain",
+            "artifact_type",
+            "native_tool",
+            "right_scope",
+            "validation_status",
+            "quality_evidence",
+            "provenance_depth",
+            "supported_platform",
+            "language",
+            "format",
+            "tags",
+            "original_kind",
+            "extraction_ready",
+        )
+        unknown = sorted(set(facets) - set(keys))
+        if unknown:
+            raise ReferenceBankError("unknown facets: " + ",".join(unknown))
+        values = {key: facets.get(key, "") for key in keys}
+        values["provenance_depth"] = int(values["provenance_depth"] or 0)
+        values["extraction_ready"] = int(bool(values["extraction_ready"]))
+        tags = values.pop("tags") or []
+        if not isinstance(tags, list) or not all(
+            isinstance(x, str) and len(x) <= 80 for x in tags
+        ):
+            raise ReferenceBankError("tags must be a bounded string list")
+        with self._connect() as c:
+            c.execute(
+                """INSERT INTO reference_facets VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+              ON CONFLICT(reference_id) DO UPDATE SET
+              subdomain=excluded.subdomain, artifact_type=excluded.artifact_type, native_tool=excluded.native_tool,
+              right_scope=excluded.right_scope, validation_status=excluded.validation_status,
+              quality_evidence=excluded.quality_evidence, provenance_depth=excluded.provenance_depth,
+              supported_platform=excluded.supported_platform, language=excluded.language, format=excluded.format,
+              tags_json=excluded.tags_json, original_kind=excluded.original_kind, extraction_ready=excluded.extraction_ready""",
+                (
+                    reference_id,
+                    values["subdomain"],
+                    values["artifact_type"],
+                    values["native_tool"],
+                    values["right_scope"],
+                    values["validation_status"],
+                    values["quality_evidence"],
+                    values["provenance_depth"],
+                    values["supported_platform"],
+                    values["language"],
+                    values["format"],
+                    _json(tags),
+                    values["original_kind"],
+                    values["extraction_ready"],
+                ),
+            )
+        return self.get(
+            reference_id,
+            actor="evaluator"
+            if self._row(reference_id)["access_tier"] == "evaluator_only"
+            else "principal",
+        )
+
     def _row(self, rid):
         with self._connect() as c:
             r = c.execute(
@@ -341,6 +412,13 @@ class ReferenceBank:
                 )
             ]
         r["representations"] = reps
+        with self._connect() as c:
+            facet = c.execute(
+                "SELECT * FROM reference_facets WHERE reference_id=?", (reference_id,)
+            ).fetchone()
+        r["facets"] = dict(facet) if facet else {}
+        if r["facets"]:
+            r["facets"]["tags"] = json.loads(r["facets"].pop("tags_json"))
         self._audit(actor, "get", reference_id, None, True, "ok")
         return r
 
@@ -353,6 +431,7 @@ class ReferenceBank:
         modality=None,
         license=None,
         max_results=20,
+        facets: dict[str, Any] | None = None,
     ):
         if not 1 <= max_results <= 100:
             raise ReferenceBankError("max_results outside policy")
@@ -378,9 +457,37 @@ class ReferenceBank:
         if terms:
             sql += " WHERE " + " AND ".join(terms)
         sql += " ORDER BY reference_id LIMIT ?"
-        args.append(max_results)
+        args.append(1000 if facets else max_results)
         with self._connect() as c:
             rows = [dict(x) for x in c.execute(sql, args)]
+        if facets:
+            allowed = {
+                "subdomain",
+                "artifact_type",
+                "native_tool",
+                "right_scope",
+                "validation_status",
+                "quality_evidence",
+                "supported_platform",
+                "language",
+                "format",
+                "original_kind",
+                "extraction_ready",
+            }
+            unknown = sorted(set(facets) - allowed)
+            if unknown:
+                raise ReferenceBankError("unknown search facets: " + ",".join(unknown))
+            filtered = []
+            with self._connect() as c:
+                for item in rows:
+                    f = c.execute(
+                        "SELECT * FROM reference_facets WHERE reference_id=?",
+                        (item["reference_id"],),
+                    ).fetchone()
+                    record = dict(f) if f else {}
+                    if all(str(record.get(k, "")) == str(v) for k, v in facets.items()):
+                        filtered.append(item)
+            rows = filtered[:max_results]
         for x in rows:
             with self._connect() as c:
                 x["preview_available"] = bool(

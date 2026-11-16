@@ -1,0 +1,144 @@
+{
+  "accepted_real": 102,
+  "domains": 17,
+  "domain_names": [
+    "3d",
+    "3d-game-assets",
+    "audio-media",
+    "cad-engineering",
+    "data-analytics",
+    "data-visualization",
+    "desktop-gui",
+    "game-engine",
+    "ml-evaluation",
+    "scientific-reproducibility",
+    "security-testing",
+    "software",
+    "software-api",
+    "technical-documentation",
+    "technical-documents",
+    "visual-art",
+    "web-ui"
+  ],
+  "representations": 104,
+  "faceted_extraction_ready": 88,
+  "preserved_prior_objects": true,
+  "preserved_details": [
+    {
+      "path": "objects/sha256/06/06af7ca81968755b122f0f4b6c31456e724635def09b9cee2c36712ae258dcd8",
+      "sha256": "06af7ca81968755b122f0f4b6c31456e724635def09b9cee2c36712ae258dcd8",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/24/2403e0a305f931cf8c2ebd1a06de994c08733d0554eda8c0e52d1b8fe1be7001",
+      "sha256": "2403e0a305f931cf8c2ebd1a06de994c08733d0554eda8c0e52d1b8fe1be7001",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/2a/2a9268c9be5f4dc9abe9105740be7c5234babc3dd2b25eb11ca376c538a0c67b",
+      "sha256": "2a9268c9be5f4dc9abe9105740be7c5234babc3dd2b25eb11ca376c538a0c67b",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/2d/2ddfd07a86612be65e8db5bf94bd256dc592287fa440c2948ef3f9d68c0c225f",
+      "sha256": "2ddfd07a86612be65e8db5bf94bd256dc592287fa440c2948ef3f9d68c0c225f",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/4d/4db54135a6f06bbee1983e079c6d9bd3d54e5b45eb6ed0f5686e922c665b8c4a",
+      "sha256": "4db54135a6f06bbee1983e079c6d9bd3d54e5b45eb6ed0f5686e922c665b8c4a",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/55/55dae2996f4f2dc108cea27ffecd3ad8eaf0063fc96fa8d92306ed76a3ad33ec",
+      "sha256": "55dae2996f4f2dc108cea27ffecd3ad8eaf0063fc96fa8d92306ed76a3ad33ec",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/65/65bf938f54d6073e619e76e007820bbf980cdc3dc0daec0d94830ffc4ae54ab5",
+      "sha256": "65bf938f54d6073e619e76e007820bbf980cdc3dc0daec0d94830ffc4ae54ab5",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/8c/8c5964ce9e58a2d21b3ee72afd7b802fabc024586d7d9017dcd61b76ccf8a869",
+      "sha256": "8c5964ce9e58a2d21b3ee72afd7b802fabc024586d7d9017dcd61b76ccf8a869",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/9c/9cc1c345c71bcc9b486b74cbf6063fa66f4bb5e0f603a4b3c3471ec2e5e8e355",
+      "sha256": "9cc1c345c71bcc9b486b74cbf6063fa66f4bb5e0f603a4b3c3471ec2e5e8e355",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/a9/a90c00fd441482b4867ad5d7fa68db56aab4891f1b1e6879fe1ea3b355cf378f",
+      "sha256": "a90c00fd441482b4867ad5d7fa68db56aab4891f1b1e6879fe1ea3b355cf378f",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/cc/cc44165ea4444bc114aedba76cf2f15451f182df97629317589d46902742f118",
+      "sha256": "cc44165ea4444bc114aedba76cf2f15451f182df97629317589d46902742f118",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/e5/e54cc4d2ce1bff65d32ca60b3e4b802e06bde1d7e7caf6f796f6bf7370e863b0",
+      "sha256": "e54cc4d2ce1bff65d32ca60b3e4b802e06bde1d7e7caf6f796f6bf7370e863b0",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/e8/e863c373fb69c8166ec98af1c3a3ae685d19ca148c3e00e0416c77712690c8bb",
+      "sha256": "e863c373fb69c8166ec98af1c3a3ae685d19ca148c3e00e0416c77712690c8bb",
+      "exists": true,
+      "matches": true
+    },
+    {
+      "path": "objects/sha256/ed/ed52f7192b8311d700ac0ce80644e3852cd01537e4d62241b9acba023da3d54e",
+      "sha256": "ed52f7192b8311d700ac0ce80644e3852cd01537e4d62241b9acba023da3d54e",
+      "exists": true,
+      "matches": true
+    }
+  ],
+  "canonical_integrity": true,
+  "canonical_checked": 102,
+  "worker_materialization": true,
+  "worker_cleanup": [
+    "raib-worker-smoke",
+    "raib-v2-worker-smoke"
+  ],
+  "principal_original_denied": true,
+  "hidden_denied": true,
+  "security_cases": [
+    {
+      "case": "traversal",
+      "denied": true
+    },
+    {
+      "case": "absolute",
+      "denied": true
+    },
+    {
+      "case": "expanded-size-limit",
+      "denied": true
+    }
+  ],
+  "search_ms": {
+    "p50": 18.725728999925195,
+    "p95": 23.9905260004889
+  },
+  "preview_ms": {
+    "p50": 3.039815499960241,
+    "p95": 4.897340999377775
+  },
+  "swap_total_kb": 0
+}

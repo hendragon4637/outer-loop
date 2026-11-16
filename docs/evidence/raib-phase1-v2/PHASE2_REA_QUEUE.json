@@ -1,0 +1,799 @@
+{
+  "phase": "Phase 2 Claude Code + REA",
+  "status": "NOT_RUN",
+  "promotion": "FORBIDDEN_WITHOUT_REVIEW",
+  "candidates": [
+    {
+      "reference_id": "ref-v2-020d7f6479764e2032b6",
+      "domain": "3d-game-assets",
+      "sha256": "b7001eaeea8254bd44773bcd247e78696d94169388fbb2a1800fc69434e777d9",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-04ecd69df093264773a1",
+      "domain": "software-api",
+      "sha256": "a474116e68b94ecf1032bc8cd47bec238bb2c42026ca8a16dfd626f182ccd043",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-09104d6885f9d954a46a",
+      "domain": "3d-game-assets",
+      "sha256": "09371b34608116de5842d23abe260bf11acf3e1554daf334a647eb566eee5c49",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-0cbb91335d0402cd3a74",
+      "domain": "scientific-reproducibility",
+      "sha256": "f53afc840701f120446118be16e0e9767648d3107e1c8f37288ff70498224237",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-16febeb9595ee5e0a1f6",
+      "domain": "3d-game-assets",
+      "sha256": "ecc3bafb6b00f2c8b810863c388e3768a7b7ea0d0335e8cb8c574c266e571f4a",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-18d41543cd7f17fc26d6",
+      "domain": "security-testing",
+      "sha256": "f4350da6e2922c80dc8312ec69e86749b7bf82512cdd80d5295505472080867d",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-211f52b6708e4c0a6ce0",
+      "domain": "data-visualization",
+      "sha256": "5566e024df85b50f6b1f5b69c89be4cae664b6f00f460435fbd93ea43a025848",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-json-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-22d5b832259c210d1001",
+      "domain": "security-testing",
+      "sha256": "fb8b6e5c60ed783025beefb5049142fd9da02d01f5c95de18a19d26479737975",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-2497997cd8d07bf14b6d",
+      "domain": "technical-documents",
+      "sha256": "2eba711175d633b5c6bf2585bcb6382fef4eec2b39f18689a1a2b9134dd9d273",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-25287f30018d87a6ace2",
+      "domain": "game-engine",
+      "sha256": "46b02143b3cd454c0bd5f00e5baf9856ef4dfe18dfc2fd34475be14bb6804f3c",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-2b4d4be7ea2b4918fd02",
+      "domain": "security-testing",
+      "sha256": "cfd23149653bdb4390817864c818b4ac5b8460b75ddfc2805dda3fd353e81060",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-2d61ca70344ac8f1ec5e",
+      "domain": "software-api",
+      "sha256": "c1315bb4d96d091da61b98af0f940af6c833d6b7a0757e11c12bf4d6842f922b",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-368657940544391c133f",
+      "domain": "software-api",
+      "sha256": "bc131a87fffb87b2478b6298447a49389bc70704a9b07b5fd084b839da9b16c6",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-3e6b91a5e3d7f7975416",
+      "domain": "3d-game-assets",
+      "sha256": "a79458c4b02d695187a952f23a63b8bf278e7bc3d316a3c2a314f2d6974181f1",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-3ef78ba72d0124c88da9",
+      "domain": "3d-game-assets",
+      "sha256": "450c05557b0823a10835e32c05caf77a7b175eba94516555c1c9bb084f563f01",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-3ff607330d39309b90bb",
+      "domain": "security-testing",
+      "sha256": "c7b67badc6e5990da90d1942f48b73e6e354f157de9b4eee56381cf4a906ae61",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-4161537f4e44bd66052b",
+      "domain": "security-testing",
+      "sha256": "55ed0b4e9b2a68dba0f5a26c817a20760632d91b315aa42bb33ecfe36cc7195d",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-47b34d7e6ae49097ed31",
+      "domain": "security-testing",
+      "sha256": "4d5e2f4d1c42ae58672fabb8088b2254ce5e6990432b58e110604942f14b34d0",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-484332f768543c6f1960",
+      "domain": "software-api",
+      "sha256": "647d8c2ce0880c7f642de0e92b6d78ac61545661cbb3235917caf1f69c8a2160",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-4edc5df333bf9ff0092a",
+      "domain": "ml-evaluation",
+      "sha256": "dfc14b5c4c8b5c893d43b1f1ec117cde9f8cf452b14489d9b01e97121e7f9997",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-4fc6410121de0053c53e",
+      "domain": "data-visualization",
+      "sha256": "cfab16b8baaf1ed371ee9dcaa47aa4d17c3e8b5ccd151b3b3e9a9b667d10b439",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-json-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-5056b2df4931eb453401",
+      "domain": "ml-evaluation",
+      "sha256": "204cc7018a369a0ccc6bf753e4c1e5cc0d6d0f66b5175b42178035ca6cc9beae",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-541fcc25556ac839ed41",
+      "domain": "security-testing",
+      "sha256": "9ee01542698c08958d7dbb295be4c1e44db447d8406113d69220c43fea811e62",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-5614b7347e16018b714b",
+      "domain": "software-api",
+      "sha256": "387873f4548d8a75f06b0816f0b2df3899c806522f30d3e135a8a74926bdd1e6",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-5721255d7bd1c1d2d160",
+      "domain": "security-testing",
+      "sha256": "3e2959541004f37a28d47ea1f742f30f46d06a331317eb4d9371617f2ad7a704",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-5ae80900fdba1700f4dd",
+      "domain": "ml-evaluation",
+      "sha256": "fb8831079502ccd37d37a9803ba74113d84c187cf4efdb2f6df007cfc84c2d88",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-5f4006577e5745f9120e",
+      "domain": "web-ui",
+      "sha256": "f4d801d17cc0b8e008d0685255f20eae1e18fc20d62bb982fc523b6a19600951",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-603a22cd6dc87d824d45",
+      "domain": "security-testing",
+      "sha256": "e4bbeced6010bb9029061910e97f01f4391cb8b89d1a0f31a390ca5a00a5e9a8",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-60c07571550e10846902",
+      "domain": "scientific-reproducibility",
+      "sha256": "13517f6578c7e7d8a8e08e36736a5b6dfcb5649b48a159b9f34e43781431fb38",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-62a9a6ea74a2e2d7210f",
+      "domain": "desktop-gui",
+      "sha256": "4fd46709392703ea51d8ebcba15246acf40379acceaca17dc146efffe1206197",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-64e373fccaac1dd51bcf",
+      "domain": "software-api",
+      "sha256": "da15041cceb1f6f5abf9bae3140a5f3d95773221980ba60efe48780af4725483",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-652ed1c5c6a72e015b0b",
+      "domain": "technical-documents",
+      "sha256": "4caf1cd3bfe590d9eb75d513d2024081338dc48523f81f9e06e3208e749f3c8c",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-6565cbfdddb0a2f05302",
+      "domain": "software-api",
+      "sha256": "ed717b3ac00debb48d089daeb4dd7fbaf47cb5642ebc4a6e76f3a2fc6cfc0f70",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-6628da42c3ae449b86f5",
+      "domain": "web-ui",
+      "sha256": "ee66316c24a2f62971913bce50e10847349b9cd6d05538ca54825589b75b5901",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-6f6135b83de317d7ae24",
+      "domain": "data-visualization",
+      "sha256": "58404925e4b302dac18c46f3b0e1f431b354f8a75361b28213bc2af77f4f4ef1",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-json-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-70df1452aa5464f419f7",
+      "domain": "software-api",
+      "sha256": "97b5df757ad150ea4ed9676743eee5d21c2314d007129a5c2c239395885c48f7",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-7491311572ca7327da5a",
+      "domain": "security-testing",
+      "sha256": "de48a9c65d23940f5f7335b315fc444f48f17dd1170f13f9c4875ba6d5353cfd",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-784c32d94c6a4eaaf7a1",
+      "domain": "technical-documents",
+      "sha256": "6b0b9825b6c06dc42b2bd26665bc695536e700beed337dde930b940e31b1e79e",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-79d868f60df6c8a30f47",
+      "domain": "software-api",
+      "sha256": "fc4cf5cfbbe1e375fb439c9f00698ab9f866d167cffcc430837e3807ffc436c6",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-7e5dd8429b84c168fac0",
+      "domain": "3d-game-assets",
+      "sha256": "b510eca2e2ef33f62f9ed57d6e7ce2d10ebb2bdebc4a8e59d347719ba81abdf4",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-833e6a9606838ef38e20",
+      "domain": "web-ui",
+      "sha256": "869889edde5a1f6d77d8f5df9bdfbc2260e213f5c1afc5f9ecb3fbfb9dd95960",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-896e6c7ed331b192ef1d",
+      "domain": "desktop-gui",
+      "sha256": "d9dab675f07beb5a600c4d63ba0c01fe314fab4796dbb7104ac272ef2e438311",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-8cda54e5c6a5ebffd320",
+      "domain": "software-api",
+      "sha256": "c5d1542f5080a4518c6b35c5695c9ee83081e345d53a128938476175a3371e97",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-8eb57f17b1f830c37103",
+      "domain": "security-testing",
+      "sha256": "6c377eef95804d03ed29c27b8002a1d714ced833dfc651e1ee69ccf4abdadd6b",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-8fdd7f8a96d2c7dec453",
+      "domain": "3d-game-assets",
+      "sha256": "9582c0dc0dee813be77f60e6ddf7213987c7e11497bf3cc66fd7b18957ae0d26",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-918df61cc3c41f4c7aa3",
+      "domain": "cad-engineering",
+      "sha256": "6631d2a286d88a948c01391c14237b5707b92b5f81587a0dc71a8e81474a464e",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-9367d2e7bc501281a443",
+      "domain": "web-ui",
+      "sha256": "605c3101e76b167e6112cbe8ff15b62d49ce9b00e46e54e6d2b061d0c865321b",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-9476d5424470e42c6ea7",
+      "domain": "software-api",
+      "sha256": "e30aebb8ee741d2cc085012dee508c1a592697d4282acd00d161a01ba8e8c308",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-9aeab366645a38a59c4a",
+      "domain": "scientific-reproducibility",
+      "sha256": "e4b0008511ad33277892c5831284b6c8808199345f79716439436158701cb163",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-9b087ed4068aa1be931c",
+      "domain": "web-ui",
+      "sha256": "ec49c2fec7a538f8046f671f94a1ac955c52f4814933ea3317f3c136e3b99155",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-9b4bc01b1e004019d655",
+      "domain": "data-visualization",
+      "sha256": "c0a670c2d71cbdcb283b5a12e37945dc7210adf12c8c44aa95f1a113981d37d8",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-json-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-a09e45032c31419c9abc",
+      "domain": "ml-evaluation",
+      "sha256": "1f50d6a9ea13e01b4b36c3dd1d1ebca666b307c0b6d8147961b36599de06cdd1",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-a0a445814093d4a5d861",
+      "domain": "software-api",
+      "sha256": "7c5739613dafedb9d8caa4aef5f2f4f6a5d310604ed33f672ee7db9b541da956",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-a12bbf4fff890f785710",
+      "domain": "web-ui",
+      "sha256": "00a905d77563da619b55321a0f0ef22fbb6c5d6a067710bb8fd004aab2648f0c",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-a989dbefd9ca10496fee",
+      "domain": "web-ui",
+      "sha256": "ad0d5123040e043dad1451a6d4483dad4df4e2835e6687d6cf5af8a757283371",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-ae9ffc30f3ec93e5c6ba",
+      "domain": "web-ui",
+      "sha256": "5e39a1cfb3bc3d2857e83174ea941dd3c689db1430b5429df9d6ab025beaeed5",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-af7967dcd1b2863f0c37",
+      "domain": "cad-engineering",
+      "sha256": "30468028da29f42e18b8182e2729341cc1a0f082f0b1a19ef7f347388abbc642",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-b3c34bd0ff6964800ffd",
+      "domain": "software-api",
+      "sha256": "81887e0baf7dda5811ba4b7a67e49cbbab7ae97b321ba72e475c797f989690e9",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-b3e0722a07301afb5887",
+      "domain": "software-api",
+      "sha256": "cae8b50ed26f04cf72b9362717221ec9f037908153fb8dc715f04387caff8faf",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-b4c029dbc121115a03a2",
+      "domain": "game-engine",
+      "sha256": "3621c06e793d25e6a4d48a33e8abcfd104a6e0b5e43a7eb8f3524c036a7137d2",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-b72f856162e808991e8a",
+      "domain": "web-ui",
+      "sha256": "01c3dd64e2efdf5dba3ebe542c6b6d2b4e9986b5fa0488e4771f539819c4e8f6",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-baa7935111a44ab7cfab",
+      "domain": "technical-documents",
+      "sha256": "26fd85fad76ac1f8d0a08f595099d0435a8b9af5656e1c0f2596eef2519ad37c",
+      "artifact_type": "source-file",
+      "native_tool": "python-html-parser-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c073287cf12241370071",
+      "domain": "audio-media",
+      "sha256": "5d9a16e09501b0d4767ab2733375f2ba4791f792caf2d92a28d36e505e6f1384",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c4c808d70df74ec33153",
+      "domain": "web-ui",
+      "sha256": "30612ca7e3d3baf407481f1798281c4481dcb93390a9722d328ce07290250426",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c5119ba8764aee56c349",
+      "domain": "web-ui",
+      "sha256": "b7e82a723fb43d5431dc21b9a6dd4ab5a6e08e6c65a9092aec54148e20a6ad8f",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c5765af4c285821926d2",
+      "domain": "audio-media",
+      "sha256": "0750707c568f22c4b169ab21fa281523f604f5241dd410974539d200ab0dba76",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-wave-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c66fc80a2232636c5ad3",
+      "domain": "desktop-gui",
+      "sha256": "7a40393413e3f0421b95792cc28b476f8fe7bc9ebd639c17c32f475b0e050306",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c81729f10bc2388daef3",
+      "domain": "security-testing",
+      "sha256": "78fac058141b731232625b00cee87a89a5fa7a85e580b7c8ec266795f9536e7d",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-c9516d3016bb0152e379",
+      "domain": "data-visualization",
+      "sha256": "2e1143863870eac226524aac903dac1526f08a1add335d740795e86cc0f56d0d",
+      "artifact_type": "binary-artifact",
+      "native_tool": "python-json-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-cb287ec0b1cfbfd97068",
+      "domain": "software-api",
+      "sha256": "2715b85e41af034de90a3c51e44ce0c0b09aeabe9bc926ca941729b0edef5255",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d21897657a90c25f9335",
+      "domain": "cad-engineering",
+      "sha256": "e54588881a8d947ffcc941fcd1a57a99779e145688cf80172a2bc11b38060c8b",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d2b06c09b18e2608970b",
+      "domain": "desktop-gui",
+      "sha256": "58f3563654957390cf114196d62adebf723ceb405558a681ec95875b50421d89",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d40a29f48dba4c1b20c9",
+      "domain": "game-engine",
+      "sha256": "bbf367559811aca64c34d37f0a6a9f9465ca4bf8c41cf9d90d760b785ec3e4b2",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d79e9e82189a1619f2f2",
+      "domain": "web-ui",
+      "sha256": "50977e09fb745c9318cca1f3f15778c47f82644d7d62be7c9a91aade43099297",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d97e1d9699a8f336f718",
+      "domain": "cad-engineering",
+      "sha256": "1df39d934be00bd3d328cfe68c3f93acf617fcf26c0f698d13425427a39cab09",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-d991a4fd43a8a5b4ca58",
+      "domain": "security-testing",
+      "sha256": "92f7483b28548679917a329c7b9be1824f33e934d9eed670aaf3e9a1e7b37e83",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-dc19169e699247252896",
+      "domain": "security-testing",
+      "sha256": "5004d1ead2dfa8270df8be7789c9decb39746261639ddf271e24ba1ac68b32a1",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-e11a4ccf00b3564d1e2c",
+      "domain": "software-api",
+      "sha256": "a87379cc9eee7164b450471278060a9a9745ac52d08e54844069afe7f94d0cca",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-e238a4a7c09941bbeb16",
+      "domain": "3d-game-assets",
+      "sha256": "ccc9c3ce56423720b09399c2351537207cd5a65f859f9e6e2f30922762f3abd4",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-e29dfbf73f59e9a3f2ab",
+      "domain": "software-api",
+      "sha256": "88eb02a9682d32a01011de9c91e798e4d3425cf5b68c07baebac14eac9883998",
+      "artifact_type": "source-file",
+      "native_tool": "python-ast-3.12",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-e371ce64c1249b09d321",
+      "domain": "desktop-gui",
+      "sha256": "c5b513882d2c7e754502e9875b5f711d32db40cc018fe54a41fd867eafd29ead",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-e5abca9b511512eb39aa",
+      "domain": "web-ui",
+      "sha256": "5158768a05ba97124a8a23a4f33c93f5ea4c20325ccc93d53a4b8137c8264900",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-ea048a27709515fd8bcd",
+      "domain": "game-engine",
+      "sha256": "5cb62ac6c70244230e0ec77b64e6190b1045538149ab541701901c5262a63fdb",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-ebe95f82ef62ed207a95",
+      "domain": "web-ui",
+      "sha256": "2f9e798c64b04a92ef41ae4d4a1a0392a29124ce35817fc5310c045407783147",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-eeb9b5e825e54dd78480",
+      "domain": "3d-game-assets",
+      "sha256": "f8b918445ebdd006768232205a62f5182d2208ca57f84c6ccc084943c0bc8f15",
+      "artifact_type": "binary-artifact",
+      "native_tool": "gltf-header-validator-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-f07a1aa61e02aa428623",
+      "domain": "security-testing",
+      "sha256": "421efd00219c14510d2a42592701e69f562766de3f74fa83667e4edafbd5e10e",
+      "artifact_type": "source-file",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-f191b42619873567ef82",
+      "domain": "web-ui",
+      "sha256": "0e14c593df847034f8312f2ece3e5adbf403e077b6db93a3947c7d3bd0b6f83b",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    },
+    {
+      "reference_id": "ref-v2-f56abce605b6176e2101",
+      "domain": "web-ui",
+      "sha256": "4679fb066abd99e24c9ef0b7fd1ef3d045c84598b1f561e5e91aabf7b5c1e28c",
+      "artifact_type": "binary-artifact",
+      "native_tool": "utf8-decoder-v1",
+      "status": "CANDIDATE_ONLY_NOT_RUN",
+      "requires_human_review": true
+    }
+  ]
+}
