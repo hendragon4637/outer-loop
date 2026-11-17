@@ -1033,7 +1033,7 @@ def publish_batch(
     attachment = export_dir / f"{batch['batch_id']}.json"
     if not attachment.exists():
         attachment.write_text(json.dumps(batch, indent=2) + "\n")
-    key = "raib-review-" + batch["batch_digest"]
+    key = "raib-review-" + batch["batch_digest"] + "-" + batch["review_nonce"]
     result = plannotator.publish(batch, attachment, key)
     ledger.mark_published(
         batch["batch_id"], result["thread_id"], result["message_id"], key
@@ -1163,7 +1163,7 @@ def drain_jobs(
                         f"RAIB ingestion complete: `{result['reference_id']}` "
                         f"SHA-256 `{result['sha256']}`; state `{FINAL_STATE}`. "
                         "No preprocessing or REA was invoked.",
-                        "raib-ingested-" + result["sha256"],
+                        "raib-ingested-" + job["job_id"] + "-" + result["sha256"],
                     )
         except (CollectionError, ReferenceBankError, urllib.error.URLError) as error:
             retryable = isinstance(error, urllib.error.URLError) or "network" in str(
