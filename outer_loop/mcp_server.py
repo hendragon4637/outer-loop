@@ -783,6 +783,47 @@ def reference_materialize(reference_id: str, worker_task_id: str, ttl_seconds: i
     return _reference_bank().materialize(reference_id, worker_task_id, actor="worker", ttl_seconds=ttl_seconds)
 
 
+def _raib_collector_config_path() -> Path:
+    return Path(
+        os.environ.get(
+            "RAIB_COLLECTOR_CONFIG",
+            "/home/aipc/.config/raib-collector/config.yaml",
+        )
+    ).resolve()
+
+
+@_tool()
+def raib_review_batches() -> dict:
+    """List durable RAIB candidate batches awaiting Principal decisions."""
+    from .raib_collection import Ledger, load_config
+    config = load_config(_raib_collector_config_path())
+    ledger = Ledger(config["storage"]["ledger_path"])
+    return {"batches": [
+        {**json.loads(row["payload_json"]), "thread_id": row["thread_id"],
+         "review_message_id": row["review_message_id"], "state": row["state"]}
+        for row in ledger.pending_batches()
+    ]}
+
+
+@_tool()
+def raib_review_submit(decision: dict, human_confirmed: bool = False,
+                       approved_by: str = "") -> dict:
+    """Human-confirmed Principal submission of one nonce-bound RAIB decision batch.
+
+    Validates the exact durable batch, then posts structured JSON to its existing
+    Plannotator thread. The collector independently polls that message.
+    """
+    from .raib_collection import Plannotator, load_config, submit_principal_decision
+    _human("raib_review_submit", human_confirmed, approved_by,
+           decision.get("batch_id", ""))
+    config = load_config(_raib_collector_config_path())
+    plannotator = Plannotator(
+        config["communications"]["plannotator_cli"],
+        config["communications"].get("collector_session", "raib-collector"),
+    )
+    return submit_principal_decision(config, decision, plannotator)
+
+
 @_tool()
 def init_project(project_id: str) -> dict:
     """One-time: create workspace/<project_id>/ (git init + seed commit)."""
