@@ -307,6 +307,20 @@ def test_fail_closed_without_principal_session(setup):
     assert event == 1
 
 
+def test_review_idempotency_key_is_bound_to_durable_nonce(setup):
+    ledger, batch, config, row = setup
+
+    class FakePlannotator:
+        def publish(self, published_batch, attachment, key):
+            assert published_batch["batch_id"] == batch["batch_id"]
+            assert attachment.is_file()
+            assert key.endswith("-" + batch["review_nonce"])
+            return {"thread_id": "thread-new-123456", "message_id": "msg-new-123456"}
+
+    result = rc.publish_batch(config, ledger, [row], FakePlannotator())
+    assert result["batch_id"] == batch["batch_id"]
+
+
 def test_disabled_ingest_does_not_claim_jobs(setup):
     ledger, batch, config, _ = setup
     ledger.accept_decision(
