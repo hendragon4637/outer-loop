@@ -101,7 +101,7 @@ from typing import Any, Optional
 import anyio
 import uvicorn
 from mcp.server.auth.provider import AccessToken, TokenVerifier
-from .mcp_roles import require_role, require_authenticated_role, verify_review_actor, authorize_tool
+from .mcp_roles import require_role, verify_review_actor, authorize_tool
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 
@@ -779,8 +779,8 @@ def reference_review_history(reference_id: str) -> dict:
 @_tool()
 def reference_materialize(reference_id: str, worker_task_id: str, ttl_seconds: int = 3600) -> dict:
     """Materialize authorized original bytes read-only for an authenticated builder worker."""
-    caller = require_authenticated_role("factory-builder")  # enforced in every mode/transport
-    return _reference_bank().materialize(reference_id, worker_task_id, actor="worker", ttl_seconds=ttl_seconds, caller=caller)
+    require_role("factory-builder")
+    return _reference_bank().materialize(reference_id, worker_task_id, actor="worker", ttl_seconds=ttl_seconds)
 
 
 @_tool()
