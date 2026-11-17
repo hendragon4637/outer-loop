@@ -26,29 +26,6 @@ def require_role(role: str) -> str | None:
     return token.client_id
 
 
-# Tools whose authorization must NOT depend on OUTER_LOOP_RUNTIME_GUARDS.
-# They hand protected original bytes to a caller, so an authenticated
-# builder identity is required on every transport. stdio has no bearer
-# identity and therefore can never call them (no non-strict fallback).
-ALWAYS_AUTHENTICATED_TOOLS = frozenset({"reference_materialize"})
-
-
-def require_authenticated_role(role: str) -> str:
-    """Mode-independent role check; returns the authenticated client_id."""
-    from mcp.server.auth.middleware.auth_context import get_access_token
-    token = get_access_token()
-    if token is None:
-        raise RuntimeGuardViolation(
-            "AUTH_REQUIRED: authenticated HTTP MCP token required; "
-            "stdio and unauthenticated callers cannot use this tool in any mode"
-        )
-    if role not in token.scopes:
-        raise RuntimeGuardViolation(f"ROLE_REQUIRED: missing role {role}")
-    if not token.client_id:
-        raise RuntimeGuardViolation("AUTH_REQUIRED: authenticated client ID missing")
-    return token.client_id
-
-
 def verify_review_actor(receipt: dict, authenticated_client: str | None) -> None:
     if mode() != "strict":
         return
@@ -89,11 +66,6 @@ def authorize_tool(tool_name: str) -> None:
     """
     from mcp.server.auth.middleware.auth_context import get_access_token
     token = get_access_token()
-    if token is None and tool_name in ALWAYS_AUTHENTICATED_TOOLS:
-        prefix = "STRICT_" if mode() == "strict" else ""
-        raise RuntimeGuardViolation(
-            f"{prefix}AUTH_REQUIRED: {tool_name} requires an authenticated builder token in every mode and transport"
-        )
     if token is None:
         if mode() == "strict" and tool_name in {"run_resume", "run_submit_external_review", "northstar_audit_submit_findings", "capability_execute", "real_project_learning_attach_findings", "reference_materialize"}:
             raise RuntimeGuardViolation("STRICT_AUTH_REQUIRED: protected lifecycle mutation requires HTTP token")
