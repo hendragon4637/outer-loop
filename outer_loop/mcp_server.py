@@ -741,9 +741,9 @@ def _reference_bank() -> ReferenceBank:
 
 
 @_tool()
-def reference_search(query: str = "", domain: Optional[str] = None, modality: Optional[str] = None, license: Optional[str] = None, max_results: int = 20, facets: Optional[dict] = None) -> dict:
-    """Search rights-filtered reference metadata with optional v2 facets."""
-    return {"references": _reference_bank().search(query, actor="principal", domain=domain, modality=modality, license=license, max_results=max_results, facets=facets)}
+def reference_search(query: str = "", domain: Optional[str] = None, modality: Optional[str] = None, license: Optional[str] = None, max_results: int = 20, facets: Optional[dict] = None, quality_tier: Optional[str] = None, quality_review_status: Optional[str] = None, best_only: bool = False, authentic_preview_only: bool = False) -> dict:
+    """Search references with optional quality and authentic-preview filters."""
+    return {"references": _reference_bank().search(query, actor="principal", domain=domain, modality=modality, license=license, max_results=max_results, facets=facets, quality_tier=quality_tier, quality_review_status=quality_review_status, best_only=best_only, authentic_preview_only=authentic_preview_only)}
 
 
 @_tool()

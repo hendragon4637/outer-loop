@@ -1,5 +1,7 @@
 import hashlib
 import stat
+import io
+import tarfile
 import zipfile
 from pathlib import Path
 import pytest
@@ -150,3 +152,173 @@ def test_v2_facets_are_additive_searchable_and_validated(tmp_path):
         bank.set_facets("model-001", {"not_a_facet": "x"})
     with pytest.raises(ReferenceBankError):
         bank.search("", facets={"not_a_facet": "x"})
+
+
+def test_v3_quality_decisions_are_append_only_idempotent_and_filterable(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "project.tar.gz"
+    src.write_bytes(b"complete project source")
+    bank.ingest(src, manifest("quality-001"))
+    decision = {
+        "tier": "strong_functional_reference",
+        "review_status": "PENDING",
+        "weighted_score": 4.2,
+        "hard_gates": {"provenance": True, "rights": True, "retrieval": True},
+        "reasons": ["complete runnable source"],
+        "evidence_ids": ["ev-native-run"],
+        "reviewer": "same-session curator",
+        "independent": False,
+    }
+    first = bank.set_quality("quality-001", decision)
+    second = bank.set_quality("quality-001", decision)
+    assert first["decision_hash"] == second["decision_hash"]
+    assert bank.search("", best_only=True)[0]["reference_id"] == "quality-001"
+    assert bank.search("", quality_tier="conformance_fixture") == []
+    with bank._connect() as connection:
+        assert (
+            connection.execute(
+                "SELECT count(*) FROM reference_quality_history"
+            ).fetchone()[0]
+            == 1
+        )
+
+
+def test_v3_professional_exemplar_requires_independent_approval(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "x"
+    src.write_bytes(b"x")
+    bank.ingest(src, manifest("quality-002"))
+    pending = {
+        "tier": "professional_exemplar",
+        "review_status": "PENDING",
+        "weighted_score": 4.8,
+        "hard_gates": {"provenance": True, "rights": True},
+        "independent": False,
+    }
+    with pytest.raises(ReferenceBankError):
+        bank.set_quality("quality-002", pending)
+    pending["review_status"] = "APPROVED"
+    pending["independent"] = True
+    assert bank.set_quality("quality-002", pending)["tier"] == "professional_exemplar"
+
+
+def test_v3_tar_archive_containment_links_and_limits(tmp_path):
+    good = tmp_path / "good.tar.gz"
+    with tarfile.open(good, "w:gz") as archive:
+        data = b"ok"
+        info = tarfile.TarInfo("project/source.txt")
+        info.size = len(data)
+        archive.addfile(info, io.BytesIO(data))
+    assert ReferenceBank.inspect_tar(good)["members"] == 1
+    for name in ("../escape", "/absolute"):
+        bad = tmp_path / (hashlib.sha256(name.encode()).hexdigest() + ".tar")
+        with tarfile.open(bad, "w") as archive:
+            info = tarfile.TarInfo(name)
+            info.size = 1
+            archive.addfile(info, io.BytesIO(b"x"))
+        with pytest.raises(ReferenceBankError):
+            ReferenceBank.inspect_tar(bad)
+    link = tmp_path / "link.tar"
+    with tarfile.open(link, "w") as archive:
+        info = tarfile.TarInfo("project/link")
+        info.type = tarfile.SYMTYPE
+        info.linkname = "/etc/passwd"
+        archive.addfile(info)
+    with pytest.raises(ReferenceBankError):
+        ReferenceBank.inspect_tar(link)
+    with pytest.raises(ReferenceBankError):
+        ReferenceBank.inspect_tar(good, max_expanded=1)
+
+
+def authentic_evidence(source_sha, kind="authentic_native_preview"):
+    return {
+        "representation_kind": kind,
+        "original_sha256": source_sha,
+        "renderer_id": "safe-test-renderer",
+        "renderer_version": "1.0",
+        "recipe_sha256": hashlib.sha256(b"recipe").hexdigest(),
+        "content_origin": "source_content",
+        "status": "validated",
+        "is_authentic_native_content": True,
+        "validation": {"content_observed": True, "landmarks": ["actual source pixels"]},
+    }
+
+
+def test_catalog_card_rejected_as_native_preview(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "source.svg"
+    src.write_text("<svg><path d='M0 0h10v10z'/></svg>")
+    row = bank.ingest(src, manifest("preview-001"))
+    card = tmp_path / "card.png"
+    card.write_bytes(b"metadata-card")
+    with pytest.raises(ReferenceBankError):
+        bank.add_preview(
+            "preview-001",
+            card,
+            kind="gallery-card",
+            evidence={
+                **authentic_evidence(row["sha256"]),
+                "representation_kind": "catalog_card",
+            },
+        )
+    rep = bank.add_preview(
+        "preview-001",
+        card,
+        kind="gallery-card",
+        evidence={
+            "representation_kind": "catalog_card",
+            "original_sha256": row["sha256"],
+            "renderer_id": "catalog-card",
+            "renderer_version": "1",
+            "recipe_sha256": hashlib.sha256(b"card").hexdigest(),
+            "content_origin": "metadata_only",
+            "status": "validated",
+            "is_authentic_native_content": False,
+            "validation": {"content_observed": False},
+        },
+    )
+    assert rep["evidence"]["is_authentic_native_content"] is False
+    assert bank.search("", authentic_preview_only=True) == []
+
+
+def test_source_derived_preview_roundtrip_and_provenance(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "rocket.svg"
+    src.write_text("<svg><path id='rocket' d='M0 10L5 0l5 10z'/></svg>")
+    row = bank.ingest(src, manifest("preview-002"))
+    rendered = tmp_path / "rocket.png"
+    rendered.write_bytes(b"actual-derived-pixels")
+    rep = bank.add_preview(
+        "preview-002",
+        rendered,
+        kind="native-svg",
+        evidence=authentic_evidence(row["sha256"]),
+    )
+    got = bank.preview("preview-002", rep["representation_id"])
+    assert (
+        hashlib.sha256(
+            __import__("base64").b64decode(got["content_base64"])
+        ).hexdigest()
+        == rep["sha256"]
+    )
+    assert got["evidence"]["original_sha256"] == row["sha256"]
+    assert (
+        bank.search("", authentic_preview_only=True)[0]["reference_id"] == "preview-002"
+    )
+    with pytest.raises(IntegrityError):
+        bank.set_representation_evidence(
+            "preview-002", rep["representation_id"], {**authentic_evidence("0" * 64)}
+        )
+
+
+def test_render_failure_and_unavailable_never_verify(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    src = tmp_path / "unsafe.html"
+    src.write_text("<script>fetch('https://example.invalid')</script>")
+    bank.ingest(src, manifest("preview-003"))
+    unavailable = bank.mark_preview_unavailable(
+        "preview-003", "active content cannot be rendered under no-network policy"
+    )
+    assert unavailable["representation_kind"] == "unavailable"
+    assert unavailable["is_authentic_native_content"] is False
+    assert bank.search("", authentic_preview_only=True) == []
