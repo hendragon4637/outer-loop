@@ -341,6 +341,8 @@ def test_backup_is_valid_sqlite(setup, tmp_path):
     ledger, _, _, _ = setup
     target = rc.backup_ledger(ledger, tmp_path / "backups")
     assert target.is_file()
+    assert (ledger.path.stat().st_mode & 0o777) == 0o600
+    assert (target.stat().st_mode & 0o777) == 0o600
     with sqlite3.connect(target) as conn:
         assert conn.execute("pragma integrity_check").fetchone()[0] == "ok"
 
