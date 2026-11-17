@@ -852,14 +852,15 @@ class ReferenceBank:
         }
 
     def materialize(
-        self, reference_id, worker_task_id, *, actor="worker", ttl_seconds=3600
+        self, reference_id, worker_task_id, *, actor="worker", ttl_seconds=3600, caller=None
     ):
         if not ID_RE.fullmatch(worker_task_id) or not 60 <= ttl_seconds <= 86400:
             raise ReferenceBankError("invalid task or TTL")
         r = self._row(reference_id)
         if not self._allowed(r, actor, original=True):
             self._audit(
-                actor, "materialize", reference_id, None, False, "original denied"
+                actor, "materialize", reference_id, None, False,
+                "original denied" + (f"; caller={caller}" if caller else ""),
             )
             raise AccessDenied("original denied")
         src = self._object_path(r["sha256"])
@@ -890,7 +891,8 @@ class ReferenceBank:
         lease.chmod(0o444)
         destdir.chmod(0o555)
         self._audit(
-            actor, "materialize", reference_id, None, True, f"task={worker_task_id}"
+            actor, "materialize", reference_id, None, True,
+            f"task={worker_task_id}" + (f"; caller={caller}" if caller else ""),
         )
         return meta
 
