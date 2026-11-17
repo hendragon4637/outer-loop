@@ -116,6 +116,7 @@ class Ledger:
         self.path = Path(path).expanduser().resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._migrate()
+        self.path.chmod(0o600)
 
     def connect(self) -> sqlite3.Connection:
         conn = sqlite3.connect(self.path, timeout=30)
@@ -1192,6 +1193,7 @@ def backup_ledger(ledger: Ledger, target_dir: Path) -> Path:
     finally:
         source.close()
         destination.close()
+    target.chmod(0o600)
     return target
 
 
