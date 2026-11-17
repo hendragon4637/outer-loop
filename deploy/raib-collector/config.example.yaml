@@ -1,0 +1,40 @@
+enabled: false
+discovery_enabled: false
+review_publish_enabled: false
+decision_poll_enabled: false
+ingest_enabled: false
+timezone: Asia/Jakarta
+policy_version: raib-screen-v1
+sources:
+  github:
+    curated_repositories:
+      - godotengine/godot-cpp-template
+      - godotengine/godot-demo-projects
+      - godotengine/godot-cpp
+    search_queries:
+      - "topic:gdextension language:C++ archived:false"
+      - "blender pbr material example archived:false"
+    max_queries_per_run: 2
+    max_results_per_query: 10
+limits:
+  review_batch_max: 10
+  max_ingest_jobs_per_cycle: 2
+  max_archive_bytes: 104857600
+  max_archive_members: 10000
+  max_expanded_bytes: 536870912
+  download_timeout_seconds: 120
+  decision_expiry_days: 14
+storage:
+  ledger_path: /opt/aipc/meta-outer-loop-system/outer-loop-home/raib-collector/ledger.sqlite3
+  backup_dir: /opt/aipc/meta-outer-loop-system/outer-loop-home/raib-collector/backups
+  download_staging: /opt/aipc/meta-outer-loop-system/outer-loop-home/raib-collector/downloads
+  review_exports: /opt/aipc/meta-outer-loop-system/outer-loop-home/raib-collector/reviews
+  raib_root: /opt/aipc/meta-outer-loop-system/outer-loop-home/reference_bank
+communications:
+  plannotator_cli: /home/aipc/.local/bin/plannotator
+  collector_session: raib-collector
+authorization:
+  # Trusted session used only by the human-confirmed factory MCP submission tool.
+  # Remove it to fail closed; never add arbitrary assistant session labels.
+  principal_actor: claude-desktop-principal
+  principal_sessions: [raib-collector]

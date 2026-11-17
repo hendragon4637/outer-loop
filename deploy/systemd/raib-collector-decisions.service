@@ -1,0 +1,20 @@
+[Unit]
+Description=RAIB Principal decision poller and approved artifact ingester
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aipc/meta-outer-loop-system
+EnvironmentFile=-/home/aipc/.config/raib-collector/github.env
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.raib_collection --config /home/aipc/.config/raib-collector/config.yaml poll
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/aipc/meta-outer-loop-system/outer-loop-home/raib-collector /opt/aipc/meta-outer-loop-system/outer-loop-home/reference_bank
+MemoryMax=384M
+MemorySwapMax=0
+CPUQuota=100%
+TasksMax=64
+TimeoutStartSec=600
