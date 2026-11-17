@@ -17,6 +17,7 @@ import shutil
 import sqlite3
 import stat
 import tempfile
+import tarfile
 import time
 import uuid
 import zipfile
@@ -28,6 +29,29 @@ ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$")
 SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 TIERS = {"discoverable", "reviewable", "worker_original", "evaluator_only"}
 REVIEW = {"PENDING", "APPROVED", "REJECTED"}
+QUALITY_TIERS = {
+    "professional_exemplar",
+    "strong_functional_reference",
+    "conformance_fixture",
+    "exploratory_reference",
+    "restricted_reference",
+    "rejected",
+}
+QUALITY_REVIEW = {"PENDING", "APPROVED", "REJECTED"}
+REPRESENTATION_KINDS = {
+    "original",
+    "catalog_card",
+    "authentic_native_preview",
+    "document_page",
+    "code_excerpt",
+    "table_render",
+    "chart_render",
+    "interactive_capture",
+    "native_app_capture",
+    "video_clip",
+    "thumbnail",
+    "unavailable",
+}
 MAX_OBJECT_BYTES = 64 * 1024 * 1024
 MAX_PREVIEW_BYTES = 4 * 1024 * 1024
 
@@ -110,9 +134,23 @@ class ReferenceBank:
               format TEXT NOT NULL DEFAULT '', tags_json TEXT NOT NULL DEFAULT '[]',
               original_kind TEXT NOT NULL DEFAULT 'full-original', extraction_ready INTEGER NOT NULL DEFAULT 0,
               FOREIGN KEY(reference_id) REFERENCES reference_artifact(reference_id));
+            CREATE TABLE IF NOT EXISTS reference_quality_history(
+              decision_id TEXT PRIMARY KEY, reference_id TEXT NOT NULL, tier TEXT NOT NULL,
+              review_status TEXT NOT NULL, weighted_score REAL, hard_gates_json TEXT NOT NULL,
+              reasons_json TEXT NOT NULL, evidence_json TEXT NOT NULL, reviewer TEXT NOT NULL,
+              independent INTEGER NOT NULL, created_at TEXT NOT NULL, decision_hash TEXT NOT NULL UNIQUE,
+              FOREIGN KEY(reference_id) REFERENCES reference_artifact(reference_id));
+            CREATE INDEX IF NOT EXISTS idx_quality_ref_time ON reference_quality_history(reference_id, created_at);
+            CREATE TABLE IF NOT EXISTS representation_evidence(
+              representation_id TEXT PRIMARY KEY, reference_id TEXT NOT NULL, representation_kind TEXT NOT NULL,
+              original_sha256 TEXT NOT NULL, renderer_id TEXT NOT NULL, renderer_version TEXT NOT NULL,
+              recipe_sha256 TEXT NOT NULL, content_origin TEXT NOT NULL, status TEXT NOT NULL,
+              is_authentic_native_content INTEGER NOT NULL, validation_json TEXT NOT NULL, created_at TEXT NOT NULL,
+              FOREIGN KEY(reference_id) REFERENCES reference_artifact(reference_id));
+            CREATE INDEX IF NOT EXISTS idx_rep_evidence_ref ON representation_evidence(reference_id, representation_kind, status);
             CREATE TABLE IF NOT EXISTS schema_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            INSERT OR IGNORE INTO schema_meta VALUES('schema_version','2');
-            UPDATE schema_meta SET value='2' WHERE key='schema_version';
+            INSERT OR IGNORE INTO schema_meta VALUES('schema_version','3');
+            UPDATE schema_meta SET value='3' WHERE key='schema_version';
             """)
 
     def _object_path(self, digest: str) -> Path:
@@ -158,6 +196,26 @@ class ReferenceBank:
             "members": len(zipfile.ZipFile(path).infolist()),
             "expanded_bytes": total,
         }
+
+    @staticmethod
+    def inspect_tar(
+        path: str | Path, *, max_members=5000, max_expanded=256 * 1024 * 1024
+    ):
+        total = 0
+        with tarfile.open(path, "r:*") as archive:
+            members = archive.getmembers()
+            if len(members) > max_members:
+                raise ReferenceBankError("archive member limit exceeded")
+            for member in members:
+                p = PurePosixPath(member.name)
+                if p.is_absolute() or ".." in p.parts or "\\" in member.name:
+                    raise ReferenceBankError("unsafe archive path")
+                if member.issym() or member.islnk() or member.isdev():
+                    raise ReferenceBankError("archive link or device refused")
+                total += member.size
+                if total > max_expanded:
+                    raise ReferenceBankError("archive expansion limit exceeded")
+        return {"members": len(members), "expanded_bytes": total}
 
     def ingest(
         self, source_path: str | Path, manifest: dict[str, Any]
@@ -274,6 +332,7 @@ class ReferenceBank:
         *,
         kind="preview",
         tool="source-copy",
+        evidence: dict[str, Any] | None = None,
     ):
         ref = self._row(reference_id)
         p = Path(source_path).resolve(strict=True)
@@ -305,13 +364,116 @@ class ReferenceBank:
                     utc_now(),
                 ),
             )
-        return {
+        result = {
             "representation_id": repid,
             "sha256": digest,
             "size_bytes": len(data),
             "mime_type": mime,
             "path": str(dest),
         }
+        if evidence is not None:
+            result["evidence"] = self.set_representation_evidence(
+                reference_id, repid, evidence
+            )
+        return result
+
+    def set_representation_evidence(
+        self, reference_id: str, representation_id: str, evidence: dict[str, Any]
+    ):
+        ref = self._row(reference_id)
+        kind = evidence.get("representation_kind")
+        if kind not in REPRESENTATION_KINDS:
+            raise ReferenceBankError("invalid representation kind")
+        original_sha = evidence.get("original_sha256", ref["sha256"])
+        if original_sha != ref["sha256"]:
+            raise IntegrityError("representation source digest mismatch")
+        status = evidence.get("status", "candidate")
+        if status not in {"candidate", "validated", "failed", "unavailable"}:
+            raise ReferenceBankError("invalid representation status")
+        validation = evidence.get("validation", {})
+        if not isinstance(validation, dict):
+            raise ReferenceBankError("representation validation must be an object")
+        renderer_id = str(evidence.get("renderer_id", ""))[:160]
+        renderer_version = str(evidence.get("renderer_version", ""))[:160]
+        recipe_sha = str(evidence.get("recipe_sha256", ""))
+        content_origin = str(evidence.get("content_origin", "metadata_only"))[:160]
+        requested = bool(evidence.get("is_authentic_native_content", False))
+        authentic = bool(
+            requested
+            and kind not in {"catalog_card", "unavailable", "original"}
+            and status == "validated"
+            and content_origin == "source_content"
+            and validation.get("content_observed") is True
+            and renderer_id
+            and renderer_version
+            and SHA_RE.fullmatch(recipe_sha)
+        )
+        if requested and not authentic:
+            raise ReferenceBankError("authentic preview gates not satisfied")
+        with self._connect() as c:
+            c.execute(
+                """INSERT INTO representation_evidence VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(representation_id) DO UPDATE SET reference_id=excluded.reference_id, representation_kind=excluded.representation_kind, original_sha256=excluded.original_sha256, renderer_id=excluded.renderer_id, renderer_version=excluded.renderer_version, recipe_sha256=excluded.recipe_sha256, content_origin=excluded.content_origin, status=excluded.status, is_authentic_native_content=excluded.is_authentic_native_content, validation_json=excluded.validation_json""",
+                (
+                    representation_id,
+                    reference_id,
+                    kind,
+                    original_sha,
+                    renderer_id,
+                    renderer_version,
+                    recipe_sha,
+                    content_origin,
+                    status,
+                    int(authentic),
+                    _json(validation),
+                    utc_now(),
+                ),
+            )
+        return self._representation_evidence(representation_id)
+
+    def _representation_evidence(self, representation_id: str) -> dict[str, Any]:
+        with self._connect() as c:
+            row = c.execute(
+                "SELECT * FROM representation_evidence WHERE representation_id=?",
+                (representation_id,),
+            ).fetchone()
+        if not row:
+            return {
+                "representation_kind": "thumbnail",
+                "status": "candidate",
+                "is_authentic_native_content": False,
+                "validation": {"reason": "legacy representation not audited"},
+            }
+        value = dict(row)
+        value["is_authentic_native_content"] = bool(
+            value["is_authentic_native_content"]
+        )
+        value["validation"] = json.loads(value.pop("validation_json"))
+        return value
+
+    def mark_preview_unavailable(self, reference_id: str, reason: str):
+        if not reason or len(reason) > 500:
+            raise ReferenceBankError("bounded unavailable reason required")
+        ref = self._row(reference_id)
+        repid = (
+            "unavailable-"
+            + hashlib.sha256((reference_id + reason).encode()).hexdigest()[:20]
+        )
+        return self.set_representation_evidence(
+            reference_id,
+            repid,
+            {
+                "representation_kind": "unavailable",
+                "original_sha256": ref["sha256"],
+                "renderer_id": "none",
+                "renderer_version": "none",
+                "recipe_sha256": hashlib.sha256(b"preview-unavailable-v1").hexdigest(),
+                "content_origin": "none",
+                "status": "unavailable",
+                "is_authentic_native_content": False,
+                "validation": {"content_observed": False, "reason": reason},
+            },
+        )
 
     def set_facets(self, reference_id: str, facets: dict[str, Any]):
         self._row(reference_id)
@@ -374,6 +536,95 @@ class ReferenceBank:
             else "principal",
         )
 
+    def set_quality(self, reference_id: str, decision: dict[str, Any]):
+        """Append a quality decision without modifying immutable source bytes."""
+        self._row(reference_id)
+        tier = decision.get("tier")
+        review_status = decision.get("review_status", "PENDING")
+        if tier not in QUALITY_TIERS or review_status not in QUALITY_REVIEW:
+            raise ReferenceBankError("invalid quality tier or review status")
+        score = decision.get("weighted_score")
+        if score is not None and not 0 <= float(score) <= 5:
+            raise ReferenceBankError("quality score outside 0..5")
+        gates = decision.get("hard_gates", {})
+        if not isinstance(gates, dict) or not all(
+            isinstance(v, bool) for v in gates.values()
+        ):
+            raise ReferenceBankError("hard gates must be explicit booleans")
+        reasons = decision.get("reasons", [])
+        evidence = decision.get("evidence_ids", [])
+        if not all(isinstance(x, str) and len(x) <= 500 for x in reasons + evidence):
+            raise ReferenceBankError("invalid bounded quality evidence")
+        independent = bool(decision.get("independent", False))
+        if tier == "professional_exemplar" and (
+            review_status != "APPROVED"
+            or not independent
+            or not gates
+            or not all(gates.values())
+        ):
+            raise ReferenceBankError(
+                "professional exemplar requires independent approval and all gates"
+            )
+        payload = {
+            "reference_id": reference_id,
+            "tier": tier,
+            "review_status": review_status,
+            "weighted_score": None if score is None else float(score),
+            "hard_gates": gates,
+            "reasons": reasons,
+            "evidence_ids": evidence,
+            "reviewer": str(decision.get("reviewer", ""))[:160],
+            "independent": independent,
+        }
+        digest = hashlib.sha256(_json(payload).encode()).hexdigest()
+        with self._connect() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO reference_quality_history VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    "qd-" + digest[:24],
+                    reference_id,
+                    tier,
+                    review_status,
+                    payload["weighted_score"],
+                    _json(gates),
+                    _json(reasons),
+                    _json(evidence),
+                    payload["reviewer"],
+                    int(independent),
+                    utc_now(),
+                    digest,
+                ),
+            )
+        return self.get(
+            reference_id,
+            actor="evaluator"
+            if self._row(reference_id)["access_tier"] == "evaluator_only"
+            else "principal",
+        )["quality"]
+
+    def _quality(self, reference_id: str) -> dict[str, Any]:
+        with self._connect() as c:
+            row = c.execute(
+                "SELECT * FROM reference_quality_history WHERE reference_id=? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                (reference_id,),
+            ).fetchone()
+        if not row:
+            return {
+                "tier": "exploratory_reference",
+                "review_status": "PENDING",
+                "weighted_score": None,
+                "hard_gates": {},
+                "reasons": ["not quality-reviewed"],
+                "evidence_ids": [],
+                "independent": False,
+            }
+        value = dict(row)
+        value["hard_gates"] = json.loads(value.pop("hard_gates_json"))
+        value["reasons"] = json.loads(value.pop("reasons_json"))
+        value["evidence_ids"] = json.loads(value.pop("evidence_json"))
+        value["independent"] = bool(value["independent"])
+        return value
+
     def _row(self, rid):
         with self._connect() as c:
             r = c.execute(
@@ -411,6 +662,8 @@ class ReferenceBank:
                     (reference_id,),
                 )
             ]
+        for rep in reps:
+            rep["evidence"] = self._representation_evidence(rep["representation_id"])
         r["representations"] = reps
         with self._connect() as c:
             facet = c.execute(
@@ -419,6 +672,7 @@ class ReferenceBank:
         r["facets"] = dict(facet) if facet else {}
         if r["facets"]:
             r["facets"]["tags"] = json.loads(r["facets"].pop("tags_json"))
+        r["quality"] = self._quality(reference_id)
         self._audit(actor, "get", reference_id, None, True, "ok")
         return r
 
@@ -432,6 +686,10 @@ class ReferenceBank:
         license=None,
         max_results=20,
         facets: dict[str, Any] | None = None,
+        quality_tier: str | None = None,
+        quality_review_status: str | None = None,
+        best_only: bool = False,
+        authentic_preview_only: bool = False,
     ):
         if not 1 <= max_results <= 100:
             raise ReferenceBankError("max_results outside policy")
@@ -457,7 +715,13 @@ class ReferenceBank:
         if terms:
             sql += " WHERE " + " AND ".join(terms)
         sql += " ORDER BY reference_id LIMIT ?"
-        args.append(1000 if facets else max_results)
+        quality_filter = (
+            quality_tier is not None
+            or quality_review_status is not None
+            or best_only
+            or authentic_preview_only
+        )
+        args.append(1000 if facets or quality_filter else max_results)
         with self._connect() as c:
             rows = [dict(x) for x in c.execute(sql, args)]
         if facets:
@@ -488,6 +752,55 @@ class ReferenceBank:
                     if all(str(record.get(k, "")) == str(v) for k, v in facets.items()):
                         filtered.append(item)
             rows = filtered[:max_results]
+        for x in rows:
+            x["quality"] = self._quality(x["reference_id"])
+        if quality_tier is not None:
+            if quality_tier not in QUALITY_TIERS:
+                raise ReferenceBankError("invalid quality tier")
+            rows = [x for x in rows if x["quality"]["tier"] == quality_tier]
+        if quality_review_status is not None:
+            if quality_review_status not in QUALITY_REVIEW:
+                raise ReferenceBankError("invalid quality review status")
+            rows = [
+                x
+                for x in rows
+                if x["quality"]["review_status"] == quality_review_status
+            ]
+        if best_only:
+            rows = [
+                x
+                for x in rows
+                if x["quality"]["tier"] == "strong_functional_reference"
+                or (
+                    x["quality"]["tier"] == "professional_exemplar"
+                    and x["quality"]["review_status"] == "APPROVED"
+                )
+            ]
+        if authentic_preview_only:
+            with self._connect() as c:
+                authentic_ids = {
+                    r[0]
+                    for r in c.execute(
+                        "SELECT DISTINCT reference_id FROM representation_evidence WHERE is_authentic_native_content=1 AND status='validated'"
+                    )
+                }
+            rows = [x for x in rows if x["reference_id"] in authentic_ids]
+        rank = {
+            "professional_exemplar": 0,
+            "strong_functional_reference": 1,
+            "conformance_fixture": 2,
+            "exploratory_reference": 3,
+            "restricted_reference": 4,
+            "rejected": 5,
+        }
+        rows.sort(
+            key=lambda x: (
+                rank[x["quality"]["tier"]],
+                -(x["quality"]["weighted_score"] or 0),
+                x["reference_id"],
+            )
+        )
+        rows = rows[:max_results]
         for x in rows:
             with self._connect() as c:
                 x["preview_available"] = bool(
@@ -535,6 +848,7 @@ class ReferenceBank:
             "sha256": row["sha256"],
             "size_bytes": len(data),
             "content_base64": base64.b64encode(data).decode(),
+            "evidence": self._representation_evidence(representation_id),
         }
 
     def materialize(
