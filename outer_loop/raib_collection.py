@@ -436,9 +436,16 @@ class Ledger:
         )
         next_at = None
         if state == "RETRYABLE_FAILURE":
-            next_at = (
-                dt.datetime.now(UTC) + dt.timedelta(minutes=2**attempts)
-            ).isoformat()
+            match = re.search(r"rate_reset=(\d+)", detail)
+            if match:
+                next_at = (
+                    dt.datetime.fromtimestamp(int(match.group(1)), UTC)
+                    + dt.timedelta(seconds=5)
+                ).isoformat()
+            else:
+                next_at = (
+                    dt.datetime.now(UTC) + dt.timedelta(minutes=2**attempts)
+                ).isoformat()
         with self.connect() as conn:
             conn.execute(
                 """UPDATE ingestion_jobs SET state=?,next_attempt_at=?,
@@ -519,8 +526,10 @@ class GitHubClient:
                 return data, dict(response.headers.items())
         except urllib.error.HTTPError as error:
             retry_after = error.headers.get("Retry-After", "")
+            rate_reset = error.headers.get("X-RateLimit-Reset", "")
             raise CollectionError(
-                f"github_http_{error.code}: retry_after={retry_after}"
+                f"github_http_{error.code}: retry_after={retry_after} "
+                f"rate_reset={rate_reset}"
             ) from error
         except (urllib.error.URLError, TimeoutError) as error:
             raise CollectionError(f"github_network: {type(error).__name__}") from error
@@ -1167,10 +1176,14 @@ def drain_jobs(
                         "raib-ingested-" + job["job_id"] + "-" + result["sha256"],
                     )
         except (CollectionError, ReferenceBankError, urllib.error.URLError) as error:
-            retryable = isinstance(error, urllib.error.URLError) or "network" in str(
-                error
+            message = str(error)
+            retryable = (
+                isinstance(error, urllib.error.URLError)
+                or "network" in message
+                or bool(re.search(r"github_http_(403|429):.*rate_reset=\d+", message))
+                or bool(re.search(r"github_http_5\d\d:", message))
             )
-            ledger.fail_job(job, type(error).__name__, str(error), retryable)
+            ledger.fail_job(job, type(error).__name__, message, retryable)
             ledger.event(
                 "ingestion.failed",
                 batch_id=job["batch_id"],
