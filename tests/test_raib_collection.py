@@ -1,3 +1,4 @@
+import datetime as dt
 import hashlib
 import json
 import sqlite3
@@ -319,6 +320,33 @@ def test_review_idempotency_key_is_bound_to_durable_nonce(setup):
 
     result = rc.publish_batch(config, ledger, [row], FakePlannotator())
     assert result["batch_id"] == batch["batch_id"]
+
+
+def test_rate_limit_failure_retries_at_github_reset(setup, monkeypatch):
+    ledger, batch, config, _ = setup
+    ledger.accept_decision(
+        {"batch_id": batch["batch_id"]},
+        "message-approval-123456",
+        decision(batch),
+    )
+    reset = 1_900_000_000
+    monkeypatch.setattr(
+        rc,
+        "ingest_candidate",
+        lambda *args, **kwargs: (_ for _ in ()).throw(
+            rc.CollectionError(f"github_http_403: retry_after= rate_reset={reset}")
+        ),
+    )
+    config["limits"]["max_ingest_jobs_per_cycle"] = 1
+    assert rc.drain_jobs(config, ledger) == []
+    with ledger.connect() as conn:
+        row = conn.execute(
+            "select state,next_attempt_at,error_detail from ingestion_jobs"
+        ).fetchone()
+    assert row["state"] == "RETRYABLE_FAILURE"
+    expected = dt.datetime.fromtimestamp(reset, dt.UTC) + dt.timedelta(seconds=5)
+    assert dt.datetime.fromisoformat(row["next_attempt_at"]) == expected
+    assert f"rate_reset={reset}" in row["error_detail"]
 
 
 def test_disabled_ingest_does_not_claim_jobs(setup):
