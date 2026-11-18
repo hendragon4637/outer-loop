@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.outer-loop.local/rea/1.0.0/event.schema.json",
+  "title": "REA Experiment Append-only Event",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "experiment_id",
+    "run_id",
+    "sequence",
+    "timestamp",
+    "event_type",
+    "payload",
+    "payload_sha256",
+    "producer"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 6
+    },
+    "experiment_id": {
+      "type": "string"
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_type": {
+      "enum": [
+        "run_started",
+        "artifact_selected",
+        "rea_invoked",
+        "rea_result",
+        "iteration_started",
+        "evidence_added",
+        "metric_recorded",
+        "defect_found",
+        "iteration_finished",
+        "publication_recorded",
+        "run_finished",
+        "correction",
+        "import_observation"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "producer": {
+      "type": "string"
+    },
+    "corrects_event_id": {
+      "type": "string"
+    },
+    "causal_parent_id": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

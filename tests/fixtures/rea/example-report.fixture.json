@@ -1,0 +1,85 @@
+{
+  "schema_version": "1.0.0",
+  "experiment_id": "uiux.analytics.fixture-001",
+  "run_id": "fixture-run-001",
+  "created_at": "2026-11-18T06:00:00Z",
+  "updated_at": "2026-11-18T06:00:00Z",
+  "domain": "uiux.analytics",
+  "objective": "Validate reporting contract only, no real experiment claims",
+  "target_reference": {
+    "reference_ids": [
+      "RAIB-fixture-reference"
+    ],
+    "target_viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "label": "desktop"
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "label": "mobile"
+      }
+    ],
+    "replication_scope": "One dashboard screen plus navigation and filter interactions",
+    "functional_requirements": [
+      "filter updates chart",
+      "keyboard accessible navigation"
+    ]
+  },
+  "source_artifacts": [
+    {
+      "artifact_id": "fixture-artifact",
+      "revision": "fixture",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "license_status": "unknown",
+      "role": "reference"
+    }
+  ],
+  "execution": {
+    "worker": "fixture-only",
+    "environment": {
+      "host_alias": "synthetic",
+      "os": "not_applicable",
+      "git_revision": "fixture",
+      "swap_disabled": true
+    },
+    "rea_invocations": [],
+    "independent_evaluation": false,
+    "iteration_budget": 3
+  },
+  "status": "planned",
+  "iterations": [],
+  "evidence": {},
+  "provenance": {
+    "creation_mode": "fixture",
+    "import_confidence": "not_applicable",
+    "source_revision": "fixture",
+    "schema_sha256": "216a779e901c870fbc80213d88d3d20fc003bf488d60645dbcf0dbe5f8461a86"
+  },
+  "publication": {
+    "plannotator_thread_id": null,
+    "message_ids": [],
+    "published_evidence_refs": [],
+    "publication_state": "pending"
+  },
+  "backfill": {
+    "state": "not_required",
+    "source_kind": "native",
+    "field_provenance": {},
+    "warnings": []
+  },
+  "resource_usage": {
+    "elapsed_seconds": null,
+    "peak_rss_kib": null,
+    "swap_pages": null,
+    "api_cost_usd": null
+  },
+  "decision": {
+    "verdict": "not_evaluated",
+    "reason": "Synthetic schema fixture only",
+    "decision_authority": "not_decided",
+    "approved_for_promotion": false
+  }
+}
