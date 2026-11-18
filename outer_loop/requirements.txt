@@ -1,4 +1,5 @@
 # Core
+jsonschema>=4.20,<5  # REA frozen Draft 2020-12 contracts
 langgraph>=0.2.0
 langgraph-checkpoint-sqlite>=2.0.0
 langchain>=0.3.0
