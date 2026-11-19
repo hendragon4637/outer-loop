@@ -32,7 +32,7 @@ def render_one(bank: RAIBPackages, package_id: str, member_path: str,
     if ext not in _IMAGE | _VIDEO | _MODEL:
         return {"status": "SKIPPED_UNSUPPORTED", "member": member_path}
     task_id = "prep-" + package_id[:28]
-    files = bank.materialize(package_id, task_id, actor="worker")
+    bank.materialize(package_id, task_id, actor="worker")
     path = bank.materialized / task_id / package_id / member_path
     with tempfile.TemporaryDirectory(prefix="raib-preview-") as tmp:
         out = Path(tmp) / "preview.png"
