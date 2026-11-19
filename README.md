@@ -26,7 +26,62 @@
 | Independent FR-001 acceptance | **Not established** | Authenticated reviewer token alone does not prove reviewer separation; offline signing framework/docs exist but live custody needs validation |
 | Production playbook self-promotion | **Not authorized** | Human/Principal-controlled gates remain required |
 
-*Code basis: `master` at `351b375d6d29aaa8e15d362b5661fb26590aabbc` (13 Nov 2026). Live-service observations are separately reported, not independently collected by this documentation.*
+*Historical baseline: master 351b375 (13 Nov 2026). This README has been revised on the proposed 19 Nov feature branch; newly proposed tools remain UNDEPLOYED until the Bridge validates and integrates them. Live-service observations are reported, not independently verified here.*
+
+## Current vNext operating model (19 November 2026)
+
+This README covers the **existing Outer Loop factory** and the more recent
+native Claude Code Executor/RAIB implementation. Treat live production status
+as **reported evidence** unless independently checked on the Ubuntu device.
+
+- **Claude Desktop Principal** owns project intake, North Star, backlog,
+  task specifications, playbook choice, versioned manifests and owner gates.
+  Prefer **Outer Loop MCP**; AI-device-shell is a diagnostic/deployment
+  exception. See [Principal operating contract](docs/PRINCIPAL_OPERATING_CONTRACT_VNEXT.md).
+- **Outer Loop MCP and graph** own run_start, run_resume, evaluation interrupts,
+  FIES recordkeeping and guarded promotion. They are not interchangeable with
+  a general-purpose shell or a standalone executor job.
+- **Plannotator** is one project thread for decisions, reference previews,
+  approval, durable job receipts and evaluation evidence; it is not the CAS.
+- **Executor vNext** is an opt-in headless Claude Code job under the aipc
+  account with a durable queue, bounded session, self-repair and hashed
+  evidence. Self-reported PASS is not an independently validated test gate.
+- **RAIB v3 + package vNext** use SHA256 content-addressed original assets,
+  package/member provenance, reviewed quality status, derivative records and
+  FTS5 indexing. Pending and exploratory sources do not become approved
+  exemplars automatically. Native Pillow/FFmpeg/Blender preview processing
+  was exercised in deployment canaries.
+- **Proposed upgrade on this branch:** discoverable Principal tool contract,
+  cross-index multi-category retrieval, verified Plannotator evidence packs,
+  source-extraction receipts and an opt-in gated Executor-to-run handoff.
+  These are code candidates **not deployed** simply by opening a PR.
+
+### Factory lifecycle and real completion boundaries
+
+Project/intake -> North Star -> backlog/task spec -> review references and
+playbooks -> run_start (real factory run-N worktree) -> explicit owner approval
+-> executor_vnext_enqueue -> evidence capture and tests -> validated
+executor_vnext_lifecycle_handoff / run_resume -> evaluation interrupts and
+independent review if required -> authorized Git integration -> FIES and
+completion records.
+
+The lifecycle handoff requires actual test-gate and owner-approval references,
+a pinned commit and verified raw evidence; it does **not** autonomously
+accept a Claude self-PASS, merge, deploy or promote RAIB.
+
+The production Bridge previously reported native Executor canaries and real
+RAIB previews on commit 1e8350dee16e52f1912cdfbbf6a242e08c6f5186;
+this is not an independent confirmation of current services. The paused
+ultra-example-proj must not be dispatched until its owner approval and
+relevant prerequisites are satisfied.
+
+See the [19 November system audit and gaps](docs/FACTORY_VNEXT_SYSTEM_AUDIT_2026-11-19.md)
+and the [vNext implementation notes](docs/VNEXT_EXECUTOR_RAIB_IMPLEMENTATION.md).
+The original vNext implementation notes were written for PR #99 and are
+historical development instructions; Bridge production receipts supersede
+their initial staging-only warning.
+
+---
 
 ## The architecture
 
@@ -154,4 +209,4 @@ The dashboard deliberately has no telemetry, CDN, remote data fetches, storage w
 
 ---
 
-<sub>Documentation snapshot · 2026-11-13 · source master `351b375` · private repo · no publish / no deployment triggered by this document.</sub>
+<sub>Documentation updated on feature branch · 2026-11-19 · private repo · not a production deployment receipt.</sub>
