@@ -3328,6 +3328,108 @@ def reference_package_vnext_get(package_id: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Principal operating contract, multi-intent RAIB evidence, lifecycle handoff
+# These are opt-in vNext additions; do not replace existing entry points.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def principal_operating_contract_vnext() -> dict:
+    """MCP-first routing and approval policy for Claude Desktop Principal."""
+    from .principal_contract_vnext import principal_contract
+    return principal_contract()
+
+
+@_tool()
+def reference_search_vnext_multi(intents: list[dict], per_intent_limit: int = 6,
+                                 approved_only: bool = False) -> dict:
+    """Search EACH independent RAIB intent across package, legacy FTS and v3.
+
+    Example: intents=[{"category":"UI/UX","queries":["layout","interface"]},
+                      {"category":"analytics","queries":["dashboard","chart"]}].
+    A missing category is reported, not silently omitted. Pending is not approved.
+    """
+    from .raib_multi_retrieval_vnext import search_multi
+    return search_multi(BASE_DIR / "reference_bank", intents,
+                        per_intent_limit=per_intent_limit, approved_only=approved_only)
+
+
+@_tool()
+def reference_evidence_vnext_prepare(intents: list[dict],
+                                     per_intent_limit: int = 3,
+                                     approved_only: bool = False) -> dict:
+    """Build readable per-category RAIB evidence with verified preview attachments.
+
+    Does NOT publish or quality approve. Returns runtime files for inspection.
+    """
+    from .raib_evidence_vnext import prepare_thread_evidence
+    return prepare_thread_evidence(BASE_DIR, intents,
+                                   per_intent_limit=per_intent_limit,
+                                   approved_only=approved_only)
+
+
+@_tool()
+def reference_evidence_vnext_publish(thread_id: str, intents: list[dict],
+                                     per_intent_limit: int = 3,
+                                     approved_only: bool = False) -> dict:
+    """Publish verified RAIB previews for EACH requested category to Plannotator.
+
+    Authenticated builder Principal action; publication read-back is not GUI
+    verification, quality review or approval. Existing thread required.
+    """
+    require_role("factory-builder")
+    from .raib_evidence_vnext import publish_thread_evidence
+    return publish_thread_evidence(BASE_DIR, thread_id, intents,
+                                   per_intent_limit=per_intent_limit,
+                                   approved_only=approved_only)
+
+
+@_tool()
+def reference_package_vnext_extract(package_id: str, max_members: int = 64,
+                                    native_metadata: bool = False,
+                                    persist: bool = False) -> dict:
+    """Verify CAS and extract bounded factual member metadata/provenance.
+
+    Optional runtime-only immutable receipt. No source code execution or
+    quality promotion, and no claim of semantic or independent review.
+    """
+    if persist:
+        require_role("factory-builder")
+    from .raib_evidence_vnext import extract_package
+    return extract_package(BASE_DIR, package_id, max_members=max_members,
+                           native_metadata=native_metadata, persist=persist)
+
+
+@_tool()
+def executor_vnext_lifecycle_status(job_id: str) -> dict:
+    """Read-only mapping from a durable Executor job to an actual factory run."""
+    from .executor_lifecycle_vnext import inspect_handoff
+    return inspect_handoff(BASE_DIR, job_id)
+
+
+@_tool()
+def executor_vnext_lifecycle_handoff(job_id: str, gate: str,
+                                     expected_commit_sha: str, gate_evidence_ref: str,
+                                     approval_ref: str,
+                                     evidence_manifest_sha256: str,
+                                     workflow_receipt: Optional[dict] = None) -> dict:
+    """Opt-in gated run_resume from a finished, evidence-verified Executor job.
+
+    Caller must supply independently checked test gate and explicit owner
+    approval references; self-evaluated PASS is NEVER an independent audit.
+    This does not auto-merge, deploy, promote or bypass evaluation pauses.
+    """
+    actor = require_role("factory-builder")
+    from .executor_lifecycle_vnext import handoff
+    return handoff(BASE_DIR, job_id, gate=gate,
+                   expected_commit_sha=expected_commit_sha,
+                   gate_evidence_ref=gate_evidence_ref,
+                   approval_ref=approval_ref,
+                   evidence_manifest_sha256=evidence_manifest_sha256,
+                   authenticated_builder=actor,
+                   workflow_receipt=workflow_receipt)
+
+
+# ---------------------------------------------------------------------------
 # entrypoint
 # ---------------------------------------------------------------------------
 
