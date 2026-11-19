@@ -31,12 +31,11 @@ def expand_queries(label: str, queries: list[str] | None = None) -> list[str]:
     tokens: list[str] = []
     for phrase in seeds:
         tokens.extend(re.findall(r"[A-Za-z0-9_-]+", phrase.casefold()))
-    for token in tokens:
-        if token in STOPWORDS or len(token) < 2:
-            continue
-        for query in (token, *ALIASES.get(token, ())):
-            if query.casefold() not in [s.casefold() for s in output]:
-                output.append(query)
+    keywords = [token for token in tokens if token not in STOPWORDS and len(token) >= 2]
+    # Reserve probe budget for literal terms before expanding synonyms.
+    for query in keywords + [alias for token in keywords for alias in ALIASES.get(token, ())]:
+        if query.casefold() not in [s.casefold() for s in output]:
+            output.append(query)
         if len(output) >= 12:
             break
     return output[:12]
