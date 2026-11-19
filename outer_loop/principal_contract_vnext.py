@@ -76,7 +76,7 @@ def summarize_stage(run_status: dict[str, Any] | None, job_status: dict[str, Any
     elif phase == "awaiting_harness":
         if queue == "not_enqueued":
             answer["next"] = "obtain owner approval, then executor_vnext_enqueue"
-            answer["ready_to_delegate"] = True
+            answer["blockers"].append("owner approval and approved manifest are not verified")
         elif queue in ("queued", "running"):
             answer["next"] = "poll executor_vnext_status and await evidence"
         else:
