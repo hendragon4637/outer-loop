@@ -269,7 +269,8 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
 def enqueue(base_dir: str | Path, *, project_id: str, run_id: str,
             target: str, task: str, thread_id: str,
             playbooks: list[str] | None = None,
-            timeout_s: int = 3600, max_turns: int = 48) -> dict[str, Any]:
+            timeout_s: int = 3600, max_turns: int = 48,
+            resume_session_id: str = "") -> dict[str, Any]:
     if os.environ.get("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT") != "1":
         raise RuntimeError("Executor vNext feature disabled")
     if not ID.fullmatch(run_id) or not THREAD.fullmatch(thread_id):
@@ -278,7 +279,8 @@ def enqueue(base_dir: str | Path, *, project_id: str, run_id: str,
     # The input task is trusted only because enqueue is an explicit owner/Principal action.
     args = {"project_id": project_id, "run_id": run_id, "target": target,
             "task": task, "thread_id": thread_id, "playbooks": playbooks or [],
-            "timeout_s": timeout_s, "max_turns": max_turns}
+            "timeout_s": timeout_s, "max_turns": max_turns,
+            "resume_session_id": resume_session_id}
     key = f"executor_vnext:{project_id}:{run_id}"
     for record in jobstore.list_jobs(Path(base_dir), limit=10000):
         if record["idem_key"] == key:
@@ -302,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--playbook", action="append", default=[])
     p.add_argument("--timeout-s", type=int, default=3600)
     p.add_argument("--max-turns", type=int, default=48)
+    p.add_argument("--resume-session-id", default="")
     s = sub.add_parser("status")
     s.add_argument("job_id")
     u = sub.add_parser("republish")
@@ -316,7 +319,8 @@ def main(argv: list[str] | None = None) -> int:
         output = enqueue(base, project_id=args.project_id, run_id=args.run_id,
                          target=args.target, thread_id=args.thread_id,
                          task=args.task, playbooks=args.playbook,
-                         timeout_s=args.timeout_s, max_turns=args.max_turns)
+                         timeout_s=args.timeout_s, max_turns=args.max_turns,
+                         resume_session_id=args.resume_session_id)
     elif args.action == "status":
         output = jobstore.get(base, args.job_id) or {"error": "unknown_job"}
     else:
