@@ -6,6 +6,8 @@ Native previews remain derivatives with their original provenance and review sta
 from __future__ import annotations
 
 import base64
+import errno
+import tempfile
 import hashlib
 import json
 from pathlib import Path
@@ -142,14 +144,26 @@ def extract_package(base_dir: str | Path, package_id: str, *,
 def _preview_file(base: Path, group_no: int, item: dict[str, Any],
                   folder: Path) -> dict[str, Any] | None:
     """Materialize a *verified* authentic preview, not an inferred illustration."""
-    rid = item["reference_id"]
     candidates = item["preview_candidates"]
     if not candidates:
         return None
+    root = base / "reference_bank"
+    for source in candidates:
+        try:
+            preview = _preview_candidate(root, group_no, item, folder, source)
+            if preview is not None:
+                return preview
+        except (ValueError, KeyError, OSError):
+            continue
+    return None
+
+
+def _preview_candidate(root: Path, group_no: int, item: dict[str, Any],
+                       folder: Path, source: dict[str, Any]) -> dict[str, Any] | None:
     from .raib_vnext import RAIBPackages
     from .reference_bank import ReferenceBank
-    root = base / "reference_bank"
-    source = candidates[0]
+
+    rid = item["reference_id"]
     if item["record_type"] == "legacy_reference":
         preview = ReferenceBank(root).preview(rid, source["id"], actor="principal")
         mime = preview["mime_type"]
@@ -196,9 +210,15 @@ def prepare_thread_evidence(base_dir: str | Path, intents: list[dict[str, Any]],
                           per_intent_limit=per_intent_limit,
                           approved_only=approved_only)
     body = render_reference_pack(result)
-    uid = _digest(_canonical(result))[:28]
-    folder = base / "reference_bank" / "thread-packs-vnext" / uid
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    parent = base / "reference_bank" / "thread-packs-vnext"
+    parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".prepare-", dir=parent) as temp:
+        return _build_thread_pack(base, result, body, parent, Path(temp) / "pack")
+
+
+def _build_thread_pack(base: Path, result: dict, body: str, parent: Path,
+                       folder: Path) -> dict:
+    folder.mkdir(mode=0o700)
     assets: list[dict[str, Any]] = []
     # Round-robin: guarantee the first available visual for each category
     # before adding further previews in any one category.
@@ -223,14 +243,29 @@ def prepare_thread_evidence(base_dir: str | Path, intents: list[dict[str, Any]],
     manifest = {"schema_version": "raib-thread-pack.v2", "search": result,
                 "preview_files": assets, "sha256_body": _digest(body.encode()),
                 "gui_verified": False, "review_status": "PENDING_OWNER_REVIEW"}
-    manifest_file = folder / "manifest.json"
+    identity = dict(manifest, preview_files=[
+        dict(asset, path=Path(asset["path"]).name) for asset in assets
+    ])
+    uid = _digest(_canonical(identity))[:28]
+    target = parent / uid
+    for asset in assets:
+        asset["path"] = str(target / Path(asset["path"]).name)
     content = _canonical(manifest)
-    if manifest_file.exists():
-        if _digest(manifest_file.read_bytes()) != _digest(content):
-            raise ValueError("evidence pack changed after creation")
-    else:
-        manifest_file.write_bytes(content)
-        manifest_file.chmod(0o400)
+    temporary_manifest = folder / "manifest.json"
+    temporary_manifest.write_bytes(content)
+    temporary_manifest.chmod(0o400)
+    manifest_file = target / "manifest.json"
+    try:
+        folder.rename(target)
+    except OSError as exc:
+        if exc.errno not in {errno.EEXIST, errno.ENOTEMPTY}:
+            raise
+        if manifest_file.is_symlink() or manifest_file.read_bytes() != content:
+            raise ValueError("evidence pack identity collision") from exc
+        for asset in assets:
+            path = Path(asset["path"])
+            if path.is_symlink() or _digest(path.read_bytes()) != asset["sha256"]:
+                raise ValueError("cached evidence preview integrity failure") from exc
     return {"pack_id": uid, "body": body, "manifest": str(manifest_file),
             "attachments": assets, "coverage": [
                 {"category": g["category"], "count": g["count"],

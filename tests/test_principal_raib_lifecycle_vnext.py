@@ -150,3 +150,30 @@ class HandoffGuardTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_preview_availability_creates_immutable_pack_revision(tmp_path, monkeypatch):
+    import hashlib
+    from pathlib import Path
+    from outer_loop import raib_evidence_vnext as evidence
+
+    result = {"groups": [{"category": "Analytics", "count": 1,
+                          "references": [{"preview_candidates": [1]}]}]}
+    monkeypatch.setattr(evidence, "search_multi", lambda *a, **kw: result)
+    monkeypatch.setattr(evidence, "render_reference_pack", lambda result: "Evidence")
+    monkeypatch.setattr(evidence, "_preview_file", lambda *a: None)
+    before = evidence.prepare_thread_evidence(tmp_path, [])
+    original = Path(before["manifest"]).read_bytes()
+
+    def available(base, number, item, folder):
+        path = folder / "chart.png"
+        data = b"synthetic image bytes"
+        path.write_bytes(data)
+        return {"path": str(path), "sha256": hashlib.sha256(data).hexdigest(),
+                "category_number": number}
+
+    monkeypatch.setattr(evidence, "_preview_file", available)
+    revised = evidence.prepare_thread_evidence(tmp_path, [])
+    assert revised["pack_id"] != before["pack_id"]
+    assert Path(before["manifest"]).read_bytes() == original
+    assert evidence.prepare_thread_evidence(tmp_path, []) == revised
