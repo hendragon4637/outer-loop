@@ -123,6 +123,7 @@ def seed_corpus(base: Path, corpus: dict[str, Any]) -> tuple[dict[str, str], dic
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr(entry, "Synthetic benchmark document " + sample["id"] +
                         "\nCategory: " + sample["category"])
+        ingest_started = time.perf_counter()
         record = packages.ingest_zip(
             archive, title=sample["title"], description=sample["description"],
             source_url="owner-upload:benchmark/" + sample["id"], source_revision="v1",
@@ -136,6 +137,8 @@ def seed_corpus(base: Path, corpus: dict[str, Any]) -> tuple[dict[str, str], dic
             "verified_members": result["verified"],
             "manifest_hash": result["manifest_hash"],
             "quality_status": packages.get(identity)["quality_status"],
+            "ingest_duration_ms": 1000 * (time.perf_counter() - ingest_started),
+            "input_bytes": archive.stat().st_size,
         }
     for sample in corpus["legacy_previews"]:
         rid = "bench-" + sample["id"]
@@ -151,6 +154,7 @@ def seed_corpus(base: Path, corpus: dict[str, Any]) -> tuple[dict[str, str], dic
             "rights": {"retain_original": True, "create_previews": True},
             "expected_sha256": digest(source.read_bytes()),
         }
+        ingest_started = time.perf_counter()
         ref = legacy.ingest(source, manifest)
         legacy.add_preview(
             rid, source, kind="authentic_native_preview",
@@ -172,6 +176,8 @@ def seed_corpus(base: Path, corpus: dict[str, Any]) -> tuple[dict[str, str], dic
             "source_sha256": ref["sha256"],
             "dimensions": list(_png_header(source.read_bytes())),
             "quality_status": legacy.get(rid, actor="principal")["review_status"],
+            "ingest_duration_ms": 1000 * (time.perf_counter() - ingest_started),
+            "input_bytes": source.stat().st_size,
         }
     return ids, provenance
 
@@ -267,9 +273,15 @@ def _run_benchmark(base: Path, corpus: dict[str, Any],
         source_id = next(
             (key for key, value in docs.items() if value == asset["reference_id"]),
             None)
+        renderer = asset.get("renderer_evidence") or {}
         if (source_id and asset.get("source_sha256") ==
                 provenance[source_id]["source_sha256"] and
-                asset.get("renderer_evidence", {}).get("is_authentic_native_content")):
+                renderer.get("original_sha256") == provenance[source_id]["source_sha256"] and
+                renderer.get("is_authentic_native_content") and
+                renderer.get("status") == "validated" and
+                renderer.get("renderer_id") and renderer.get("renderer_version") and
+                isinstance(renderer.get("recipe_sha256"), str) and
+                len(renderer["recipe_sha256"]) == 64):
             complete_provenance += 1
     count = len(attachments)
     visual = {
@@ -341,9 +353,12 @@ def _run_benchmark(base: Path, corpus: dict[str, Any],
 
 
 def _hardware() -> dict[str, Any]:
+    # Privacy-preserving host identity: enables same-device comparisons
+    # without exporting a raw hostname or local hardware identifier.
+    host = platform.node().encode("utf-8")
     return {"system": platform.system(), "release": platform.release(),
             "machine": platform.machine(), "python": platform.python_version(),
-            "cpu_count": os.cpu_count()}
+            "cpu_count": os.cpu_count(), "host_sha256": digest(host)}
 
 
 def _head(repo: Path) -> str:
@@ -466,7 +481,14 @@ def run(output_dir: str | None = None, baseline: str | None = None) -> tuple[Pat
         "corpus_kind": corpus["kind"],
         "judgments": "synthetic fully labeled fixture; NOT owner-reviewed golden set",
         "hardware": _hardware(),
-        "ingestion_ms": round(ingestion_ms, 3),
+        "fixture_seed_ms": round(ingestion_ms, 3),
+        "ingestion": {
+            "sample_count": len(identities),
+            "measured_ingest_ms": round(sum(
+                item["ingest_duration_ms"] for item in provenance.values()), 3),
+            "input_bytes": sum(item["input_bytes"] for item in provenance.values()),
+            "measurement_scope": "synthetic_fixture_bytes_and_catalog_ingest_only",
+        },
         "document_count": len(identities),
         "query_count": len(corpus["queries"]),
         "visual_cases": len(corpus["visual_queries"]),
@@ -479,6 +501,9 @@ def run(output_dir: str | None = None, baseline: str | None = None) -> tuple[Pat
         },
         **measures,
     }
+    duration_s = report["ingestion"]["measured_ingest_ms"] / 1000
+    report["ingestion"]["bytes_per_second"] = round(
+        report["ingestion"]["input_bytes"] / duration_s, 1) if duration_s > 0 else None
     report["policy"] = evaluate_policy(report, corpus["threshold_policy"])
     report["verdict"] = (
         "SYNTHETIC_PILOT_PASS_NOT_PRODUCTION_QUALITY"
