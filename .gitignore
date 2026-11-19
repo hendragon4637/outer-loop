@@ -18,3 +18,65 @@ outer-loop-home/
 
 # nested repo left by an earlier world/sim run; never part of this repo
 outer_loop/outer-loop-world/
+
+# vNext: runtime datasets and generated evidence are NEVER source artifacts.
+# Keep schemas, migrations, docs and small synthetic test fixtures tracked.
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
+*.db-journal
+/outer-loop-home/
+/runtime-data/
+/runtime-evidence/
+/run-evidence/
+/raib-data/
+/executor-data/
+/executor-evidence/
+/evidence-runtime/
+/cache-runtime/
+**/.executor-runtime/
+**/.raib-runtime/
+**/downloads-staging/
+**/materialized-staging/
+**/generated-previews/
+**/generated-recordings/
+**/evidence-blobs/
+**/cas-objects/
+*.partial
+*.download
+
+# Large binary reference/experiment assets belong in CAS, not Git.
+*.blend
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.usd
+*.usdz
+*.exr
+*.hdr
+*.ktx2
+*.mp4
+*.webm
+*.mov
+*.wav
+*.flac
+*.mp3
+*.parquet
+*.arrow
+*.feather
+*.npy
+*.npz
+*.pkl
+*.duckdb
+*.sqlite
+*.db
+# Historical tracked evidence is not removed by ignore rules.
+# Any NEW runtime evidence should be kept outside docs/evidence too.
+/docs/evidence/
+/raib-phase*/
+/raib-production-*/
+/raib-automated-collection/

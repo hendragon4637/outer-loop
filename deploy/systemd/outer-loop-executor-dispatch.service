@@ -1,0 +1,15 @@
+[Unit]
+Description=Outer Loop vNext Plannotator task admission (oneshot)
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aipc/meta-outer-loop-system
+Environment=OUTER_LOOP_ENABLE_EXECUTOR_VNEXT=1
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.plannotator_dispatch_vnext --config /home/aipc/.config/outer-loop/executor-dispatch.json poll
+TimeoutStartSec=80
+MemoryMax=256M
+MemorySwapMax=0
+TasksMax=64
+NoNewPrivileges=true

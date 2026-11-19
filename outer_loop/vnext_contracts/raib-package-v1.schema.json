@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RAIB package with member-level hashes",
+  "type": "object",
+  "required": [
+    "package_id",
+    "title",
+    "source_url",
+    "source_revision",
+    "license",
+    "original_archive_sha256",
+    "manifest_hash",
+    "quality_status",
+    "members"
+  ],
+  "properties": {
+    "package_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "source_url": {
+      "type": "string"
+    },
+    "source_revision": {
+      "type": "string"
+    },
+    "license": {
+      "type": "string"
+    },
+    "original_archive_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "quality_status": {
+      "enum": [
+        "PENDING",
+        "REJECTED",
+        "APPROVED"
+      ]
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "relative_path",
+          "sha256",
+          "size_bytes",
+          "license"
+        ],
+        "properties": {
+          "relative_path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "license": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

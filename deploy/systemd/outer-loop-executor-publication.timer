@@ -1,0 +1,11 @@
+[Unit]
+Description=Retry pending executor Plannotator publication receipts
+
+[Timer]
+OnBootSec=75s
+OnUnitInactiveSec=2min
+Persistent=true
+Unit=outer-loop-executor-publication.service
+
+[Install]
+WantedBy=timers.target

@@ -3254,6 +3254,79 @@ def harness_list(limit: int = 100) -> dict:
     return {"experiments": _hopt().list_experiments(max(1, min(limit, 1000)))}
 
 
+
+# ---------------------------------------------------------------------------
+# vNext: explicit opt-in native Claude executor and additive RAIB package reads.
+# Retired OpenCode/Promptfoo entrypoints remain retired.
+# ---------------------------------------------------------------------------
+
+@_tool()
+def executor_vnext_enqueue(project_id: str, run_id: str, target: str, task: str,
+                           thread_id: str, playbooks: list[str] | None = None,
+                           timeout_s: int = 3600, max_turns: int = 48,
+                           resume_session_id: str = "") -> dict:
+    """Enqueue an asynchronous aipc-native Claude Code run (feature-flagged)."""
+    from .mcp_roles import require_role
+    from .executor_vnext import enqueue
+    require_role("factory-builder")
+    result = enqueue(BASE_DIR, project_id=project_id, run_id=run_id, target=target,
+                     task=task, thread_id=thread_id, playbooks=playbooks or [],
+                     timeout_s=timeout_s, max_turns=max_turns,
+                     resume_session_id=resume_session_id)
+    return {"job_id": result["job_id"], "status": result["status"],
+            "deduplicated": result.get("deduplicated", False)}
+
+
+@_tool()
+def executor_vnext_status(job_id: str) -> dict:
+    """Read the native executor job and publication state."""
+    row = jobstore_mod.get(BASE_DIR, job_id)
+    if not row or row.get("tool") != "executor_vnext_run":
+        raise ValueError("unknown executor job")
+    args = row["args"]
+    from .executor_evidence import EvidenceRun
+    ev = EvidenceRun(BASE_DIR, args["project_id"], args["run_id"])
+    publication = (json.loads(ev.publication_path.read_text())
+                   if ev.publication_path.exists() else {"status": "NOT_PUBLISHED"})
+    return {"job_id": job_id, "queue_state": row["status"],
+            "project_id": args["project_id"], "run_id": args["run_id"],
+            "publication": publication}
+
+
+@_tool()
+def reference_package_vnext_search(query: str = "", limit: int = 20,
+                                   approved_only: bool = False,
+                                   include_legacy: bool = False) -> dict:
+    """Search new package records and optionally indexed legacy RAIB references."""
+    from .raib_vnext import RAIBPackages
+    bank = RAIBPackages(BASE_DIR / "reference_bank")
+    result = {"packages": bank.search(query, limit, approved_only=approved_only)}
+    if include_legacy:
+        result["legacy"] = bank.search_legacy(query, limit, approved_only=approved_only)
+    return result
+
+
+@_tool()
+def reference_package_vnext_preprocess(package_id: str, *,
+                                      enable_native: bool = False,
+                                      limit: int = 12) -> dict:
+    """Queue only a bounded, audited native preview task. No quality promotion."""
+    from .mcp_roles import require_role
+    from .raib_preprocess_vnext import enqueue_processing
+    require_role("factory-builder")
+    result = enqueue_processing(BASE_DIR, package_id,
+                                enable_native=enable_native, limit=limit)
+    return {"job_id": result["job_id"], "status": result["status"],
+            "deduplicated": result.get("deduplicated", False)}
+
+
+@_tool()
+def reference_package_vnext_get(package_id: str) -> dict:
+    """Read a package manifest including source hashes, rights, and members."""
+    from .raib_vnext import RAIBPackages
+    return RAIBPackages(BASE_DIR / "reference_bank").get(package_id)
+
+
 # ---------------------------------------------------------------------------
 # entrypoint
 # ---------------------------------------------------------------------------

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Executor Evidence v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "run_id",
+    "status",
+    "independent_reviewed",
+    "raib_promoted",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "executor-evidence.v1"
+    },
+    "project_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "RUNNING",
+        "SELF_EVALUATED_PASS",
+        "INCOMPLETE",
+        "BLOCKED",
+        "FAILED"
+      ]
+    },
+    "independent_reviewed": {
+      "type": "boolean"
+    },
+    "raib_promoted": {
+      "type": "boolean"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "sha256",
+          "size_bytes",
+          "kind",
+          "original",
+          "source_ref"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string"
+          },
+          "original": {
+            "type": "boolean"
+          },
+          "source_ref": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

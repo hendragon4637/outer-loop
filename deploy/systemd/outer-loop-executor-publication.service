@@ -1,0 +1,14 @@
+[Unit]
+Description=Outer Loop vNext Plannotator evidence publication retry
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aipc/meta-outer-loop-system
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.executor_publication_vnext
+TimeoutStartSec=180
+MemoryMax=384M
+MemorySwapMax=0
+TasksMax=64
+NoNewPrivileges=true

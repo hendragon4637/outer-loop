@@ -1,0 +1,12 @@
+[Unit]
+Description=Poll registered Plannotator task threads for Outer Loop vNext
+
+[Timer]
+OnBootSec=45s
+OnUnitInactiveSec=30s
+AccuracySec=5s
+Persistent=true
+Unit=outer-loop-executor-dispatch.service
+
+[Install]
+WantedBy=timers.target

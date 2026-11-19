@@ -1,0 +1,14 @@
+{
+  "schema_version": "executor-dispatch.v1",
+  "plannotator_cli": "/home/aipc/.local/bin/plannotator",
+  "plannotator_session": "outer-loop-dispatcher",
+  "threads": [
+    {
+      "thread_id": "REPLACE_WITH_EXISTING_THREAD_ID",
+      "project_id": "REPLACE_WITH_FACTORY_PROJECT_ID",
+      "target": "workspace",
+      "allow_human": true,
+      "allowed_agent_sessions": ["claude-desktop-principal"]
+    }
+  ]
+}
