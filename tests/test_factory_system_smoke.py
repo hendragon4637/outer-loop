@@ -363,3 +363,74 @@ def test_smoke_09_lifecycle_handoff_fails_closed(offline):
             expected_commit_sha="a" * 40, gate_evidence_ref="caller-claim",
             approval_ref="caller-claim", evidence_manifest_sha256="a" * 64)
     assert os.getenv("OUTER_LOOP_ENABLE_EXECUTOR_LIFECYCLE_VNEXT") == "0"
+
+
+def test_smoke_10_north_star_and_playbook_admission(offline, monkeypatch):
+    """Real North Star edit and explicit playbook gate in disposable Git."""
+    from outer_loop import backlog_graph, playbook_activation as activation
+    from outer_loop.intelligence import dependency_placement as placement
+
+    workspace = _seed_project(offline, "smoke-intake")
+    north_star = {
+        "purpose": "Verify the isolated factory lifecycle",
+        "stakeholders": [
+            {"id": "persona", "name": "Fixture Owner", "role": "owner",
+             "disposition": "neutral"}],
+        "capabilities": [
+            {"id": "cap-1", "statement": "Build and verify a fixture"}],
+        "acceptance_criteria": [
+            {"id": "north-1", "persona_id": "persona",
+             "target_id": "cap-1", "statement": "Fixture passes",
+             "classification": "structural"}],
+    }
+    result = backlog_graph.update_north_star(
+        offline, "smoke-intake", north_star)
+    assert result["purpose"] == north_star["purpose"]
+    assert git_ops.get_commit_sha(workspace)
+    draft = backlog_graph.build_backlog_graph(
+        backlog_graph.build_backlog_checkpointer(str(offline / "backlog.db")))
+    _, cfg = backlog_graph.start_backlog_draft(
+        draft, project_id="smoke-intake", base_dir=offline)
+    assert draft.get_state(cfg).next == ("await_elicitation",)
+
+    monkeypatch.setenv("OUTER_LOOP_REQUIRE_PLAYBOOK_ACTIVATION", "1")
+    with pytest.raises(activation.ActivationRefused, match="PLAYBOOK_ACTIVATION_REQUIRED"):
+        activation.require(offline, "smoke-intake", "task-1")
+
+    catalog = json.loads(placement.DEFAULT_MANIFEST.read_text())
+    identities = {row["id"]: row for row in catalog["capabilities"]}
+    selected = ("factory-mcp", "bmad")
+    observations = {"observations": [
+        {"capability_id": cid,
+         "installation_host": identities[cid]["installation_host"],
+         "execution_host": identities[cid]["execution_host"],
+         "invocation_host": identities[cid]["invocation_host"],
+         "readiness_probe": identities[cid]["readiness_probe"],
+         "status": "pass", "evidence": "simulated-probe://" + cid,
+         "verified_by": "external-client-attested"}
+        for cid in selected]}
+    proposal = activation.propose(
+        offline, "smoke-intake", "task-1", domain="software_engineering",
+        primary_method="bmad", selected_capabilities=list(selected),
+        observations=observations, command="/bmad",
+        command_discovery_ref="simulated-client://smoke/commands",
+        rationale="factory smoke deterministic test")
+    with pytest.raises(activation.ActivationRefused):
+        activation.record_invocation(
+            offline, "smoke-intake", "task-1", command="/bmad",
+            invocation_ref="simulated-client://smoke/invocation",
+            client="simulated-claude-desktop")
+    activation.approve(
+        offline, "smoke-intake", "task-1",
+        proposal_sha256=proposal["proposal_sha256"], command="/bmad",
+        approved_by="Simulated owner (NOT real approval)")
+    activation.record_invocation(
+        offline, "smoke-intake", "task-1", command="/bmad",
+        invocation_ref="simulated-client://smoke/invocation",
+        client="simulated-claude-desktop")
+    assert activation.require(offline, "smoke-intake", "task-1")["status"] == "activated"
+    g = _graph(offline)
+    _, run_cfg = graph.start_run(
+        g, project_id="smoke-intake", run_number=1, base_dir=offline,
+        task_spec_id="task-1", enable_evaluation_plan=False)
+    assert g.get_state(run_cfg).next == ("await_inner_loop",)
