@@ -47,3 +47,36 @@ outer_loop/outer-loop-world/
 **/cas-objects/
 *.partial
 *.download
+
+# Large binary reference/experiment assets belong in CAS, not Git.
+*.blend
+*.glb
+*.gltf
+*.fbx
+*.obj
+*.usd
+*.usdz
+*.exr
+*.hdr
+*.ktx2
+*.mp4
+*.webm
+*.mov
+*.wav
+*.flac
+*.mp3
+*.parquet
+*.arrow
+*.feather
+*.npy
+*.npz
+*.pkl
+*.duckdb
+*.sqlite
+*.db
+# Historical tracked evidence is not removed by ignore rules.
+# Any NEW runtime evidence should be kept outside docs/evidence too.
+/docs/evidence/
+/raib-phase*/
+/raib-production-*/
+/raib-automated-collection/
