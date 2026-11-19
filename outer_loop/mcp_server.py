@@ -3303,6 +3303,20 @@ def reference_package_vnext_search(query: str = "", limit: int = 20,
 
 
 @_tool()
+def reference_package_vnext_preprocess(package_id: str, *,
+                                      enable_native: bool = False,
+                                      limit: int = 12) -> dict:
+    """Queue only a bounded, audited native preview task. No quality promotion."""
+    from .mcp_roles import require_role
+    from .raib_preprocess_vnext import enqueue_processing
+    require_role("factory-builder")
+    result = enqueue_processing(BASE_DIR, package_id,
+                                enable_native=enable_native, limit=limit)
+    return {"job_id": result["job_id"], "status": result["status"],
+            "deduplicated": result.get("deduplicated", False)}
+
+
+@_tool()
 def reference_package_vnext_get(package_id: str) -> dict:
     """Read a package manifest including source hashes, rights, and members."""
     from .raib_vnext import RAIBPackages
