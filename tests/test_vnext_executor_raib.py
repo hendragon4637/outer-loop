@@ -144,6 +144,21 @@ def test_additive_raib_package_and_materialization(tmp_path):
     assert bank.verify(entry["package_id"])["verified"] == 2
     assert bank.search("wolf")[0]["package_id"] == entry["package_id"]
     assert bank.search("wolf", approved_only=True) == []
+    with pytest.raises(ValueError, match="human confirmation"):
+        bank.review_package(entry["package_id"], reviewed_manifest_hash=entry["manifest_hash"],
+                            decision="APPROVE", reviewer="owner", approval_ref="test")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        bank.review_package(entry["package_id"], reviewed_manifest_hash="0" * 64,
+                            decision="APPROVE", reviewer="owner", approval_ref="test",
+                            human_confirmed=True)
+    approved = bank.review_package(entry["package_id"],
+                                   reviewed_manifest_hash=entry["manifest_hash"],
+                                   decision="APPROVE", reviewer="owner",
+                                   approval_ref="explicit-synthetic-owner-review",
+                                   human_confirmed=True)
+    assert approved["quality_status"] == "APPROVED"
+    assert approved["independent"] is False
+    assert bank.search("wolf", approved_only=True)[0]["package_id"] == entry["package_id"]
     again = bank.ingest_zip(zip_path, title="Wolf animation",
                             description="Rigged quadruped attack",
                             source_url="owner-upload:quaternius",
