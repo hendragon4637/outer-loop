@@ -32,8 +32,10 @@ def _inside(root: Path, relative: str) -> Path:
     if not isinstance(relative, str) or not relative or Path(relative).is_absolute():
         raise ValueError("file must be a relative staging path")
     path = root / relative
-    if path.is_symlink() or not path.resolve(strict=True).is_relative_to(root):
-        raise ValueError("file outside or symlinked from staging root")
+    if path.is_symlink():
+        raise ValueError("symlinked file is forbidden")
+    if not path.resolve(strict=False).is_relative_to(root):
+        raise ValueError("file outside staging root")
     if not path.is_file() or not 0 < path.stat().st_size <= MAX_BYTES:
         raise ValueError("missing, oversized or invalid visual evidence file")
     return path
