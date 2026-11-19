@@ -1,0 +1,91 @@
+"""Outer Loop Principal tool-routing contract (advisory, never an authorization).
+
+This makes the preferred MCP-first workflow discoverable to Claude Desktop.
+It does not claim to constrain the model, grant permissions or start jobs.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+STAGES = (
+    {"stage": "orient", "tools": ["run_status", "job_list", "backlog_list"],
+     "rule": "Read existing factory state before planning. Never infer missing records."},
+    {"stage": "register", "tools": ["init_project", "northstar_edit", "draft_start", "backlog_list"],
+     "rule": "Use factory project, North Star and task-spec records. Reuse existing IDs."},
+    {"stage": "references", "tools": [
+        "reference_search_vnext_multi", "reference_get", "reference_preview",
+        "reference_package_vnext_get", "reference_evidence_vnext_publish"],
+     "rule": "Search EACH owner-requested domain; distinguish pending from approved. Publish verifiable previews, not only IDs."},
+    {"stage": "run_prepare", "tools": [
+        "playbook_activation_propose", "run_start", "run_status", "run_submit_evaluation_plan"],
+     "rule": "Bind a real task spec and factory worktree; preserve manifest version and approval."},
+    {"stage": "delegate", "tools": ["executor_vnext_enqueue", "executor_vnext_status"],
+     "rule": "Requires explicit owner approval. A planning message must never be formatted as an executable dispatcher command."},
+    {"stage": "resume", "tools": ["executor_vnext_lifecycle_handoff", "run_resume", "run_status"],
+     "rule": "Do not translate a Claude self-PASS into a verified gate. Require actual test evidence and check state."},
+    {"stage": "evaluate", "tools": [
+        "run_submit_evaluation_plan", "run_submit_external_review", "run_status",
+        "promote_from_github"],
+     "rule": "Honor pauses, authenticated reviewer separation and release gates. Never auto-merge or auto-promote."},
+)
+SHELL_EXCEPTIONS = (
+    "MCP is unavailable or returns an unsupported operation",
+    "read-only diagnostics that have no equivalent Outer Loop MCP tool",
+    "explicitly owner-authorized operational repair or deployment",
+)
+
+
+def principal_contract() -> dict[str, Any]:
+    """Return the exact, current preferred tool route; read-only."""
+    return {
+        "schema_version": "principal-operating-contract.v2",
+        "priority": "outer-loop MCP first; AI-device-shell is an exception",
+        "stages": [dict(s) for s in STAGES],
+        "shell_exceptions": list(SHELL_EXCEPTIONS),
+        "approval_boundary": (
+            "Planning, catalog search and thread evidence may precede approval; "
+            "enqueue, production edits, merge, deployment and promotion may not."
+        ),
+        "plannotator": (
+            "One registered project thread from intake through acceptance. "
+            "Use verified preview attachments and explicit gaps for every requested category. "
+            "Plannotator is not the CAS or executor evidence store."
+        ),
+        "execution_boundary": (
+            "Executor SELF_EVALUATED_PASS is not a factory acceptance gate. "
+            "Factory evaluation and independent review remain separate."
+        ),
+        "notes": (
+            "Contract is guidance to be placed in Claude Desktop Project instructions; "
+            "it is not a server-side policy enforcement mechanism."
+        ),
+    }
+
+
+def summarize_stage(run_status: dict[str, Any] | None, job_status: dict[str, Any] | None) -> dict[str, Any]:
+    """No side effects: identify the next supported transition and missing proof."""
+    run = run_status or {}
+    job = job_status or {}
+    phase = str(run.get("phase") or "uninitialized")
+    queue = str(job.get("queue_state") or "not_enqueued")
+    answer = {"run_phase": phase, "executor_queue": queue,
+              "ready_to_delegate": False, "next": "", "blockers": []}
+    if phase == "uninitialized":
+        answer["next"] = "init_project / task spec / run_start"
+        answer["blockers"].append("factory run has not been verified")
+    elif phase == "awaiting_harness":
+        if queue == "not_enqueued":
+            answer["next"] = "obtain owner approval, then executor_vnext_enqueue"
+            answer["ready_to_delegate"] = True
+        elif queue in ("queued", "running"):
+            answer["next"] = "poll executor_vnext_status and await evidence"
+        else:
+            answer["next"] = "validate gate and use executor_vnext_lifecycle_handoff"
+            answer["blockers"].append("real test gate receipt and worktree commit required")
+    elif phase == "awaiting_evaluation_plan":
+        answer["next"] = "run_submit_evaluation_plan with frozen criteria"
+    elif phase == "finished":
+        answer["next"] = "review recorded outcome; do not infer merge authorization"
+    else:
+        answer["next"] = "follow run_status.next_action and existing gates"
+    return answer
