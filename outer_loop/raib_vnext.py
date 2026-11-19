@@ -7,6 +7,7 @@ Quality starts PENDING; derivatives never become approved exemplars by ingest.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import json
 import os
@@ -16,6 +17,7 @@ import sqlite3
 import stat
 import tempfile
 import zipfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, BinaryIO
@@ -47,6 +49,20 @@ def relative_name(name: str) -> str:
     if len(path.parts) > 16 or len(name) > 512:
         raise ValueError("package member path exceeds policy")
     return path.as_posix()
+
+
+@contextmanager
+def _owner_write(directory_fd: int):
+    """Temporarily add owner write permission and restore the exact mode."""
+    mode = stat.S_IMODE(os.fstat(directory_fd).st_mode)
+    if mode & stat.S_IWUSR:
+        yield
+        return
+    os.fchmod(directory_fd, mode | stat.S_IWUSR)
+    try:
+        yield
+    finally:
+        os.fchmod(directory_fd, mode)
 
 
 class RAIBPackages:
@@ -161,19 +177,55 @@ class RAIBPackages:
             if size == 0:
                 raise ValueError("empty asset refused")
             key = h.hexdigest()
-            target = self.blob_path(key, derivative=derivative)
-            target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-            if target.exists():
-                if (target.is_symlink() or target.stat().st_size != size or
-                        hashlib.sha256(target.read_bytes()).hexdigest() != key):
-                    raise ValueError("existing CAS object integrity failure")
-            else:
-                # Hard link is atomic, refuses accidental replacement.
-                os.link(temp, target)
-                target.chmod(0o400)
+            self._link_object(temp, key, size, derivative=derivative)
             return key, size
         finally:
             Path(temp).unlink(missing_ok=True)
+
+    def _link_object(self, temp: str, key: str, size: int, *, derivative: bool) -> None:
+        root = self.derived if derivative else self.objects
+        # Share the legacy collector's lock so neither writer observes the
+        # other's temporary directory permissions as the baseline mode.
+        lock_fd = os.open(self.root / ".collector-ingest.lock",
+                          os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(lock_fd, "rb") as lock:
+            if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+                raise ValueError("invalid CAS ingest lock")
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+            root_fd = os.open(root, flags)
+            try:
+                try:
+                    shard_fd = os.open(key[:2], flags, dir_fd=root_fd)
+                except FileNotFoundError:
+                    root_mode = stat.S_IMODE(os.fstat(root_fd).st_mode)
+                    with _owner_write(root_fd):
+                        os.mkdir(key[:2], root_mode & 0o777, dir_fd=root_fd)
+                    shard_fd = os.open(key[:2], flags, dir_fd=root_fd)
+                    # Match the directory policy exactly despite process umask.
+                    try:
+                        os.fchmod(shard_fd, root_mode & 0o777)
+                    except BaseException:
+                        os.close(shard_fd)
+                        raise
+                try:
+                    try:
+                        obj_fd = os.open(key, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK,
+                                         dir_fd=shard_fd)
+                    except FileNotFoundError:
+                        with _owner_write(shard_fd):
+                            os.link(temp, key, dst_dir_fd=shard_fd)
+                        os.fsync(shard_fd)
+                    else:
+                        with os.fdopen(obj_fd, "rb") as obj:
+                            info = os.fstat(obj.fileno())
+                            if (not stat.S_ISREG(info.st_mode) or info.st_size != size
+                                    or hashlib.file_digest(obj, "sha256").hexdigest() != key):
+                                raise ValueError("existing CAS object integrity failure")
+                finally:
+                    os.close(shard_fd)
+            finally:
+                os.close(root_fd)
 
     def ingest_zip(self, archive: str | Path, *, title: str, description: str,
                    source_url: str, source_revision: str, license: str,
