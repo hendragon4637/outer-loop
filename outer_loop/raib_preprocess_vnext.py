@@ -104,16 +104,53 @@ def preprocess_package(bank: RAIBPackages, package_id: str, *,
     return outputs
 
 
+
+
+def execute_job(*, base_dir: str | Path, package_id: str,
+                project_id: str = "raib-processing", enable_native: bool = False, limit: int = 12) -> dict:
+    """Named worker target; bounded, deterministic stage with no model calls."""
+    if os.environ.get("OUTER_LOOP_ENABLE_RAIB_VNEXT") != "1":
+        raise RuntimeError("RAIB vNext processing disabled")
+    root = Path(base_dir).resolve(strict=True) / "reference_bank"
+    bank = RAIBPackages(root)
+    results = preprocess_package(bank, package_id, enable_native=enable_native, limit=limit)
+    return {"package_id": package_id, "results": results,
+            "all_succeeded": all(r["status"] == "PREVIEW_REGISTERED_PENDING_REVIEW"
+                                 for r in results)}
+
+
+def enqueue_processing(base_dir: str | Path, package_id: str, *,
+                       enable_native: bool = False, limit: int = 12) -> dict:
+    if os.environ.get("OUTER_LOOP_ENABLE_RAIB_VNEXT") != "1":
+        raise RuntimeError("RAIB vNext processing disabled")
+    if not 1 <= limit <= MAX_OPERATORS:
+        raise ValueError("invalid processing limit")
+    from . import jobstore
+    bank = RAIBPackages(Path(base_dir).resolve(strict=True) / "reference_bank")
+    bank.get(package_id)
+    args = {"project_id": "raib-processing", "package_id": package_id,
+            "enable_native": bool(enable_native), "limit": limit}
+    return jobstore.enqueue(Path(base_dir), "raib_vnext_preprocess", args,
+                            key=f"raib-vnext:{package_id}:{enable_native}:{limit}",
+                            max_attempts=1)
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", default="/opt/aipc/meta-outer-loop-system/outer-loop-home/reference_bank")
     ap.add_argument("--package-id", required=True)
     ap.add_argument("--enable-native", action="store_true")
     ap.add_argument("--limit", type=int, default=12)
+    ap.add_argument("--enqueue", action="store_true")
+    ap.add_argument("--base-dir", default="/opt/aipc/meta-outer-loop-system/outer-loop-home")
     args = ap.parse_args(argv)
-    bank = RAIBPackages(args.root)
-    print(json.dumps(preprocess_package(bank, args.package_id,
-                                       enable_native=args.enable_native, limit=args.limit), indent=2))
+    if args.enqueue:
+        output = enqueue_processing(args.base_dir, args.package_id,
+                                    enable_native=args.enable_native, limit=args.limit)
+    else:
+        bank = RAIBPackages(args.root)
+        output = preprocess_package(bank, args.package_id,
+                                    enable_native=args.enable_native, limit=args.limit)
+    print(json.dumps(output, indent=2))
     return 0
 
 
