@@ -121,6 +121,8 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
         command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=False, bufsize=0, start_new_session=True,
     )
+    from . import rails
+    child_ctx = rails.track_child(process)
     assert process.stdout is not None
     selector.register(process.stdout, selectors.EVENT_READ)
     session_id = ""
@@ -185,6 +187,7 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
     finally:
         selector.close()
         process.stdout.close()
+        rails.untrack_child(child_ctx, process)
 
 
 def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
