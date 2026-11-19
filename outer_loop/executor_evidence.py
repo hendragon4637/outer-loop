@@ -181,9 +181,9 @@ class EvidenceRun:
         # Always include the manifest, even for a failure with no media.
         attachments = [str(self.manifest_path)] + attachments[:MAX_ATTACHMENTS - 1]
         text = (f"## Executor result: {doc['status']}\n\n"
-                f"Project: \`{doc['project_id']}\` · Run: \`{doc['run_id']}\`\n\n"
+                f"Project: `{doc['project_id']}` · Run: `{doc['run_id']}`\n\n"
                 f"Verified evidence files: **{checked['verified']}**.\n\n"
-                f"Manifest SHA-256: \`{checked['manifest_sha256']}\`.\n\n"
+                f"Manifest SHA-256: `{checked['manifest_sha256']}`.\n\n"
                 "This is executor-produced evidence, **not independent review or RAIB promotion**.")
         pending = {"status": "PUBLISH_PENDING", "thread_id": thread_id,
                    "idempotency_key": key, "manifest_sha256": checked["manifest_sha256"]}
