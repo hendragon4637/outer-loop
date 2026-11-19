@@ -60,7 +60,9 @@ def _test_results(junit: Path) -> dict[str, dict[str, Any]]:
     rows: dict[str, dict[str, Any]] = {}
     for item in root.iter("testcase"):
         name = item.attrib.get("name", "")
-        failure = item.find("failure") or item.find("error")
+        failure = item.find("failure")
+        if failure is None:
+            failure = item.find("error")
         skipped = item.find("skipped")
         status = "FAIL" if failure is not None else "SKIP" if skipped is not None else "PASS"
         rows[name] = {"status": status,
