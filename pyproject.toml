@@ -32,7 +32,7 @@ include = ["outer_loop*"]
 dependencies = {file = ["outer_loop/requirements.txt"]}
 
 [tool.setuptools.package-data]
-outer_loop = ["*.md", "registries/*.json", "capability_rules/*.yml", "playbooks/**/*.md", "playbooks/*.json", "intelligence/*.yaml", "intelligence/*.md", "intelligence/schemas/*.json", "intelligence/harness_optimization/templates/*.json", "raib_collection_contracts/*.json"]
+outer_loop = ["*.md", "registries/*.json", "capability_rules/*.yml", "playbooks/**/*.md", "playbooks/*.json", "intelligence/*.yaml", "intelligence/*.md", "intelligence/schemas/*.json", "intelligence/harness_optimization/templates/*.json", "raib_collection_contracts/*.json", "vnext_contracts/*.json"]
 
 [tool.pytest.ini_options]
 # Generated candidate and audit worktrees are separate projects with independent
