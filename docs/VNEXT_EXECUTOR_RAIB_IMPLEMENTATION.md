@@ -181,7 +181,7 @@ Then a **real headless Claude canary**, Plannotator thread read-back and
 human-visible previews, duplicate dispatch/replay, worker restart and publication
 outbox retry. Record actual failures and repair via new PR, not hidden edits.
 
-RAIB canary: create a small CC0 test ZIP with model+texture files, ingest, verify,
+RAIB canary: on an isolated copy run `raib_vnext reindex-legacy`, confirm v3 source rows unchanged; create a small CC0 test ZIP with model+texture files, ingest, verify,
 re-ingest, materialize, generate real source preview; confirm hashes and v3 legacy
 record counts unchanged. Separately test oversized/malicious archives.
 
@@ -194,8 +194,7 @@ record counts unchanged. Separately test oversized/malicious archives.
   reconcile process state and be given an explicit resume.
 - Source adapters for all nine RAIB sites and an end-to-end automatic augmentation
   approval workflow are not implemented by this one PR.
-- FTS5 currently indexes new logical vNext packages, not every historical v3 row.
-  Original `reference_search` continues serving historical records.
+- An explicit `reindex-legacy` operation rebuilds historical v3 FTS5 metadata in additive tables, but has not been validated on the live catalog. Original `reference_search` remains available.
 - Artifact-level mixed-license manifests require an extension: a package-wide
   declared license is insufficient to promote mixed-license material.
 - GUI attachment rendering and actual subagent quality need independent checks.
