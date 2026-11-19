@@ -1,0 +1,86 @@
+{
+  "schema_version": "factory-role-scope.v1",
+  "kind": "design_and_test_contract_not_acl",
+  "reviewed_against": [
+    "outer_loop/mcp_roles.py",
+    "outer_loop/runtime_guardrails.py",
+    "outer_loop/principal_contract_vnext.py",
+    "outer_loop/executor_lifecycle_vnext.py",
+    "outer_loop/graph.py",
+    "outer_loop/raib_vnext.py"
+  ],
+  "model": {
+    "human_owner": {
+      "scope": "Approve exact project manifest/version, RAIB rights and quality promotions, deployments and exception decisions",
+      "credential": "Human approval provenance; not an MCP token role",
+      "must_not": ["Claim independent technical evaluation solely by approving"]
+    },
+    "principal": {
+      "scope": "Orchestrate project, North Star, backlog, playbooks, source selection, run_start, delegation and presentation",
+      "credential": "Client workflow, NOT an automatically authenticated role",
+      "must_not": ["Treat device shell as default", "Treat owner discussion as executable approval", "Claim independently verified PASS"]
+    },
+    "executor_lead": {
+      "scope": "Bounded implementation in factory run-N worktree; may coordinate Builder, Tester and internal Reviewer",
+      "credential": "Native Claude Code process under aipc; not an independent factory reviewer",
+      "must_not": ["Merge", "Deploy", "Approve RAIB", "Self-certify factory acceptance"]
+    },
+    "builder": {
+      "scope": "Worktree implementation and builder submission",
+      "credential": "factory-builder (strict HTTP MCP role where applicable)",
+      "must_not": ["Submit independent external review", "Bypass run-level authorization"]
+    },
+    "tester": {
+      "scope": "Run deterministic checks and hash actual evidence for a pinned commit",
+      "credential": "Operational responsibility, not a dedicated MCP token role",
+      "must_not": ["Infer PASS from executor prose", "Declare independence without separation"]
+    },
+    "internal_reviewer": {
+      "scope": "Inspect/repair defects within the Executor inner-loop",
+      "credential": "Executor's own workflow; NOT factory-reviewer",
+      "must_not": ["Submit independent external acceptance", "Promote build"]
+    },
+    "external_reviewer": {
+      "scope": "Submit scoped independent findings against frozen criteria and commit",
+      "credential": "factory-reviewer (strict HTTP MCP role), distinct client/session from builder",
+      "must_not": ["Build", "Dispatch jobs", "Modify project", "Assert cryptographic independence from a token alone"]
+    },
+    "raib_curator": {
+      "scope": "Verify rights, CAS, extraction and source-derived preview provenance; request human quality decision",
+      "credential": "Operational responsibility, not automatically a dedicated MCP role",
+      "must_not": ["Auto-approve PENDING references", "Execute untrusted source content"]
+    },
+    "factory_gate": {
+      "scope": "Enforce roles, pinned runtime mode, acceptance criteria, evidence, review interrupts, promotion rails",
+      "credential": "Server-side graph/runtime guardrails, not a conversational agent",
+      "must_not": ["Convert self-PASS to independent reviewer receipt"]
+    },
+    "learning_observer": {
+      "scope": "Read verified milestone and FIES/REA candidates, preserve attribution, record eligibility",
+      "credential": "FIES records and explicit learning mode",
+      "must_not": ["Auto-run paid experiments", "Promote findings from unsupported self-attestation"]
+    },
+    "bridge_integrator": {
+      "scope": "Isolated development/testing and separately authorized source deployment",
+      "credential": "Temporary human-authorized operational capability, not Principal/reviewer authority",
+      "must_not": ["Operate user's pending project", "Change protected production state during offline smoke", "Assume deployment authorization from test PASS"]
+    }
+  },
+  "authority_matrix": [
+    {"operation": "init_project", "orchestrator": "principal", "enforced_by": "factory tools", "review_required": "owner policy"},
+    {"operation": "reference_package_vnext_extract", "orchestrator": "raib_curator", "enforced_by": "CAS/rights and role on persist", "review_required": "no promotion"},
+    {"operation": "executor_vnext_enqueue", "orchestrator": "principal", "enforced_by": "run identity and owner-approved intent", "review_required": "owner before dispatch"},
+    {"operation": "run_resume", "orchestrator": "builder", "enforced_by": "factory-builder in strict mode + graph guard", "review_required": "verified test gate"},
+    {"operation": "run_submit_external_review", "orchestrator": "external_reviewer", "enforced_by": "factory-reviewer in strict mode", "review_required": "distinct reviewed commit and criteria"},
+    {"operation": "reference quality promotion", "orchestrator": "raib_curator", "enforced_by": "human-confirmed review of manifest hash", "review_required": "explicit human review"},
+    {"operation": "promote_from_github", "orchestrator": "principal", "enforced_by": "Git/rails/test gates", "review_required": "applicable merge and deployment policy"},
+    {"operation": "FIES/REA candidate learning", "orchestrator": "learning_observer", "enforced_by": "learning mode and eligibility", "review_required": "independent attribution for claims"}
+  ],
+  "critical_limits": [
+    "This file is a specification and test oracle, never an authorization middleware.",
+    "The Principal is not intrinsically identical to a factory-builder token.",
+    "The Tester and internal Reviewer are not independent external reviewers.",
+    "Strict MCP identities are transport and token-specific; a supplied actor label is not proof.",
+    "The gated lifecycle connector remains disabled in production until trusted approval/test attestation is verified."
+  ]
+}
