@@ -11,16 +11,20 @@ from pathlib import Path
 from typing import Any
 import os
 import re
+import fcntl
 
 from . import graph as graph_mod
 from . import git_ops, jobstore, status as status_mod
 from .executor_evidence import EvidenceRun
 
+PROJECT_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,95}$")
 RUN_TARGET = re.compile(r"^run-([1-9][0-9]{0,7})$")
 SHA = re.compile(r"^[a-fA-F0-9]{40}$")
 
 
 def _factory_run(base: Path, project_id: str, target: str):
+    if not PROJECT_ID.fullmatch(project_id):
+        raise ValueError("invalid project identity")
     match = RUN_TARGET.fullmatch(target)
     if not match:
         raise ValueError("only factory-managed run-N worktrees can be resumed")
@@ -108,6 +112,9 @@ def handoff(base_dir: str | Path, job_id: str, *,
         raise ValueError("cannot record a passed gate for incomplete executor")
     if expected_commit_sha.lower() != readiness["commit_sha"].lower():
         raise ValueError("worktree HEAD differs from expected review commit")
+    evidence_file = base / "executor-evidence" / args["project_id"] / args["run_id"] / "manifest.json"
+    if evidence_file.is_symlink() or not evidence_file.is_file():
+        raise ValueError("executor evidence manifest is missing")
     verified = EvidenceRun(base, args["project_id"], args["run_id"]).verify()
     if verified["manifest_sha256"] != evidence_manifest_sha256:
         raise ValueError("executor evidence manifest hash mismatch")
@@ -127,13 +134,21 @@ def handoff(base_dir: str | Path, job_id: str, *,
     }
     if authenticated_builder:
         submission["builder_session_id"] = authenticated_builder
-    # graph.resume_run enforces the project's pinned runtime mode and graph
-    # validation. Do not perform graph writes if it is not awaiting the harness.
-    current = status_mod.get_status(graph, config)
-    if current.get("phase") != "awaiting_harness":
-        return {"status": "ALREADY_TRANSITIONED", "factory": current}
-    result = graph_mod.resume_run(graph, config, submission)
-    next_status = status_mod.get_status(graph, config)
+    # Serialize concurrent handoff requests. Without this process-spanning
+    # lock two callers can both observe await_inner_loop and double-resume.
+    locks = base / ".rails" / "lifecycle-vnext-locks"
+    locks.mkdir(mode=0o700, parents=True, exist_ok=True)
+    lock_path = locks / (args["project_id"] + "-" + args["target"] + ".lock")
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        # Re-read graph state under the lock; mode/pinned guards remain in
+        # graph.resume_run and cannot be bypassed by this bridge.
+        current = status_mod.get_status(graph, config)
+        if current.get("phase") != "awaiting_harness":
+            return {"status": "ALREADY_TRANSITIONED", "factory": current}
+        result = graph_mod.resume_run(graph, config, submission)
+        next_status = status_mod.get_status(graph, config)
     return {"status": "SUBMITTED", "project_id": args["project_id"],
             "run_number": number, "executor_job_id": job_id,
             "gate_evidence_ref": gate_evidence_ref,
