@@ -1,0 +1,188 @@
+"""Regression coverage for opt-in Claude executor, evidence, Plannotator and RAIB vNext.
+
+All tests use synthetic local data. They never launch Claude or touch production.
+"""
+import io
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from outer_loop import executor_evidence as ev
+from outer_loop import executor_vnext as ex
+from outer_loop import plannotator_dispatch_vnext as dispatcher
+from outer_loop import raib_vnext as raib
+from outer_loop import job_worker, jobstore
+from outer_loop.reference_bank import ReferenceBank, MAX_OBJECT_BYTES
+
+
+def test_evidence_immutable_and_private(tmp_path):
+    run = ev.EvidenceRun(tmp_path, "game", "run-1")
+    item = run.record_bytes("artifacts/frame.png", b"\x89PNG\r\nfake", "native_capture")
+    assert item["sha256"] == ev.digest(b"\x89PNG\r\nfake")
+    assert run.verify()["verified"] == 1
+    assert run.record_bytes("artifacts/frame.png", b"\x89PNG\r\nfake", "native_capture") == item
+    with pytest.raises(ValueError):
+        run.record_bytes("artifacts/frame.png", b"modified", "native_capture")
+    with pytest.raises(ValueError):
+        run.record_bytes("../escape.png", b"oops", "capture")
+    assert not (tmp_path / "escape.png").exists()
+
+
+def test_publisher_only_attaches_explicit_artifacts_and_verifies_reply(tmp_path, monkeypatch):
+    run = ev.EvidenceRun(tmp_path, "game", "run-2")
+    run.record_bytes("raw/claude-events.jsonl", b'{"secret":"private"}', "raw_events")
+    run.record_bytes("artifacts/demo.png", b"image", "native_capture")
+    messages = []
+    def fake_cli(cli, session, action, payload):
+        if action == "send_message":
+            assert len(payload["attachments"]) == 2
+            assert all("raw/" not in p for p in payload["attachments"])
+            messages.append({"id": "msg_abc123", "body": payload["body"],
+                             "attachments": payload["attachments"]})
+            return {"message_id": "msg_abc123"}
+        return {"thread": {"messages": messages}}
+    monkeypatch.setattr(ev, "_plannotator", fake_cli)
+    report = run.publish("msg_thread123")
+    assert report["status"] == "MESSAGE_READ_BACK"
+    assert report["attachment_rendering"] == "NOT_YET_GUI_VERIFIED"
+    assert run.publish("msg_thread123") == report
+
+
+def test_executor_queue_and_worker_route(tmp_path, monkeypatch):
+    base = tmp_path
+    workspace = base / "workspace" / "game"
+    workspace.mkdir(parents=True)
+    monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT", "1")
+    monkeypatch.setattr(ex, "ensure_account", lambda: None)
+    called = {}
+    def fake_run(command, cwd, events, timeout):
+        called["cwd"] = cwd
+        called["cmd"] = command
+        events.parent.mkdir(parents=True, exist_ok=True)
+        events.write_text('{"type":"result","session_id":"session-demo-123","result":"passed","is_error":false}\n')
+        return {"exit_code": 0, "session_id": "session-demo-123",
+                "result": "passed", "is_error": False, "event_bytes": 89}
+    monkeypatch.setattr(ex, "_run_claude", fake_run)
+    monkeypatch.setattr(ev.EvidenceRun, "publish",
+                        lambda *a, **k: {"status": "MESSAGE_READ_BACK", "message_id": "msg_test"})
+    a = ex.enqueue(base, project_id="game", run_id="r1", target="workspace",
+                   task="Run tests", thread_id="msg_thread123")
+    b = ex.enqueue(base, project_id="game", run_id="r1", target="workspace",
+                   task="Run tests", thread_id="msg_thread123")
+    assert a["job_id"] == b["job_id"]
+    assert b["deduplicated"]
+    with pytest.raises(ValueError):
+        ex.enqueue(base, project_id="game", run_id="r1", target="workspace",
+                   task="Different task", thread_id="msg_thread123")
+    execute = job_worker.resolve("executor_vnext_run", base)
+    result = execute(**a["args"])
+    assert result["status"] == "SELF_EVALUATED_PASS"
+    assert result["publication"] == "MESSAGE_READ_BACK"
+    assert called["cwd"] == workspace
+    assert "stream-json" in called["cmd"]
+    assert (base / "executor-evidence" / "game" / "r1" / "manifest.json").is_file()
+
+
+def test_legacy_agent_remains_retired(tmp_path):
+    with pytest.raises(Exception, match="Retired legacy-agent"):
+        job_worker.resolve("run_drive", tmp_path)
+
+
+def test_dispatch_ignores_unmarked_and_unauthorized_messages(tmp_path, monkeypatch):
+    (tmp_path / "workspace" / "demo").mkdir(parents=True)
+    monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT", "1")
+    payload = json.dumps({"kind": "execute", "run_id": "run-1",
+                          "task": "Build and verify"})
+    msg = {"id": "msg_demo123", "body": "~~~outer-loop-exec-v1\n" + payload + "\n~~~",
+           "author": {"kind": "human"}}
+    seen = []
+    def fake_cli(*args):
+        return {"thread": {"messages": [
+            {"id": "msg_ignored", "body": "please execute",
+             "author": {"kind": "human"}}, msg]}}
+    def fake_enqueue(*args, **kwargs):
+        seen.append(kwargs)
+        return {"job_id": "job001"}
+    monkeypatch.setattr(dispatcher, "_plannotator", fake_cli)
+    monkeypatch.setattr(dispatcher, "enqueue", fake_enqueue)
+    config = {"schema_version": "executor-dispatch.v1", "threads": [
+        {"thread_id": "msg_thread123", "project_id": "demo",
+         "target": "workspace", "allow_human": True}]}
+    results = dispatcher.poll_once(tmp_path, config)
+    assert len(results) == 1 and results[0]["status"] == "ENQUEUED"
+    assert len(seen) == 1
+    assert dispatcher.poll_once(tmp_path, config) == []
+    msg["author"]["kind"] = "agent"
+    msg["id"] = "msg_demo124"
+    results = dispatcher.poll_once(tmp_path, config)
+    assert results[0]["status"].startswith("REJECTED:")
+    assert len(seen) == 1
+
+
+def _zip(path, files):
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+
+
+def test_additive_raib_package_and_materialization(tmp_path):
+    bank_root = tmp_path / "reference_bank"
+    base_bank = ReferenceBank(bank_root)
+    with base_bank._connect() as db:
+        baseline = db.execute("SELECT COUNT(*) FROM reference_artifact").fetchone()[0]
+    zip_path = tmp_path / "animal.zip"
+    _zip(zip_path, {"models/wolf.glb": b"glTF example",
+                    "animations/attack.json": b'{"clips":["attack"]}'})
+    bank = raib.RAIBPackages(bank_root)
+    entry = bank.ingest_zip(zip_path, title="Wolf animation",
+                            description="Rigged quadruped attack",
+                            source_url="owner-upload:quaternius",
+                            source_revision="pinned-source-version", license="CC0-1.0",
+                            rights_confirmed=True, tags="game animation")
+    assert entry["quality_status"] == "PENDING"
+    assert len(entry["members"]) == 2
+    assert bank.verify(entry["package_id"])["verified"] == 2
+    assert bank.search("wolf")[0]["package_id"] == entry["package_id"]
+    assert bank.search("wolf", approved_only=True) == []
+    again = bank.ingest_zip(zip_path, title="Wolf animation",
+                            description="Rigged quadruped attack",
+                            source_url="owner-upload:quaternius",
+                            source_revision="pinned-source-version", license="CC0-1.0",
+                            rights_confirmed=True)
+    assert again["package_id"] == entry["package_id"]
+    prepared = bank.materialize(entry["package_id"], "job123")
+    assert len(prepared["paths"]) == 2
+    derivative = tmp_path / "wolf-preview.png"
+    derivative.write_bytes(b"real renderer output placeholder for test")
+    d = bank.register_derivative(entry["package_id"], "models/wolf.glb",
+                                 derivative, {"angle": 90}, renderer="test-renderer",
+                                 tool_version="1.0", kind="source-derived-render")
+    assert d["quality_status"] == "PENDING"
+    with base_bank._connect() as db:
+        assert db.execute("SELECT COUNT(*) FROM reference_artifact").fetchone()[0] == baseline
+    assert MAX_OBJECT_BYTES == 64 * 1024 * 1024
+
+
+@pytest.mark.parametrize("name", ["../escape.txt", "/absolute.txt", ".hidden", "a/../b.txt"])
+def test_unsafe_zip_members_refused(tmp_path, name):
+    root = tmp_path / "bank"
+    root.mkdir()
+    zpath = tmp_path / "unsafe.zip"
+    _zip(zpath, {name: b"bad"})
+    bank = raib.RAIBPackages(root)
+    with pytest.raises(ValueError, match="unsafe"):
+        bank.ingest_zip(zpath, title="bad", description="", source_url="owner-upload:bad",
+                        source_revision="v1", license="CC0-1.0", rights_confirmed=True)
+
+
+def test_raib_rejects_missing_rights(tmp_path):
+    root = tmp_path / "bank"
+    root.mkdir()
+    zpath = tmp_path / "good.zip"
+    _zip(zpath, {"good.txt": b"safe"})
+    bank = raib.RAIBPackages(root)
+    with pytest.raises(ValueError, match="rights"):
+        bank.ingest_zip(zpath, title="bad", description="", source_url="owner-upload:bad",
+                        source_revision="v1", license="CC0", rights_confirmed=False)
