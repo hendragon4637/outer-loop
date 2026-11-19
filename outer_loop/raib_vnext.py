@@ -176,13 +176,18 @@ class RAIBPackages:
         path = Path(archive)
         if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_ARCHIVE:
             raise ValueError("unsafe or oversized ZIP source")
-        archive_sha = hashlib.sha256(path.read_bytes()).hexdigest()
+        with path.open("rb") as archive_stream:
+            archive_sha, archive_size = self._store_stream(archive_stream, MAX_ARCHIVE)
+        if archive_size != path.stat().st_size:
+            raise ValueError("archive size changed while ingesting")
         package_id = "pkg-" + sha((source_url + "\0" + source_revision + "\0" +
                                   archive_sha).encode())[:24]
         with self.connect() as db:
             old = db.execute("SELECT * FROM package_vnext WHERE package_id=?",
                              (package_id,)).fetchone()
             if old:
+                if old["license"] != license or old["title"] != title or old["source_revision"] != source_revision:
+                    raise ValueError("existing package identity conflicts with supplied metadata")
                 return self.get(package_id)
         manifest = []
         with zipfile.ZipFile(path) as z:
@@ -214,6 +219,7 @@ class RAIBPackages:
                 manifest.append({"path": relative_name(info.filename), "sha256": file_sha,
                                  "size_bytes": size, "license": license,
                                  "mime_hint": Path(info.filename).suffix.lower()})
+        manifest.sort(key=lambda item: item["path"])
         canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
         manifest_hash = sha(canonical)
         with self.connect() as db:
