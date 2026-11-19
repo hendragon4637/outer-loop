@@ -6,7 +6,6 @@ evidence integrity and Plannotator publication. This module never merges or depl
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import pwd
@@ -16,7 +15,6 @@ import shutil
 import signal
 import subprocess
 import time
-import uuid
 from pathlib import Path
 from typing import Any
 
