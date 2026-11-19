@@ -3,99 +3,167 @@
   "runner_mode": "offline_isolated_fixture",
   "tests": [
     {
-      "id": "SC-01", "name": "test_smoke_01_principal_and_authority_contract",
-      "actors": ["human_owner", "principal", "factory_gate"],
+      "id": "SC-01",
+      "name": "test_smoke_01_principal_and_authority_contract",
+      "actors": [
+        "human_owner",
+        "principal",
+        "factory_gate"
+      ],
       "component": "Principal contract / role specification",
       "evidence_level": "static source and contract assertions"
     },
     {
-      "id": "SC-02", "name": "test_smoke_02_strict_mcp_roles_allow_and_deny",
-      "actors": ["builder", "external_reviewer", "factory_gate"],
+      "id": "SC-02",
+      "name": "test_smoke_02_strict_mcp_roles_allow_and_deny",
+      "actors": [
+        "builder",
+        "external_reviewer",
+        "factory_gate"
+      ],
       "component": "Strict MCP access and conflicting-role denial",
       "evidence_level": "simulated HTTP token context, real authorization code"
     },
     {
-      "id": "SC-03", "name": "test_smoke_03_graph_builder_reviewer_promote_and_fies",
-      "actors": ["principal", "builder", "tester", "external_reviewer", "factory_gate", "learning_observer"],
+      "id": "SC-03",
+      "name": "test_smoke_03_graph_builder_reviewer_promote_and_fies",
+      "actors": [
+        "principal",
+        "builder",
+        "tester",
+        "external_reviewer",
+        "factory_gate",
+        "learning_observer"
+      ],
       "component": "Git worktree -> LangGraph resume -> external review -> promotion -> FIES",
       "evidence_level": "real isolated graph/Git/FIES, simulated sandbox and reviewer receipt"
     },
     {
-      "id": "SC-04", "name": "test_smoke_04_external_review_failure_does_not_promote",
-      "actors": ["builder", "external_reviewer", "factory_gate"],
+      "id": "SC-04",
+      "name": "test_smoke_04_external_review_failure_does_not_promote",
+      "actors": [
+        "builder",
+        "external_reviewer",
+        "factory_gate"
+      ],
       "component": "Negative external findings and escalation",
       "evidence_level": "real isolated graph/Git, simulated review"
     },
     {
-      "id": "SC-05", "name": "test_smoke_05_durable_executor_job_with_mock_transport",
-      "actors": ["executor_lead", "builder", "internal_reviewer", "principal"],
+      "id": "SC-05",
+      "name": "test_smoke_05_durable_executor_job_with_mock_transport",
+      "actors": [
+        "executor_lead",
+        "builder",
+        "internal_reviewer",
+        "principal"
+      ],
       "component": "Durable Executor job -> worker -> raw evidence -> fake Plannotator",
       "evidence_level": "real local queue/worker/evidence, Claude and Plannotator mocked"
     },
     {
-      "id": "SC-06", "name": "test_smoke_06_job_fencing_and_replay",
-      "actors": ["executor_lead", "factory_gate"],
+      "id": "SC-06",
+      "name": "test_smoke_06_job_fencing_and_replay",
+      "actors": [
+        "executor_lead",
+        "factory_gate"
+      ],
       "component": "Job claim, lease fencing, idempotent finish",
       "evidence_level": "real temporary SQLite jobstore"
     },
     {
-      "id": "SC-07", "name": "test_smoke_07_raib_ingest_extraction_retrieval_pending",
-      "actors": ["raib_curator", "principal", "human_owner"],
+      "id": "SC-07",
+      "name": "test_smoke_07_raib_ingest_extraction_retrieval_pending",
+      "actors": [
+        "raib_curator",
+        "principal",
+        "human_owner"
+      ],
       "component": "Real ZIP CAS -> source extraction -> search/coverage -> pending preview pack",
       "evidence_level": "real local CAS/SQLite, synthetic source with no quality approval"
     },
     {
-      "id": "SC-08", "name": "test_smoke_08_chart_external_data_rejected_offline",
-      "actors": ["raib_curator", "factory_gate"],
+      "id": "SC-08",
+      "name": "test_smoke_08_chart_external_data_rejected_offline",
+      "actors": [
+        "raib_curator",
+        "factory_gate"
+      ],
       "component": "Chart spec validation / remote URL rejection",
       "evidence_level": "real input validator, no rendering backend invocation"
     },
     {
-      "id": "SC-09", "name": "test_smoke_09_lifecycle_handoff_fails_closed",
-      "actors": ["principal", "builder", "factory_gate"],
+      "id": "SC-09",
+      "name": "test_smoke_09_lifecycle_handoff_fails_closed",
+      "actors": [
+        "principal",
+        "builder",
+        "factory_gate"
+      ],
       "component": "Untrusted lifecycle feature flag stays disabled",
       "evidence_level": "real guard default, no positive trust verification"
+    },
+    {
+      "id": "SC-10",
+      "name": "test_smoke_10_north_star_and_playbook_admission",
+      "actors": [
+        "principal",
+        "human_owner",
+        "factory_gate"
+      ],
+      "component": "North Star update -> backlog draft interrupt -> playbook approval/invocation -> run admission",
+      "evidence_level": "real isolated North Star/backlog/activation + simulated owner and client credentials"
     }
   ],
   "not_verified_by_offline_runner": [
     {
-      "id": "LIVE-01", "component": "Claude Desktop MCP discovery and correct Principal behavior",
+      "id": "LIVE-01",
+      "component": "Claude Desktop MCP discovery and correct Principal behavior",
       "reason": "Requires the actual Claude Desktop client and live tool routing"
     },
     {
-      "id": "LIVE-02", "component": "Independent human approval authenticity and positive vNext lifecycle handoff",
+      "id": "LIVE-02",
+      "component": "Independent human approval authenticity and positive vNext lifecycle handoff",
       "reason": "Untrusted caller-provided approval/test refs remain unresolved; do not enable"
     },
     {
-      "id": "LIVE-03", "component": "Actual headless Claude Code bounded execution and subagents",
+      "id": "LIVE-03",
+      "component": "Actual headless Claude Code bounded execution and subagents",
       "reason": "No Claude execution or subscription quota is consumed"
     },
     {
-      "id": "LIVE-04", "component": "Production Plannotator GUI attachment rendering",
+      "id": "LIVE-04",
+      "component": "Production Plannotator GUI attachment rendering",
       "reason": "Mock transport cannot prove visual rendering"
     },
     {
-      "id": "LIVE-05", "component": "Actual Ubuntu bubblewrap/systemd safety and zero swap",
+      "id": "LIVE-05",
+      "component": "Actual Ubuntu bubblewrap/systemd safety and zero swap",
       "reason": "Offline strict sandbox is a test double"
     },
     {
-      "id": "LIVE-06", "component": "Remote GitHub PR, branch protections, reviewer identity, merge and deployment",
+      "id": "LIVE-06",
+      "component": "Remote GitHub PR, branch protections, reviewer identity, merge and deployment",
       "reason": "Offline suite never contacts GitHub or alters a live repository"
     },
     {
-      "id": "LIVE-07", "component": "Full RAIB native Blender/video/Vega screenshot fidelity",
+      "id": "LIVE-07",
+      "component": "Full RAIB native Blender/video/Vega screenshot fidelity",
       "reason": "Native tools and GUI need separate disposable integration tests"
     },
     {
-      "id": "LIVE-08", "component": "FIES/REA independent self-improvement and artifact evaluation",
+      "id": "LIVE-08",
+      "component": "FIES/REA independent self-improvement and artifact evaluation",
       "reason": "Observe-mode receipt is not an independently validated improvement"
     },
     {
-      "id": "LIVE-09", "component": "Evaluation-plan and northstar_audit interrupts",
+      "id": "LIVE-09",
+      "component": "Evaluation-plan and northstar_audit interrupts",
       "reason": "Existing specialized graph tests run in full suite; not this smoke fixture"
     },
     {
-      "id": "LIVE-10", "component": "Actual owner project / ultra-example-proj lifecycle",
+      "id": "LIVE-10",
+      "component": "Actual owner project / ultra-example-proj lifecycle",
       "reason": "Explicitly excluded to preserve pending owner approval and production state"
     }
   ]
