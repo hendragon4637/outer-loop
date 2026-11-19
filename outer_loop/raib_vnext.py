@@ -15,7 +15,6 @@ import shutil
 import sqlite3
 import stat
 import tempfile
-import time
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
