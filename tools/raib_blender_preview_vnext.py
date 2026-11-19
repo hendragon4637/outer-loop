@@ -5,7 +5,6 @@ Never executes scripts from acquired assets. The supervisor supplies time
 and resource limits; output is an unreviewed native preview, not an exemplar.
 """
 import argparse
-import math
 import sys
 
 import bpy
