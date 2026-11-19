@@ -141,6 +141,11 @@ def extract_package(base_dir: str | Path, package_id: str, *,
     return report
 
 
+def _authentic_preview(candidate: dict) -> bool:
+    evidence = candidate.get("evidence") or {}
+    return bool(evidence.get("is_authentic_native_content"))
+
+
 def _preview_file(base: Path, group_no: int, item: dict[str, Any],
                   folder: Path) -> dict[str, Any] | None:
     """Materialize a *verified* authentic preview, not an inferred illustration."""
@@ -148,7 +153,7 @@ def _preview_file(base: Path, group_no: int, item: dict[str, Any],
     if not candidates:
         return None
     root = base / "reference_bank"
-    for source in candidates:
+    for source in sorted(candidates, key=_authentic_preview, reverse=True):
         try:
             preview = _preview_candidate(root, group_no, item, folder, source)
             if preview is not None:
@@ -198,7 +203,10 @@ def _preview_candidate(root: Path, group_no: int, item: dict[str, Any],
         destination.chmod(0o400)
     return {"category_number": group_no, "reference_id": rid,
             "path": str(destination), "sha256": _digest(data),
-            "review_status": item["review_status"], "mime_type": "image/" + suffix[1:]}
+            "review_status": item["review_status"], "mime_type": "image/" + suffix[1:],
+            "source_sha256": item.get("sha256"),
+            "representation_kind": source.get("kind"),
+            "renderer_evidence": source.get("evidence")}
 
 
 def prepare_thread_evidence(base_dir: str | Path, intents: list[dict[str, Any]],
@@ -223,7 +231,9 @@ def _build_thread_pack(base: Path, result: dict, body: str, parent: Path,
     # Round-robin: guarantee the first available visual for each category
     # before adding further previews in any one category.
     for ix, group in enumerate(result["groups"], start=1):
-        for item in group["references"]:
+        candidates = sorted(group["references"], key=lambda item: any(
+            _authentic_preview(p) for p in item["preview_candidates"]), reverse=True)
+        for item in candidates:
             if len(assets) >= MAX_ATTACHMENTS:
                 break
             if item["preview_candidates"]:
@@ -240,6 +250,16 @@ def _build_thread_pack(base: Path, result: dict, body: str, parent: Path,
         if ix not in actual:
             body += ("\n**Category " + str(ix) +
                      " preview gap:** no verified image attachment available; inspect source manually.\n")
+    for asset in assets:
+        evidence = asset.get("renderer_evidence") or {}
+        body += (f'\nCategory {asset["category_number"]} attachment: {asset["reference_id"]}'
+                 f' · {asset["representation_kind"]} · output SHA-256 `{asset["sha256"]}`.')
+        if evidence.get("renderer_id"):
+            body += (f' Renderer {evidence["renderer_id"]} {evidence.get("renderer_version", "")}'
+                     f' · recipe SHA-256 `{evidence.get("recipe_sha256", "")}`.')
+        if evidence.get("representation_kind") == "catalog_card" or "card" in str(asset["representation_kind"]):
+            body += " Metadata card fallback; no native visual was selected."
+        body += "\n"
     manifest = {"schema_version": "raib-thread-pack.v2", "search": result,
                 "preview_files": assets, "sha256_body": _digest(body.encode()),
                 "gui_verified": False, "review_status": "PENDING_OWNER_REVIEW"}

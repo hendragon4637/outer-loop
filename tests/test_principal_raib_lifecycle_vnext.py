@@ -158,7 +158,7 @@ def test_preview_availability_creates_immutable_pack_revision(tmp_path, monkeypa
     from outer_loop import raib_evidence_vnext as evidence
 
     result = {"groups": [{"category": "Analytics", "count": 1,
-                          "references": [{"preview_candidates": [1]}]}]}
+                          "references": [{"preview_candidates": [{"kind": "native-chart"}]}]}]}
     monkeypatch.setattr(evidence, "search_multi", lambda *a, **kw: result)
     monkeypatch.setattr(evidence, "render_reference_pack", lambda result: "Evidence")
     monkeypatch.setattr(evidence, "_preview_file", lambda *a: None)
@@ -170,7 +170,8 @@ def test_preview_availability_creates_immutable_pack_revision(tmp_path, monkeypa
         data = b"synthetic image bytes"
         path.write_bytes(data)
         return {"path": str(path), "sha256": hashlib.sha256(data).hexdigest(),
-                "category_number": number}
+                "category_number": number, "reference_id": "chart",
+                "representation_kind": "native-chart"}
 
     monkeypatch.setattr(evidence, "_preview_file", available)
     revised = evidence.prepare_thread_evidence(tmp_path, [])
