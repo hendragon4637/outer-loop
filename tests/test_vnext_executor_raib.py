@@ -2,10 +2,8 @@
 
 All tests use synthetic local data. They never launch Claude or touch production.
 """
-import io
 import json
 import zipfile
-from pathlib import Path
 
 import pytest
 
@@ -13,7 +11,7 @@ from outer_loop import executor_evidence as ev
 from outer_loop import executor_vnext as ex
 from outer_loop import plannotator_dispatch_vnext as dispatcher
 from outer_loop import raib_vnext as raib
-from outer_loop import job_worker, jobstore
+from outer_loop import job_worker
 from outer_loop.reference_bank import ReferenceBank, MAX_OBJECT_BYTES
 
 
