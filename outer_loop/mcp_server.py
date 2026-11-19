@@ -3295,11 +3295,15 @@ def executor_vnext_status(job_id: str) -> dict:
 
 @_tool()
 def reference_package_vnext_search(query: str = "", limit: int = 20,
-                                   approved_only: bool = False) -> dict:
-    """Search vNext RAIB package metadata. PENDING is not a quality endorsement."""
+                                   approved_only: bool = False,
+                                   include_legacy: bool = False) -> dict:
+    """Search new package records and optionally indexed legacy RAIB references."""
     from .raib_vnext import RAIBPackages
     bank = RAIBPackages(BASE_DIR / "reference_bank")
-    return {"packages": bank.search(query, limit, approved_only=approved_only)}
+    result = {"packages": bank.search(query, limit, approved_only=approved_only)}
+    if include_legacy:
+        result["legacy"] = bank.search_legacy(query, limit, approved_only=approved_only)
+    return result
 
 
 @_tool()
