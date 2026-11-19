@@ -58,6 +58,11 @@ def _extra_targets() -> dict[str, str]:
 def resolve(tool: str, base_dir: Path) -> Callable[..., Any]:
     # Durable jobs created before retirement must remain readable, but their
     # legacy executors can never be resumed, even in observe mode.
+    if tool == "executor_vnext_run":
+        # Explicit allowlisted native Claude backend; retired targets remain disabled.
+        from functools import partial
+        from .executor_vnext import execute_job
+        return partial(execute_job, base_dir=base_dir)
     if tool in _TARGETS:
         from .runtime_guardrails import RuntimeGuardViolation
         raise RuntimeGuardViolation(
