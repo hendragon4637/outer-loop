@@ -104,6 +104,17 @@ class RAIBPackages:
                     FOREIGN KEY(package_id,member_path)
                       REFERENCES package_member_vnext(package_id,relative_path)
                 );
+                CREATE TABLE IF NOT EXISTS package_quality_history_vnext(
+                    decision_id TEXT PRIMARY KEY,
+                    package_id TEXT NOT NULL,
+                    reviewed_manifest_hash TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    reviewer TEXT NOT NULL,
+                    approval_ref TEXT NOT NULL,
+                    independent INTEGER NOT NULL DEFAULT 0,
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(package_id) REFERENCES package_vnext(package_id)
+                );
                 CREATE TABLE IF NOT EXISTS package_retrieval_vnext(
                     event_id TEXT PRIMARY KEY, package_id TEXT NOT NULL,
                     actor TEXT NOT NULL, task_id TEXT NOT NULL,
@@ -297,6 +308,45 @@ class RAIBPackages:
                     "WHERE (?=0 OR quality_status='APPROVED') ORDER BY created_at DESC LIMIT ?",
                     (int(approved_only), limit)).fetchall()
         return [dict(row) for row in rows]
+
+
+    def review_package(self, package_id: str, *, reviewed_manifest_hash: str,
+                       decision: str, reviewer: str, approval_ref: str,
+                       human_confirmed: bool = False) -> dict[str, Any]:
+        """Explicit human review only; this is not an independent model audit."""
+        if not human_confirmed or not reviewer.strip() or not approval_ref.strip():
+            raise ValueError("human confirmation, reviewer and approval reference required")
+        if decision not in {"APPROVE", "REJECT"}:
+            raise ValueError("unsupported quality decision")
+        package = self.get(package_id)
+        if reviewed_manifest_hash != package["manifest_hash"]:
+            raise ValueError("reviewed manifest hash mismatch")
+        # Refuse to approve corrupt data even after human review.
+        self.verify(package_id)
+        status = "APPROVED" if decision == "APPROVE" else "REJECTED"
+        key = "pq-" + sha((package_id + "\0" + reviewed_manifest_hash +
+                          "\0" + decision + "\0" + reviewer +
+                          "\0" + approval_ref).encode())[:24]
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                previous = db.execute("SELECT * FROM package_quality_history_vnext "
+                                      "WHERE package_id=? ORDER BY created_at DESC LIMIT 1",
+                                      (package_id,)).fetchone()
+                if previous and previous["decision_id"] != key:
+                    raise ValueError("changing a reviewed decision requires a separate correction workflow")
+                db.execute("INSERT OR IGNORE INTO package_quality_history_vnext "
+                           "VALUES(?,?,?,?,?,?,?,?)",
+                           (key, package_id, reviewed_manifest_hash, status,
+                            reviewer, approval_ref, 0, utc_now()))
+                db.execute("UPDATE package_vnext SET quality_status=? WHERE package_id=?",
+                           (status, package_id))
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+        return {"package_id": package_id, "quality_status": status,
+                "decision_id": key, "independent": False}
 
     def materialize(self, package_id: str, task_id: str, *,
                     actor: str = "worker", max_bytes: int = MAX_MATERIALIZE) -> dict[str, Any]:
