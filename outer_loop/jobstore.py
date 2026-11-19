@@ -48,6 +48,7 @@ WORKER_FILE = "worker.heartbeat"  # not *.json: mcp_server globs jobs/*.json for
 
 #: tools that run on the worker when one is alive (everything ``_start_job`` serves)
 DURABLE_TOOLS = (
+    "executor_vnext_run",
     "northstar_audit_auto_eval_plan",
     "run_auto_inner_loop",
     "run_auto_eval_plan",
