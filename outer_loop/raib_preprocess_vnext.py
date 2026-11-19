@@ -67,7 +67,7 @@ def render_one(bank: RAIBPackages, package_id: str, member_path: str,
             script = (Path(__file__).resolve().parent.parent /
                       "tools" / "raib_blender_preview_vnext.py")
             subprocess.run([blender, "--background", "--factory-startup", "--disable-autoexec",
-                            "--python", str(script), "--", "--input", str(path),
+                            "--python-exit-code", "1", "--python", str(script), "--", "--input", str(path),
                             "--output", str(out)],
                            check=True, capture_output=True, timeout=180,
                            env={"HOME": os.environ.get("HOME", "/home/aipc"),
