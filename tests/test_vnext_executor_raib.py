@@ -212,3 +212,51 @@ def test_raib_rejects_missing_rights(tmp_path):
     with pytest.raises(ValueError, match="rights"):
         bank.ingest_zip(zpath, title="bad", description="", source_url="owner-upload:bad",
                         source_revision="v1", license="CC0", rights_confirmed=False)
+
+
+def test_sealed_cas_preserves_old_object_and_directory_modes(tmp_path):
+    from io import BytesIO
+    from stat import S_IMODE
+
+    bank = raib.RAIBPackages(tmp_path)
+    original = b"legacy sealed bytes"
+    digest, _ = bank._store_stream(BytesIO(original), 256)
+    old = bank.blob_path(digest)
+    old_stat = old.stat()
+    old.parent.chmod(0o550)
+    bank.objects.chmod(0o555)
+    same_shard = next(raw for n in range(4096)
+                      if raib.sha(raw := str(n).encode())[:2] == digest[:2])
+    new_shard = b"another asset"
+    assert raib.sha(new_shard)[:2] != digest[:2]
+    for raw, mode in [(same_shard, 0o550), (new_shard, 0o555), (original, 0o550)]:
+        key, _ = bank._store_stream(BytesIO(raw), 256)
+        path = bank.blob_path(key)
+        assert path.read_bytes() == raw
+        assert S_IMODE(path.stat().st_mode) == 0o400
+        assert S_IMODE(path.parent.stat().st_mode) == mode
+        assert S_IMODE(bank.objects.stat().st_mode) == 0o555
+    assert old.stat().st_ino == old_stat.st_ino
+    assert old.read_bytes() == original
+
+
+def test_sealed_cas_reseals_on_link_failure(tmp_path, monkeypatch):
+    from io import BytesIO
+    from stat import S_IMODE
+
+    bank = raib.RAIBPackages(tmp_path)
+    bank.objects.chmod(0o555)
+    payload = b"failed link"
+    target = bank.blob_path(raib.sha(payload))
+
+    def fail_link(*args, **kwargs):
+        assert S_IMODE(target.parent.stat().st_mode) == 0o755
+        raise OSError("synthetic link failure")
+
+    monkeypatch.setattr(raib.os, "link", fail_link)
+    with pytest.raises(OSError, match="synthetic link failure"):
+        bank._store_stream(BytesIO(payload), 256)
+    assert S_IMODE(bank.objects.stat().st_mode) == 0o555
+    assert S_IMODE(target.parent.stat().st_mode) == 0o555
+    assert not target.exists()
+    assert not list((tmp_path / "processing-vnext").iterdir())
