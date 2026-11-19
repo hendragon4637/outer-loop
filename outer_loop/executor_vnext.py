@@ -76,6 +76,8 @@ def _playbooks(base_dir: Path, names: list[str]) -> list[dict[str, str]]:
     """Load explicit, Git-tracked playbook files. Never use unreviewed RAIB as policy."""
     if len(names) > 12:
         raise ValueError("too many playbooks")
+    if not names:
+        return []
     repo = Path(os.environ.get("OUTER_LOOP_REPO_DIR",
                               "/opt/aipc/meta-outer-loop-system")).resolve(strict=True)
     catalog = repo / "outer_loop" / "playbooks"
