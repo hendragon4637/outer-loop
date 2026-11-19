@@ -128,12 +128,25 @@ def _zip(path, files):
 def test_additive_raib_package_and_materialization(tmp_path):
     bank_root = tmp_path / "reference_bank"
     base_bank = ReferenceBank(bank_root)
+    fixture = tmp_path / "legacy-source.txt"
+    fixture.write_text("A real reference")
+    base_bank.ingest(fixture, {
+        "reference_id": "legacy-wolf-001", "family_id": "legacy-wolf",
+        "title": "Legacy Wolf Example", "description": "Wolf reference",
+        "domain": "game", "modality": "document", "license": "CC0-1.0",
+        "access_tier": "reviewable", "source_url": "owner-upload:synthetic",
+        "source_revision": "v1", "publisher": "test",
+        "rights": {"retain_original": True, "create_previews": True},
+    })
     with base_bank._connect() as db:
         baseline = db.execute("SELECT COUNT(*) FROM reference_artifact").fetchone()[0]
     zip_path = tmp_path / "animal.zip"
     _zip(zip_path, {"models/wolf.glb": b"glTF example",
                     "animations/attack.json": b'{"clips":["attack"]}'})
     bank = raib.RAIBPackages(bank_root)
+    assert bank.reindex_legacy()["legacy_rows"] == 1
+    assert bank.search_legacy("wolf")[0]["reference_id"] == "legacy-wolf-001"
+    assert bank.search_legacy("wolf", approved_only=True) == []
     entry = bank.ingest_zip(zip_path, title="Wolf animation",
                             description="Rigged quadruped attack",
                             source_url="owner-upload:quaternius",
