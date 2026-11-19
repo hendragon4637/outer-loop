@@ -421,6 +421,13 @@ def main(argv=None) -> int:
     q.add_argument("--approved-only", action="store_true")
     v = sub.add_parser("verify")
     v.add_argument("package_id")
+    review = sub.add_parser("review")
+    review.add_argument("package_id")
+    review.add_argument("--reviewed-manifest-hash", required=True)
+    review.add_argument("--decision", choices=["APPROVE", "REJECT"], required=True)
+    review.add_argument("--reviewer", required=True)
+    review.add_argument("--approval-ref", required=True)
+    review.add_argument("--human-confirmed", action="store_true")
     m = sub.add_parser("materialize")
     m.add_argument("package_id")
     m.add_argument("task_id")
@@ -435,6 +442,12 @@ def main(argv=None) -> int:
         result = bank.search(args.query, approved_only=args.approved_only)
     elif args.action == "verify":
         result = bank.verify(args.package_id)
+    elif args.action == "review":
+        result = bank.review_package(
+            args.package_id, reviewed_manifest_hash=args.reviewed_manifest_hash,
+            decision=args.decision, reviewer=args.reviewer,
+            approval_ref=args.approval_ref,
+            human_confirmed=args.human_confirmed)
     else:
         result = bank.materialize(args.package_id, args.task_id)
     print(json.dumps(result, indent=2))
