@@ -122,6 +122,8 @@ class RAIBPackages:
                 );
                 CREATE VIRTUAL TABLE IF NOT EXISTS package_fts_vnext
                   USING fts5(package_id UNINDEXED,title,description,tags);
+                CREATE VIRTUAL TABLE IF NOT EXISTS legacy_fts_vnext
+                  USING fts5(reference_id UNINDEXED,title,description,domain,modality,tags);
                 CREATE TABLE IF NOT EXISTS vnext_schema_meta (
                   name TEXT PRIMARY KEY, version INTEGER NOT NULL
                 );
@@ -348,6 +350,45 @@ class RAIBPackages:
         return {"package_id": package_id, "quality_status": status,
                 "decision_id": key, "independent": False}
 
+
+    def reindex_legacy(self) -> dict[str, int]:
+        """Rebuild lexical metadata search from v3, never update v3 source rows."""
+        with self.connect() as db:
+            table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                               "AND name='reference_artifact'").fetchone()
+            if not table:
+                return {"legacy_rows": 0}
+            rows = db.execute(
+                "SELECT r.reference_id,r.title,r.description,r.domain,r.modality,"
+                "COALESCE(f.tags_json,'[]') AS tags "
+                "FROM reference_artifact r LEFT JOIN reference_facets f "
+                "ON r.reference_id=f.reference_id").fetchall()
+            db.execute("DELETE FROM legacy_fts_vnext")
+            db.executemany("INSERT INTO legacy_fts_vnext("
+                           "reference_id,title,description,domain,modality,tags)"
+                           " VALUES(?,?,?,?,?,?)",
+                           [tuple(row) for row in rows])
+        return {"legacy_rows": len(rows)}
+
+    def search_legacy(self, query: str, limit: int = 20,
+                      *, approved_only: bool = False) -> list[dict[str, Any]]:
+        if not 1 <= limit <= 100:
+            raise ValueError("search limit outside policy")
+        tokens = re.findall(r"[A-Za-z0-9_-]+", query)[:12]
+        if not tokens:
+            return []
+        expression = " ".join('"' + term + '"' for term in tokens)
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT r.reference_id,r.title,r.license,r.review_status,"
+                "r.access_tier,r.sha256 FROM legacy_fts_vnext f "
+                "JOIN reference_artifact r ON r.reference_id=f.reference_id "
+                "WHERE legacy_fts_vnext MATCH ? AND r.access_tier != 'evaluator_only' "
+                "AND (?=0 OR r.review_status='APPROVED') "
+                "ORDER BY bm25(legacy_fts_vnext) LIMIT ?",
+                (expression, int(approved_only), limit)).fetchall()
+        return [{"record_type": "legacy_reference", **dict(row)} for row in rows]
+
     def materialize(self, package_id: str, task_id: str, *,
                     actor: str = "worker", max_bytes: int = MAX_MATERIALIZE) -> dict[str, Any]:
         if not ID.fullmatch(task_id) or not ID.fullmatch(actor):
@@ -416,9 +457,11 @@ def main(argv=None) -> int:
     p.add_argument("--description", default="")
     p.add_argument("--tags", default="")
     p.add_argument("--rights-confirmed", action="store_true")
+    sub.add_parser("reindex-legacy")
     q = sub.add_parser("search")
     q.add_argument("query", nargs="?", default="")
     q.add_argument("--approved-only", action="store_true")
+    q.add_argument("--include-legacy", action="store_true")
     v = sub.add_parser("verify")
     v.add_argument("package_id")
     review = sub.add_parser("review")
@@ -438,8 +481,12 @@ def main(argv=None) -> int:
             description=args.description, source_url=args.source_url,
             source_revision=args.source_revision, license=args.license,
             rights_confirmed=args.rights_confirmed, tags=args.tags)
+    elif args.action == "reindex-legacy":
+        result = bank.reindex_legacy()
     elif args.action == "search":
         result = bank.search(args.query, approved_only=args.approved_only)
+        if args.include_legacy:
+            result.extend(bank.search_legacy(args.query, approved_only=args.approved_only))
     elif args.action == "verify":
         result = bank.verify(args.package_id)
     elif args.action == "review":
