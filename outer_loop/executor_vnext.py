@@ -228,9 +228,33 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     # Idempotent durable result: do not accidentally re-execute a finished run.
     if result_path.exists():
         return json.loads(result_path.read_text())
-    outcome = _run_claude(command, workspace, events, timeout_s)
-    evidence.record_file(events, "raw/claude-events.jsonl", "agent_event_stream",
-                         allowed_root=evidence.root)
+    try:
+        outcome = _run_claude(command, workspace, events, timeout_s)
+    except Exception as exc:
+        # Even a timeout, missing executable, or resource failure gets a durable
+        # failure receipt and, if possible, a Plannotator message.
+        if events.exists() and events.stat().st_size:
+            evidence.record_file(events, "raw/claude-events.jsonl", "agent_event_stream",
+                                 allowed_root=evidence.root)
+        failure = {"error_type": type(exc).__name__, "reason": str(exc)[:300]}
+        evidence.record_bytes("failure.json", json.dumps(failure).encode(), "failure")
+        evidence.set_status("FAILED")
+        final = {"run_id": run_id, "project_id": project_id, "status": "FAILED",
+                 "session_id": "", "error": failure, "evidence_root": str(evidence.root),
+                 "publication": "PUBLISH_PENDING" if publish else "NOT_REQUESTED"}
+        atomic_json(result_path, final)
+        if publish:
+            try:
+                receipt = evidence.publish(thread_id)
+                final["publication"] = receipt["status"]
+                final["message_id"] = receipt.get("message_id")
+                atomic_json(result_path, final)
+            except Exception:
+                pass
+        return final
+    if events.exists() and events.stat().st_size:
+        evidence.record_file(events, "raw/claude-events.jsonl", "agent_event_stream",
+                             allowed_root=evidence.root)
     # Only explicitly enumerated evidence in a dedicated worktree subdirectory.
     output_dir = workspace / ".executor-runtime" / "evidence"
     if output_dir.is_dir():
