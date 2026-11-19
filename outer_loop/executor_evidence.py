@@ -171,12 +171,13 @@ class EvidenceRun:
         checked = self.verify()
         doc = self.manifest()
         current = json.loads(self.publication_path.read_text()) if self.publication_path.exists() else {}
-        if current.get("status") == "VERIFIED":
+        if current.get("status") in {"MESSAGE_READ_BACK", "GUI_VERIFIED"}:
             return current
         key = "executor-final-" + digest((doc["project_id"] + ":" + doc["run_id"] +
                                          ":" + checked["manifest_sha256"]).encode())
         attachments = [str(self.root / e["path"]) for e in doc["entries"]
-                       if Path(e["path"]).suffix.lower() in ALLOWED_SUFFIX]
+                       if e["path"].startswith("artifacts/")
+                       and Path(e["path"]).suffix.lower() in ALLOWED_SUFFIX]
         # Always include the manifest, even for a failure with no media.
         attachments = [str(self.manifest_path)] + attachments[:MAX_ATTACHMENTS - 1]
         text = (f"## Executor result: {doc['status']}\n\n"
@@ -201,8 +202,8 @@ class EvidenceRun:
         posted = next((m for m in messages if m.get("id") == message_id), None)
         if posted is None:
             raise ValueError("published message not found during read-back")
-        # Attachment rendering in the GUI remains a separate acceptance check.
-        pending.update(status="VERIFIED", verified_at=now(),
+        # This only verifies delivery. Attachment opening/rendering needs GUI verification.
+        pending.update(status="MESSAGE_READ_BACK", verified_at=now(),
                        attachment_rendering="NOT_YET_GUI_VERIFIED")
         atomic_json(self.publication_path, pending)
         return pending
