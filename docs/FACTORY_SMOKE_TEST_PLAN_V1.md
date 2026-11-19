@@ -75,6 +75,7 @@ review, production merge/deployment, or live Principal orchestration.
 | SC-07 RAIB | Both | Rights-confirmed ZIP, all member digests, stable extraction receipt, multi-category FOUND/GAP, approved-only excludes PENDING, no false preview |
 | SC-08 Chart safety | Both | Embedded Vega spec accepted; external URL rejected before rendering |
 | SC-09 Handoff guard | Negative | Feature-disabled lifecycle handoff refuses all use |
+| SC-10 North Star/playbook | Both | Real structured North Star edit, backlog interrupt, denied unapproved activation, simulated approval/invocation, run admission |
 
 **Explicitly unsupported as verified-live claims**: LIVE-01..LIVE-10 in the
 coverage manifest, including real Claude/GUI/independent tokens/positive
