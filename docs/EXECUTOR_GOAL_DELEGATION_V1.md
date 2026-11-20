@@ -55,7 +55,7 @@ Each goal contract is a JSON object containing exactly:
 
 The SHA values shown are synthetic placeholders, NOT valid owner approvals. The Principal must obtain actual references, hashes and approval evidence from the genuine factory state and thread. Python validates syntax, bounds, duplicate criteria and exact run/thread identity. It cannot authenticate source provenance or permissions on its own. The owner-approved source of truth is the existing factory lifecycle, not a JSON assertion.
 
-The task text and selected Git-backed playbooks are passed as bounded additional default-system-prompt instructions with --append-system-prompt. The separate /goal CLI user prompt contains a short native stop condition, including the declared North Star, manifest and task identifiers, explicit acceptance criteria, required evidence and bounds. The default Claude Code system/tool safety prompt is retained.
+The task text and selected Git-backed playbooks are stored as a private, content-hashed executor evidence file and passed to Claude via --append-system-prompt-file. Using a file avoids leaking long task content into the OS process command line and avoids a single oversized CLI argument. The separate /goal CLI user prompt contains a short native stop condition, including the declared North Star, manifest and task identifiers, explicit acceptance criteria, required evidence and bounds. The default Claude Code system/tool safety prompt is retained.
 
 ## 4. Flags, compatibility, evidence
 
@@ -65,7 +65,7 @@ The task text and selected Git-backed playbooks are passed as bounded additional
 - If OUTER_LOOP_SANDBOX_DISABLED=1 the new goal path rejects execution. Do not blindly change this control to satisfy a test.
 - Goal mode rejects resume_session_id until a bound and cumulatively budgeted resume contract is implemented.
 - Claude Code must report version >=2.1.139 before an LLM invocation; version detection uses only --version and consumes no model credits.
-- The private executor evidence root records goal-contract.json, goal-condition.txt, task.json (goal hash), raw Claude events, real test/artifact evidence, and final self-result.
+- The private executor evidence root records goal-contract.json, goal-condition.txt, delegation-instructions.txt, task.json (goal hash), raw Claude events, real test/artifact evidence, and final self-result.
 - Goal verdict is explicitly UNVERIFIED: raw stream is not currently treated as an authenticated native evaluator result. SELF_EVALUATED_PASS preserves older worker output semantics but is not verified goal achievement and never independent approval.
 - No automatic merge, deployment, RAIB quality promotion or activation of disabled lifecycle handoff.
 
