@@ -28,6 +28,26 @@
 
 *Historical baseline: master 351b375 (13 Nov 2026). This README has been revised on the proposed 19 Nov feature branch; newly proposed tools remain UNDEPLOYED until the Bridge validates and integrates them. Live-service observations are reported, not independently verified here.*
 
+## RAIB benchmark candidate (separate draft PR)
+
+A staged, **synthetic-only** RAIB benchmark now measures graded lexical
+retrieval (nDCG@3, Recall@3, MRR@3, precision), missing-category detection,
+CAS/preview-provenance integrity, ingestion throughput and observable latency.
+Human relevance judgments, native Vega fidelity and Plannotator GUI
+verification require separate trusted evidence; offline PASS cannot promote
+a reference or establish production quality.
+
+Run from an **isolated staging checkout** after validating the independent
+factory smoke PR #106:
+
+    python -m pytest -q tests/test_raib_benchmark.py tests/test_raib_visual_benchmark.py tests/test_raib_judged_eval.py
+    python -m outer_loop.raib_benchmark
+
+Documentation: [RAIB benchmark specification](docs/RAIB_BENCHMARK_SPEC_V1.md)
+and [Bridge runbook](docs/RAIB_BENCHMARK_BRIDGE_RUNBOOK_V1.md).
+
+**Candidate only:** no benchmark deployment or live data mutation is implied.
+
 ## Factory lifecycle smoke and role contracts (candidate)
 
 A reusable **isolated offline smoke suite** exercises representative Principal,

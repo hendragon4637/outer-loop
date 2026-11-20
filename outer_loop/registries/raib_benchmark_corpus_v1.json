@@ -1,0 +1,165 @@
+{
+  "schema_version": "raib-benchmark-corpus.v1",
+  "kind": "synthetic_cc0_test_fixtures_not_quality_reference",
+  "license": "CC0-1.0 (synthetic metadata and generated assets only)",
+  "k": 3,
+  "samples": [
+    {
+      "id": "ui-layout",
+      "title": "Interface layout typography",
+      "description": "Responsive interface typography layout grids for UI usability",
+      "tags": "ui layout typography",
+      "category": "UI/UX"
+    },
+    {
+      "id": "ui-navigation",
+      "title": "Usability navigation interaction",
+      "description": "UX navigation and interaction patterns for applications",
+      "tags": "ux interaction navigation",
+      "category": "UI/UX"
+    },
+    {
+      "id": "analytics-chart",
+      "title": "Dashboard analytics KPI chart",
+      "description": "Dashboard chart visualizations with KPI metrics",
+      "tags": "dashboard analytics visualization",
+      "category": "Dashboard Analytics"
+    },
+    {
+      "id": "analytics-report",
+      "title": "Analytics reporting data metrics",
+      "description": "Analytics report metric dashboard examples",
+      "tags": "analytics report metric",
+      "category": "Dashboard Analytics"
+    },
+    {
+      "id": "character-rig",
+      "title": "Character animation rig",
+      "description": "3D character rig motion animation",
+      "tags": "character animation rig",
+      "category": "Character Animation"
+    },
+    {
+      "id": "geology-noise",
+      "title": "Geology sediment layers",
+      "description": "Mineral classification unrelated to interface or charts",
+      "tags": "soil geoscience",
+      "category": "Distractor"
+    }
+  ],
+  "legacy_previews": [
+    {
+      "id": "ui-screenshot",
+      "title": "UI typography grid screenshot",
+      "description": "Interface typography layout reference image",
+      "category": "UI/UX",
+      "rgb": [
+        24,
+        96,
+        184
+      ]
+    },
+    {
+      "id": "analytics-screenshot",
+      "title": "Dashboard chart screenshot",
+      "description": "Dashboard analytics chart visualization original screenshot",
+      "category": "Dashboard Analytics",
+      "rgb": [
+        10,
+        140,
+        92
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "id": "ui",
+      "category": "UI/UX",
+      "queries": [
+        "interface",
+        "typography",
+        "navigation"
+      ],
+      "grades": {
+        "ui-layout": 3,
+        "ui-navigation": 2,
+        "ui-screenshot": 3
+      },
+      "expected_gap": false
+    },
+    {
+      "id": "analytics",
+      "category": "Dashboard Analytics",
+      "queries": [
+        "dashboard",
+        "chart",
+        "analytics"
+      ],
+      "grades": {
+        "analytics-chart": 3,
+        "analytics-report": 2,
+        "analytics-screenshot": 3
+      },
+      "expected_gap": false
+    },
+    {
+      "id": "animation",
+      "category": "Character Animation",
+      "queries": [
+        "character",
+        "animation",
+        "rig"
+      ],
+      "grades": {
+        "character-rig": 3
+      },
+      "expected_gap": false
+    },
+    {
+      "id": "unknown",
+      "category": "Unindexed Zzyzx Polygons",
+      "queries": [
+        "unindexed-zzyzx-polygons"
+      ],
+      "grades": {},
+      "expected_gap": true
+    }
+  ],
+  "visual_queries": [
+    {
+      "category": "UI/UX",
+      "queries": [
+        "interface",
+        "typography",
+        "navigation"
+      ]
+    },
+    {
+      "category": "Dashboard Analytics",
+      "queries": [
+        "dashboard",
+        "chart",
+        "analytics"
+      ]
+    }
+  ],
+  "threshold_policy": {
+    "qualitative_pilot_scope": "SYNTHETIC_ONLY",
+    "min_macro_ndcg_at_3": 0.8,
+    "min_macro_recall_at_3": 0.7,
+    "min_positive_category_hit_rate": 1,
+    "min_expected_gap_accuracy": 1,
+    "min_preview_category_coverage": 1,
+    "min_preview_hash_integrity": 1,
+    "min_source_hash_integrity": 1,
+    "min_provenance_completeness": 1,
+    "max_unauthorized_quality_promotions": 0,
+    "latency_regression_policy": "OBSERVE_ONLY_UNTIL_SAME_HOST_BASELINE"
+  },
+  "interpretation": [
+    "Synthetic qrels are test oracles, not human judgments of real artifact relevance.",
+    "Pass thresholds apply only to this fixed small synthetic corpus; not general retrieval accuracy or external generalization.",
+    "Native renderer visual fidelity, Plannotator GUI and human preference are NOT_TESTED by offline suite.",
+    "Never infer APPROVED quality status from a synthetic authentic preview."
+  ]
+}

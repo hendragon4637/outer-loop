@@ -1,0 +1,27 @@
+{
+  "schema_version": "raib-visual-benchmark.v1",
+  "status": "TEMPLATE_ONLY_NOT_A_VALID_RESULT",
+  "instructions": [
+    "Copy this file into a NEW disposable /tmp directory; never use or mutate the live RAIB store.",
+    "Replace cases with 1..30 source/rendered preview pairs generated through the approved native bwrap renderer.",
+    "Use paths RELATIVE to the disposable directory. Pin exact source and rendered PNG SHA256.",
+    "For renderer fidelity add an independently vetted golden PNG and SHA256, produced with comparable font/version/viewport.",
+    "Report human legibility and chart semantic correctness in a separate independently reviewed Plannotator thread.",
+    "This offline validator cannot authenticate GUI rendering or independent human ratings."
+  ],
+  "cases": [],
+  "example_case_not_scored": {
+    "case_id": "vega-pie-chart",
+    "source_file": "input/pie-chart.vg.json",
+    "source_sha256": "REPLACE_64_CHAR_SHA256",
+    "rendered_png": "rendered/chart.png",
+    "render_sha256": "REPLACE_64_CHAR_SHA256",
+    "renderer_id": "vl-convert",
+    "renderer_version": "1.9.0",
+    "recipe_sha256": "REPLACE_64_CHAR_SHA256",
+    "golden_png": "gold/pie-reviewed.png",
+    "golden_sha256": "REPLACE_64_CHAR_SHA256",
+    "gui_capture": "captures/plannotator.png",
+    "gui_capture_sha256": "REPLACE_64_CHAR_SHA256"
+  }
+}

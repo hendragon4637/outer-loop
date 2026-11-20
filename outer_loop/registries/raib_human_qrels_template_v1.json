@@ -1,0 +1,38 @@
+{
+  "schema_version": "raib-human-qrels.v1",
+  "dataset_id": "REPLACE_WITH_FROZEN_DATASET_ID",
+  "catalog_snapshot_sha256": "REPLACE_WITH_REAL_SHA256",
+  "dataset_split": "holdout",
+  "annotation_protocol": {
+    "grade_scale": "0=irrelevant, 1=weak, 2=relevant, 3=highly_relevant",
+    "annotator_count_required": 2,
+    "first_annotator_ref": null,
+    "second_annotator_ref": null,
+    "adjudication_ref": null,
+    "independence_authentication": "NOT_VERIFIED_BY_EVALUATOR",
+    "instructions": "Independently review blinded mixed-ranking references; adjudicate disagreements; record all candidate identities including grade 0."
+  },
+  "queries": [],
+  "example_query_not_scored": {
+    "id": "QUERY_ID",
+    "category": "Dashboard Analytics",
+    "expected_gap": false,
+    "queries": [
+      "dashboard",
+      "analytics"
+    ],
+    "retrieved": [
+      "REAL_REFERENCE_ID_A",
+      "REAL_REFERENCE_ID_B"
+    ],
+    "qrels": {
+      "REAL_REFERENCE_ID_A": 3,
+      "REAL_REFERENCE_ID_B": 0
+    },
+    "source_hashes": {
+      "REAL_REFERENCE_ID_A": "REPLACE_WITH_SHA256"
+    },
+    "expected_access_tier": "discoverable"
+  },
+  "status": "TEMPLATE_ONLY_NOT_HUMAN_JUDGED"
+}
