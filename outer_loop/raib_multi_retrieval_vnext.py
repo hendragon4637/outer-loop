@@ -22,7 +22,7 @@ STOPWORDS = {"and", "the", "with", "for", "a", "of", "to", "or", "in"}
 
 def expand_queries(label: str, queries: list[str] | None = None) -> list[str]:
     """Return bounded OR-style search probes; each probe remains a safe literal."""
-    seeds = list(queries or []) + [label]
+    seeds = list(queries) if queries else [label]
     output: list[str] = []
     for phrase in seeds:
         phrase = str(phrase).strip()
