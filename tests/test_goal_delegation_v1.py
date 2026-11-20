@@ -122,8 +122,10 @@ def test_full_goal_run_uses_slash_goal_and_stores_bounded_evidence(tmp_path, mon
     command, cwd, events, timeout = calls[0]
     assert command[1] == "-p"
     assert command[2].startswith("/goal Implement delegated run run-1")
-    assert "--append-system-prompt" in command
-    appended = command[command.index("--append-system-prompt") + 1]
+    assert "--append-system-prompt-file" in command
+    instructions = Path(command[command.index("--append-system-prompt-file") + 1])
+    assert instructions.is_file()
+    appended = instructions.read_text()
     assert "Implement test change" in appended
     assert "north_star_ref" in appended
     assert cwd == root
