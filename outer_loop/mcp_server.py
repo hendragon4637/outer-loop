@@ -659,8 +659,11 @@ def factory_operations_snapshot_v1(limit: int = 20) -> dict:
     touch dashboard HTML or alter any factory runtime state.
     """
     from . import factory_visibility_v1 as visibility
+    # @_tool wraps these functions in async FastMCP entrypoints. This
+    # aggregate itself is already running on a worker thread, so call
+    # their underlying synchronous, read-only implementations directly.
     return visibility.project(
-        job_list()["jobs"], rails_snapshot(heartbeat=False),
+        job_list.__wrapped__()["jobs"], rails_snapshot.__wrapped__(heartbeat=False),
         worker_alive=jobstore_mod.worker_alive(BASE_DIR), limit=limit)
 
 
