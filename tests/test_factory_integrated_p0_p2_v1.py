@@ -11,6 +11,7 @@ from outer_loop import internal_role_plan_v1 as roles
 from outer_loop import learning_evidence as learning
 from outer_loop import learning_handoff_v1 as handoff
 from outer_loop import executor_vnext
+from outer_loop import mcp_server
 
 
 def eligible_row():
@@ -144,3 +145,18 @@ def test_internal_role_plan_separates_actual_auditor_from_independent_reviewer()
     assert "Internal role discipline" in prompt
     assert "NOT external independent acceptance" in prompt
     assert "Never claim parallel workers" in prompt
+
+
+def test_operations_mcp_uses_sync_underlying_readers_not_async_coroutines(monkeypatch, tmp_path):
+    monkeypatch.setattr(mcp_server, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(mcp_server.job_list, "__wrapped__",
+                        lambda: {"jobs": [{"job_id": "job-1", "tool": "executor_vnext_run",
+                                         "status": "queued", "started_at": None}]})
+    monkeypatch.setattr(mcp_server.rails_snapshot, "__wrapped__",
+                        lambda heartbeat=False: {"decision": "NO_ACTION"})
+    monkeypatch.setattr(mcp_server.jobstore_mod, "worker_alive", lambda *_: True)
+    result = mcp_server.factory_operations_snapshot_v1.__wrapped__(limit=1)
+    assert result["read_only"] is True
+    assert result["job_counts"]["queued"] == 1
+    assert result["rail_decision"] == "NO_ACTION"
+    assert result["worker_heartbeat_present"] is True
