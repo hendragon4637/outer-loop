@@ -37,7 +37,7 @@ def prompt_instructions() -> str:
     return (
         "\n## Internal role discipline (declared, not privileged credentials)\n"
         + json.dumps(role_plan(), sort_keys=True, ensure_ascii=True)
-        + "\nUse scoped Claude Code subagents when available. Builder writes only in "
+        + "\nThe writes flag denotes permission to modify source, not whether tests may create disposable outputs. Use scoped Claude Code subagents when available. Builder writes only in "
           "the approved worktree. After pinning the Builder commit, Tester and "
           "Internal Reviewer MAY inspect in parallel only if their tooling is "
           "actually read-only; otherwise run sequentially. Preserve agent "
