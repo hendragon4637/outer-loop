@@ -97,7 +97,7 @@ def _fixture_commit(worktree: Path) -> str:
 
 def _builder_submission(commit: str, session: str = "builder-fixture") -> dict:
     return {
-        "harness_used": "simulated-claude-code-NOT-A-REAL-CLIENT",
+        "harness_used": "claude-code",  # Allowlisted enum in synthetic fixture only.,
         "commit_sha": commit, "inner_loop_gate_status": "passed",
         "submitted_at": "2026-11-20T00:01:00+00:00",
         "builder_session_id": session,
@@ -184,6 +184,10 @@ def test_smoke_03_graph_builder_reviewer_promote_and_fies(offline):
         graph.resume_run(run_graph, cfg, {
             "harness_used": "simulator", "commit_sha": sha,
             "inner_loop_gate_status": "passed", "submitted_at": "test"})
+    invalid = _builder_submission(sha) | {"harness_used": "simulated-client"}
+    with pytest.raises(ValueError, match="supported approved client"):
+        graph.resume_run(run_graph, cfg, invalid)
+    assert run_graph.get_state(cfg).next == ("await_inner_loop",)
     graph.resume_run(run_graph, cfg, _builder_submission(sha))
     assert run_graph.get_state(cfg).next == ("await_external_review",)
     with pytest.raises(ValueError, match="external review rejected"):
