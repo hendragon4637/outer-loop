@@ -48,6 +48,25 @@ Offline regression: `python -m pytest -q tests/test_goal_delegation_v1.py`.
 
 ---
 
+## PR #110 extension: bounded P0-P2 integration (feature-gated)
+
+Adds standardized internal Executor Lead/Builder/Tester/Internal Reviewer role
+instructions, a **read-only** FIES-to-playbook experiment proposal projection,
+and a bounded read-only operations snapshot MCP. These extend the existing
+factory architecture rather than introducing another scheduler, agent host,
+dashboard service, or learning loop.
+
+The new MCP tools are `real_project_learning_playbook_proposals` and
+`factory_operations_snapshot_v1`. Neither launches Claude, writes playbooks,
+approves reviews, controls workers, or proves a live agent session. Existing
+performance dashboards stay static/read-only, and native goal activation
+remains OFF until verified sandbox and owner approval.
+
+See [P0-P2 integration specification](docs/FACTORY_GOAL_P0_P2_EXTENSION_V1.md).
+Offline tests: `python -m pytest -q tests/test_factory_integrated_p0_p2_v1.py`.
+
+---
+
 ## RAIB benchmark candidate (separate draft PR)
 
 A staged, **synthetic-only** RAIB benchmark now measures graded lexical
