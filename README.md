@@ -48,6 +48,29 @@ and [Bridge runbook](docs/RAIB_BENCHMARK_BRIDGE_RUNBOOK_V1.md).
 
 **Candidate only:** no benchmark deployment or live data mutation is implied.
 
+## Factory lifecycle smoke and role contracts (candidate)
+
+A reusable **isolated offline smoke suite** exercises representative Principal,
+role-gate, North Star, playbook, Git run worktree, simulated Executor/Reviewer,
+RAIB CAS, evidence, queue and FIES paths, then emits an honest JSON/Markdown
+coverage report. It never uses Claude or live Plannotator and does not mutate
+production state.
+
+Run from an isolated checkout:
+
+    python -m outer_loop.factory_smoke_runner
+
+Review:
+- [Factory role and lifecycle specification](docs/FACTORY_ROLE_AND_LIFECYCLE_SPEC_V1.md)
+- [Test matrix and research](docs/FACTORY_SMOKE_TEST_PLAN_V1.md)
+- [Bridge integration runbook](docs/FACTORY_SMOKE_BRIDGE_RUNBOOK_V1.md)
+
+A passing offline smoke is **NOT** independent review, authenticated owner
+approval, successful real GUI rendering or a production E2E verdict.
+The positive trusted Executor lifecycle handoff remains disabled pending
+actual approval/test attestation. This feature-branch suite itself is
+not deployed merely because it appears in the README.
+
 ---
 
 ## Current vNext operating model (19 November 2026)
