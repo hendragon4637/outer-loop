@@ -322,3 +322,44 @@ def test_render_failure_and_unavailable_never_verify(tmp_path):
     assert unavailable["representation_kind"] == "unavailable"
     assert unavailable["is_authentic_native_content"] is False
     assert bank.search("", authentic_preview_only=True) == []
+
+
+def test_batched_audit_preserves_denials_when_request_raises(tmp_path):
+    bank = ReferenceBank(tmp_path / "bank")
+    source = tmp_path / "source.txt"
+    source.write_text("synthetic audit reference")
+    bank.ingest(source, manifest("public-reference"))
+    bank.ingest(source, manifest("private-reference", "evaluator_only"))
+
+    with pytest.raises(AccessDenied), bank._batch_retrieval_audit():
+        bank.get("public-reference")
+        bank.get("private-reference")
+
+    with bank._connect() as connection:
+        events = connection.execute(
+            "SELECT actor, reference_id, success, detail FROM retrieval_audit "
+            "WHERE action = 'get' ORDER BY rowid DESC LIMIT 2"
+        ).fetchall()
+    assert [tuple(event) for event in events] == [
+        ("principal", "private-reference", 0, "tier denied"),
+        ("principal", "public-reference", 1, "ok"),
+    ]
+
+
+def test_multi_intent_does_not_return_when_audit_commit_fails(tmp_path, monkeypatch):
+    import sqlite3
+    from outer_loop.raib_multi_retrieval_vnext import search_multi
+
+    root = tmp_path / "bank"
+    bank = ReferenceBank(root)
+    source = tmp_path / "source.txt"
+    source.write_text("synthetic audit reference")
+    bank.ingest(source, manifest("visible-reference"))
+
+    def fail_write(_bank, events):
+        assert any(event[2:4] == ("get", "visible-reference") for event in events)
+        raise sqlite3.OperationalError("synthetic audit storage failure")
+
+    monkeypatch.setattr(ReferenceBank, "_write_audit_events", fail_write)
+    with pytest.raises(sqlite3.OperationalError, match="synthetic audit storage failure"):
+        search_multi(root, [{"category": "Lookup", "queries": ["visible-reference"]}])
