@@ -237,7 +237,6 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
         goal_condition = goal_mod.build_goal_condition(
             goal_data, max_turns=max_turns, timeout_s=timeout_s)
         goal_sha = goal_mod.contract_sha256(goal_data)
-        goal_mod.claude_goal_version(binary)  # read-only version gate before any LLM
         command_prompt = "/goal " + goal_condition
         prompt = goal_mod.build_goal_prompt(goal_data, prompt)
     else:
@@ -278,6 +277,8 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     if result_path.exists():
         return json.loads(result_path.read_text())
     try:
+        if goal_data is not None:
+            goal_mod.claude_goal_version(binary)  # read-only gate, failure gets receipt
         outcome = _run_claude(command, workspace, events, timeout_s)
     except Exception as exc:
         # Even a timeout, missing executable, or resource failure gets a durable
