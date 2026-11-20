@@ -79,8 +79,29 @@ def _package_derivatives(bank, package_id: str) -> list[dict[str, Any]]:
             (package_id,))]
 
 
+def _distinct_ranked(ranked, limit, families):
+    """Collapse the already eligible ranked pool, then fill available slots."""
+    seen_hashes = set()
+    seen_families = set()
+    selected = []
+    for item in ranked:
+        digest = item["sha256"]
+        family = families.get((item["record_type"], item["reference_id"], digest))
+        if digest and digest in seen_hashes or family and family in seen_families:
+            continue
+        if digest:
+            seen_hashes.add(digest)
+        if family:
+            seen_families.add(family)
+        selected.append(item)
+        if len(selected) == limit:
+            break
+    return selected
+
+
 def search_multi(bank_root, intents: list[dict[str, Any]], *,
-                 per_intent_limit: int = 6, approved_only: bool = False) -> dict[str, Any]:
+                 per_intent_limit: int = 6, approved_only: bool = False,
+                 families: dict[tuple[str, str, str], str] | None = None) -> dict[str, Any]:
     """Read the existing catalog through its own rights-checked public helpers.
 
     An absent coverage category is returned explicitly, never silently dropped.
@@ -91,7 +112,7 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
     if not 1 <= per_intent_limit <= 20:
         raise ValueError("invalid per-intent limit")
     from .raib_vnext import RAIBPackages
-    from .reference_bank import ReferenceBank
+    from .reference_bank import AccessDenied, ReferenceBank
     packages = RAIBPackages(bank_root)
     bank = ReferenceBank(bank_root)
     groups = []
@@ -115,7 +136,12 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
             for raw in packages.search_legacy(query, limit=20, approved_only=approved_only):
                 key = "legacy_reference:" + raw["reference_id"]
                 if key not in pool:
-                    detail = bank.get(raw["reference_id"], actor="principal")
+                    try:
+                        detail = bank.get(raw["reference_id"], actor="principal")
+                    except (AccessDenied, KeyError):
+                        continue
+                    if approved_only and detail.get("review_status") != "APPROVED":
+                        continue
                     pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
                 pool[key]["matched_queries"].append(query)
             # Also search the existing LIKE-based index. It can contain records
@@ -125,7 +151,12 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
                     continue
                 key = "legacy_reference:" + raw["reference_id"]
                 if key not in pool:
-                    detail = bank.get(raw["reference_id"], actor="principal")
+                    try:
+                        detail = bank.get(raw["reference_id"], actor="principal")
+                    except (AccessDenied, KeyError):
+                        continue
+                    if approved_only and detail.get("review_status") != "APPROVED":
+                        continue
                     pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
                 pool[key]["matched_queries"].append(query)
         ranked = sorted(
@@ -136,7 +167,8 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
                 -int(r["has_authentic_preview"]),
                 str(r["reference_id"]),
             ),
-        )[:per_intent_limit]
+        )
+        ranked = _distinct_ranked(ranked, per_intent_limit, families or {})
         groups.append({
             "category": label, "queries_attempted": probes,
             "coverage": "FOUND" if ranked else "GAP",
