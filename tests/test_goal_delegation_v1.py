@@ -72,10 +72,12 @@ def test_goal_rejects_unknown_fields_and_overlong_condition():
         goal.validate_goal_contract(data, thread_id="thread-123",
                                     run_id="run-1", max_turns=10, timeout_s=900)
     data = approved_contract()
-    data["acceptance_criteria"] = ["A" * 180 + str(i) for i in range(12)]
-    with pytest.raises(ValueError):
-        goal.validate_goal_contract(data, thread_id="thread-123",
-                                    run_id="run-1", max_turns=10, timeout_s=900)
+    data["acceptance_criteria"] = [str(i) + "A" * 178 for i in range(12)]
+    data["evidence_requirements"] = [str(i) + "B" * 178 for i in range(10)]
+    validated = goal.validate_goal_contract(data, thread_id="thread-123",
+                                            run_id="run-1", max_turns=10, timeout_s=900)
+    with pytest.raises(ValueError, match="4000"):
+        goal.build_goal_condition(validated, max_turns=10, timeout_s=900)
 
 
 def test_version_check_does_not_start_claude_model(monkeypatch):
@@ -122,7 +124,8 @@ def test_full_goal_run_uses_slash_goal_and_stores_bounded_evidence(tmp_path, mon
     assert command[2].startswith("/goal Implement delegated run run-1")
     assert "--append-system-prompt" in command
     appended = command[command.index("--append-system-prompt") + 1]
-    assert "Implement test change" in appended and "North Star" not in appended or "north_star_ref" in appended
+    assert "Implement test change" in appended
+    assert "north_star_ref" in appended
     assert cwd == root
     evidence_dir = tmp_path / "executor-evidence" / "demo" / "run-1"
     data = json.loads((evidence_dir / "goal-contract.json").read_text())
