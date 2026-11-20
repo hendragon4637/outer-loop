@@ -294,7 +294,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
                  "publication": "PUBLISH_PENDING" if publish else "NOT_REQUESTED"}
         if goal_data is not None:
             final.update({"goal_contract_sha256": goal_sha,
-                          "goal_native_invoked": True, "goal_verdict": "UNVERIFIED"})
+                          "goal_native_invoked": False, "goal_verdict": "UNVERIFIED"})
         atomic_json(result_path, final)
         if publish:
             try:
