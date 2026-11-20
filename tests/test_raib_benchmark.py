@@ -135,7 +135,7 @@ def test_report_always_marks_live_gui_and_native_fidelity_unverified(monkeypatch
     monkeypatch.setattr(bench, "_output_directory", lambda path: tmp_path / "report")
     corpus = bench._load_corpus()
     def faux_seed(base, c):
-        return {"id": "synthetic"}, {"id": {"quality_status": "PENDING"}}
+        return {"id": "synthetic"}, {"id": {"quality_status": "PENDING", "ingest_duration_ms": 1, "input_bytes": 1}}
     def faux_eval(base, c, docs, prov):
         return {
             "queries": [], "retrieval": {

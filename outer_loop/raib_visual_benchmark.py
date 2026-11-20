@@ -72,7 +72,7 @@ def _mae_and_exact(a: Path, b: Path) -> dict[str, Any]:
         histogram = diff.histogram()  # 4 x 256 bins (RGBA)
         total_diff = sum((i % 256) * n for i, n in enumerate(histogram))
         denom = len(x.getbands()) * 255 * x.width * x.height
-        different = sum(bool(px) for px in diff.getdata())
+        different = sum(any(px) for px in diff.getdata())
         return {"status": "PIXEL_COMPARISON",
                 "normalized_mae": total_diff / denom,
                 "exact_pixel_ratio": 1 - different / (x.width * x.height),

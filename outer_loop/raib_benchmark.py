@@ -373,7 +373,9 @@ def _output_directory(path: str | None) -> Path:
     target = Path(path).expanduser().resolve()
     root = Path(__file__).resolve().parents[1]
     production = Path("/opt/aipc/meta-outer-loop-system")
-    for forbidden in (root, production, Path.home(), Path("/")):
+    if target == Path(target.anchor):
+        raise ValueError("benchmark output cannot be the filesystem root")
+    for forbidden in (root, production, Path.home()):
         if target == forbidden or forbidden in target.parents:
             raise ValueError("benchmark output cannot be inside source, home or production")
     target.mkdir(mode=0o700, parents=True, exist_ok=False)
