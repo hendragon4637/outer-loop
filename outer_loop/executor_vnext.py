@@ -245,7 +245,13 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     command = [binary, "-p", command_prompt, "--output-format", "stream-json",
                "--verbose", "--max-turns", str(max_turns)]
     if goal_data is not None:
-        command += ["--append-system-prompt", prompt]
+        # Full task/playbooks may be larger than the OS argv limit. A
+        # private content-addressed EvidenceRun file is passed to Claude's
+        # documented --append-system-prompt-file flag instead of argv.
+        evidence.record_bytes("delegation-instructions.txt", prompt.encode(),
+                              "principal_delegation_instructions")
+        command += ["--append-system-prompt-file",
+                    str(evidence.root / "delegation-instructions.txt")]
     permission = os.environ.get("OUTER_LOOP_EXECUTOR_PERMISSION", "acceptEdits")
     if permission not in {"acceptEdits", "default", "plan"}:
         raise ValueError("unsupported Claude permission mode")
