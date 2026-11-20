@@ -28,6 +28,26 @@
 
 *Historical baseline: master 351b375 (13 Nov 2026). This README has been revised on the proposed 19 Nov feature branch; newly proposed tools remain UNDEPLOYED until the Bridge validates and integrates them. Live-service observations are reported, not independently verified here.*
 
+## Claude Code native /goal Executor delegation (feature-gated candidate)
+
+Versioned Principal North Star/task/manifest/approval/Plannotator goal contracts
+can be bound to the existing durable Claude Code Executor. When
+`OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1=1`, **every** new delegated task (simple
+or complex) requires a concrete measurable completion contract. The worker
+uses native headless `claude -p "/goal ..."` with bounded turns, timeout,
+existing permissions and **without** bypassing independent factory review.
+
+**Safety:** Goal mode defaults OFF, rejects
+`OUTER_LOOP_SANDBOX_DISABLED=1`, and does not prove owner authentication
+or native goal evaluator success. It must not be enabled until the
+AI-device sandbox and actual CLI support have been independently verified.
+
+See [implementation specification](docs/EXECUTOR_GOAL_DELEGATION_V1.md)
+and [Principal/Plannotator template](docs/EXECUTOR_GOAL_PRINCIPAL_TEMPLATE_V1.md).
+Offline regression: `python -m pytest -q tests/test_goal_delegation_v1.py`.
+
+---
+
 ## RAIB benchmark candidate (separate draft PR)
 
 A staged, **synthetic-only** RAIB benchmark now measures graded lexical
