@@ -27,11 +27,11 @@ def project(jobs: list[dict[str, Any]], rails: dict[str, Any], *,
         if not isinstance(job, dict):
             raise ValueError("job entry must be an object")
         status = job.get("status")
-        counts[status if status in STATUSES else "unknown"] += 1
+        counts[status if isinstance(status, str) and status in STATUSES else "unknown"] += 1
         if len(visible) < limit:
             visible.append({k: job[k] for k in SAFE_FIELDS if k in job})
     decision = rails.get("decision")
-    if decision not in ("NO_ACTION", "ELIGIBLE"):
+    if not isinstance(decision, str) or decision not in ("NO_ACTION", "ELIGIBLE"):
         decision = "UNKNOWN"
     return {
         "schema_version": SCHEMA,
