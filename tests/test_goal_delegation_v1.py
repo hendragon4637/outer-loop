@@ -205,3 +205,27 @@ def test_principal_contract_mentions_goal_without_claiming_authority():
     assert "goal" in contract["goal_delegation"]
     assert "not authenticated" in contract["goal_delegation"]
     assert "SELF_EVALUATED_PASS" in contract["execution_boundary"]
+
+
+def test_cli_version_failure_records_failure_without_launch(tmp_path, monkeypatch):
+    (tmp_path / "worktrees" / "demo" / "run-1").mkdir(parents=True)
+    monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT", "1")
+    monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1", "1")
+    monkeypatch.delenv("OUTER_LOOP_SANDBOX_DISABLED", raising=False)
+    monkeypatch.setattr(executor, "ensure_account", lambda: None)
+    def invalid_version(binary):
+        raise RuntimeError("Claude Code /goal requires >= 2.1.139")
+    monkeypatch.setattr(goal, "claude_goal_version", invalid_version)
+    def must_not_launch(*args, **kwargs):
+        raise AssertionError("must not launch Claude after preflight failure")
+    monkeypatch.setattr(executor, "_run_claude", must_not_launch)
+    outcome = executor.execute_job(
+        base_dir=tmp_path, project_id="demo", run_id="run-1",
+        target="run-1", task="Safe task", thread_id="thread-123",
+        timeout_s=900, max_turns=5, publish=False,
+        goal_contract=approved_contract())
+    assert outcome["status"] == "FAILED"
+    assert outcome["goal_native_invoked"] is False
+    evidence_dir = tmp_path / "executor-evidence" / "demo" / "run-1"
+    assert (evidence_dir / "failure.json").exists()
+    assert json.loads((evidence_dir / "task.json").read_text())["goal_contract_sha256"]
