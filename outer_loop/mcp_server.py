@@ -651,6 +651,19 @@ def job_list() -> dict:
     return {"jobs": jobs}
 
 
+@_tool()
+def factory_operations_snapshot_v1(limit: int = 20) -> dict:
+    """Read-only, bounded operational visibility from existing job/rail sources.
+
+    Does not poll Claude, send messages, claim live subagent visibility,
+    touch dashboard HTML or alter any factory runtime state.
+    """
+    from . import factory_visibility_v1 as visibility
+    return visibility.project(
+        job_list()["jobs"], rails_snapshot(heartbeat=False),
+        worker_alive=jobstore_mod.worker_alive(BASE_DIR), limit=limit)
+
+
 # ---------------------------------------------------------------------------
 # init / orientation
 # ---------------------------------------------------------------------------
@@ -3049,6 +3062,18 @@ def real_project_learning_candidates(
     """
     from . import learning_evidence
     return learning_evidence.query_candidates(BASE_DIR, status=status, limit=limit, cursor=cursor)
+
+
+@_tool()
+@_ve
+def real_project_learning_playbook_proposals(limit: int = 20, cursor: Optional[str] = None) -> dict:
+    """Read-only deterministic experimental playbook proposals for verified FIES learning candidates.
+
+    No agent invocation, playbook modification, approval, promotion, or
+    experiment launch. Principal and owner must authorize any next step.
+    """
+    from . import learning_handoff_v1
+    return learning_handoff_v1.list_proposals(BASE_DIR, limit=limit, cursor=cursor)
 
 
 @_tool()
