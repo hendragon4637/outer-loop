@@ -22,7 +22,7 @@ STOPWORDS = {"and", "the", "with", "for", "a", "of", "to", "or", "in"}
 
 def expand_queries(label: str, queries: list[str] | None = None) -> list[str]:
     """Return bounded OR-style search probes; each probe remains a safe literal."""
-    seeds = list(queries or []) + [label]
+    seeds = list(queries) if queries else [label]
     output: list[str] = []
     for phrase in seeds:
         phrase = str(phrase).strip()
@@ -79,8 +79,29 @@ def _package_derivatives(bank, package_id: str) -> list[dict[str, Any]]:
             (package_id,))]
 
 
+def _distinct_ranked(ranked, limit, families):
+    """Collapse the already eligible ranked pool, then fill available slots."""
+    seen_hashes = set()
+    seen_families = set()
+    selected = []
+    for item in ranked:
+        digest = item["sha256"]
+        family = families.get((item["record_type"], item["reference_id"], digest))
+        if digest and digest in seen_hashes or family and family in seen_families:
+            continue
+        if digest:
+            seen_hashes.add(digest)
+        if family:
+            seen_families.add(family)
+        selected.append(item)
+        if len(selected) == limit:
+            break
+    return selected
+
+
 def search_multi(bank_root, intents: list[dict[str, Any]], *,
-                 per_intent_limit: int = 6, approved_only: bool = False) -> dict[str, Any]:
+                 per_intent_limit: int = 6, approved_only: bool = False,
+                 families: dict[tuple[str, str, str], str] | None = None) -> dict[str, Any]:
     """Read the existing catalog through its own rights-checked public helpers.
 
     An absent coverage category is returned explicitly, never silently dropped.
@@ -91,59 +112,71 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
     if not 1 <= per_intent_limit <= 20:
         raise ValueError("invalid per-intent limit")
     from .raib_vnext import RAIBPackages
-    from .reference_bank import ReferenceBank
+    from .reference_bank import AccessDenied, ReferenceBank
     packages = RAIBPackages(bank_root)
     bank = ReferenceBank(bank_root)
     groups = []
-    for intent in intents:
-        label = str(intent.get("category", "")).strip()
-        if not label or len(label) > 120:
-            raise ValueError("intent category required (max 120 characters)")
-        if not isinstance(intent.get("queries", []), list):
-            raise ValueError("intent queries must be a list")
-        probes = expand_queries(label, intent.get("queries", []))
-        pool: dict[str, dict[str, Any]] = {}
-        for query in probes:
-            # Separate probe searches avoid an accidental FTS5 AND across concepts.
-            for raw in packages.search(query, limit=20, approved_only=approved_only):
-                key = "vnext_package:" + raw["package_id"]
-                if key not in pool:
-                    detail = packages.get(raw["package_id"])
-                    detail["derivatives"] = _package_derivatives(packages, raw["package_id"])
-                    pool[key] = _candidate(raw, "vnext_package", detail) | {"matched_queries": []}
-                pool[key]["matched_queries"].append(query)
-            for raw in packages.search_legacy(query, limit=20, approved_only=approved_only):
-                key = "legacy_reference:" + raw["reference_id"]
-                if key not in pool:
-                    detail = bank.get(raw["reference_id"], actor="principal")
-                    pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
-                pool[key]["matched_queries"].append(query)
-            # Also search the existing LIKE-based index. It can contain records
-            # that are not yet reindexed in the vNext FTS mirror.
-            for raw in bank.search(query, actor="principal", max_results=20):
-                if approved_only and raw.get("review_status") != "APPROVED":
-                    continue
-                key = "legacy_reference:" + raw["reference_id"]
-                if key not in pool:
-                    detail = bank.get(raw["reference_id"], actor="principal")
-                    pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
-                pool[key]["matched_queries"].append(query)
-        ranked = sorted(
-            pool.values(),
-            key=lambda r: (
-                -len(set(r["matched_queries"])),
-                -int(r["approved"]),
-                -int(r["has_authentic_preview"]),
-                str(r["reference_id"]),
-            ),
-        )[:per_intent_limit]
-        groups.append({
-            "category": label, "queries_attempted": probes,
-            "coverage": "FOUND" if ranked else "GAP",
-            "count": len(ranked),
-            "references": ranked,
-            "preview_coverage": sum(bool(r["preview_candidates"]) for r in ranked),
-        })
+    with bank._batch_retrieval_audit():
+        for intent in intents:
+            label = str(intent.get("category", "")).strip()
+            if not label or len(label) > 120:
+                raise ValueError("intent category required (max 120 characters)")
+            if not isinstance(intent.get("queries", []), list):
+                raise ValueError("intent queries must be a list")
+            probes = expand_queries(label, intent.get("queries", []))
+            pool: dict[str, dict[str, Any]] = {}
+            for query in probes:
+                # Separate probe searches avoid an accidental FTS5 AND across concepts.
+                for raw in packages.search(query, limit=20, approved_only=approved_only):
+                    key = "vnext_package:" + raw["package_id"]
+                    if key not in pool:
+                        detail = packages.get(raw["package_id"])
+                        detail["derivatives"] = _package_derivatives(packages, raw["package_id"])
+                        pool[key] = _candidate(raw, "vnext_package", detail) | {"matched_queries": []}
+                    pool[key]["matched_queries"].append(query)
+                for raw in packages.search_legacy(query, limit=20, approved_only=approved_only):
+                    key = "legacy_reference:" + raw["reference_id"]
+                    if key not in pool:
+                        try:
+                            detail = bank.get(raw["reference_id"], actor="principal")
+                        except (AccessDenied, KeyError):
+                            continue
+                        if approved_only and detail.get("review_status") != "APPROVED":
+                            continue
+                        pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
+                    pool[key]["matched_queries"].append(query)
+                # Also search the existing LIKE-based index. It can contain records
+                # that are not yet reindexed in the vNext FTS mirror.
+                for raw in bank.search(query, actor="principal", max_results=20):
+                    if approved_only and raw.get("review_status") != "APPROVED":
+                        continue
+                    key = "legacy_reference:" + raw["reference_id"]
+                    if key not in pool:
+                        try:
+                            detail = bank.get(raw["reference_id"], actor="principal")
+                        except (AccessDenied, KeyError):
+                            continue
+                        if approved_only and detail.get("review_status") != "APPROVED":
+                            continue
+                        pool[key] = _candidate(raw, "legacy_reference", detail) | {"matched_queries": []}
+                    pool[key]["matched_queries"].append(query)
+            ranked = sorted(
+                pool.values(),
+                key=lambda r: (
+                    -len(set(r["matched_queries"])),
+                    -int(r["approved"]),
+                    -int(r["has_authentic_preview"]),
+                    str(r["reference_id"]),
+                ),
+            )
+            ranked = _distinct_ranked(ranked, per_intent_limit, families or {})
+            groups.append({
+                "category": label, "queries_attempted": probes,
+                "coverage": "FOUND" if ranked else "GAP",
+                "count": len(ranked),
+                "references": ranked,
+                "preview_coverage": sum(bool(r["preview_candidates"]) for r in ranked),
+            })
     return {"schema_version": "raib-multi-intent.v2",
             "approved_only": approved_only, "groups": groups,
             "missing_categories": [g["category"] for g in groups if g["coverage"] == "GAP"],

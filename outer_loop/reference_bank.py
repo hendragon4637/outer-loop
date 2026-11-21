@@ -20,6 +20,7 @@ import tempfile
 import tarfile
 import time
 import uuid
+from contextlib import contextmanager
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -158,21 +159,31 @@ class ReferenceBank:
             raise ReferenceBankError("invalid digest")
         return self.objects / digest[:2] / digest
 
-    def _audit(self, actor, action, ref, rep, ok, detail):
+    @contextmanager
+    def _batch_retrieval_audit(self):
+        """Commit all access events before returning a multi-intent response."""
+        if getattr(self, "_pending_audit", None) is not None:
+            raise ReferenceBankError("nested retrieval audit batch")
+        events = []
+        self._pending_audit = events
+        try:
+            yield
+        finally:
+            self._pending_audit = None
+            if events:
+                self._write_audit_events(events)
+
+    def _write_audit_events(self, events):
         with self._connect() as c:
-            c.execute(
-                "INSERT INTO retrieval_audit VALUES(?,?,?,?,?,?,?,?)",
-                (
-                    str(uuid.uuid4()),
-                    actor,
-                    action,
-                    ref,
-                    rep,
-                    int(ok),
-                    detail[:500],
-                    utc_now(),
-                ),
-            )
+            c.executemany("INSERT INTO retrieval_audit VALUES(?,?,?,?,?,?,?,?)", events)
+
+    def _audit(self, actor, action, ref, rep, ok, detail):
+        event = (str(uuid.uuid4()), actor, action, ref, rep, int(ok), detail[:500], utc_now())
+        pending = getattr(self, "_pending_audit", None)
+        if pending is None:
+            self._write_audit_events([event])
+        else:
+            pending.append(event)
 
     @staticmethod
     def inspect_zip(

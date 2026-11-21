@@ -49,6 +49,11 @@ class FakePackages:
 
 
 class FakeBank:
+    def _batch_retrieval_audit(self):
+        from contextlib import nullcontext
+
+        return nullcontext()
+
     def search(self, query, actor, max_results):
         if query == "layout":
             return [{"reference_id": "ui-001", "title": "UI composition",
