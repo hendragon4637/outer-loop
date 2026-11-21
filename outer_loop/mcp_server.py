@@ -651,6 +651,22 @@ def job_list() -> dict:
     return {"jobs": jobs}
 
 
+@_tool()
+def factory_operations_snapshot_v1(limit: int = 20) -> dict:
+    """Read-only, bounded operational visibility from existing job/rail sources.
+
+    Does not poll Claude, send messages, claim live subagent visibility,
+    touch dashboard HTML or alter any factory runtime state.
+    """
+    from . import factory_visibility_v1 as visibility
+    # @_tool wraps these functions in async FastMCP entrypoints. This
+    # aggregate itself is already running on a worker thread, so call
+    # their underlying synchronous, read-only implementations directly.
+    return visibility.project(
+        job_list.__wrapped__()["jobs"], rails_snapshot.__wrapped__(heartbeat=False),
+        worker_alive=jobstore_mod.worker_alive(BASE_DIR), limit=limit)
+
+
 # ---------------------------------------------------------------------------
 # init / orientation
 # ---------------------------------------------------------------------------
@@ -3053,6 +3069,18 @@ def real_project_learning_candidates(
 
 @_tool()
 @_ve
+def real_project_learning_playbook_proposals(limit: int = 20, cursor: Optional[str] = None) -> dict:
+    """Read-only deterministic experimental playbook proposals for verified FIES learning candidates.
+
+    No agent invocation, playbook modification, approval, promotion, or
+    experiment launch. Principal and owner must authorize any next step.
+    """
+    from . import learning_handoff_v1
+    return learning_handoff_v1.list_proposals(BASE_DIR, limit=limit, cursor=cursor)
+
+
+@_tool()
+@_ve
 def real_project_learning_attach_findings(receipt_id: str, reviewed_head_sha: str, findings: list) -> dict:
     """Authenticated factory-reviewer only: attach independently attributed findings to a
     verified milestone receipt and recompute its eligibility decision.
@@ -3264,7 +3292,8 @@ def harness_list(limit: int = 100) -> dict:
 def executor_vnext_enqueue(project_id: str, run_id: str, target: str, task: str,
                            thread_id: str, playbooks: list[str] | None = None,
                            timeout_s: int = 3600, max_turns: int = 48,
-                           resume_session_id: str = "") -> dict:
+                           resume_session_id: str = "",
+                           goal_contract: dict | None = None) -> dict:
     """Enqueue an asynchronous aipc-native Claude Code run (feature-flagged)."""
     from .mcp_roles import require_role
     from .executor_vnext import enqueue
@@ -3272,7 +3301,8 @@ def executor_vnext_enqueue(project_id: str, run_id: str, target: str, task: str,
     result = enqueue(BASE_DIR, project_id=project_id, run_id=run_id, target=target,
                      task=task, thread_id=thread_id, playbooks=playbooks or [],
                      timeout_s=timeout_s, max_turns=max_turns,
-                     resume_session_id=resume_session_id)
+                     resume_session_id=resume_session_id,
+                     goal_contract=goal_contract)
     return {"job_id": result["job_id"], "status": result["status"],
             "deduplicated": result.get("deduplicated", False)}
 
@@ -3288,9 +3318,14 @@ def executor_vnext_status(job_id: str) -> dict:
     ev = EvidenceRun(BASE_DIR, args["project_id"], args["run_id"])
     publication = (json.loads(ev.publication_path.read_text())
                    if ev.publication_path.exists() else {"status": "NOT_PUBLISHED"})
-    return {"job_id": job_id, "queue_state": row["status"],
-            "project_id": args["project_id"], "run_id": args["run_id"],
-            "publication": publication}
+    result = {"job_id": job_id, "queue_state": row["status"],
+              "project_id": args["project_id"], "run_id": args["run_id"],
+              "publication": publication}
+    if "goal_contract" in args:
+        from .goal_delegation_v1 import contract_sha256
+        result.update({"goal_contract_sha256": contract_sha256(args["goal_contract"]),
+                       "goal_verdict": "UNVERIFIED_UNTIL_EXECUTOR_EVIDENCE_AUDIT"})
+    return result
 
 
 @_tool()

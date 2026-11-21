@@ -28,6 +28,45 @@
 
 *Historical baseline: master 351b375 (13 Nov 2026). This README has been revised on the proposed 19 Nov feature branch; newly proposed tools remain UNDEPLOYED until the Bridge validates and integrates them. Live-service observations are reported, not independently verified here.*
 
+## Claude Code native /goal Executor delegation (feature-gated candidate)
+
+Versioned Principal North Star/task/manifest/approval/Plannotator goal contracts
+can be bound to the existing durable Claude Code Executor. When
+`OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1=1`, **every** new delegated task (simple
+or complex) requires a concrete measurable completion contract. The worker
+uses native headless `claude -p "/goal ..."` with bounded turns, timeout,
+existing permissions and **without** bypassing independent factory review.
+
+**Safety:** Goal mode defaults OFF, rejects
+`OUTER_LOOP_SANDBOX_DISABLED=1`, and does not prove owner authentication
+or native goal evaluator success. It must not be enabled until the
+AI-device sandbox and actual CLI support have been independently verified.
+
+See [implementation specification](docs/EXECUTOR_GOAL_DELEGATION_V1.md)
+and [Principal/Plannotator template](docs/EXECUTOR_GOAL_PRINCIPAL_TEMPLATE_V1.md).
+Offline regression: `python -m pytest -q tests/test_goal_delegation_v1.py`.
+
+---
+
+## PR #110 extension: bounded P0-P2 integration (feature-gated)
+
+Adds standardized internal Executor Lead/Builder/Tester/Internal Reviewer role
+instructions, a **read-only** FIES-to-playbook experiment proposal projection,
+and a bounded read-only operations snapshot MCP. These extend the existing
+factory architecture rather than introducing another scheduler, agent host,
+dashboard service, or learning loop.
+
+The new MCP tools are `real_project_learning_playbook_proposals` and
+`factory_operations_snapshot_v1`. Neither launches Claude, writes playbooks,
+approves reviews, controls workers, or proves a live agent session. Existing
+performance dashboards stay static/read-only, and native goal activation
+remains OFF until verified sandbox and owner approval.
+
+See [P0-P2 integration specification](docs/FACTORY_GOAL_P0_P2_EXTENSION_V1.md).
+Offline tests: `python -m pytest -q tests/test_factory_integrated_p0_p2_v1.py`.
+
+---
+
 ## RAIB benchmark candidate (separate draft PR)
 
 A staged, **synthetic-only** RAIB benchmark now measures graded lexical

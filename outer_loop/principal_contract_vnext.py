@@ -20,7 +20,7 @@ STAGES = (
         "playbook_activation_propose", "run_start", "run_status", "run_submit_evaluation_plan"],
      "rule": "Bind a real task spec and factory worktree; preserve manifest version and approval."},
     {"stage": "delegate", "tools": ["executor_vnext_enqueue", "executor_vnext_status"],
-     "rule": "Requires explicit owner approval. A planning message must never be formatted as an executable dispatcher command."},
+     "rule": "Requires explicit owner approval. When goal-v1 is enabled, bind a versioned Principal North Star/task spec/manifest/approval/Plannotator contract with measurable acceptance criteria; every task uses native Claude Code /goal. A planning message is never an executable dispatcher."},
     {"stage": "resume", "tools": ["executor_vnext_lifecycle_handoff", "run_resume", "run_status"],
      "rule": "Do not translate a Claude self-PASS into a verified gate. Require actual test evidence and check state."},
     {"stage": "evaluate", "tools": [
@@ -50,6 +50,14 @@ def principal_contract() -> dict[str, Any]:
             "One registered project thread from intake through acceptance. "
             "Use verified preview attachments and explicit gaps for every requested category. "
             "Plannotator is not the CAS or executor evidence store."
+        ),
+        "goal_delegation": (
+            "executor-goal-contract.v1 binds declared North Star, task spec, manifest, "
+            "owner approval and Plannotator thread; hashes/refs are not authenticated "
+            "by prompt text. Once OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1=1 every delegated "
+            "Claude Code job requires a goal contract; native /goal is a session-scoped "
+            "self-completion loop, never an independent factory gate. "
+            "Existing sandbox, owner authorization and reviewer constraints apply."
         ),
         "execution_boundary": (
             "Executor SELF_EVALUATED_PASS is not a factory acceptance gate. "
