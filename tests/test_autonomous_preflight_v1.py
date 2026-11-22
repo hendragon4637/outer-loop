@@ -89,3 +89,13 @@ def test_executor_model_and_effort_pinning(monkeypatch):
         with pytest.raises(ValueError):
             ev.model_flags()
         monkeypatch.setenv("OUTER_LOOP_EXECUTOR_MODEL", "claude-sonnet-5-5"); monkeypatch.setenv("OUTER_LOOP_EXECUTOR_EFFORT", "medium")
+
+
+def test_self_eval_status_honours_declared_blocked_and_empty_reports():
+    from outer_loop.executor_vnext import self_eval_status as st
+    ok = {"exit_code": 0, "is_error": False}
+    assert st({**ok, "result": "Done. HEAD abc, 8 tests OK"}) == "SELF_EVALUATED_PASS"
+    for bad in ("", "**BLOCKED.** nothing ran", "INCOMPLETE: out of turns", "  ## Failed: tests red"):
+        assert st({**ok, "result": bad}) == "INCOMPLETE"
+    assert st({"exit_code": 1, "is_error": False, "result": "Done"}) == "INCOMPLETE"
+    assert st({"exit_code": 0, "is_error": True, "result": "Done"}) == "INCOMPLETE"
