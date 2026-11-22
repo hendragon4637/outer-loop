@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+from datetime import timedelta
 import asyncio
 import json
 import os
@@ -27,6 +28,8 @@ from . import graph as G, jobstore, role_receipts_v1 as rr
 from .executor_evidence import EvidenceRun
 
 TERMINAL_JOB = ("done", "failed", "dead", "error")
+HANDOFF_TIMEOUT_S = 900
+MAX_CONTINUES = 3
 
 
 def _audit(base: Path, rec: dict[str, Any]) -> None:
@@ -41,10 +44,13 @@ def mcp_handoff(url: str, token: str) -> Callable[..., dict[str, Any]]:
     async def call(kw: dict[str, Any]) -> dict[str, Any]:
         from mcp import ClientSession
         from mcp.client.streamable_http import streamablehttp_client
-        async with streamablehttp_client(url, headers={"Authorization": f"Bearer {token}"}) as (r, w, _):
-            async with ClientSession(r, w) as s:
+        # check_precondition (install + make test + repo digest in the sandbox) runs inside this request: allow it to finish.
+        # Closing the session early would cancel the server mid-node and strand the run.
+        async with streamablehttp_client(url, headers={"Authorization": f"Bearer {token}"}, timeout=timedelta(seconds=60),
+                                         sse_read_timeout=timedelta(seconds=HANDOFF_TIMEOUT_S)) as (r, w, _):
+            async with ClientSession(r, w, read_timeout_seconds=timedelta(seconds=HANDOFF_TIMEOUT_S)) as s:
                 await s.initialize()
-                res = await s.call_tool("executor_vnext_lifecycle_handoff", kw)
+                res = await s.call_tool("executor_vnext_lifecycle_handoff", kw, read_timeout_seconds=timedelta(seconds=HANDOFF_TIMEOUT_S))
                 text = "".join(getattr(c, "text", "") for c in res.content)  # full reply, never truncated
                 if res.isError:
                     raise ValueError("MCP handoff rejected: " + text[:500])
@@ -151,6 +157,8 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
         try:
             if phase == "awaiting_harness":
                 act.update(_advance_executor(base, chain, latest, policy, signed, report, handoff_fn, enqueue_fn))
+            elif snap.next == ("check_precondition",):
+                act.update(_continue_pending(base, graph, config, project, f"run-{snap.values.get('run_number')}"))
             elif snap.next == ("await_external_review",):
                 res = lc.process_run(base, graph, config, signed)
                 act.update(res)
@@ -167,6 +175,18 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
             _audit(base, act)
         actions.append(act)
     return actions
+
+
+def _continue_pending(base: Path, graph, config, project: str, run_id: str) -> dict[str, Any]:
+    """The submission was recorded but the request that drove check_precondition was cut off (timeout/restart), leaving
+    the node pending. Re-drive it from the checkpoint (idempotent graph step), at most MAX_CONTINUES times."""
+    with closing(ctl._db(base)) as conn:
+        done = conn.execute("SELECT COUNT(*) FROM ledger WHERE project_id=? AND run_id=? AND stage LIKE 'continue-%'", (project, run_id)).fetchone()[0]
+        if done >= MAX_CONTINUES:
+            return {"status": "BLOCKED", "code": "CONTINUE_RETRIES_EXHAUSTED"}
+        ctl._claim(conn, (project, run_id, "-", "-"), f"continue-{done + 1}")
+    graph.invoke(None, config=config)
+    return {"status": "CONTINUED", "attempt": done + 1, "next": list(graph.get_state(config).next)}
 
 
 def _recover_orphans(base: Path, enqueue_fn) -> list[dict[str, Any]]:
