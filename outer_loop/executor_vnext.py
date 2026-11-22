@@ -107,6 +107,11 @@ BMAD_STEPS = ("gather_context", "review", "triage", "present")
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 
 
+def isolation_enabled() -> bool:
+    from . import executor_sandbox_v1
+    return executor_sandbox_v1.enabled()
+
+
 STRUCTURED_FLAG = "OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT"
 _SECRET_KEY = re.compile(r"(TOKEN|SECRET|PASSWORD|PASSWD|API_?KEY|CREDENTIAL|PRIVATE)", re.I)
 
@@ -408,6 +413,9 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
     """Stream events to disk; bounded memory/size, deterministic process lifetime."""
     events.parent.mkdir(parents=True, exist_ok=True)
     selector = selectors.DefaultSelector()
+    from . import executor_sandbox_v1 as isolation
+    if isolation.enabled():  # Executor sees only its worktree, .git, runtime and its own API credential
+        command = isolation.from_env(command, cwd)
     process = subprocess.Popen(
         command, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=False, bufsize=0, start_new_session=True, env=executor_env(),

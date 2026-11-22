@@ -53,11 +53,19 @@ Plannotator task thread). Everything after is `outer_loop.autonomy_daemon_v1 --o
 Crash/replay safety: ledger claims (attempt row claimed before enqueue; orphan attempts recovered once), handoff reply loss reconciled
 from the checkpoint, transport errors retried at most 5 times, evidence manifest hash pinned in the job row.
 
-### Residual risk (owner decision needed)
-The Executor (`claude -p`) runs as the same OS user as the token holders and is not itself sandboxed. Mitigations: secret-scrubbed child
-environment, `--disallowedTools Read(...)` for `.env`/keys/approvals, narrow Bash allowlist. A determined Executor running arbitrary code via
-`make test` could still read same-uid files. Impact is bounded because merge authority is the independent gate + signed policy, not the
-Executor's receipts, but real isolation needs a dedicated uid or running the Executor under bwrap.
+### Executor isolation (v1.3, `OUTER_LOOP_EXECUTOR_SANDBOX=1`)
+`claude -p` runs inside bubblewrap (`executor_sandbox_v1`): private PID namespace (the worker's `/proc/<pid>/environ` is invisible),
+`--clearenv`, tmpfs root and HOME. Mounted: system dirs and node/claude read-only; the Executor's OWN Claude credential file; the single
+run worktree and its project `.git` read-write (with `.git/hooks` and `.git/config` read-only). NOT mounted: the repo checkout and `.env`
+(MCP bearer/reviewer tokens), base_dir (other projects, ledger, jobstore, evidence), `~/.ssh`, `~/.outer-loop*`, approval dirs, systemd
+config, Plannotator, and the user's `~/.claude.json` / settings / hooks (which carried a root-capable shell MCP). The autonomy daemon refuses
+to advance anything (`EXECUTOR_NOT_ISOLATED`) unless the flag is set. Verified by real-bwrap fixture tests (forbidden + permitted operations).
+
+Residual risk for the pilot: (1) the network is shared (the API needs it), so loopback services stay reachable, but every privileged one needs a
+bearer the Executor cannot read; unauthenticated local services (e.g. Plannotator's inbox API) remain reachable; (2) the Executor's own Claude
+credential is readable by it (unavoidable) and could be exfiltrated over the network; (3) the project `.git` is writable, so refs of THAT project can be
+rewritten (merge scope is re-derived from the recorded run base SHA, not branch names). A separate uid or network namespace with an API-only egress
+would close (1)-(3) and is deliberately not built here.
 
 ## Executor verdicts (v1.2) and `/goal` interface
 Verified on the installed Claude Code (2.1.325 `claude.exe`): `/goal <condition>` takes INLINE text only (hard cap 4000 chars, rejected beyond it);

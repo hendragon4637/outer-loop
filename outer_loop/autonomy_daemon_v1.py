@@ -136,6 +136,9 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
     except pol.PolicyDenied as exc:
         _audit(base, {"event": "no_valid_policy", "code": exc.code})
         return [{"status": "BLOCKED", "code": exc.code}]
+    if not exv.isolation_enabled():  # never auto-advance work whose Executor can read factory secrets
+        _audit(base, {"event": "executor_not_isolated"})
+        return [{"status": "BLOCKED", "code": "EXECUTOR_NOT_ISOLATED"}]
     report = preflight(require_goal=True)
     if report["status"] != "PASS":  # typed infra fault: never advance anything on a broken runtime
         _audit(base, {"event": "preflight_blocked", "errors": report["errors"]})
