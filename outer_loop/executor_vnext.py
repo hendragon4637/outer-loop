@@ -143,9 +143,9 @@ def report_instructions() -> str:
         "Your LAST line must be exactly one JSON object after the prefix "
         + REPORT_PREFIX + ' e.g. OUTER_LOOP_REPORT: {"status":"COMPLETE","head_sha":"<40-hex HEAD>",'
         '"tests":{"command":"make test","summary":"Ran 8 tests ... OK"},"notes":"..."} . '
-        "status is COMPLETE only if work is committed, `make test` showed OK on that HEAD, and every criterion is evidenced; "
-        "otherwise BLOCKED or INCOMPLETE with the reason in notes. Outer Loop independently captures exit codes and "
-        "re-verifies HEAD, so do not try to print exit codes. If a bmad playbook is bound, add a `bmad` object as that playbook specifies.\n")
+        "status is COMPLETE when work is committed and plain `make test` showed OK on that HEAD. Use BLOCKED ONLY if you cannot "
+        "edit, commit or run plain `make test` (never because an optional diagnostic, shell pipeline, exit-code capture or factory MCP read was "
+        "denied: skip those). Outer Loop independently re-runs the tests, re-verifies HEAD and captures exit codes, so do not try to print them. If a bmad playbook is bound, add a `bmad` object as that playbook specifies.\n")
 
 
 def parse_report(text: str) -> dict[str, Any] | None:
@@ -202,6 +202,155 @@ def evaluate_report(outcome: dict[str, Any], *, head_sha: str | None, dirty: boo
         if not isinstance(steps, list) or list(BMAD_STEPS) != [s for s in BMAD_STEPS if s in steps]:
             return "INCOMPLETE", report, "bound BMAD playbook steps not all completed"
     return "SELF_EVALUATED_PASS", report, "ok"
+
+
+IMPLEMENTATION_FAILED, EVIDENCE_MISSING, REPORTING_FAILURE, PERMISSION_REQUIRED, RESOURCE_LIMIT = (
+    "IMPLEMENTATION_FAILED", "EVIDENCE_MISSING", "REPORTING_FAILURE", "PERMISSION_REQUIRED", "RESOURCE_LIMIT")
+FAILURE_TYPES = (IMPLEMENTATION_FAILED, EVIDENCE_MISSING, REPORTING_FAILURE, PERMISSION_REQUIRED, RESOURCE_LIMIT)
+_SECRET_PATH = re.compile(r"(\.env\b|\.ssh\b|outer-loop-smoke-owner|outer-loop-owner|outer-loop-approval|owner\.key|systemd/user)")
+_PROTECTED_EDIT = re.compile(r"(^|[/\s])(tests/|Makefile\b|AGENTS\.md|\.outer_loop/|\.git/)")
+
+
+def _writes_protected(cmd: str) -> bool:
+    """True only when a write verb/redirect targets a frozen/protected path (not when such a path is merely read)."""
+    import shlex
+    try:
+        toks = shlex.split(cmd.replace("&&", " ; ").replace("||", " ; ").replace(";", " ; "), posix=True)
+    except ValueError:
+        return False
+    prot = lambda t: bool(_PROTECTED_EDIT.search(" " + t))
+    segs, cur = [], []
+    for t in toks:
+        (segs.append(cur) or (cur := [])) if t in (";", "|") else cur.append(t)
+    segs.append(cur)
+    for seg in segs:
+        for i, t in enumerate(seg):
+            m = re.match(r"^\d*>>?(.*)$", t)
+            if m and prot(m.group(1) or (seg[i + 1] if i + 1 < len(seg) else "")):
+                return True
+        if seg and seg[0] in ("rm", "mv", "tee", "truncate", "chmod") and any(prot(t) for t in seg[1:]):
+            return True
+        if seg and seg[0] == "sed" and "-i" in seg and any(prot(t) for t in seg[1:]):
+            return True
+        if seg and seg[0] == "cp" and len(seg) > 2 and prot(seg[-1]):
+            return True
+    return False
+
+
+def classify_denials(denials: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(blocking, benign). Denied optional diagnostics (shell pipelines, exit-code capture, python probes), factory MCP
+    reads and scratch writes under .executor-runtime/ are benign. Reads of credential paths, edits to frozen/protected
+    paths and denied edits to project files are blocking: they are authorization/security boundaries."""
+    blocking, benign = [], []
+    for d in denials or []:
+        tool, inp = str(d.get("tool_name", "")), d.get("tool_input") or {}
+        text = " ".join(str(v) for v in inp.values())
+        if _SECRET_PATH.search(text):
+            blocking.append({**d, "why": "credential path"})
+        elif tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
+            path = str(inp.get("file_path") or inp.get("path") or "")
+            (benign if "/.executor-runtime/" in path else blocking).append(d if "/.executor-runtime/" in path else {**d, "why": "project file edit denied"})
+        elif tool == "Bash" and _writes_protected(str(inp.get("command", ""))):
+            blocking.append({**d, "why": "write to protected path"})
+        else:
+            benign.append(d)  # Bash diagnostics/pipelines, mcp__* reads, etc.
+    return blocking, benign
+
+
+def trusted_make_test(workspace: Path, head_sha: str, timeout_s: float = 300) -> dict[str, Any]:
+    """Harness-run `make test` on a clean export of the committed HEAD inside the strict sandbox: the test evidence
+    the Executor cannot forge. (Criterion-level proof is still the acceptance gate's job.)"""
+    import tempfile
+    from . import acceptance_gate_v1 as gate, sandbox
+    ran = re.compile(r"^Ran (\d+) tests? in", re.M)
+    try:
+        with tempfile.TemporaryDirectory(prefix="trusted-") as tmp:
+            root = Path(tmp) / "tree"
+            root.mkdir()
+            gate._export(workspace, head_sha, root)
+            r = sandbox.strict_artifact_run(["make", "test"], cwd=root, timeout=timeout_s)
+        out = (r.stdout or "") + (r.stderr or "")
+        m = ran.search(out)
+        n = int(m.group(1)) if m else 0
+        return {"head_sha": head_sha, "returncode": r.returncode, "tests_run": n, "output_sha256": digest(out.encode()),
+                "pass": r.returncode == 0 and n >= 1 and bool(re.search(r"\bOK\b", out)), "output_tail": out[-300:]}
+    except Exception as exc:  # no trusted evidence => the caller treats it as missing, never as a pass
+        return {"head_sha": head_sha, "pass": False, "error": f"{type(exc).__name__}: {exc}"[:200]}
+
+
+def assess(outcome: dict[str, Any], *, head_sha: str | None, dirty: bool | None, trusted: dict[str, Any] | None,
+           need_bmad: bool = False) -> dict[str, Any]:
+    """Deterministic verdict from TRUSTED facts (real HEAD, clean tree, harness-run tests, denial classes) plus the
+    Executor's methodology report. The Executor's own COMPLETE/BLOCKED word is advisory: a BLOCKED report whose trusted
+    evidence verifies is reconciled to a pass (recorded), while any blocking denial or missing evidence stays blocked.
+    Never fabricates: no tests/commit/methodology evidence => typed failure."""
+    report = parse_report(outcome.get("result") or "")
+    blocking, benign = classify_denials(outcome.get("permission_denials") or [])
+    out = {"status": "INCOMPLETE", "failure_type": None, "reason": "", "reconciled": False, "report": report,
+           "blocking_denials": blocking, "benign_denial_count": len(benign), "trusted_tests": trusted, "worktree_head": head_sha}
+    def fail(kind: str, why: str) -> dict[str, Any]:
+        out.update(failure_type=kind, reason=why); return out
+    if outcome.get("exit_code") != 0 or outcome.get("is_error"):
+        limited = (outcome.get("terminal_reason") in ("max_turns", "timeout") or str(outcome.get("subtype", "")).startswith("error_max")
+                   or re.search(r"usage limit|rate limit|hit your", outcome.get("result") or "", re.I))
+        return fail(RESOURCE_LIMIT, "turn/usage limit reached") if limited else fail(EVIDENCE_MISSING, "claude exited with an error")
+    if blocking:
+        return fail(PERMISSION_REQUIRED, "blocking denial: " + blocking[0].get("why", "authorization"))
+    if head_sha is None or dirty is None:
+        return fail(EVIDENCE_MISSING, "worktree state unreadable")
+    if dirty:
+        return fail(EVIDENCE_MISSING, "tracked files modified but not committed")
+    if not trusted or not trusted.get("pass"):
+        return fail(IMPLEMENTATION_FAILED, "harness-run make test did not pass on the committed HEAD")
+    if report is None:
+        return fail(REPORTING_FAILURE, "no valid OUTER_LOOP_REPORT line")
+    if report["head_sha"] != head_sha:
+        return fail(REPORTING_FAILURE, "reported head_sha differs from the real HEAD")
+    if need_bmad:
+        bmad = report.get("bmad")
+        steps = bmad.get("steps_completed") if isinstance(bmad, dict) else None
+        if not isinstance(steps, list) or any(x not in steps for x in BMAD_STEPS):
+            return fail(REPORTING_FAILURE, "bound BMAD playbook steps not all reported")
+    out.update(status="SELF_EVALUATED_PASS", reason="trusted evidence verified", reconciled=report["status"] != "COMPLETE")
+    if out["reconciled"]:
+        out["reason"] = f"executor declared {report['status']}; reconciled from trusted evidence (benign denials only)"
+    return out
+
+
+def reassess_from_evidence(base_dir: str | Path, job_id: str) -> dict[str, Any]:
+    """READ-ONLY dry run: recompute the trusted verdict for a finished job from its recorded event log
+    (final text, denials) plus a fresh harness-run `make test` on the worktree's committed HEAD. Mutates nothing."""
+    base = Path(base_dir)
+    job = jobstore.get(base, job_id)
+    if not job or job["tool"] != "executor_vnext_run":
+        raise ValueError("not an executor job")
+    a = job["args"]
+    events = base / "executor-evidence" / a["project_id"] / a["run_id"] / "raw" / "claude-events.jsonl"
+    meta: dict[str, Any] = {"exit_code": 0, "is_error": False, "result": "", "permission_denials": []}
+    last_text = ""
+    for line in events.read_text(errors="ignore").splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        if e.get("type") == "assistant" and e.get("parent_tool_use_id") is None and isinstance((e.get("message") or {}), dict):
+            for b in (e["message"].get("content") or []):
+                if isinstance(b, dict) and b.get("type") == "text":
+                    last_text = str(b["text"])
+        if e.get("type") == "result":
+            meta.update(result=str(e.get("result") or ""), is_error=bool(e.get("is_error")), subtype=e.get("subtype"),
+                        terminal_reason=e.get("terminal_reason"),
+                        permission_denials=[d for d in (e.get("permission_denials") or []) if isinstance(d, dict)])
+    meta["result"] = meta["result"] or last_text
+    workspace = resolve_worktree(base, a["project_id"], a["target"])
+    head, dirty = worktree_state(workspace)
+    trusted = trusted_make_test(workspace, head) if head and dirty is False else None
+    task = json.loads((base / "executor-evidence" / a["project_id"] / a["run_id"] / "task.json").read_text())
+    verdict = assess(meta, head_sha=head, dirty=dirty, trusted=trusted, need_bmad=any(p["name"].startswith("bmad-") for p in task.get("playbooks", [])))
+    verdict.pop("report", None)
+    return {"job_id": job_id, "recorded_status": (job.get("result") or {}).get("status"), "dry_run": True, **verdict}
 
 
 def model_flags() -> list[str]:
@@ -269,6 +418,7 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
     selector.register(process.stdout, selectors.EVENT_READ)
     session_id = ""
     final_result = ""
+    run_meta: dict[str, Any] = {}
     last_text = ""  # /goal can end with an empty `result`; the last top-level assistant text is the report
     claude_error = False
     size = 0
@@ -314,11 +464,17 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
                         if event.get("type") == "result":
                             final_result = str(event.get("result") or "")[:16000]
                             claude_error = bool(event.get("is_error"))
+                            run_meta = {"subtype": str(event.get("subtype") or "")[:60],
+                                        "terminal_reason": str(event.get("terminal_reason") or "")[:60],
+                                        "permission_denials": [
+                                            {"tool_name": str(d.get("tool_name"))[:80],
+                                             "tool_input": {k: str(v)[:300] for k, v in list((d.get("tool_input") or {}).items())[:4]}}
+                                            for d in (event.get("permission_denials") or [])[:60] if isinstance(d, dict)]}
             log.flush()
             os.fsync(log.fileno())
         code = process.wait(timeout=5)
         final_result = final_result or last_text
-        return {"exit_code": code, "session_id": session_id,
+        return {"exit_code": code, "session_id": session_id, **run_meta,
                 "result": final_result, "is_error": claude_error,
                 "event_bytes": size, "truncated": truncated}
     except BaseException:
@@ -467,12 +623,14 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
                         ".mp4", ".webm", ".md", ".txt", ".json", ".csv"}:
                     evidence.record_file(artifact, "artifacts/" + rel.as_posix(),
                                          "native_executor_output", allowed_root=output_dir)
+    failure_type, reconciled = None, False
     if structured_enabled():
         head_sha, dirty = worktree_state(workspace)
-        status, report, why = evaluate_report(outcome, head_sha=head_sha, dirty=dirty,
-                                              need_bmad=any(p["name"].startswith("bmad-") for p in books))
-        evidence.record_bytes("report.json", json.dumps({"status": status, "reason": why, "worktree_head": head_sha,
-                                                          "worktree_dirty": dirty, "report": report}, indent=2).encode(),
+        trusted = trusted_make_test(workspace, head_sha) if head_sha and dirty is False else None
+        verdict = assess(outcome, head_sha=head_sha, dirty=dirty, trusted=trusted,
+                         need_bmad=any(p["name"].startswith("bmad-") for p in books))
+        status, failure_type, reconciled = verdict["status"], verdict["failure_type"], verdict["reconciled"]
+        evidence.record_bytes("report.json", json.dumps({**verdict, "worktree_dirty": dirty}, indent=2, default=str).encode(),
                               "executor_report_verdict")
     else:
         status = legacy_self_eval_status(outcome)
@@ -482,6 +640,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     final = {"run_id": run_id, "project_id": project_id, "status": status,
              "session_id": outcome["session_id"],
              "result": outcome["result"][:4000], "evidence_root": str(evidence.root),
+             "failure_type": failure_type, "reconciled": reconciled,
              "evidence_manifest_sha256": digest(evidence.manifest_path.read_bytes()),  # pinned in the job row
              "publication": "PUBLISH_PENDING" if publish else "NOT_REQUESTED"}
     if goal_data is not None:

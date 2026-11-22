@@ -256,6 +256,7 @@ def test_smoke_05_durable_executor_job_with_mock_transport(offline, monkeypatch)
 
     monkeypatch.setattr(executor_vnext, "_run_claude", fake_claude)
     monkeypatch.setattr(executor_vnext, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setattr(executor_vnext, "trusted_make_test", lambda ws, sha, **k: {"pass": True, "tests_run": 8, "returncode": 0})
     monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(executor_evidence, "_plannotator", fake_plannotator)
     a = executor_vnext.enqueue(

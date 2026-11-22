@@ -58,3 +58,15 @@ The Executor (`claude -p`) runs as the same OS user as the token holders and is 
 environment, `--disallowedTools Read(...)` for `.env`/keys/approvals, narrow Bash allowlist. A determined Executor running arbitrary code via
 `make test` could still read same-uid files. Impact is bounded because merge authority is the independent gate + signed policy, not the
 Executor's receipts, but real isolation needs a dedicated uid or running the Executor under bwrap.
+
+## Executor verdicts (v1.2) and `/goal` interface
+Verified on the installed Claude Code (2.1.325 `claude.exe`): `/goal <condition>` takes INLINE text only (hard cap 4000 chars, rejected beyond it);
+there is no file/`@path` argument. The delegation therefore keeps the inline `/goal` and ships the long task via `--append-system-prompt-file`
+(already the case). Only the condition's wording changed; the approved goal and frozen criteria are untouched.
+
+Verdict = trusted facts, not the Executor's word (`executor_vnext.assess`): real worktree HEAD, clean tracked tree, harness-run `make test` on the
+committed HEAD (strict bwrap), denial classification, BMAD steps. A self-reported BLOCKED whose trusted evidence verifies is reconciled to a pass
+(recorded, `reconciled=true`); blocking denials (credential reads, protected-path writes, denied project edits) stay blocked.
+Typed failures and what the daemon does: `IMPLEMENTATION_FAILED`/`EVIDENCE_MISSING` -> bounded continuation; `REPORTING_FAILURE` -> tiny report-only
+continuation (<=12 turns); `PERMISSION_REQUIRED`/`RESOURCE_LIMIT` -> escalate once, no retry. Dry-run any finished job:
+`python -c "from outer_loop import executor_vnext as e; print(e.reassess_from_evidence('<base>', '<job_id>'))"` (read-only).
