@@ -181,7 +181,11 @@ def check_precondition(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
 
     try:
-        git_ops.verify_outer_loop_untampered(worktree_path, state["outer_loop_commit_sha"])
+        # Re-drive safety: if a previous attempt of THIS node was cut off after committing its own outputs, accept exactly
+        # those (submission.json with the recorded submission's content; EVAL_CONTEXT.md is regenerated below).
+        git_ops.verify_outer_loop_untampered(
+            worktree_path, state["outer_loop_commit_sha"],
+            allow={".outer_loop/submission.json": git_ops.dump_json(state["submission"]), ".outer_loop/EVAL_CONTEXT.md": None})
     except git_ops.OuterLoopTamperDetected as exc:
         return {
             "precondition_status": "failed",
