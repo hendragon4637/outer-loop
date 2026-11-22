@@ -92,3 +92,49 @@ def summarize(events_path: Path) -> dict[str, Any]:
         "event_log_sha256": hashlib.sha256(raw).hexdigest(),
         "independent_review": False,  # an internal reviewer is never external acceptance
     }
+
+
+BMAD_SKILL_PREFIXES = ("bmad-method:", "bmad-toolbox:")
+
+
+def workflow_receipt_from_events(events_path: Path, preflight_report: dict[str, Any]) -> dict[str, Any] | None:
+    """Evidence-backed strict workflow receipt, or None when no real primary-method invocation exists.
+
+    Only a top-level `Skill` tool_use naming a BMAD skill that returned a non-error result counts.
+    Refs point at the hash of the recorded event log (+ tool_use id) and of the preflight report,
+    so an auditor can re-derive them. Never fabricated: no Skill invocation => None => handoff blocked."""
+    try:
+        fd = os.open(events_path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as fh:
+            raw = fh.read(MAX_BYTES + 1)
+    except OSError:
+        return None
+    if len(raw) > MAX_BYTES:
+        return None
+    calls: dict[str, str] = {}
+    ok_id = None
+    for line in raw.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        content = (event.get("message") or {}).get("content") if isinstance(event, dict) else None
+        if not isinstance(content, list):
+            continue
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and block.get("name") == "Skill":
+                name = str((block.get("input") or {}).get("skill", ""))
+                if name.startswith(BMAD_SKILL_PREFIXES):
+                    calls[block["id"]] = name
+            elif block.get("type") == "tool_result" and block.get("tool_use_id") in calls and not block.get("is_error"):
+                ok_id = ok_id or block["tool_use_id"]
+    if not ok_id or preflight_report.get("status") != "PASS":
+        return None
+    digest = hashlib.sha256(raw).hexdigest()
+    pre = hashlib.sha256(json.dumps(preflight_report, sort_keys=True).encode()).hexdigest()
+    return {"primary_method": "bmad", "selected_capabilities": ["factory-mcp", "bmad"], "method_status": "invoked",
+            "invoked_skill": calls[ok_id],
+            "client_invocation_ref": f"claude-events:sha256:{digest}#{ok_id}",
+            "preflight_evidence_ref": f"exact-runtime-preflight:sha256:{pre}"}

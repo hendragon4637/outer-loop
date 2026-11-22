@@ -102,6 +102,22 @@ def _playbooks(base_dir: Path, names: list[str]) -> list[dict[str, str]]:
 _TOOL_RULE = re.compile(r"^(Bash\([A-Za-z0-9_ ./=-]+(:\*)?\)|Read|Grep|Glob)$")
 
 
+def model_flags() -> list[str]:
+    """Pin the Executor model/effort (OUTER_LOOP_EXECUTOR_MODEL / _EFFORT). Unset => CLI default."""
+    out: list[str] = []
+    model = os.environ.get("OUTER_LOOP_EXECUTOR_MODEL", "")
+    if model:
+        if not re.fullmatch(r"claude-[a-z0-9][a-z0-9.-]{2,40}", model):
+            raise ValueError("invalid OUTER_LOOP_EXECUTOR_MODEL")
+        out += ["--model", model]
+    effort = os.environ.get("OUTER_LOOP_EXECUTOR_EFFORT", "")
+    if effort:
+        if effort not in {"low", "medium", "high", "xhigh", "max"}:
+            raise ValueError("invalid OUTER_LOOP_EXECUTOR_EFFORT")
+        out += ["--effort", effort]
+    return out
+
+
 def allowed_tools() -> list[str]:
     """Narrow, explicit pre-approval of non-interactive tool rules (OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS).
 
@@ -273,6 +289,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     if permission not in {"acceptEdits", "default", "plan"}:
         raise ValueError("unsupported Claude permission mode")
     command += ["--permission-mode", permission]
+    command += model_flags()
     allowed = allowed_tools()
     if allowed:
         command += ["--allowedTools", ",".join(allowed)]

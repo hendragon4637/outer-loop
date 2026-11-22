@@ -60,7 +60,10 @@ def ledger_rows(base: Path) -> list[dict[str, Any]]:
 
 def step(base_dir: str | Path, job_id: str, *, gate_evidence_ref: str, approval_ref: str,
          evidence_manifest_sha256: str, authenticated_builder: str | None,
-         workflow_receipt: dict[str, Any] | None) -> dict[str, Any]:
+         workflow_receipt: dict[str, Any] | None, handoff_fn=None) -> dict[str, Any]:
+    """`handoff_fn` lets the caller route the actual run_resume through an AUTHENTICATED channel
+    (e.g. the HTTP MCP tool, whose bearer token yields the factory-builder identity). The default
+    in-process path trusts the caller-supplied `authenticated_builder` string."""
     if os.environ.get(FLAG) != "1":
         return {"status": "DISABLED"}
     if runtime_guardrails.mode() != "strict":
@@ -86,7 +89,7 @@ def step(base_dir: str | Path, job_id: str, *, gate_evidence_ref: str, approval_
             row = conn.execute("SELECT state FROM ledger WHERE project_id=? AND run_id=? AND job_id=? AND sha=? AND stage='handoff'", key).fetchone()
             return {"status": "DUPLICATE", "ledger_state": row[0] if row else None}
         try:
-            result = lifecycle.handoff(
+            result = (handoff_fn or lifecycle.handoff)(
                 base, job_id, gate="passed", expected_commit_sha=ready["commit_sha"],
                 gate_evidence_ref=gate_evidence_ref, approval_ref=approval_ref,
                 evidence_manifest_sha256=evidence_manifest_sha256,

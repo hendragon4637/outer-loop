@@ -75,3 +75,17 @@ def test_executor_allowed_tools_accepts_only_fixed_bash_prefixes(monkeypatch):
         monkeypatch.setenv("OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS", bad)
         with pytest.raises(ValueError):
             ev.allowed_tools()
+
+
+def test_executor_model_and_effort_pinning(monkeypatch):
+    import pytest
+    from outer_loop import executor_vnext as ev
+    monkeypatch.delenv("OUTER_LOOP_EXECUTOR_MODEL", raising=False); monkeypatch.delenv("OUTER_LOOP_EXECUTOR_EFFORT", raising=False)
+    assert ev.model_flags() == []
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_MODEL", "claude-sonnet-5-5"); monkeypatch.setenv("OUTER_LOOP_EXECUTOR_EFFORT", "medium")
+    assert ev.model_flags() == ["--model", "claude-sonnet-5-5", "--effort", "medium"]
+    for k, v in (("OUTER_LOOP_EXECUTOR_MODEL", "x; rm"), ("OUTER_LOOP_EXECUTOR_EFFORT", "ludicrous")):
+        monkeypatch.setenv(k, v)
+        with pytest.raises(ValueError):
+            ev.model_flags()
+        monkeypatch.setenv("OUTER_LOOP_EXECUTOR_MODEL", "claude-sonnet-5-5"); monkeypatch.setenv("OUTER_LOOP_EXECUTOR_EFFORT", "medium")

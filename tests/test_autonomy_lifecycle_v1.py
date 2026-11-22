@@ -384,3 +384,21 @@ def test_roles_recognised_from_task_description_for_generic_agents(tmp_path):
     f.write_text("\n".join(json.dumps(r) for r in rows))
     out = rr.summarize(f)
     assert out["status"] == "VERIFIED" and set(out["roles"]) == {"Builder", "Tester", "Internal Reviewer"}
+
+
+def test_workflow_receipt_only_from_real_bmad_skill_invocation(tmp_path):
+    from outer_loop import role_receipts_v1 as rr
+    f = tmp_path / "e.jsonl"
+    use = {"message": {"content": [{"type": "tool_use", "id": "s1", "name": "Skill", "input": {"skill": "bmad-method:bmad-code-review"}}]}}
+    res = {"message": {"content": [{"type": "tool_result", "tool_use_id": "s1"}]}}
+    other = {"message": {"content": [{"type": "tool_use", "id": "s2", "name": "Skill", "input": {"skill": "caveman:caveman"}}]}}
+    ok = {"status": "PASS"}
+    f.write_text("\n".join(map(json.dumps, [other, {"message": {"content": [{"type": "tool_result", "tool_use_id": "s2"}]}}])))
+    assert rr.workflow_receipt_from_events(f, ok) is None          # non-BMAD skill: no receipt
+    f.write_text(json.dumps(use))
+    assert rr.workflow_receipt_from_events(f, ok) is None          # invoked but no successful result
+    f.write_text("\n".join(map(json.dumps, [use, res])))
+    r = rr.workflow_receipt_from_events(f, ok)
+    assert r["primary_method"] == "bmad" and r["client_invocation_ref"].endswith("#s1")
+    assert rr.workflow_receipt_from_events(f, {"status": "BLOCKED"}) is None   # failed preflight: no receipt
+    assert rr.workflow_receipt_from_events(tmp_path / "missing", ok) is None
