@@ -120,7 +120,7 @@ def test_tracked_generated_file_rejected(tmp_path, monkeypatch):
     base, _, _ = setup_good(tmp_path, monkeypatch)
     old = dispatch._git
     monkeypatch.setattr(dispatch, "_git", lambda wt, *args: (
-        "cache/__pycache__/source.pyc\\x00" if args == ("ls-files", "-z") else old(wt, *args)))
+        "cache/__pycache__/source.pyc\x00" if args == ("ls-files", "-z") else old(wt, *args)))
     with pytest.raises(dispatch.DispatchDenied, match="TRACKED_GENERATED_FILES"):
         dispatch.check(base, request())
 
