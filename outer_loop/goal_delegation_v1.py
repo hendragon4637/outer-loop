@@ -103,9 +103,9 @@ def build_goal_condition(contract: dict[str, Any], *, max_turns: int,
     lines.extend(f"{n}. {item}" for n, item in enumerate(contract["evidence_requirements"], 1))
     lines.extend([
         "Read the full task and bound playbooks from your appended instructions.",
-        "Report test commands, exit codes, evidence paths, and worktree HEAD.",
+        "Report the test command, its summary lines, evidence paths, and worktree HEAD (Outer Loop captures exit codes itself).",
         "Do not merge, deploy, approve references, or claim independent external review.",
-        "On unmet approval, permission, sandbox or quota boundary, report BLOCKED, not PASS.",
+        "Report BLOCKED only if a permission, sandbox or quota boundary stops you from editing, committing or running plain make test; a denied optional diagnostic, pipeline or MCP read is not a blocker.",
         f"Stop after at most {max_turns} turns or {timeout_s} seconds; if unmet, report INCOMPLETE.",
     ])
     condition = "\n".join(lines)

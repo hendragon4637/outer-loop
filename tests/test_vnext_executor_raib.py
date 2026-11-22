@@ -66,6 +66,7 @@ def test_executor_queue_and_worker_route(tmp_path, monkeypatch):
                 "result": "passed\n" + REPORT_LINE, "is_error": False, "event_bytes": 89}
     monkeypatch.setattr(ex, "_run_claude", fake_run)
     monkeypatch.setattr(ex, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setattr(ex, "trusted_make_test", lambda ws, sha, **k: {"pass": True, "tests_run": 8, "returncode": 0})
     monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(ev.EvidenceRun, "publish",
                         lambda *a, **k: {"status": "MESSAGE_READ_BACK", "message_id": "msg_test"})

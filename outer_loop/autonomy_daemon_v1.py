@@ -74,7 +74,7 @@ def _attempts(base: Path, project: str) -> int:
 
 _CRIT = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,15}$")
 _BASE_RUN = re.compile(r"^(.*?)(?:-a\d+)?$")
-CODES = ("EXECUTOR_INCOMPLETE", "EXECUTOR_FAILED", "GATE_FAILED", "PRECONDITION_FAILED")
+CODES = ("EXECUTOR_INCOMPLETE", "EXECUTOR_FAILED", "GATE_FAILED", "PRECONDITION_FAILED") + exv.FAILURE_TYPES
 
 
 def _note(code: str, criteria: list[str] | None = None) -> str:
@@ -92,11 +92,18 @@ def _notify(base: Path, job: dict[str, Any], text: str, key: str) -> None:
         _audit(base, {"event": "notify_failed", "error": str(exc)[:200]})
 
 
-def _enqueue_next(base: Path, latest: dict[str, Any], policy: dict[str, Any], *, target: str, note: str, enqueue_fn) -> dict[str, Any]:
+def _enqueue_next(base: Path, latest: dict[str, Any], policy: dict[str, Any], *, target: str, note: str, enqueue_fn,
+                  max_turns: int | None = None) -> dict[str, Any]:
     """Bounded automatic continuation/repair: new run_id bound to a re-issued goal contract; budget in the signed policy."""
     project, args = latest["args"]["project_id"], latest["args"]
     n = _attempts(base, project) + 1
     if n > policy["budget"]["max_repair_attempts"]:
+        with closing(ctl._db(base)) as conn:  # escalate exactly once; later ticks are silent no-ops
+            first = ctl._claim(conn, (project, latest["args"]["run_id"], "-", "-"), "escalated")
+        if not first:
+            return {"status": "NOOP"}
+        _notify(base, latest, f"Autonomy ESCALATION for `{project}`: automatic attempt budget exhausted after {n - 1} attempts "
+                "(no further retries). Principal decision needed.", f"autonomy-{project}-{latest['args']['run_id']}-budget")
         return {"status": "ESCALATE_PRINCIPAL", "reason": "automatic attempt budget exhausted", "attempts": n - 1}
     a = latest["args"]
     run_id = f"{_BASE_RUN.match(a['run_id']).group(1)}-a{n}"
@@ -108,7 +115,7 @@ def _enqueue_next(base: Path, latest: dict[str, Any], policy: dict[str, Any], *,
     contract = dict(a["goal_contract"], run_id=run_id) if a.get("goal_contract") else None
     new = enqueue_fn(base, project_id=project, run_id=run_id, target=target, thread_id=a["thread_id"], playbooks=a.get("playbooks") or [],
                      task=a["task"] + "\n\n## Automatic continuation (attempt %d)\n%s\n" % (n, note),
-                     timeout_s=a["timeout_s"], max_turns=a["max_turns"], goal_contract=contract)
+                     timeout_s=a["timeout_s"], max_turns=min(a["max_turns"], max_turns or a["max_turns"]), goal_contract=contract)
     return {"status": "ENQUEUED", "run_id": run_id, "job_id": new["job_id"], "attempt": n}
 
 
@@ -154,7 +161,9 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
                             f"sha `{res.get('sha', '')}` gate `{res.get('gate_sha256', '')}`", f"autonomy-{project}-{target}-{res['status']}")
         except Exception as exc:  # one bad chain must not stop the others; never advance on error
             act.update({"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"[:300]})
-        if act.get("status") not in (None, "NOOP"):
+        if act.get("status") == "NOOP":
+            continue
+        if act.get("status") is not None:
             _audit(base, act)
         actions.append(act)
     return actions
@@ -192,7 +201,21 @@ def _advance_executor(base, chain, latest, policy, signed, report, handoff_fn, e
     project, args = latest["args"]["project_id"], latest["args"]
     result = latest.get("result") if isinstance(latest.get("result"), dict) else {}
     if latest["status"] != "done" or result.get("status") != "SELF_EVALUATED_PASS":
-        code = "EXECUTOR_FAILED" if latest["status"] != "done" else "EXECUTOR_INCOMPLETE"
+        ftype = result.get("failure_type")
+        if ftype in (exv.PERMISSION_REQUIRED, exv.RESOURCE_LIMIT):
+            # Retrying cannot fix an authorization or resource boundary: escalate once, spend nothing more.
+            with closing(ctl._db(base)) as conn:
+                first = ctl._claim(conn, (project, latest["args"]["run_id"], "-", "-"), "escalated")
+            if not first:
+                return {"status": "NOOP"}  # already escalated: no repeat notices, no audit spam
+            if first:
+                _notify(base, latest, f"Autonomy ESCALATION for `{project}`: **{ftype}** on `{latest['args']['run_id']}`. No automatic retry.",
+                        f"autonomy-{project}-{latest['args']['run_id']}-{ftype}")
+            return {"status": "ESCALATE_PRINCIPAL", "failure_type": ftype, "retry": False}
+        if ftype == exv.REPORTING_FAILURE:  # code + tests already verified: ask only for the report, with a tiny turn budget
+            return _enqueue_next(base, latest, policy, target=args["target"], enqueue_fn=enqueue_fn, max_turns=12,
+                                 note=_note(ftype) + "; do not change code; re-run nothing; only re-emit the final OUTER_LOOP_REPORT")
+        code = ftype if ftype in exv.FAILURE_TYPES else ("EXECUTOR_FAILED" if latest["status"] != "done" else "EXECUTOR_INCOMPLETE")
         return _enqueue_next(base, latest, policy, target=args["target"], enqueue_fn=enqueue_fn, note=_note(code))
     root = base / "executor-evidence" / project / args["run_id"]
     logs = [base / "executor-evidence" / project / j["args"]["run_id"] / "raw" / "claude-events.jsonl" for j in chain]

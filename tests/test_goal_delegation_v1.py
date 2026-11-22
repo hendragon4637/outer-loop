@@ -113,6 +113,7 @@ def test_full_goal_run_uses_slash_goal_and_stores_bounded_evidence(tmp_path, mon
                 "is_error": False, "event_bytes": 54, "truncated": False}
     monkeypatch.setattr(executor, "_run_claude", fake_execute)
     monkeypatch.setattr(executor, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setattr(executor, "trusted_make_test", lambda ws, sha, **k: {"pass": True, "tests_run": 8, "returncode": 0})
     monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     c = approved_contract()
     result = executor.execute_job(
