@@ -18,7 +18,7 @@ def test_missing_real_path_commands_blocks(monkeypatch, tmp_path):
     monkeypatch.setattr(pf.shutil, "which", lambda name: None if name == "repomix" else "/usr/bin/" + name)
     monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 1, 325))
     swaps = tmp_path / "swaps"
-    swaps.write_text("Filename Type Size Used Priority\\n")
+    swaps.write_text("Filename Type Size Used Priority\n")
     report = pf.inspect(proc_swaps=swaps)
     assert report["status"] == "BLOCKED"
     assert "MISSING_EXECUTABLE:repomix" in report["errors"]
@@ -30,7 +30,7 @@ def test_exact_strict_sandbox_and_goal_requirements(monkeypatch, tmp_path):
     monkeypatch.setattr(pf.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 1, 139))
     swaps = tmp_path / "swaps"
-    swaps.write_text("Filename Type Size Used Priority\\n")
+    swaps.write_text("Filename Type Size Used Priority\n")
     assert pf.inspect(proc_swaps=swaps)["status"] == "PASS"
     monkeypatch.setenv("OUTER_LOOP_SANDBOX_DISABLED", "1")
     assert "SANDBOX_DISABLED" in pf.inspect(proc_swaps=swaps)["errors"]
@@ -52,5 +52,5 @@ def test_observe_mode_does_not_count_as_strict(monkeypatch, tmp_path):
     monkeypatch.setattr(pf.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 2, 0))
     swaps = tmp_path / "swaps"
-    swaps.write_text("Filename Type Size Used Priority\\n")
+    swaps.write_text("Filename Type Size Used Priority\n")
     assert "STRICT_RUNTIME_NOT_ENABLED" in pf.inspect(proc_swaps=swaps)["errors"]
