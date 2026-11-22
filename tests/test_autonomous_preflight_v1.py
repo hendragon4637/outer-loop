@@ -1,0 +1,56 @@
+"""Offline negative-path tests; not proof of a live systemd service."""
+from pathlib import Path
+from outer_loop import autonomous_preflight_v1 as pf
+
+
+def _enabled(monkeypatch):
+    for key, value in {
+        "OUTER_LOOP_RUNTIME_GUARDS": "strict",
+        "OUTER_LOOP_SANDBOX_DISABLED": "0",
+        "OUTER_LOOP_ENABLE_EXECUTOR_VNEXT": "1",
+        "OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1": "1",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+
+def test_missing_real_path_commands_blocks(monkeypatch, tmp_path):
+    _enabled(monkeypatch)
+    monkeypatch.setattr(pf.shutil, "which", lambda name: None if name == "repomix" else "/usr/bin/" + name)
+    monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 1, 325))
+    swaps = tmp_path / "swaps"
+    swaps.write_text("Filename Type Size Used Priority\\n")
+    report = pf.inspect(proc_swaps=swaps)
+    assert report["status"] == "BLOCKED"
+    assert "MISSING_EXECUTABLE:repomix" in report["errors"]
+    assert report["role_authentication_verified"] is False
+
+
+def test_exact_strict_sandbox_and_goal_requirements(monkeypatch, tmp_path):
+    _enabled(monkeypatch)
+    monkeypatch.setattr(pf.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 1, 139))
+    swaps = tmp_path / "swaps"
+    swaps.write_text("Filename Type Size Used Priority\\n")
+    assert pf.inspect(proc_swaps=swaps)["status"] == "PASS"
+    monkeypatch.setenv("OUTER_LOOP_SANDBOX_DISABLED", "1")
+    assert "SANDBOX_DISABLED" in pf.inspect(proc_swaps=swaps)["errors"]
+
+
+def test_swap_and_cli_evidence_missing_fails_closed(monkeypatch, tmp_path):
+    _enabled(monkeypatch)
+    monkeypatch.setattr(pf.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(pf, "_goal_version", lambda binary: None)
+    swaps = tmp_path / "swaps"
+    report = pf.inspect(proc_swaps=swaps)
+    assert "SWAP_NOT_PROVEN_ZERO" in report["errors"]
+    assert "CLAUDE_GOAL_CLI_UNVERIFIED" in report["errors"]
+
+
+def test_observe_mode_does_not_count_as_strict(monkeypatch, tmp_path):
+    _enabled(monkeypatch)
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "observe")
+    monkeypatch.setattr(pf.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(pf, "_goal_version", lambda binary: (2, 2, 0))
+    swaps = tmp_path / "swaps"
+    swaps.write_text("Filename Type Size Used Priority\\n")
+    assert "STRICT_RUNTIME_NOT_ENABLED" in pf.inspect(proc_swaps=swaps)["errors"]
