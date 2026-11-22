@@ -152,7 +152,7 @@ def test_strict_requires_make_test_even_when_optional_flag_unset(monkeypatch, tm
     from outer_loop import nodes, git_ops
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
     monkeypatch.delenv("OUTER_LOOP_VERIFY_MAKE_TEST", raising=False)
-    monkeypatch.setattr(git_ops, "verify_outer_loop_untampered", lambda *a: None)
+    monkeypatch.setattr(git_ops, "verify_outer_loop_untampered", lambda *a, **k: None)
     monkeypatch.setattr(git_ops, "write_and_commit_outer_loop_files", lambda *a, **kw: "a" * 40)
     monkeypatch.setattr(git_ops, "check_makefile_precondition", lambda *a: (True, "ok"))
     monkeypatch.setattr(git_ops, "run_makefile_install", lambda *a, **kw: (True, "ok"))
