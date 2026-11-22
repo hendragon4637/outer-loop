@@ -763,6 +763,13 @@ def _capture_run_learning(
 
 def promote(state: dict, config: RunnableConfig) -> dict:
     worktree_path = Path(state["worktree_path"])
+    # Owner-signed merge policy (flag OFF => no-op). Raises before any commit or merge.
+    merge_target = state["run_branch"]
+    if os.environ.get("OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED") == "1":
+        from . import autonomy_controller_v1
+        auth = autonomy_controller_v1.require_merge_policy(
+            state, Path((config.get("configurable") or {})["base_dir"]))
+        merge_target = auth["head_sha"]  # merge exactly the authorized SHA, not the mutable branch
     # Record the outcome on the run branch itself, before it's merged, so
     # the fact of promotion (and when) travels with the branch's own
     # history rather than living only in the checkpointer.
@@ -774,7 +781,7 @@ def promote(state: dict, config: RunnableConfig) -> dict:
 
     configurable = config.get("configurable") or {}
     base_dir = Path(configurable["base_dir"])
-    commit_sha = git_ops.promote_run(base_dir, state["project_id"], state["run_branch"])
+    commit_sha = git_ops.promote_run(base_dir, state["project_id"], merge_target)
     _rails_finish(base_dir, state, "promoted")  # release the run lock BEFORE optional learning capture
     result = {"outcome": "promoted", "promoted_commit_sha": commit_sha}
     learning = _capture_run_learning(state, base_dir, verification="pass", promoted_sha=commit_sha)
