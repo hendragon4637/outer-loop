@@ -138,3 +138,22 @@ def workflow_receipt_from_events(events_path: Path, preflight_report: dict[str, 
             "invoked_skill": calls[ok_id],
             "client_invocation_ref": f"claude-events:sha256:{digest}#{ok_id}",
             "preflight_evidence_ref": f"exact-runtime-preflight:sha256:{pre}"}
+
+
+def summarize_many(paths: list[Path]) -> dict[str, Any]:
+    """Union of role receipts over every Executor session that worked on the same worktree/commit
+    (a repair or verification pass legitimately spans sessions). Any violation or unreadable log
+    keeps the result UNVERIFIED; each log's hash is recorded."""
+    parts = [summarize(Path(p)) for p in paths]
+    roles: dict[str, Any] = {}
+    for part in parts:
+        for name, rows in (part.get("roles") or {}).items():
+            roles.setdefault(name, []).extend(rows)
+    violations = [v for part in parts for v in part.get("violations", [])]
+    unreadable = [str(p) for p, part in zip(paths, parts) if "event_log_sha256" not in part]
+    missing = [n for n in ROLE_KEYS.values() if n not in roles]
+    return {"schema_version": "outer-loop-role-receipts.v1",
+            "status": "VERIFIED" if not missing and not violations and not unreadable else "UNVERIFIED",
+            "missing_roles": missing, "violations": violations, "unreadable_logs": unreadable, "roles": roles,
+            "event_log_sha256": hashlib.sha256("".join(p.get("event_log_sha256", "") for p in parts).encode()).hexdigest(),
+            "event_log_sha256s": [p.get("event_log_sha256") for p in parts], "independent_review": False}

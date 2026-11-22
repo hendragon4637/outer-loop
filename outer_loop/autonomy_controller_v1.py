@@ -60,7 +60,8 @@ def ledger_rows(base: Path) -> list[dict[str, Any]]:
 
 def step(base_dir: str | Path, job_id: str, *, gate_evidence_ref: str, approval_ref: str,
          evidence_manifest_sha256: str, authenticated_builder: str | None,
-         workflow_receipt: dict[str, Any] | None, handoff_fn=None) -> dict[str, Any]:
+         workflow_receipt: dict[str, Any] | None, handoff_fn=None,
+         extra_event_logs: list[Path] | None = None) -> dict[str, Any]:
     """`handoff_fn` lets the caller route the actual run_resume through an AUTHENTICATED channel
     (e.g. the HTTP MCP tool, whose bearer token yields the factory-builder identity). The default
     in-process path trusts the caller-supplied `authenticated_builder` string."""
@@ -80,7 +81,7 @@ def step(base_dir: str | Path, job_id: str, *, gate_evidence_ref: str, approval_
     job = lifecycle.jobstore.get(base, job_id)
     args = job["args"]
     events = base / "executor-evidence" / args["project_id"] / args["run_id"] / "raw" / "claude-events.jsonl"
-    roles = role_receipts_v1.summarize(events)
+    roles = role_receipts_v1.summarize_many([events, *(extra_event_logs or [])])
     if roles["status"] != "VERIFIED":  # A04: unverified roles block
         return {"status": "BLOCKED", "code": "ROLES_UNVERIFIED", "roles": roles}
     key = (args["project_id"], args["run_id"], job_id, ready["commit_sha"].lower())
