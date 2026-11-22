@@ -430,3 +430,10 @@ def test_role_receipts_tolerate_malformed_event_shapes(tmp_path):
     f.write_text("\n".join(map(json.dumps, [{"message": "plain string"}, {"message": None}, [1, 2], {"message": {"content": "x"}},
                                              {"message": {"content": [3, {"type": "tool_use", "id": "t", "name": "Skill", "input": {"skill": "bmad-method:x"}}]}}])))
     assert rr.summarize(f)["status"] == "UNVERIFIED" and rr.workflow_receipt_from_events(f, {"status": "PASS"}) is None
+
+
+def test_smoke_policy_renderer_is_project_parameterised():
+    m, p = _load_builder()(3, "autonomy-smoke-inventory-2")
+    assert m["project_id"] == "autonomy-smoke-inventory-2" and p["projects"] == ["autonomy-smoke-inventory-2"]
+    assert p["policy_id"] == "autonomy-smoke-inventory-2-v1-policy" and p["manifest_sha256"] == pol.manifest_sha256(m["criteria"])
+    pol.validate_shape(p)
