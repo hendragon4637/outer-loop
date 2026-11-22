@@ -62,3 +62,16 @@ def test_goal_cli_version_parser_reads_actual_semver(monkeypatch):
         stderr = ""
     monkeypatch.setattr(pf.subprocess, "run", lambda *args, **kwargs: Completed())
     assert pf._goal_version("/usr/local/bin/claude") == (2, 1, 325)
+
+
+def test_executor_allowed_tools_accepts_only_fixed_bash_prefixes(monkeypatch):
+    import pytest
+    from outer_loop import executor_vnext as ev
+    monkeypatch.delenv("OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS", raising=False)
+    assert ev.allowed_tools() == []
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS", "Bash(make test),Bash(git add:*),Bash(git commit:*)")
+    assert ev.allowed_tools() == ["Bash(make test)", "Bash(git add:*)", "Bash(git commit:*)"]
+    for bad in ("Bash", "Bash(*)", "Bash(make test; rm -rf /)", "Bash(a && b)", "Bash(a | b)", "Bash($(x))", "Bash(a\nb)", "Write", "Bash()"):
+        monkeypatch.setenv("OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS", bad)
+        with pytest.raises(ValueError):
+            ev.allowed_tools()

@@ -99,6 +99,23 @@ def _playbooks(base_dir: Path, names: list[str]) -> list[dict[str, str]]:
     return out
 
 
+_TOOL_RULE = re.compile(r"^(Bash\([A-Za-z0-9_ ./=-]+(:\*)?\)|Read|Grep|Glob)$")
+
+
+def allowed_tools() -> list[str]:
+    """Narrow, explicit pre-approval of non-interactive tool rules (OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS).
+
+    Headless acceptEdits cannot prompt, so test/commit commands would otherwise be denied. Only
+    `Bash(<fixed command prefix>)` rules are accepted: no bare `Bash`, no shell metacharacters
+    (; & | $ ` < > newline), so a rule can never authorize command chaining."""
+    raw = os.environ.get("OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS", "")
+    rules = [r.strip() for r in raw.split(",") if r.strip()]
+    for rule in rules:
+        if not _TOOL_RULE.fullmatch(rule):
+            raise ValueError("unsupported OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS rule: " + rule[:60])
+    return rules
+
+
 def build_prompt(task: str, books: list[dict[str, str]], run_id: str) -> str:
     if not task.strip() or len(task) > 30000:
         raise ValueError("task must have 1-30000 characters")
@@ -256,6 +273,9 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     if permission not in {"acceptEdits", "default", "plan"}:
         raise ValueError("unsupported Claude permission mode")
     command += ["--permission-mode", permission]
+    allowed = allowed_tools()
+    if allowed:
+        command += ["--allowedTools", ",".join(allowed)]
     if resume_session_id:
         command += ["--resume", resume_session_id]
     task_receipt = {
