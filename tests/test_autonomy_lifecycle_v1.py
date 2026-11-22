@@ -371,3 +371,16 @@ def test_resigned_policy_cannot_reuse_old_gate_pass(lab):
 def test_exhausted_repair_budget_stops_further_gate_runs(lab):
     lab.sign({**lab.policy, "budget": {"max_runs": 3, "max_repair_attempts": 0}})
     assert lab.step(lab.run(1, BUGGY)[0])["status"] == "ESCALATE_PRINCIPAL"
+
+
+def test_roles_recognised_from_task_description_for_generic_agents(tmp_path):
+    from outer_loop import role_receipts_v1 as rr
+    f = tmp_path / "e.jsonl"
+    rows = []
+    for i, (desc, tools) in enumerate([("Builder: fix inventory", ["Edit"]), ("Tester: make test", ["Bash"]), ("Internal Reviewer: audit", ["Read"])]):
+        rows.append({"message": {"content": [{"type": "tool_use", "id": f"t{i}", "name": "Agent", "input": {"subagent_type": "general-purpose", "description": desc}}]}})
+        rows += [{"parent_tool_use_id": f"t{i}", "message": {"content": [{"type": "tool_use", "id": f"x{i}{t}", "name": t}]}} for t in tools]
+        rows.append({"message": {"content": [{"type": "tool_result", "tool_use_id": f"t{i}"}]}})
+    f.write_text("\n".join(json.dumps(r) for r in rows))
+    out = rr.summarize(f)
+    assert out["status"] == "VERIFIED" and set(out["roles"]) == {"Builder", "Tester", "Internal Reviewer"}
