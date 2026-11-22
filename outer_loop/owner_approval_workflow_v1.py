@@ -176,9 +176,11 @@ def _scp(src: str, dest: str) -> None:
 
 
 def approve(project: str, expected_sha256: str, *, config_path: Path = DEFAULT_CONFIG,
-            confirm=input) -> dict:
+            confirm=None) -> dict:
     """Exactly one Owner confirmation, one bounded project. No service-side signer."""
     project = _validate_project(project)
+    if confirm is None:
+        confirm = input
     cfg = load_config(config_path)
     remote = cfg["remote"]
     key_dir = Path(cfg["key_dir"])
