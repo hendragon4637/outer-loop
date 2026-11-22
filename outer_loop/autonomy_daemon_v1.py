@@ -46,7 +46,7 @@ def mcp_handoff(url: str, token: str) -> Callable[..., dict[str, Any]]:
         from mcp.client.streamable_http import streamablehttp_client
         # check_precondition (install + make test + repo digest in the sandbox) runs inside this request: allow it to finish.
         # Closing the session early would cancel the server mid-node and strand the run.
-        async with streamablehttp_client(url, headers={"Authorization": f"Bearer {token}"}, timeout=timedelta(seconds=60),
+        async with streamablehttp_client(url, headers={"Authorization": f"Bearer {token}"}, timeout=timedelta(seconds=HANDOFF_TIMEOUT_S),
                                          sse_read_timeout=timedelta(seconds=HANDOFF_TIMEOUT_S)) as (r, w, _):
             async with ClientSession(r, w, read_timeout_seconds=timedelta(seconds=HANDOFF_TIMEOUT_S)) as s:
                 await s.initialize()
