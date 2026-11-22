@@ -21,7 +21,7 @@ from . import (autonomy_policy_store_v1 as store, autonomy_policy_v1 as policy,
                rails)
 
 SCHEMA = "principal-approved-dispatch.v1"
-RUN = re.compile(r"run-[1-9][0-9]{0,7}\\Z")
+RUN = re.compile(r"run-[1-9][0-9]{0,7}\Z")
 GIT_TIMEOUT = 12
 GENERATED = (".pyc", ".pyo")
 GENERATED_DIRS = ("__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache")
@@ -137,7 +137,7 @@ def check(base_dir: str | Path, request: dict[str, Any]) -> dict[str, Any]:
     if _git(wt, "branch", "--show-current") != state["run_branch"]:
         raise DispatchDenied("RUN_BRANCH_MISMATCH")
     _frozen_ok(wt, pol["frozen_files"])
-    tracked = _git(wt, "ls-files", "-z").split("\\x00")
+    tracked = _git(wt, "ls-files", "-z").split("\x00")
     generated = [x for x in tracked if x and (x.endswith(GENERATED) or
                  any(part in GENERATED_DIRS for part in PurePosixPath(x).parts))]
     if generated:
@@ -168,7 +168,7 @@ def dispatch(base_dir: str | Path, request: dict[str, Any], *, dry_run: bool = T
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\\n\\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base-dir", type=Path, required=True)
     parser.add_argument("--request", type=Path, required=True)
     mode = parser.add_mutually_exclusive_group(required=True)
