@@ -102,6 +102,17 @@ def _playbooks(base_dir: Path, names: list[str]) -> list[dict[str, str]]:
 _TOOL_RULE = re.compile(r"^(Bash\([A-Za-z0-9_ ./=-]+(:\*)?\)|Read|Grep|Glob)$")
 
 
+_NOT_DONE = re.compile(r"^[\s*_#>`-]*(BLOCKED|INCOMPLETE|FAILED)\b", re.I)
+
+
+def self_eval_status(outcome: dict[str, Any]) -> str:
+    """SELF_EVALUATED_PASS only for a clean exit with a report that does not itself declare BLOCKED/INCOMPLETE."""
+    text = outcome.get("result") or ""
+    if outcome.get("exit_code") == 0 and not outcome.get("is_error") and text and not _NOT_DONE.match(text):
+        return "SELF_EVALUATED_PASS"
+    return "INCOMPLETE"
+
+
 def model_flags() -> list[str]:
     """Pin the Executor model/effort (OUTER_LOOP_EXECUTOR_MODEL / _EFFORT). Unset => CLI default."""
     out: list[str] = []
@@ -167,6 +178,7 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
     selector.register(process.stdout, selectors.EVENT_READ)
     session_id = ""
     final_result = ""
+    last_text = ""  # /goal can end with an empty `result`; the last top-level assistant text is the report
     claude_error = False
     size = 0
     truncated = False
@@ -204,12 +216,17 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
                         sid = event.get("session_id")
                         if isinstance(sid, str) and SESSION.fullmatch(sid):
                             session_id = sid
+                        if event.get("type") == "assistant" and event.get("parent_tool_use_id") is None:
+                            for block in ((event.get("message") or {}).get("content") or []):
+                                if isinstance(block, dict) and block.get("type") == "text" and block.get("text"):
+                                    last_text = str(block["text"])[:16000]
                         if event.get("type") == "result":
                             final_result = str(event.get("result") or "")[:16000]
                             claude_error = bool(event.get("is_error"))
             log.flush()
             os.fsync(log.fileno())
         code = process.wait(timeout=5)
+        final_result = final_result or last_text
         return {"exit_code": code, "session_id": session_id,
                 "result": final_result, "is_error": claude_error,
                 "event_bytes": size, "truncated": truncated}
@@ -357,9 +374,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
                         ".mp4", ".webm", ".md", ".txt", ".json", ".csv"}:
                     evidence.record_file(artifact, "artifacts/" + rel.as_posix(),
                                          "native_executor_output", allowed_root=output_dir)
-    status = "SELF_EVALUATED_PASS" if (
-        outcome["exit_code"] == 0 and not outcome["is_error"] and outcome["result"]
-    ) else "INCOMPLETE"
+    status = self_eval_status(outcome)
     evidence.record_bytes("result-summary.json", json.dumps(outcome, indent=2).encode(),
                           "agent_result")
     evidence.set_status(status)
