@@ -159,3 +159,28 @@ def test_review_candidates_are_untrusted_not_fies_independent_findings(tmp_path)
                                proposed_test="Propose a boundary-value test for a large identifier.")
     assert result["learning_eligibility"] == "pending_independent_review"
     assert learning_evidence.ELIGIBILITY_POLICY["candidate_requires_independent_review"] is True
+
+def test_review_candidate_rejects_symlinked_evidence_directory(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "review.txt").write_text("a purported internal review finding")
+    evidence = tmp_path / "executor-evidence" / "inv-001"
+    evidence.mkdir(parents=True)
+    (evidence / "run-1").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="symlinked evidence"):
+        regression.record(tmp_path, project_id="inv-001", run_id="run-1",
+                          commit_sha="a" * 40, evidence_path="review.txt",
+                          finding_code="BOUNDARY", summary="Evidence directory was symlinked.",
+                          proposed_test="Reject any evidence rooted outside a real run directory.")
+
+
+def test_review_candidate_rejects_symlinked_store(tmp_path):
+    run = tmp_path / "executor-evidence" / "inv-001" / "run-1"
+    run.mkdir(parents=True)
+    (run / "review.txt").write_text("recorded internal review finding")
+    (tmp_path / ".autonomy").symlink_to(tmp_path / "executor-evidence", target_is_directory=True)
+    with pytest.raises(ValueError, match="symlinked candidate store"):
+        regression.record(tmp_path, project_id="inv-001", run_id="run-1",
+                          commit_sha="a" * 40, evidence_path="review.txt",
+                          finding_code="BOUNDARY", summary="Candidate store was symlinked.",
+                          proposed_test="Refuse to store regression candidates outside the designated folder.")
