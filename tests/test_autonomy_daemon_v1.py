@@ -208,3 +208,33 @@ def test_executor_env_scrubs_secrets_and_flag_gates_report_contract(monkeypatch)
     assert dm.exv.report_instructions() == "" and dm.exv.legacy_self_eval_status({"exit_code": 0, "is_error": False, "result": "done"}) == "SELF_EVALUATED_PASS"
     monkeypatch.setenv(dm.exv.STRUCTURED_FLAG, "1")
     assert "OUTER_LOOP_REPORT" in dm.exv.report_instructions()
+
+
+def test_cut_off_handoff_request_is_continued_from_the_checkpoint(lab):
+    """Regression (live smoke): the MCP request was cancelled mid-check_precondition; the run sat pending forever."""
+    from outer_loop import nodes
+    cfg, sha = lab.run(1, GOOD, submit=False); _job(lab, "smoke-1", "run-1")
+    real = nodes.check_precondition
+    state = {"cut": True}
+    def flaky(st, config):
+        if state["cut"]:
+            raise TimeoutError("request cancelled mid-node")
+        return real(st, config)
+    lab.mp.setattr(nodes, "check_precondition", flaky)
+    lab.g = G.build_graph(G.build_checkpointer(str(lab.base / "checkpoints.db")))   # rebuild so the patched node is bound
+    a = lab.tick()[0]
+    assert a["status"] == "SUBMITTED" and a.get("reconciled") is True                # reply lost, submission recorded
+    assert lab.g.get_state(cfg).next == ("check_precondition",)
+    state["cut"] = False
+    assert lab.tick()[0]["status"] == "CONTINUED" and lab.g.get_state(cfg).next == ("await_external_review",)
+    assert [x["status"] for x in lab.tick() if x.get("project")] == ["MERGED"] and lab.merged(sha)
+
+
+def test_pending_continuation_is_bounded(lab):
+    from outer_loop import nodes
+    cfg, sha = lab.run(1, GOOD, submit=False); _job(lab, "smoke-1", "run-1")
+    lab.mp.setattr(nodes, "check_precondition", lambda st, c: (_ for _ in ()).throw(TimeoutError("always")))
+    lab.g = G.build_graph(G.build_checkpointer(str(lab.base / "checkpoints.db")))
+    lab.tick()
+    outs = [lab.tick()[0] for _ in range(dm.MAX_CONTINUES + 1)]
+    assert [o["status"] for o in outs[:dm.MAX_CONTINUES]] == ["ERROR"] * dm.MAX_CONTINUES and outs[-1]["code"] == "CONTINUE_RETRIES_EXHAUSTED"
