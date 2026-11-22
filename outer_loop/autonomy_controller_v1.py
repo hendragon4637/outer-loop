@@ -96,12 +96,53 @@ def step(base_dir: str | Path, job_id: str, *, gate_evidence_ref: str, approval_
                 evidence_manifest_sha256=evidence_manifest_sha256,
                 authenticated_builder=authenticated_builder, workflow_receipt=workflow_receipt)
         except BaseException as exc:  # never leave a row CLAIMED after a caught failure
+            if isinstance(exc, Exception) and _submitted(base, job_id, ready["commit_sha"]):
+                # The request reached the factory and advanced the run; only the reply was lost/garbled.
+                _finish(conn, key, "handoff", "SUBMITTED", {"reconciled": f"{type(exc).__name__}: {exc}"[:200]})
+                return {"status": "SUBMITTED", "reconciled": True}
+            if isinstance(exc, Exception) and _transient(exc):  # nothing advanced: free the claim and retry, but bounded
+                conn.execute("DELETE FROM ledger WHERE project_id=? AND run_id=? AND job_id=? AND sha=? AND stage='handoff'", key)
+                tries = conn.execute("SELECT COUNT(*) FROM ledger WHERE project_id=? AND run_id=? AND job_id=? AND sha=? AND stage LIKE 'handoff-retry-%'", key).fetchone()[0]
+                if tries < MAX_TRANSPORT_RETRIES:
+                    _claim(conn, key, f"handoff-retry-{tries + 1}")
+                    return {"status": "RETRY", "attempt": tries + 1, "reason": type(exc).__name__}
+                _claim(conn, key, "handoff"); _finish(conn, key, "handoff", "BLOCKED", {"reason": "transport retries exhausted"})
+                return {"status": "BLOCKED", "code": "TRANSPORT_RETRIES_EXHAUSTED"}
             _finish(conn, key, "handoff", "BLOCKED", {"reason": f"{type(exc).__name__}: {exc}"})
             if not isinstance(exc, Exception):
                 raise
             return {"status": "BLOCKED", "code": "HANDOFF_REJECTED", "reason": str(exc)}
         _finish(conn, key, "handoff", result["status"], {"roles_sha": roles["event_log_sha256"]})
         return {"status": result["status"], "handoff": result, "roles": roles}
+
+
+def _leaves(exc: BaseException) -> list[BaseException]:
+    subs = getattr(exc, "exceptions", None)
+    return [x for e in subs for x in _leaves(e)] if subs else [exc]
+
+
+def _transient(exc: BaseException) -> bool:
+    """Transport-level failure (connection refused/reset, timeout): nothing reached the factory. Permission,
+    disk-full and other OS errors are NOT transient."""
+    import errno
+    import httpx
+    ok = (ConnectionError, TimeoutError, httpx.TransportError)
+    return all(isinstance(x, ok) or (isinstance(x, OSError) and x.errno in (errno.ECONNREFUSED, errno.ECONNRESET, errno.EHOSTUNREACH, errno.ETIMEDOUT))
+               for x in _leaves(exc))
+
+
+MAX_TRANSPORT_RETRIES = 5
+
+
+def _submitted(base: Path, job_id: str, sha: str) -> bool:
+    """True when the factory checkpoint already holds this exact submission (run is past await_inner_loop)."""
+    try:
+        job = lifecycle.jobstore.get(base, job_id)
+        graph, config, _ = lifecycle._factory_run(base, job["args"]["project_id"], job["args"]["target"])
+        snap = graph.get_state(config)
+        return snap.next != ("await_inner_loop",) and (snap.values.get("submission") or {}).get("commit_sha", "").lower() == sha.lower()
+    except Exception:
+        return False
 
 
 MERGE_FLAG = "OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED"

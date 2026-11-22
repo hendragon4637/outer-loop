@@ -244,7 +244,7 @@ def test_smoke_05_durable_executor_job_with_mock_transport(offline, monkeypatch)
         called["count"] += 1
         events.write_text('{"type":"result","session_id":"fixture-123","result":"fixture completed","is_error":false}\n')
         return {"exit_code": 0, "session_id": "fixture-123",
-                "result": "fixture completed", "is_error": False, "event_bytes": events.stat().st_size}
+                "result": "fixture completed\nOUTER_LOOP_REPORT: {\"status\":\"COMPLETE\",\"head_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"tests\":{\"command\":\"make test\",\"summary\":\"Ran 8 tests OK\"}}", "is_error": False, "event_bytes": events.stat().st_size}
 
     def fake_plannotator(cli, session, action, payload):
         if action == "send_message":
@@ -255,6 +255,8 @@ def test_smoke_05_durable_executor_job_with_mock_transport(offline, monkeypatch)
         return {"thread": {"messages": called["messages"]}}
 
     monkeypatch.setattr(executor_vnext, "_run_claude", fake_claude)
+    monkeypatch.setattr(executor_vnext, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(executor_evidence, "_plannotator", fake_plannotator)
     a = executor_vnext.enqueue(
         offline, project_id=PROJECT, run_id="run-1", target="run-1",
