@@ -14,7 +14,11 @@ pinned in the ledger; only that SHA's branch tip is merged.
 
 Internal Builder/Tester/Reviewer receipts (`role_receipts_v1`) are Executor evidence only.
 
-## Owner one-time setup (on the owner's machine)
+## Owner authorization (persistent workflow)
+Use `outer_loop/OWNER_APPROVAL_WORKFLOW.md`: one-time `enroll` on the Owner workstation, then one `approve` command per project. The manual
+keygen/sign steps below are the underlying primitives and for smoke/test use only.
+
+## Owner one-time setup (manual primitives)
 ```bash
 python -m outer_loop.autonomy_owner_v1 keygen --out-dir ~/.outer-loop-owner      # keep owner.key private
 python examples/autonomy-smoke-v1/make_policy.py --days 7 --out-dir ./approval   # review policy.unsigned.json

@@ -51,6 +51,16 @@ def principal_contract() -> dict[str, Any]:
             "Use verified preview attachments and explicit gaps for every requested category. "
             "Plannotator is not the CAS or executor evidence store."
         ),
+        "owner_authorization": (
+            "Persistent Owner authorization: read outer_loop/OWNER_APPROVAL_WORKFLOW.md instead of reconstructing key generation, signing "
+            "scripts or SCP steps. Prepare the project, frozen manifest and UNSIGNED policy; show scope, gate commands, budget and the exact "
+            "canonical policy SHA-256 for ONE Owner decision; stop at OWNER_SIGNATURE_REQUIRED and show only the one-line "
+            "`python -m outer_loop.owner_approval_workflow_v1 approve --project <id> --sha256 <hash>` command. The enrolled Owner key is reused; never "
+            "generate, hold or use an Owner private key; never run or script the approve command; never edit frozen criteria or expand scope. "
+            "Before activation verify policy.signed.json and compare owner.pub's fingerprint "
+            "(`python -m outer_loop.autonomy_owner_v1 fingerprint --pubkey ...`) with the Owner-stated value; a mismatch is a STOP. "
+            "Then resume the same approved project automatically; each new project needs a fresh explicit approval."
+        ),
         "goal_delegation": (
             "executor-goal-contract.v1 binds declared North Star, task spec, manifest, "
             "owner approval and Plannotator thread; hashes/refs are not authenticated "

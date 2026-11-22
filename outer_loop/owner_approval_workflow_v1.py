@@ -133,7 +133,8 @@ def validate_proposal(raw: bytes, *, project: str, expected_sha256: str) -> dict
     return obj
 
 
-def preview(obj: dict, digest: str) -> str:
+def preview(obj: dict, digest: str, fingerprint: str | None = None) -> str:
+    checks = obj.get("criterion_checks") or {}
     return "\n".join((
         "OWNER AUTHORIZATION — REVIEW BEFORE SIGNING",
         f"Policy SHA256 : {digest}",
@@ -142,7 +143,10 @@ def preview(obj: dict, digest: str) -> str:
         f"Tier          : {obj['tier']}",
         f"Criteria hash : {obj.get('manifest_sha256')}",
         f"Allowed paths : {json.dumps(obj['allowed_path_prefixes'])}",
-        f"Frozen files  : {len(obj['frozen_files'])}",
+        f"Frozen files  : {json.dumps(sorted(obj['frozen_files']))}",
+        *(f"Gate check {cid:<5}: {' '.join(argv)}" for cid, argv in sorted(checks.items())),
+        f"Suite command : {' '.join(obj['suite_command']) if obj.get('suite_command') else '(none)'}",
+        f"Owner key SHA256 : {fingerprint or '(not shown)'}",
         f"Max runs      : {obj['budget']['max_runs']}",
         f"Max repairs   : {obj['budget']['max_repair_attempts']}",
         f"Expires       : {obj['expires_at']}",
@@ -191,7 +195,7 @@ def approve(project: str, expected_sha256: str, *, config_path: Path = DEFAULT_C
         signed_file = root / "policy.signed.json"
         _scp(f"{dest}/policy.unsigned.json", str(unsigned))
         obj = validate_proposal(unsigned.read_bytes(), project=project, expected_sha256=expected_sha256)
-        print(preview(obj, expected_sha256), flush=True)
+        print(preview(obj, expected_sha256, cfg["fingerprint_sha256"]), flush=True)
         # Never accept confirmation implicitly from a chat, remote process or default.
         if confirm("Type APPROVE to authorize this exact policy (anything else cancels): ").strip() != "APPROVE":
             raise OwnerApprovalError("Owner cancelled; nothing signed or uploaded")
@@ -199,7 +203,7 @@ def approve(project: str, expected_sha256: str, *, config_path: Path = DEFAULT_C
         signed_file.write_text(json.dumps(signed, sort_keys=True, indent=2) + "\n")
         _scp(str(key_dir / "owner.pub"), f"{dest}/owner.pub")
         _scp(str(signed_file), f"{dest}/policy.signed.json")
-    return {"project": project, "policy_sha256": expected_sha256, "uploaded": True,
+    return {"project": project, "policy_sha256": expected_sha256, "uploaded": True, "owner_key_sha256": cfg["fingerprint_sha256"],
             "note": "AI device must independently verify policy before activation"}
 
 

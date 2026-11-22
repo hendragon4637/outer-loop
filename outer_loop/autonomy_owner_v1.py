@@ -43,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("sign")
     s.add_argument("--key", type=Path, required=True); s.add_argument("--policy", type=Path, required=True)
     s.add_argument("--out", type=Path, required=True)
+    f = sub.add_parser("fingerprint"); f.add_argument("--pubkey", type=Path, required=True)
     v = sub.add_parser("verify")
     v.add_argument("--pubkey", type=Path, required=True); v.add_argument("--signed", type=Path, required=True)
     a = ap.parse_args(argv)
@@ -53,12 +54,14 @@ def main(argv: list[str] | None = None) -> int:
         pol.validate_shape(policy)
         a.out.write_text(json.dumps(pol.sign(policy, a.key.read_bytes()), indent=2, sort_keys=True))
         print(f"signed {policy.get('policy_id')} -> {a.out}"); return 0
+    if a.cmd == "fingerprint":
+        print(hashlib.sha256(a.pubkey.read_bytes()).hexdigest()); return 0
     os.environ["OUTER_LOOP_AUTONOMY_OWNER_PUBKEY_FILE"] = str(a.pubkey)
     try:
         policy = pol.load_verified(json.loads(a.signed.read_text()))
     except pol.PolicyDenied as exc:
         print("INVALID:", exc, file=sys.stderr); return 2
-    print("VALID", policy["policy_id"], policy["tier"], "expires", policy["expires_at"]); return 0
+    print("VALID", policy["policy_id"], policy["tier"], "expires", policy["expires_at"], "owner_key_sha256", hashlib.sha256(a.pubkey.read_bytes()).hexdigest()); return 0
 
 
 if __name__ == "__main__":
