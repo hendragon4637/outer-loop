@@ -238,3 +238,40 @@ def test_pending_continuation_is_bounded(lab):
     lab.tick()
     outs = [lab.tick()[0] for _ in range(dm.MAX_CONTINUES + 1)]
     assert [o["status"] for o in outs[:dm.MAX_CONTINUES]] == ["ERROR"] * dm.MAX_CONTINUES and outs[-1]["code"] == "CONTINUE_RETRIES_EXHAUSTED"
+
+
+def _partial(lab, sha_state):
+    """Cut the request AFTER check_precondition committed submission.json (live-smoke failure shape)."""
+    from outer_loop import git_ops
+    real = git_ops.check_makefile_precondition
+    def cut(wt):
+        if sha_state["cut"]:
+            raise TimeoutError("request cancelled after submission.json was committed")
+        return real(wt)
+    lab.mp.setattr(git_ops, "check_makefile_precondition", cut)
+
+
+def test_partial_check_precondition_redrive_accepts_only_its_own_submission_commit(lab):
+    cfg, sha = lab.run(1, GOOD, submit=False); _job(lab, "smoke-1", "run-1")
+    state = {"cut": True}; _partial(lab, state)
+    assert lab.tick()[0]["status"] == "SUBMITTED"
+    wt = Path(lab.g.get_state(cfg).values["worktree_path"])
+    assert (wt / ".outer_loop" / "submission.json").is_file()                    # the node's own earlier commit exists
+    state["cut"] = False
+    assert lab.tick()[0]["status"] == "CONTINUED" and lab.g.get_state(cfg).next == ("await_external_review",)
+    assert [x["status"] for x in lab.tick() if x.get("project")] == ["MERGED"] and lab.merged(sha)
+
+
+def test_redrive_still_detects_tampered_submission_json(lab):
+    import subprocess as sp
+    cfg, sha = lab.run(1, GOOD, submit=False); _job(lab, "smoke-1", "run-1")
+    state = {"cut": True}; _partial(lab, state)
+    lab.tick()
+    wt = Path(lab.g.get_state(cfg).values["worktree_path"])
+    f = wt / ".outer_loop" / "submission.json"; f.chmod(0o644); wt.joinpath(".outer_loop").chmod(0o755)
+    f.write_text('{"commit_sha": "forged"}\n')
+    sp.run(["git", "-c", "user.email=a@b", "-c", "user.name=t", "commit", "-qam", "tamper"], cwd=wt, check=True, capture_output=True)
+    state["cut"] = False
+    lab.tick()
+    v = lab.g.get_state(cfg).values
+    assert v["outcome"] == "escalated" and v["escalation"]["trigger_reason"] == "outer_loop_directory_tamper" and not lab.merged(sha)

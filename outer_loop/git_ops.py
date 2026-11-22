@@ -253,15 +253,25 @@ def get_commit_sha(worktree_path: Path) -> str:
     return _run_git(["rev-parse", "HEAD"], cwd=worktree_path)
 
 
-def verify_outer_loop_untampered(worktree_path: Path, since_commit_sha: str) -> None:
+def verify_outer_loop_untampered(worktree_path: Path, since_commit_sha: str,
+                                 allow: Optional[dict[str, Optional[str]]] = None) -> None:
     """Raises OuterLoopTamperDetected if any commit since since_commit_sha
     (i.e. the harness's own commits) touched .outer_loop/. Call this on
-    every resume, before trusting whatever's in .outer_loop/."""
+    every resume, before trusting whatever's in .outer_loop/.
+
+    ``allow`` lets a node that is being RE-DRIVEN after a cut-off request tolerate its OWN earlier partial output:
+    path -> exact expected content (None = any content, because the node rewrites it anyway). Anything else, or
+    differing content, is still tamper."""
     changed = _run_git(
         ["diff", "--name-only", since_commit_sha, "HEAD", "--", OUTER_LOOP_DIR],
         cwd=worktree_path,
     )
-    if changed.strip():
+    names = [n for n in changed.splitlines() if n.strip()]
+    for name in names:
+        if allow and name in allow:
+            expected = allow[name]
+            if expected is None or _run_git(["show", f"HEAD:{name}"], cwd=worktree_path) == expected.rstrip("\n"):
+                continue
         raise OuterLoopTamperDetected(
             f".outer_loop/ changed by commits after {since_commit_sha}: {changed}"
         )
