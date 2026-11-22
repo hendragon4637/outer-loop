@@ -32,7 +32,9 @@ jobs:
       - name: Test strict regression paths
         run: |
           python -m pytest -q tests/test_autonomous_preflight_v1.py tests/test_executor_lifecycle_receipt_v1.py
-      # Real strict integration requires bwrap/repomix and the actual systemd\n      # environment on the AI device. Do not count mocked CI as that proof.\n      - name: Confirm smoke fixture starts red, deliberately
+      # Real strict integration requires bwrap/repomix and the actual systemd
+      # environment on the AI device. Do not count mocked CI as that proof.
+      - name: Confirm smoke fixture starts red, deliberately
         run: |
           cd examples/autonomy-smoke-v1
           if make test > /tmp/smoke.log 2>&1; then
