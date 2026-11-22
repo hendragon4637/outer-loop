@@ -275,3 +275,30 @@ def test_redrive_still_detects_tampered_submission_json(lab):
     lab.tick()
     v = lab.g.get_state(cfg).values
     assert v["outcome"] == "escalated" and v["escalation"]["trigger_reason"] == "outer_loop_directory_tamper" and not lab.merged(sha)
+
+
+def test_mcp_handoff_uses_the_long_timeout_for_every_layer(monkeypatch):
+    """Regression (run-2): a 60s per-request timeout closed the session during check_precondition and stranded the run."""
+    from datetime import timedelta
+    import contextlib, mcp, mcp.client.streamable_http as sh
+    seen = {}
+    @contextlib.asynccontextmanager
+    async def fake_client(url, headers=None, timeout=None, sse_read_timeout=None, **k):
+        seen.update(url=url, auth=headers["Authorization"], timeout=timeout, sse=sse_read_timeout); yield (None, None, None)
+    class FakeSession:
+        def __init__(self, r, w, read_timeout_seconds=None): seen["session_read"] = read_timeout_seconds
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def initialize(self): pass
+        async def call_tool(self, name, kw, read_timeout_seconds=None):
+            seen.update(tool=name, call_read=read_timeout_seconds, keys=sorted(kw))
+            class R: isError = False; content = [type("C", (), {"text": json.dumps({"status": "SUBMITTED"})})()]
+            return R()
+    monkeypatch.setattr(sh, "streamablehttp_client", fake_client); monkeypatch.setattr(mcp, "ClientSession", FakeSession)
+    fn = dm.mcp_handoff("http://127.0.0.1:8766/mcp", "tok")
+    out = fn(None, "job1", gate="passed", expected_commit_sha="a" * 40, gate_evidence_ref="e", approval_ref="p",
+             evidence_manifest_sha256="b" * 64, workflow_receipt={"x": 1}, authenticated_builder="IGNORED-LABEL")
+    long = timedelta(seconds=dm.HANDOFF_TIMEOUT_S)
+    assert out == {"status": "SUBMITTED"} and dm.HANDOFF_TIMEOUT_S >= 600
+    assert seen["timeout"] == seen["sse"] == seen["session_read"] == seen["call_read"] == long   # no 60s layer left
+    assert "authenticated_builder" not in seen["keys"] and seen["auth"] == "Bearer tok"          # identity comes from the bearer only
