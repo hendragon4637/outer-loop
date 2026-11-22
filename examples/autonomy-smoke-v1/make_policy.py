@@ -22,12 +22,12 @@ CRITERIA = [
 ]
 
 
-def build(days: int) -> tuple[dict, dict]:
+def build(days: int, project: str = "autonomy-smoke-inventory") -> tuple[dict, dict]:
     crit = [{"id": i, "statement": s} for i, s, _ in CRITERIA]
-    manifest = {"manifest_id": "autonomy-smoke-inventory-v1", "project_id": "autonomy-smoke-inventory", "criteria": crit}
+    manifest = {"manifest_id": "autonomy-smoke-inventory-v1", "project_id": project, "criteria": crit}
     policy = {
-        "schema_version": pol.SCHEMA, "policy_id": "autonomy-smoke-inventory-v1-policy", "tier": "autonomous_low_risk",
-        "projects": ["autonomy-smoke-inventory"], "manifest_sha256": pol.manifest_sha256(crit),
+        "schema_version": pol.SCHEMA, "policy_id": f"{project}-v1-policy", "tier": "autonomous_low_risk",
+        "projects": [project], "manifest_sha256": pol.manifest_sha256(crit),
         "allowed_path_prefixes": ["inventory.py"],
         "frozen_files": {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest()
                          for f in ("tests/test_inventory.py", "Makefile", "AGENTS.md")},
@@ -42,9 +42,9 @@ def build(days: int) -> tuple[dict, dict]:
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("--days", type=int, default=7); ap.add_argument("--out-dir", type=Path, required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("--days", type=int, default=7); ap.add_argument("--project", default="autonomy-smoke-inventory"); ap.add_argument("--out-dir", type=Path, required=True)
     a = ap.parse_args()
-    m, p = build(a.days)
+    m, p = build(a.days, a.project)
     a.out_dir.mkdir(parents=True, exist_ok=True)
     (a.out_dir / "manifest.json").write_text(json.dumps(m, indent=2, sort_keys=True))
     (a.out_dir / "policy.unsigned.json").write_text(json.dumps(p, indent=2, sort_keys=True))
