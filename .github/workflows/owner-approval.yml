@@ -5,6 +5,7 @@ on:
     paths:
       - "outer_loop/owner_approval_workflow_v1.py"
       - "tools/owner_approve.py"
+      - "outer_loop/principal_contract_vnext.py"
       - "tests/test_standalone_owner_approve.py"
       - "outer_loop/autonomy_owner_v1.py"
       - "outer_loop/autonomy_policy_v1.py"
