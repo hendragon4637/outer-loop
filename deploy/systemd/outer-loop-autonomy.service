@@ -13,6 +13,7 @@ Environment=OUTER_LOOP_RUNTIME_GUARDS=strict
 Environment=OUTER_LOOP_ENABLE_EXECUTOR_VNEXT=1
 Environment=OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1=1
 Environment=OUTER_LOOP_SANDBOX_DISABLED=0
+Environment=OUTER_LOOP_EXECUTOR_SANDBOX=1
 Environment=OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED=1
 EnvironmentFile=-/opt/aipc/meta-outer-loop-system/.env
 ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.autonomy_daemon_v1 --once

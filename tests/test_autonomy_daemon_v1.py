@@ -43,6 +43,7 @@ def _job(lab, run_id, target, *, status="SELF_EVALUATED_PASS", bmad_steps=("gath
 @pytest.fixture()
 def lab(monkeypatch, tmp_path):
     lb = Lab(monkeypatch, tmp_path)
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_SANDBOX", "1")
     lb.g = G.build_graph(G.build_checkpointer(str(lb.base / "checkpoints.db")))  # daemon looks here
     monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_LIFECYCLE_VNEXT", "1")
     lb.calls = []
@@ -302,3 +303,10 @@ def test_mcp_handoff_uses_the_long_timeout_for_every_layer(monkeypatch):
     assert out == {"status": "SUBMITTED"} and dm.HANDOFF_TIMEOUT_S >= 600
     assert seen["timeout"] == seen["sse"] == seen["session_read"] == seen["call_read"] == long   # no 60s layer left
     assert "authenticated_builder" not in seen["keys"] and seen["auth"] == "Bearer tok"          # identity comes from the bearer only
+
+
+def test_daemon_refuses_to_advance_when_executor_is_not_isolated(lab, monkeypatch):
+    lab.run(1, GOOD, submit=False); _job(lab, "smoke-1", "run-1")
+    monkeypatch.delenv("OUTER_LOOP_EXECUTOR_SANDBOX")
+    out = lab.tick()
+    assert out[0]["code"] == "EXECUTOR_NOT_ISOLATED" and lab.calls == []
