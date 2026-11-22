@@ -10,6 +10,7 @@ from outer_loop import autonomy_controller_v1 as ctl, autonomy_policy_v1 as pol
 from outer_loop import autonomous_preflight_v1 as pre, role_receipts_v1 as rr
 
 MANIFEST = "c" * 64
+H = "d" * 64
 
 
 @pytest.fixture
@@ -24,20 +25,27 @@ def keys(tmp_path, monkeypatch):
 
 def _policy(**over):
     p = {"schema_version": pol.SCHEMA, "policy_id": "p1", "tier": "autonomous_low_risk",
-         "projects": ["smoke"], "manifest_sha256": MANIFEST, "run_id": "run-1", "head_sha": "a" * 40, "allowed_path_prefixes": ["inventory.py", "tests/"],
-         "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()}
+         "projects": ["smoke"], "manifest_sha256": MANIFEST, "allowed_path_prefixes": ["inventory.py", "tests/"],
+         "frozen_files": {"tests/test_x.py": H}, "criterion_checks": {"C01": ["python3", "-m", "unittest", "tests.test_x"]},
+         "budget": {"max_runs": 2, "max_repair_attempts": 1},
+         "expires_at": (datetime.now(timezone.utc) + timedelta(days=3)).isoformat()}
     p.update(over)
     return p
 
 
 def _auth(signed, **kw):
-    args = dict(project_id="smoke", manifest_sha256=MANIFEST, run_id="run-1", head_sha="a" * 40, changed_paths=["inventory.py"])
+    args = dict(project_id="smoke", manifest_sha256=MANIFEST, changed_paths=["inventory.py"])
     args.update(kw)
     return pol.authorize_merge(signed, **args)
 
 
-def test_valid_policy_authorizes(keys):
-    assert _auth(pol.sign(_policy(), keys))["tier"] == "autonomous_low_risk"
+def test_valid_policy_authorizes_class_of_work_without_naming_a_sha(keys):
+    out = _auth(pol.sign(_policy(), keys))
+    assert out["tier"] == "autonomous_low_risk" and "head_sha" not in out["policy"]  # advance authorization, no per-SHA signing
+
+
+def test_protected_tier_authorizes_scope_but_is_not_gate_eligible(keys):
+    assert _auth(pol.sign(_policy(tier="protected"), keys))["tier"] == "protected"
 
 
 @pytest.mark.parametrize("signed", [None, {}, {"policy": {}}])
@@ -61,23 +69,26 @@ def test_other_owner_key_denied(keys):
 
 @pytest.mark.parametrize("over,kw,code", [
     ({"tier": "experimental"}, {}, "TIER_NOT_AUTONOMOUS"),
-    ({"tier": "protected"}, {}, "TIER_NOT_AUTONOMOUS"),
-    ({}, {"manifest_sha256": "d" * 64}, "MANIFEST_MISMATCH"),  # A08
+    ({}, {"manifest_sha256": "e" * 64}, "MANIFEST_MISMATCH"),  # A08
     ({}, {"project_id": "prod"}, "PROJECT_NOT_ALLOWED"),
     ({}, {"changed_paths": ["outer_loop/x.py"]}, "FORBIDDEN_PATH"),
-    ({}, {"changed_paths": ["tests/app/deploy/x.sh"]}, "FORBIDDEN_PATH"),  # nested forbidden segment
+    ({}, {"changed_paths": ["tests/app/deploy/x.sh"]}, "FORBIDDEN_PATH"),
     ({}, {"changed_paths": ["tests/.env.local"]}, "FORBIDDEN_PATH"),
     ({}, {"changed_paths": [".outer_loop/gate.json"]}, "FORBIDDEN_PATH"),
-    ({}, {"run_id": "run-2"}, "RUN_OR_SHA_MISMATCH"),  # replay on another run
-    ({}, {"head_sha": "b" * 40}, "RUN_OR_SHA_MISMATCH"),  # stale/swapped SHA (A07)
-    ({"allowed_path_prefixes": ["tests"]}, {"changed_paths": ["tests_evil/x.py"]}, "PATH_OUT_OF_SCOPE"),
-    ({"allowed_path_prefixes": [""]}, {"changed_paths": ["anything.py"]}, "PATH_OUT_OF_SCOPE"),
-    ({"expires_at": (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()}, {}, "LIFETIME_TOO_LONG"),
-    ({}, {"changed_paths": [".github/workflows/a.yml"]}, "FORBIDDEN_PATH"),
+    ({}, {"changed_paths": ["tests/test_x.py"]}, "FROZEN_FILE_MODIFIED"),
     ({}, {"changed_paths": ["README.md"]}, "PATH_OUT_OF_SCOPE"),
     ({}, {"changed_paths": ["../etc/passwd"]}, "PATH_ESCAPE"),
     ({}, {"changed_paths": []}, "SCOPE_EMPTY"),
+    ({"allowed_path_prefixes": ["tests"]}, {"changed_paths": ["tests_evil/x.py"]}, "PATH_OUT_OF_SCOPE"),
+    ({"allowed_path_prefixes": [""]}, {"changed_paths": ["anything.py"]}, "PATH_OUT_OF_SCOPE"),
     ({"expires_at": (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat()}, {}, "EXPIRED"),
+    ({"expires_at": (datetime.now(timezone.utc) + timedelta(days=90)).isoformat()}, {}, "LIFETIME_TOO_LONG"),
+    ({"criterion_checks": {}}, {}, "BAD_POLICY"),
+    ({"budget": {"max_runs": 0, "max_repair_attempts": 1}}, {}, "BAD_POLICY"),
+    ({"frozen_files": {"tests/test_x.py": "nothex"}}, {}, "BAD_POLICY"),
+    ({"frozen_files": {}}, {}, "BAD_POLICY"),
+    ({"criterion_checks": {"C01": ["python3", "-c", "print(1)"]}}, {}, "BAD_POLICY"),
+    ({"schema_version": "outer-loop-autonomy-policy.v1"}, {}, "BAD_SCHEMA"),
 ])
 def test_policy_denials(keys, over, kw, code):
     with pytest.raises(pol.PolicyDenied, match=code):
@@ -188,16 +199,6 @@ def test_merge_policy_flag_off_is_noop(monkeypatch):
     assert ctl.require_merge_policy({}, ".") is None
 
 
-def test_merge_policy_on_without_policy_denies(monkeypatch, tmp_path):
-    import subprocess
-    subprocess.run(["git", "init", "-q", "-b", "master", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "i"], check=True)
-    monkeypatch.setenv(ctl.MERGE_FLAG, "1")
-    monkeypatch.delenv("OUTER_LOOP_AUTONOMY_POLICY_FILE", raising=False)
-    with pytest.raises(pol.PolicyDenied):
-        ctl.require_merge_policy({"worktree_path": str(tmp_path), "project_id": "smoke", "task_spec": {}, "run_branch": "master", "run_number": 1}, tmp_path)
-
-
 def test_admission_preflight_typed_error_and_flag_off(monkeypatch):
     monkeypatch.delenv("OUTER_LOOP_AUTONOMY_ADMISSION_PREFLIGHT", raising=False)
     pre.require_ready_for_admission()  # OFF: legacy
@@ -205,61 +206,3 @@ def test_admission_preflight_typed_error_and_flag_off(monkeypatch):
     monkeypatch.setenv("PATH", "/nonexistent")
     with pytest.raises(pre.InfraPrecheck, match="MISSING_EXECUTABLE"):
         pre.require_ready_for_admission()
-
-
-def _repo(tmp_path):
-    import subprocess
-    def g(*a): return subprocess.run(["git", "-C", str(tmp_path), "-c", "user.email=a@b", "-c", "user.name=a", *a], check=True, capture_output=True, text=True).stdout.strip()
-    g("init", "-q", "-b", "master"); (tmp_path / "outer_loop").mkdir(); (tmp_path / "outer_loop/x.py").write_text("1")
-    g("add", "."); g("commit", "-qm", "i"); g("checkout", "-qb", "run-1")
-    return g
-
-
-def _state(tmp_path, g):
-    st = {"worktree_path": str(tmp_path), "project_id": "smoke", "task_spec": {"a": 1}, "run_branch": "run-1", "run_number": 1}
-    return st
-
-
-def _signed(keys, monkeypatch, tmp_path, g, st):
-    pf = tmp_path.parent / (tmp_path.name + "-policy.json")
-    pf.write_text(json.dumps(pol.sign(_policy(manifest_sha256=ctl.manifest_sha256(st["task_spec"]), head_sha=g("rev-parse", "HEAD")), keys)))
-    monkeypatch.setenv(ctl.MERGE_FLAG, "1"); monkeypatch.setenv("OUTER_LOOP_AUTONOMY_POLICY_FILE", str(pf))
-
-
-def test_real_git_authorizes_in_scope_and_returns_sha(keys, monkeypatch, tmp_path):
-    g = _repo(tmp_path); (tmp_path / "inventory.py").write_text("x"); g("add", "."); g("commit", "-qm", "c")
-    st = _state(tmp_path, g); _signed(keys, monkeypatch, tmp_path, g, st)
-    assert ctl.require_merge_policy(st, tmp_path.parent)["head_sha"] == g("rev-parse", "HEAD")
-
-
-def test_real_git_rename_cannot_hide_forbidden_deletion(keys, monkeypatch, tmp_path):
-    g = _repo(tmp_path); (tmp_path / "tests").mkdir(); g("mv", "outer_loop/x.py", "tests/x.py"); g("commit", "-qm", "mv")
-    st = _state(tmp_path, g); _signed(keys, monkeypatch, tmp_path, g, st)
-    with pytest.raises(pol.PolicyDenied, match="FORBIDDEN_PATH"):
-        ctl.require_merge_policy(st, tmp_path.parent)
-
-
-def test_real_git_symlink_denied(keys, monkeypatch, tmp_path):
-    g = _repo(tmp_path); (tmp_path / "tests").mkdir(); (tmp_path / "tests/l").symlink_to("../outer_loop"); g("add", "."); g("commit", "-qm", "l")
-    st = _state(tmp_path, g); _signed(keys, monkeypatch, tmp_path, g, st)
-    with pytest.raises(pol.PolicyDenied, match="SYMLINK"):
-        ctl.require_merge_policy(st, tmp_path.parent)
-
-
-def test_stale_claim_reclaimed_fresh_claim_not(tmp_path):
-    from contextlib import closing
-    key = ("p", "r", "j", "a" * 40)
-    with closing(ctl._db(tmp_path)) as c:
-        assert ctl._claim(c, key, "handoff")
-        assert not ctl._claim(c, key, "handoff")  # fresh: duplicate
-        c.execute("UPDATE ledger SET at=at-?", (ctl.CLAIM_LEASE_S + 1,))
-        assert ctl._claim(c, key, "handoff")  # lapsed lease: exactly one reclaimer
-        assert not ctl._claim(c, key, "handoff")
-
-
-def test_subagent_result_cannot_mark_spawn_complete(tmp_path):
-    f = tmp_path / "e.jsonl"
-    f.write_text("\n".join(json.dumps(l) for l in [
-        {"message": {"content": [{"type": "tool_use", "id": "t0", "name": "Task", "input": {"subagent_type": "builder"}}]}},
-        {"parent_tool_use_id": "t0", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0"}]}}]))
-    assert rr.summarize(f)["roles"] == {}

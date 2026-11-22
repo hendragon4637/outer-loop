@@ -142,6 +142,7 @@ def prepare_run(state: dict, config: RunnableConfig) -> dict:
     )
 
     return {
+        "run_base_sha": commit_sha,
         "north_star": north_star,
         "personas": personas,
         "task_spec": task_spec,
@@ -766,10 +767,16 @@ def promote(state: dict, config: RunnableConfig) -> dict:
     # Owner-signed merge policy (flag OFF => no-op). Raises before any commit or merge.
     merge_target = state["run_branch"]
     if os.environ.get("OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED") == "1":
-        from . import autonomy_controller_v1
-        auth = autonomy_controller_v1.require_merge_policy(
-            state, Path((config.get("configurable") or {})["base_dir"]))
-        merge_target = auth["head_sha"]  # merge exactly the authorized SHA, not the mutable branch
+        from . import autonomy_controller_v1, autonomy_policy_v1
+        try:
+            auth = autonomy_controller_v1.require_merge_policy(
+                state, Path((config.get("configurable") or {})["base_dir"]))
+        except autonomy_policy_v1.PolicyDenied as exc:
+            # Fail closed AND terminal: nothing merges, the run lock is released, the Principal is told why.
+            _rails_finish(Path((config.get("configurable") or {})["base_dir"]), state, "escalated", detail=exc.code)
+            return {"outcome": "escalated", "escalation": {"trigger_reason": "merge_policy_denied",
+                                                           "context": {"code": exc.code, "detail": exc.message}}}
+        merge_target = auth["head_sha"]  # merge exactly the verified branch tip, not the mutable branch name
     # Record the outcome on the run branch itself, before it's merged, so
     # the fact of promotion (and when) travels with the branch's own
     # history rather than living only in the checkpointer.

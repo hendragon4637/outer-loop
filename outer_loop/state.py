@@ -417,6 +417,7 @@ class OuterLoopState(TypedDict, total=False):
     outer_loop_commit_sha: str  # HEAD of the run worktree right after the
                                  # outer loop's own last commit -- the
                                  # baseline for tamper detection
+    run_base_sha: str  # worktree HEAD at run start, before any builder commit; never overwritten
 
     submission: Optional[dict]           # ArtifactSubmission.model_dump()
     precondition_status: Optional[str]   # "passed" | "failed"
