@@ -219,12 +219,8 @@ def require_merge_policy(state: dict[str, Any], base_dir: str | Path) -> dict[st
     Returns the SHA the caller MUST merge (never the mutable branch name)."""
     if os.environ.get(MERGE_FLAG) != "1":
         return None
-    from . import autonomy_policy_v1 as pol
-    path = os.environ.get("OUTER_LOOP_AUTONOMY_POLICY_FILE", "")
-    try:
-        signed = json.loads(Path(path).read_text()) if path else None
-    except (OSError, ValueError):
-        signed = None
+    from . import autonomy_policy_v1 as pol, autonomy_policy_store_v1 as store
+    signed, _ = store.for_project(state["project_id"])
     head = (state.get("submission") or {}).get("commit_sha", "")  # the SHA that was reviewed/gated
     tip, _, paths = changed_paths(state["worktree_path"], state["run_branch"], head, state.get("run_base_sha", ""))
     auth = pol.authorize_merge(signed, project_id=state["project_id"],

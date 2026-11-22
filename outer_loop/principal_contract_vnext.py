@@ -63,6 +63,20 @@ def principal_contract() -> dict[str, Any]:
             "(`python -m outer_loop.autonomy_owner_v1 fingerprint --pubkey ...`) with the Owner-stated value; a mismatch is a STOP. "
             "Then resume the same approved project automatically; each new project needs a fresh explicit approval."
         ),
+        "project_policy_activation": (
+            "After one-time service migration described in outer_loop/PROJECT_POLICY_REGISTRY.md, "
+            "signed policies are resolved by project from OUTER_LOOP_AUTONOMY_POLICY_DIR in both "
+            "daemon and worker. Do not edit project-specific systemd drop-ins or restart the "
+            "worker for each new project. The Owner signs each new exact policy on the trusted "
+            "Mac. Never turn on autonomy from a Principal instruction alone."
+        ),
+        "review_regression_candidates": (
+            "For a genuine internal review defect such as INV-001 reservation ID overflow, "
+            "record one evidence-backed proposed regression via review_regression_candidates_v1, "
+            "referencing the real review event file and reviewed commit. Do not claim the candidate "
+            "is an independently verified finding or an executed test. Existing FIES learning "
+            "eligibility still needs authenticated independent review; do not auto-promote."
+        ),
         "goal_delegation": (
             "executor-goal-contract.v1 binds declared North Star, task spec, manifest, "
             "owner approval and Plannotator thread; hashes/refs are not authenticated "
