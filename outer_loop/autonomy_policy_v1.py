@@ -16,12 +16,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-SCHEMA = "outer-loop-autonomy-policy.v1"
+SCHEMA = "outer-loop-autonomy-policy.v2"
 TIERS = ("experimental", "autonomous_low_risk", "protected")
 SHA256 = re.compile(r"^[a-f0-9]{64}$")
 # Never auto-mergeable regardless of what a (signed) policy lists.
-FORBIDDEN_SEGMENTS = frozenset({".outer_loop", ".github", ".gitea", "deploy", "secrets", "outer_loop", "ops"})
-MAX_LIFETIME = timedelta(hours=24)
+FORBIDDEN_SEGMENTS = frozenset({".outer_loop", ".github", ".gitea", "deploy", "secrets", "outer_loop", "ops", ".gitattributes"})
+MAX_LIFETIME = timedelta(days=30)
+GATE_ID = "outer-loop-deterministic-gate"  # in-process deterministic evaluator; not an LLM, not a human
 
 
 class PolicyDenied(Exception):
@@ -95,23 +96,51 @@ def _in_scope(path: str, allowed: tuple[str, ...]) -> bool:
     return any(a and (path == a or (a.endswith("/") and path.startswith(a))) for a in allowed)
 
 
+def manifest_sha256(criteria: list[dict[str, Any]]) -> str:
+    """Hash of the frozen acceptance criteria (id + statement, order-independent)."""
+    rows = sorted(({"id": c["id"], "statement": c["statement"]} for c in criteria), key=lambda r: r["id"])
+    return hashlib.sha256(canonical({"criteria": rows})).hexdigest()
+
+
+def validate_shape(policy: dict[str, Any]) -> None:
+    """Advance authorization must fully describe what will be verified later."""
+    checks = policy.get("criterion_checks")
+    if not isinstance(checks, dict) or not checks or any(
+            not isinstance(v, list) or not v or not all(isinstance(x, str) for x in v) for v in checks.values()):
+        raise PolicyDenied("BAD_POLICY", "criterion_checks must map every criterion to an argv list")
+    budget = policy.get("budget") or {}
+    for key in ("max_runs", "max_repair_attempts"):
+        if not isinstance(budget.get(key), int) or isinstance(budget.get(key), bool) or not 0 <= budget[key] <= 20:
+            raise PolicyDenied("BAD_POLICY", f"budget.{key} must be an integer 0..20")
+    if budget["max_runs"] < 1:
+        raise PolicyDenied("BAD_POLICY", "budget.max_runs must be >= 1")
+    ff = policy.get("frozen_files")
+    if not isinstance(ff, dict) or not ff or any(not SHA256.fullmatch(str(v)) for v in ff.values()):
+        raise PolicyDenied("BAD_POLICY", "frozen_files must be a non-empty map path -> sha256")
+    for cid, argv in checks.items():  # a check must execute owner-frozen code, never builder-written tests
+        text = " ".join(argv)
+        if not any(p in text or p.removesuffix(".py").replace("/", ".") in text for p in ff):
+            raise PolicyDenied("BAD_POLICY", f"check for {cid} does not run a frozen file")
+
+
 def authorize_merge(signed: dict[str, Any] | None, *, project_id: str, manifest_sha256: str,
-                    run_id: str, head_sha: str, changed_paths: list[str],
-                    now: datetime | None = None) -> dict[str, Any]:
-    """Authorize an unattended merge. Raises PolicyDenied; never returns a soft PASS.
-    The signed policy is bound to project, manifest, run and exact head SHA (no replay)."""
+                    changed_paths: list[str], now: datetime | None = None) -> dict[str, Any]:
+    """Advance authorization of a CLASS of work: project + frozen criteria + path scope + budget + expiry.
+
+    It deliberately does NOT name a commit. The exact SHA is verified afterwards by the
+    deterministic acceptance gate (acceptance_gate_v1) and pinned in the ledger.
+    Raises PolicyDenied; never returns a soft PASS."""
     now = now or datetime.now(timezone.utc)
     policy = load_verified(signed, now=now)
-    if policy["tier"] != "autonomous_low_risk":
-        raise PolicyDenied("TIER_NOT_AUTONOMOUS", f"tier {policy['tier']} never auto-merges")
     if datetime.fromisoformat(policy["expires_at"]) > now + MAX_LIFETIME:
-        raise PolicyDenied("LIFETIME_TOO_LONG", "policy lifetime exceeds 24h cap")
+        raise PolicyDenied("LIFETIME_TOO_LONG", "policy lifetime exceeds 30 day cap")
+    if policy["tier"] == "experimental":
+        raise PolicyDenied("TIER_NOT_AUTONOMOUS", "experimental never merges")
     if project_id not in (policy.get("projects") or []):
         raise PolicyDenied("PROJECT_NOT_ALLOWED", project_id)
     if not SHA256.fullmatch(manifest_sha256 or "") or policy.get("manifest_sha256") != manifest_sha256:
-        raise PolicyDenied("MANIFEST_MISMATCH", "frozen manifest hash differs from signed policy")
-    if policy.get("run_id") != run_id or policy.get("head_sha") != head_sha:
-        raise PolicyDenied("RUN_OR_SHA_MISMATCH", "policy is bound to a different run or commit")
+        raise PolicyDenied("MANIFEST_MISMATCH", "frozen criteria differ from the signed policy")
+    validate_shape(policy)
     allowed = tuple(policy.get("allowed_path_prefixes") or ())
     if not allowed or not changed_paths:
         raise PolicyDenied("SCOPE_EMPTY", "no allowed prefixes or no changed paths")
@@ -119,7 +148,9 @@ def authorize_merge(signed: dict[str, Any] | None, *, project_id: str, manifest_
         path = _norm(raw)
         if _forbidden(path):
             raise PolicyDenied("FORBIDDEN_PATH", path)
+        if path in (policy.get("frozen_files") or {}):
+            raise PolicyDenied("FROZEN_FILE_MODIFIED", path)
         if not _in_scope(path, allowed):
             raise PolicyDenied("PATH_OUT_OF_SCOPE", path)
-    return {"policy_id": policy.get("policy_id"), "tier": policy["tier"], "head_sha": head_sha,
+    return {"policy_id": policy.get("policy_id"), "tier": policy["tier"], "policy": policy,
             "policy_sha256": hashlib.sha256(canonical(policy)).hexdigest()}

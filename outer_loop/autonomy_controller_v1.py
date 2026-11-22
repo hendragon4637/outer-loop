@@ -20,7 +20,7 @@ from typing import Any
 from . import executor_lifecycle_vnext as lifecycle, role_receipts_v1, runtime_guardrails
 
 FLAG = "OUTER_LOOP_AUTONOMY_CONTROLLER_V1"
-CLAIM_LEASE_S = 900
+CLAIM_LEASE_S = 3600  # must exceed worst-case gate time (checks + suite, 300s each)
 
 
 def _db(base: Path) -> sqlite3.Connection:
@@ -104,8 +104,8 @@ MERGE_FLAG = "OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED"
 
 
 def manifest_sha256(task_spec: dict[str, Any]) -> str:
-    import hashlib
-    return hashlib.sha256(json.dumps(task_spec, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    from . import autonomy_policy_v1 as pol
+    return pol.manifest_sha256(task_spec["acceptance_criteria"])
 
 
 def _git(cwd: str, *args: str) -> str:
@@ -117,34 +117,96 @@ def _git(cwd: str, *args: str) -> str:
     return out.stdout
 
 
+FACTORY_RECORDS = frozenset({".outer_loop/" + n for n in (
+    "submission.json", "EVAL_CONTEXT.md", "external_review_receipt.json", "evaluation_plan.json", "outcome.json",
+    "evaluation_findings.json", "escalation.json", "LIVE_ARTIFACT.md")})
+
+
+def changed_paths(wt: str, run_branch: str, verified_sha: str | None, base_sha: str) -> tuple[str, str, list[str]]:
+    """(tip, verified, paths). `base_sha` is the commit recorded in graph state when the run started
+    (never the mutable `master` ref). `paths` = everything the builder changed in base..verified,
+    INCLUDING `.outer_loop/` (denied by policy). After `verified_sha` only the named factory record
+    files, as regular files, may appear."""
+    from . import autonomy_policy_v1 as pol
+    import subprocess
+    if not base_sha:
+        raise pol.PolicyDenied("NO_RUN_BASE", "run start commit not recorded")
+    tip = _git(wt, "rev-parse", "HEAD").strip()
+    if _git(wt, "rev-parse", run_branch).strip() != tip:
+        raise pol.PolicyDenied("BRANCH_HEAD_MISMATCH", "worktree HEAD is not the run branch tip")
+    verified = verified_sha or tip
+    for anc, desc in ((base_sha, verified), (verified, tip)):
+        if subprocess.run(["git", "merge-base", "--is-ancestor", anc, desc], cwd=wt).returncode != 0:
+            raise pol.PolicyDenied("HISTORY_REWRITTEN", "run base/verified commit is not an ancestor of the tip")
+
+    def raw(a: str, b: str) -> list[tuple[list[str], str]]:
+        out = _git(wt, "diff", "--raw", "--no-renames", "-z", a, b).split("\0")
+        return [(m.lstrip(":").split(), n) for m, n in zip(out[0::2], out[1::2])]
+
+    for modes, name in raw(verified, tip):
+        if name not in FACTORY_RECORDS or modes[1] != "100644":
+            raise pol.PolicyDenied("POST_VERIFICATION_CHANGE", name)
+    paths: list[str] = []
+    for modes, name in raw(base_sha, verified):
+        if "120000" in modes[:2] or "160000" in modes[:2]:
+            raise pol.PolicyDenied("SYMLINK_OR_SUBMODULE", name)
+        paths.append(name)
+    return tip, verified, paths
+
+
+def gate_row(base: Path, project: str, run_id: str, sha: str) -> str | None:
+    return (gate_detail(base, project, run_id, sha) or (None, {}))[0]
+
+
+def gate_detail(base: Path, project: str, run_id: str, sha: str) -> tuple[str, dict] | None:
+    with closing(_db(Path(base))) as conn:
+        row = conn.execute("SELECT state, detail FROM ledger WHERE project_id=? AND run_id=? AND job_id='-' AND sha=? AND stage='gate'",
+                           (project, run_id, sha)).fetchone()
+    return (row[0], json.loads(row[1] or "{}")) if row else None
+
+
 def require_merge_policy(state: dict[str, Any], base_dir: str | Path) -> dict[str, Any] | None:
     """Called by the graph promote node. Flag OFF => legacy behaviour unchanged.
-    Flag ON => raises PolicyDenied (graph stays at promote, retryable) unless an owner-signed
-    autonomous_low_risk policy bound to this run and exact head SHA covers every changed path.
-    Returns the authorization incl. the SHA the caller MUST merge (not the mutable branch)."""
+    Flag ON => raises PolicyDenied (graph stays at promote, retryable) unless:
+      1. an owner-signed policy authorizes this project, frozen criteria, every changed path and budget; and
+      2. the exact tip SHA was verified AFTER the work finished (low-risk: ledger gate PASS + gate receipt;
+         protected: an authenticated independent reviewer that is NOT the deterministic gate).
+    Returns the SHA the caller MUST merge (never the mutable branch name)."""
     if os.environ.get(MERGE_FLAG) != "1":
         return None
     from . import autonomy_policy_v1 as pol
-    wt = state["worktree_path"]
     path = os.environ.get("OUTER_LOOP_AUTONOMY_POLICY_FILE", "")
     try:
         signed = json.loads(Path(path).read_text()) if path else None
     except (OSError, ValueError):
         signed = None
-    head = _git(wt, "rev-parse", "HEAD").strip()
-    if _git(wt, "rev-parse", state["run_branch"]).strip() != head:
-        raise pol.PolicyDenied("BRANCH_HEAD_MISMATCH", "worktree HEAD is not the run branch tip")
-    base = _git(wt, "merge-base", "master", head).strip()
-    raw = _git(wt, "diff", "--raw", "--no-renames", "-z", base, head).split("\0")
-    paths: list[str] = []
-    for meta, name in zip(raw[0::2], raw[1::2]):  # ":old new oldsha newsha status"
-        if meta.split()[1] in ("120000", "160000") or meta.split()[0].lstrip(":") in ("120000", "160000"):
-            raise pol.PolicyDenied("SYMLINK_OR_SUBMODULE", name)
-        if name != ".outer_loop/outcome.json":  # only the exact factory-written outcome record is exempt
-            paths.append(name)
+    head = (state.get("submission") or {}).get("commit_sha", "")  # the SHA that was reviewed/gated
+    tip, _, paths = changed_paths(state["worktree_path"], state["run_branch"], head, state.get("run_base_sha", ""))
     auth = pol.authorize_merge(signed, project_id=state["project_id"],
-                               manifest_sha256=manifest_sha256(state["task_spec"]),
-                               run_id=f"run-{state['run_number']}", head_sha=head, changed_paths=paths)
-    with closing(_db(Path(base_dir))) as conn:  # single-use record; same run+SHA re-authorization is idempotent
-        _claim(conn, (state["project_id"], f"run-{state['run_number']}", "-", head), "merge-auth")
+                               manifest_sha256=manifest_sha256(state["task_spec"]), changed_paths=paths)
+    policy, run_id, project = auth["policy"], f"run-{state['run_number']}", state["project_id"]
+    receipt = state.get("external_review_receipt") or {}
+    client = receipt.get("_authenticated_reviewer_client_id")
+    if receipt.get("artifact_commit_sha") != head:
+        raise pol.PolicyDenied("REVIEW_SHA_MISMATCH", "review does not cover the exact tip SHA")
+    if policy["tier"] == "autonomous_low_risk":
+        row = gate_detail(Path(base_dir), project, run_id, head)
+        if client != pol.GATE_ID or not row or row[0] != "PASS":
+            raise pol.PolicyDenied("GATE_NOT_VERIFIED", "no deterministic gate PASS recorded for this exact SHA")
+        if row[1].get("policy_sha256") != auth["policy_sha256"]:  # a re-signed/weaker policy cannot reuse an old PASS
+            raise pol.PolicyDenied("POLICY_CHANGED_SINCE_GATE", "gate PASS was produced under a different policy")
+    elif not client or client == pol.GATE_ID:
+        raise pol.PolicyDenied("INDEPENDENT_REVIEW_REQUIRED", "protected tier needs an authenticated independent reviewer")
+    with closing(_db(Path(base_dir))) as conn:
+        conn.execute("BEGIN IMMEDIATE")  # count+claim atomically: concurrent promotes cannot both slip under max_runs
+        try:
+            runs = {r[0] for r in conn.execute("SELECT run_id FROM ledger WHERE project_id=? AND stage='merge-auth'", (project,))}
+            if run_id not in runs and len(runs) >= policy["budget"]["max_runs"]:
+                raise pol.PolicyDenied("BUDGET_EXHAUSTED", "policy max_runs reached")
+            _claim(conn, (project, run_id, "-", head), "merge-auth")
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+    auth["head_sha"] = tip  # merge exactly the branch tip; it differs from `head` only by factory records
     return auth
