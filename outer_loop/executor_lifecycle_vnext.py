@@ -101,6 +101,16 @@ def handoff(base_dir: str | Path, job_id: str, *,
         raise ValueError("invalid evidence manifest SHA-256")
     if not gate_evidence_ref.strip() or not approval_ref.strip():
         raise ValueError("real gate evidence and owner approval references required")
+    # The old convenience fallback produced a synthetic workflow receipt. It
+    # was never sufficient for strict-mode validation and could mislead callers
+    # into thinking an Executor self-PASS had established a real test gate.
+    # Protected continuation requires a caller-supplied, evidence-backed
+    # receipt that the existing runtime guardrails validate against the run.
+    if not isinstance(workflow_receipt, dict) or not workflow_receipt:
+        raise ValueError("an explicit evidence-backed workflow_receipt is required")
+    from .runtime_guardrails import mode, validate_builder_submission
+    if mode() == "strict" and not authenticated_builder:
+        raise ValueError("strict handoff requires an authenticated factory-builder actor")
     readiness = inspect_handoff(base_dir, job_id)
     if not readiness["can_handoff"]:
         return {"status": "NOT_READY", "readiness": readiness}
@@ -120,20 +130,23 @@ def handoff(base_dir: str | Path, job_id: str, *,
         raise ValueError("executor evidence manifest hash mismatch")
     graph, config, number = _factory_run(base, args["project_id"], args["target"])
     submission = {
-        "harness_used": "claude-code-vnext",
+        # validate_builder_submission accepts the supported cloud-client
+        # value "claude-code"; "claude-code-vnext" is not an allowed value.
+        "harness_used": "claude-code",
         "commit_sha": expected_commit_sha.lower(),
         "inner_loop_gate_status": gate,
         "submitted_at": datetime.now(timezone.utc).isoformat(),
-        "workflow_receipt": workflow_receipt or {
-            "source": "executor-vnext-lifecycle.v2",
-            "executor_job_id": job_id, "executor_evidence_manifest_sha256": evidence_manifest_sha256,
-            "gate_evidence_ref": gate_evidence_ref,
-            "owner_approval_ref": approval_ref,
-            "not_independent_review": True,
-        },
+        "workflow_receipt": workflow_receipt,
     }
     if authenticated_builder:
         submission["builder_session_id"] = authenticated_builder
+    # Check the full server-side strict submission contract BEFORE claiming the
+    # lock: unsupported method, missing invocations or unsupported client must
+    # all fail closed. Graph.resume_run validates again at the checkpoint.
+    if mode() == "strict":
+        errors = validate_builder_submission(submission, expected_commit=readiness["commit_sha"])
+        if errors:
+            raise ValueError("strict builder submission rejected: " + "; ".join(errors))
     # Serialize concurrent handoff requests. Without this process-spanning
     # lock two callers can both observe await_inner_loop and double-resume.
     locks = base / ".rails" / "lifecycle-vnext-locks"
