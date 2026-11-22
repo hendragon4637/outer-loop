@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import autonomous_preflight_v1 as pre, executor_lifecycle_vnext as lv, executor_vnext as exv
-from . import autonomy_controller_v1 as ctl, autonomy_lifecycle_v1 as lc, autonomy_policy_v1 as pol
+from . import autonomy_controller_v1 as ctl, autonomy_lifecycle_v1 as lc, autonomy_policy_v1 as pol, autonomy_policy_store_v1 as pstore
 from . import graph as G, jobstore, role_receipts_v1 as rr
 from .executor_evidence import EvidenceRun
 
@@ -130,12 +130,15 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
     if os.environ.get(ctl.FLAG) != "1":
         return [{"status": "DISABLED"}]
     base = Path(base_dir).resolve(strict=True)
-    try:
-        policy = pol.load_verified(signed)
-        pol.validate_shape(policy)
-    except pol.PolicyDenied as exc:
-        _audit(base, {"event": "no_valid_policy", "code": exc.code})
-        return [{"status": "BLOCKED", "code": exc.code}]
+    directory = os.environ.get(pstore.POLICY_DIR_ENV, "")
+    policy = None
+    if not directory:  # Legacy single-file mode retains its original validation behavior.
+        try:
+            policy = pol.load_verified(signed)
+            pol.validate_shape(policy)
+        except pol.PolicyDenied as exc:
+            _audit(base, {"event": "no_valid_policy", "code": exc.code})
+            return [{"status": "BLOCKED", "code": exc.code}]
     if not exv.isolation_enabled():  # never auto-advance work whose Executor can read factory secrets
         _audit(base, {"event": "executor_not_isolated"})
         return [{"status": "BLOCKED", "code": "EXECUTOR_NOT_ISOLATED"}]
@@ -143,33 +146,45 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
     if report["status"] != "PASS":  # typed infra fault: never advance anything on a broken runtime
         _audit(base, {"event": "preflight_blocked", "errors": report["errors"]})
         return [{"status": "BLOCKED", "code": "INFRA_PRECHECK", "errors": report["errors"]}]
-    actions: list[dict[str, Any]] = _recover_orphans(base, enqueue_fn)
-    recovered = {a["project"] for a in actions}
+    actions: list[dict[str, Any]] = []
+    authorized_projects: set[str] = set()
     for (project, target), chain in _chains(base).items():
-        if project not in (policy.get("projects") or []) or project in recovered:
-            continue
         latest = chain[-1]
         if latest["status"] not in TERMINAL_JOB:
-            continue  # still queued/running
-        graph, config, _ = lv._factory_run(base, project, target)
-        snap = graph.get_state(config)
-        phase = G_status(graph, config)
-        if phase == "finished":
+            continue  # do not evaluate or touch a running Executor
+        try:
+            graph, config, _ = lv._factory_run(base, project, target)
+            snap = graph.get_state(config)
+            phase = G_status(graph, config)
+        except Exception as exc:
+            actions.append({"project": project, "target": target, "status": "ERROR",
+                            "error": f"{type(exc).__name__}: {exc}"[:300]})
             continue
+        if phase == "finished":
+            continue  # finished projects do not need a live policy
         act: dict[str, Any] = {"project": project, "target": target, "job": latest["job_id"], "phase": phase}
         try:
+            if directory:
+                project_signed, project_policy = pstore.for_project(project, directory=directory)
+            else:
+                if project not in (policy.get("projects") or []):
+                    continue
+                project_signed, project_policy = signed, policy
+            authorized_projects.add(project)
             if phase == "awaiting_harness":
-                act.update(_advance_executor(base, chain, latest, policy, signed, report, handoff_fn, enqueue_fn))
+                act.update(_advance_executor(base, chain, latest, project_policy, project_signed, report, handoff_fn, enqueue_fn))
             elif snap.next == ("check_precondition",):
                 act.update(_continue_pending(base, graph, config, project, f"run-{snap.values.get('run_number')}"))
             elif snap.next == ("await_external_review",):
-                res = lc.process_run(base, graph, config, signed)
+                res = lc.process_run(base, graph, config, project_signed)
                 act.update(res)
                 if res["status"] == "REPAIR_REQUIRED":
-                    act["repair"] = _repair_run(base, graph, config, latest, policy, res, start_run_fn, enqueue_fn)
+                    act["repair"] = _repair_run(base, graph, config, latest, project_policy, res, start_run_fn, enqueue_fn)
                 if res["status"] in ("MERGED", "ESCALATE_PRINCIPAL", "REJECTED"):
                     _notify(base, latest, f"Autonomy outcome for `{project}` run-{snap.values.get('run_number')}: **{res['status']}** "
                             f"sha `{res.get('sha', '')}` gate `{res.get('gate_sha256', '')}`", f"autonomy-{project}-{target}-{res['status']}")
+        except pol.PolicyDenied as exc:
+            act.update({"status": "BLOCKED", "code": exc.code, "reason": exc.message})
         except Exception as exc:  # one bad chain must not stop the others; never advance on error
             act.update({"status": "ERROR", "error": f"{type(exc).__name__}: {exc}"[:300]})
         if act.get("status") == "NOOP":
@@ -177,6 +192,9 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
         if act.get("status") is not None:
             _audit(base, act)
         actions.append(act)
+    # Orphan recovery also requires an authenticated, unexpired project policy.
+    # Never enqueue an attempt just because a historical ledger entry exists.
+    actions = _recover_orphans(base, enqueue_fn, authorized_projects=authorized_projects) + actions
     return actions
 
 
@@ -192,13 +210,15 @@ def _continue_pending(base: Path, graph, config, project: str, run_id: str) -> d
     return {"status": "CONTINUED", "attempt": done + 1, "next": list(graph.get_state(config).next)}
 
 
-def _recover_orphans(base: Path, enqueue_fn) -> list[dict[str, Any]]:
+def _recover_orphans(base: Path, enqueue_fn, *, authorized_projects: set[str] | None = None) -> list[dict[str, Any]]:
     """An attempt row with no Executor job (crash between claim and enqueue) is completed, never duplicated."""
     out = []
     have = {(j["args"]["project_id"], j["args"]["run_id"]) for j in jobstore.list_jobs(base, 5000) if j["tool"] == "executor_vnext_run"}
     with closing(ctl._db(base)) as conn:
         rows = conn.execute("SELECT project_id, run_id, detail FROM ledger WHERE stage='attempt'").fetchall()
     for project, run_id, detail in rows:
+        if authorized_projects is not None and project not in authorized_projects:
+            continue
         if (project, run_id) in have or not detail:
             continue
         d = json.loads(detail)
