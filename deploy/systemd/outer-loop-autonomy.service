@@ -1,0 +1,28 @@
+# One idempotent autonomy tick. Does nothing unless OUTER_LOOP_AUTONOMY_CONTROLLER_V1=1 and a valid owner-signed
+# policy is configured (drop-in). See docs/AUTONOMY_LIFECYCLE_V1.md.
+[Unit]
+Description=outer-loop autonomy tick (handoff, gate, merge, bounded repair)
+After=network-online.target outer-loop-mcp-http.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/aipc/meta-outer-loop-system
+Environment=OUTER_LOOP_BASE_DIR=/opt/aipc/meta-outer-loop-system/outer-loop-home
+Environment=PATH=/home/aipc/.nvm/versions/node/v22.22.1/bin:/home/aipc/outer-vnext-20261119/native-bin:/home/aipc/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=OUTER_LOOP_RUNTIME_GUARDS=strict
+Environment=OUTER_LOOP_ENABLE_EXECUTOR_VNEXT=1
+Environment=OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1=1
+Environment=OUTER_LOOP_SANDBOX_DISABLED=0
+Environment=OUTER_LOOP_AUTONOMY_MERGE_POLICY_REQUIRED=1
+EnvironmentFile=-/opt/aipc/meta-outer-loop-system/.env
+ExecStart=/opt/aipc/meta-outer-loop-system/.venv/bin/python -m outer_loop.autonomy_daemon_v1 --once
+TimeoutStartSec=1200
+NoNewPrivileges=true
+ProtectSystem=strict
+PrivateTmp=yes
+ReadWritePaths=/opt/aipc/meta-outer-loop-system/outer-loop-home /home/aipc/.plannotator
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=1G
+MemorySwapMax=0
+TasksMax=128

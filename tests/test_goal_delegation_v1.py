@@ -13,6 +13,8 @@ from outer_loop import executor_vnext as executor
 from outer_loop import principal_contract_vnext as principal
 
 
+REPORT_LINE = 'OUTER_LOOP_REPORT: {"status":"COMPLETE","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tests":{"command":"make test","summary":"Ran 8 tests OK"}}'
+
 def approved_contract(run="run-1", thread="thread-123"):
     return {
         "schema_version": goal.SCHEMA,
@@ -107,9 +109,11 @@ def test_full_goal_run_uses_slash_goal_and_stores_bounded_evidence(tmp_path, mon
     def fake_execute(command, cwd, events, timeout_s):
         calls.append((command, cwd, events, timeout_s))
         events.write_text('{"type":"result","result":"Synthetic executor done"}\n')
-        return {"exit_code": 0, "session_id": "session-abc123", "result": "Synthetic self-done",
+        return {"exit_code": 0, "session_id": "session-abc123", "result": "Synthetic self-done\n" + REPORT_LINE,
                 "is_error": False, "event_bytes": 54, "truncated": False}
     monkeypatch.setattr(executor, "_run_claude", fake_execute)
+    monkeypatch.setattr(executor, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     c = approved_contract()
     result = executor.execute_job(
         base_dir=tmp_path, project_id="demo", run_id="run-1",

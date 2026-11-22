@@ -159,3 +159,56 @@ def summarize_many(paths: list[Path]) -> dict[str, Any]:
             "missing_roles": missing, "violations": violations, "unreadable_logs": unreadable, "roles": roles,
             "event_log_sha256": hashlib.sha256("".join(p.get("event_log_sha256", "") for p in parts).encode()).hexdigest(),
             "event_log_sha256s": [p.get("event_log_sha256") for p in parts], "independent_review": False}
+
+
+def workflow_receipt_from_report(root: Path, events_path: Path, preflight_report: dict[str, Any]) -> dict[str, Any] | None:
+    """Receipt for a headless BMAD run: the task bound a `bmad-*` playbook (hash recorded in task.json)
+    AND the machine-checked executor verdict (report.json) is SELF_EVALUATED_PASS with every BMAD step
+    completed. Completion of the methodology is Executor-reported (labelled), not independently proven."""
+    from .executor_vnext import BMAD_STEPS
+    try:
+        verdict = json.loads((root / "report.json").read_text())
+        task = json.loads((root / "task.json").read_text())
+        raw_events = Path(events_path).read_bytes()
+    except (OSError, ValueError):
+        return None
+    books = [b for b in task.get("playbooks", []) if str(b.get("name", "")).startswith("bmad-")]
+    steps = ((verdict.get("report") or {}).get("bmad") or {}).get("steps_completed")
+    if (verdict.get("status") != "SELF_EVALUATED_PASS" or len(books) != 1 or preflight_report.get("status") != "PASS"
+            or not isinstance(steps, list) or any(x not in steps for x in BMAD_STEPS)):
+        return None
+    # The report's step list is self-asserted; require real evidence in the event log: >= 3 distinct completed
+    # read-only subagents (the three review layers) in this run.
+    spawned = _completed_readonly_spawns(raw_events)
+    if spawned < 3:
+        return None
+    rep = hashlib.sha256((root / "report.json").read_bytes()).hexdigest()
+    pre = hashlib.sha256(json.dumps(preflight_report, sort_keys=True).encode()).hexdigest()
+    return {"primary_method": "bmad", "selected_capabilities": ["factory-mcp", "bmad"], "method_status": "invoked",
+            "method_mode": "headless_playbook", "playbook": books[0],
+            "client_invocation_ref": f"executor-report:sha256:{rep}#events:sha256:{hashlib.sha256(raw_events).hexdigest()}",
+            "preflight_evidence_ref": f"exact-runtime-preflight:sha256:{pre}"}
+
+
+def _completed_readonly_spawns(raw: bytes) -> int:
+    spawns: dict[str, dict[str, Any]] = {}
+    for line in raw.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        msg = event.get("message") if isinstance(event, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
+        if not isinstance(content, list):
+            continue
+        parent = event.get("parent_tool_use_id")
+        for b in content:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use" and b.get("name") in SPAWN_TOOLS and parent is None:
+                spawns[b["id"]] = {"tools": set(), "done": False, "err": False}
+            elif b.get("type") == "tool_use" and parent in spawns:
+                spawns[parent]["tools"].add(b.get("name"))
+            elif b.get("type") == "tool_result" and parent is None and b.get("tool_use_id") in spawns:
+                spawns[b["tool_use_id"]].update(done=True, err=bool(b.get("is_error")))
+    return sum(1 for r in spawns.values() if r["done"] and not r["err"] and not (r["tools"] & WRITE_TOOLS))

@@ -100,7 +100,7 @@ class Lab:
         self.mp.setenv("OUTER_LOOP_AUTONOMY_POLICY_FILE", str(f))
         self.signed = json.loads(f.read_text())
 
-    def run(self, n, impl, extra=None, pre=None, hide_master=False):
+    def run(self, n, impl, extra=None, pre=None, hide_master=False, submit=True):
         _, cfg = G.start_run(self.g, project_id=PID, run_number=n, base_dir=self.base, task_spec_id="task-1")
         wt = Path(self.g.get_state(cfg).values["worktree_path"])
         if pre:  # an earlier builder commit that is NOT the verified tip
@@ -116,6 +116,8 @@ class Lab:
             (wt / path).parent.mkdir(exist_ok=True); (wt / path).write_text(text)
         _sh(wt, "add", "-A"); _sh(wt, "commit", "-qm", "builder")
         sha = _sh(wt, "rev-parse", "HEAD")
+        if not submit:
+            return cfg, sha
         G.resume_run(self.g, cfg, {
             "harness_used": "claude-code", "commit_sha": sha, "inner_loop_gate_status": "passed", "submitted_at": "t",
             "builder_session_id": "builder-A",

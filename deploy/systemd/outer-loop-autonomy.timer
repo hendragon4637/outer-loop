@@ -1,0 +1,11 @@
+[Unit]
+Description=outer-loop autonomy tick timer
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=60s
+AccuracySec=5s
+Unit=outer-loop-autonomy.service
+
+[Install]
+WantedBy=timers.target

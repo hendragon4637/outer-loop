@@ -91,11 +91,24 @@ def test_executor_model_and_effort_pinning(monkeypatch):
         monkeypatch.setenv("OUTER_LOOP_EXECUTOR_MODEL", "claude-sonnet-5-5"); monkeypatch.setenv("OUTER_LOOP_EXECUTOR_EFFORT", "medium")
 
 
-def test_self_eval_status_honours_declared_blocked_and_empty_reports():
-    from outer_loop.executor_vnext import self_eval_status as st
+def test_structured_report_verdict_is_strict(monkeypatch):
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
+    from outer_loop import executor_vnext as ex
+    H = "a" * 40
+    def rep(**o):
+        d = {"status": "COMPLETE", "head_sha": H, "tests": {"command": "make test", "summary": "Ran 8 tests OK"}}; d.update(o)
+        return "done\nOUTER_LOOP_REPORT: " + __import__("json").dumps(d)
     ok = {"exit_code": 0, "is_error": False}
-    assert st({**ok, "result": "Done. HEAD abc, 8 tests OK"}) == "SELF_EVALUATED_PASS"
-    for bad in ("", "**BLOCKED.** nothing ran", "INCOMPLETE: out of turns", "  ## Failed: tests red"):
-        assert st({**ok, "result": bad}) == "INCOMPLETE"
-    assert st({"exit_code": 1, "is_error": False, "result": "Done"}) == "INCOMPLETE"
-    assert st({"exit_code": 0, "is_error": True, "result": "Done"}) == "INCOMPLETE"
+    ev = lambda text, head=H, dirty=False, **k: ex.evaluate_report({**ok, "result": text}, head_sha=head, dirty=dirty, **k)[0]
+    assert ev(rep()) == "SELF_EVALUATED_PASS"
+    assert ev("no report at all") == "INCOMPLETE" and ev("") == "INCOMPLETE"
+    assert ev(rep(status="BLOCKED")) == "INCOMPLETE" and ev(rep(status="INCOMPLETE")) == "INCOMPLETE"
+    assert ev(rep(head_sha="b" * 40)) == "INCOMPLETE"            # claimed HEAD != real HEAD
+    assert ev(rep(), head=None) == "INCOMPLETE" and ev(rep(), dirty=True) == "INCOMPLETE" and ev(rep(), dirty=None) == "INCOMPLETE"
+    assert ev(rep(tests={"command": "make test", "summary": "FAILED (errors=7)"})) == "INCOMPLETE"
+    assert ev(rep(head_sha="zz")) == "INCOMPLETE"                  # malformed report
+    assert ex.evaluate_report({"exit_code": 1, "is_error": False, "result": rep()}, head_sha=H, dirty=False)[0] == "INCOMPLETE"
+    assert ev(rep(), need_bmad=True) == "INCOMPLETE"               # bound BMAD playbook but no bmad section
+    assert ev(rep(bmad={"steps_completed": ["gather_context", "review"]}), need_bmad=True) == "INCOMPLETE"
+    assert ev(rep(bmad={"steps_completed": list(ex.BMAD_STEPS)}), need_bmad=True) == "SELF_EVALUATED_PASS"
+    assert "OUTER_LOOP_REPORT" in ex.build_prompt("task", [], "run-1")

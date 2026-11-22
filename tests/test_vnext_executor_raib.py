@@ -15,6 +15,8 @@ from outer_loop import job_worker
 from outer_loop.reference_bank import ReferenceBank, MAX_OBJECT_BYTES
 
 
+REPORT_LINE = 'OUTER_LOOP_REPORT: {"status":"COMPLETE","head_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tests":{"command":"make test","summary":"Ran 8 tests OK"}}'
+
 def test_evidence_immutable_and_private(tmp_path):
     run = ev.EvidenceRun(tmp_path, "game", "run-1")
     item = run.record_bytes("artifacts/frame.png", b"\x89PNG\r\nfake", "native_capture")
@@ -61,8 +63,10 @@ def test_executor_queue_and_worker_route(tmp_path, monkeypatch):
         events.parent.mkdir(parents=True, exist_ok=True)
         events.write_text('{"type":"result","session_id":"session-demo-123","result":"passed","is_error":false}\n')
         return {"exit_code": 0, "session_id": "session-demo-123",
-                "result": "passed", "is_error": False, "event_bytes": 89}
+                "result": "passed\n" + REPORT_LINE, "is_error": False, "event_bytes": 89}
     monkeypatch.setattr(ex, "_run_claude", fake_run)
+    monkeypatch.setattr(ex, "worktree_state", lambda ws: ("a" * 40, False))
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(ev.EvidenceRun, "publish",
                         lambda *a, **k: {"status": "MESSAGE_READ_BACK", "message_id": "msg_test"})
     a = ex.enqueue(base, project_id="game", run_id="r1", target="workspace",
