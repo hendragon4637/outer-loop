@@ -402,3 +402,21 @@ def test_workflow_receipt_only_from_real_bmad_skill_invocation(tmp_path):
     assert r["primary_method"] == "bmad" and r["client_invocation_ref"].endswith("#s1")
     assert rr.workflow_receipt_from_events(f, {"status": "BLOCKED"}) is None   # failed preflight: no receipt
     assert rr.workflow_receipt_from_events(tmp_path / "missing", ok) is None
+
+
+def test_roles_union_across_sessions_but_violations_and_missing_logs_block(tmp_path):
+    from outer_loop import role_receipts_v1 as rr
+    def log(name, subs):
+        f = tmp_path / name; rows = []
+        for i, (d, tools) in enumerate(subs):
+            rows.append({"message": {"content": [{"type": "tool_use", "id": f"{name}{i}", "name": "Agent", "input": {"subagent_type": "general-purpose", "description": d}}]}})
+            rows += [{"parent_tool_use_id": f"{name}{i}", "message": {"content": [{"type": "tool_use", "id": f"x{name}{i}{t}", "name": t}]}} for t in tools]
+            rows.append({"message": {"content": [{"type": "tool_result", "tool_use_id": f"{name}{i}"}]}})
+        f.write_text("\n".join(map(json.dumps, rows))); return f
+    a = log("a", [("Builder: impl", ["Edit"]), ("Tester: make test", ["Bash"]), ("Internal Reviewer: audit", ["Read"])])
+    b = log("b", [("Tester: make test", ["Bash"])])
+    assert rr.summarize(b)["status"] == "UNVERIFIED"
+    assert rr.summarize_many([b, a])["status"] == "VERIFIED"
+    bad = log("c", [("Internal Reviewer: audit", ["Edit"])])
+    assert rr.summarize_many([a, bad])["status"] == "UNVERIFIED"
+    assert rr.summarize_many([a, tmp_path / "missing"])["status"] == "UNVERIFIED"
