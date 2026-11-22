@@ -35,6 +35,8 @@ jobs:
           python-version: "3.11"
       - name: Install project test dependencies
         run: python -m pip install -e . pytest cryptography
+      - name: Install deterministic precondition tool
+        run: npm install --global repomix
       - name: Syntax check
         run: |
           python -m compileall -q outer_loop/owner_approval_workflow_v1.py
