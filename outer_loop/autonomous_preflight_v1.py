@@ -77,6 +77,20 @@ def inspect(*, proc_swaps: Path = Path("/proc/swaps"),
     }
 
 
+class InfraPrecheck(RuntimeError):
+    """Typed pre-admission failure. Deterministic environment faults must not consume the breaker."""
+    code = "INFRA_PRECHECK"
+
+
+def require_ready_for_admission() -> None:
+    """Flag-gated (OUTER_LOOP_AUTONOMY_ADMISSION_PREFLIGHT=1); OFF => legacy admission."""
+    if os.environ.get("OUTER_LOOP_AUTONOMY_ADMISSION_PREFLIGHT") != "1":
+        return
+    report = inspect(require_goal=os.environ.get("OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1") == "1")
+    if report["status"] != "PASS":
+        raise InfraPrecheck("INFRA_PRECHECK: " + ",".join(report["errors"]))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--no-goal", action="store_true")

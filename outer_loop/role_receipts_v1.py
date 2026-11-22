@@ -1,0 +1,86 @@
+"""Derive internal-role receipts from a recorded Claude Code stream-json log.
+
+Only actual Task/Agent tool_use events count. A role prompt is never evidence.
+Read-only roles that used a writing tool are flagged as violations. Anything
+not observed is UNVERIFIED, and the controller treats UNVERIFIED as blocking.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+SPAWN_TOOLS = frozenset({"Task", "Agent"})
+WRITE_TOOLS = frozenset({"Edit", "Write", "NotebookEdit", "MultiEdit"})
+ROLE_KEYS = {"builder": "Builder", "tester": "Tester", "reviewer": "Internal Reviewer"}
+MAX_BYTES = 64 * 1024 * 1024
+
+
+def _role(subagent_type: str) -> str | None:
+    low = subagent_type.lower()
+    for key, name in ROLE_KEYS.items():
+        if key in low:
+            return name
+    return None
+
+
+def summarize(events_path: Path) -> dict[str, Any]:
+    if events_path.is_symlink() or not events_path.is_file() or events_path.stat().st_size > MAX_BYTES:
+        return {"status": "UNVERIFIED", "reason": "event log missing, symlink or oversized", "roles": {}}
+    try:  # O_NOFOLLOW closes the check/read race on the final component
+        fd = os.open(events_path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as fh:
+            raw = fh.read(MAX_BYTES + 1)
+    except OSError:
+        return {"status": "UNVERIFIED", "reason": "event log unreadable", "roles": {}}
+    if len(raw) > MAX_BYTES:
+        return {"status": "UNVERIFIED", "reason": "event log oversized", "roles": {}}
+    spawned: dict[str, dict[str, Any]] = {}
+    for line in raw.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict):
+            continue
+        content = (event.get("message") or {}).get("content")
+        if not isinstance(content, list):
+            continue
+        parent = event.get("parent_tool_use_id")
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use":
+                if block.get("name") in SPAWN_TOOLS and parent is None:
+                    inp = block.get("input") or {}
+                    spawned[block["id"]] = {
+                        "subagent_type": str(inp.get("subagent_type", ""))[:80],
+                        "tools_used": set(), "completed": False, "error": False}
+                elif parent in spawned:
+                    spawned[parent]["tools_used"].add(block.get("name"))
+            elif (block.get("type") == "tool_result" and parent is None
+                  and block.get("tool_use_id") in spawned):
+                rec = spawned[block["tool_use_id"]]
+                rec["completed"], rec["error"] = True, bool(block.get("is_error"))
+    roles: dict[str, Any] = {}
+    violations: list[str] = []
+    for tool_id, rec in spawned.items():
+        name = _role(rec["subagent_type"])
+        if not name or not rec["completed"] or rec["error"]:
+            continue
+        wrote = sorted(rec["tools_used"] & WRITE_TOOLS)
+        if name != "Builder" and wrote:
+            violations.append(f"{name} used writing tool(s) {wrote}")
+        roles.setdefault(name, []).append({
+            "tool_use_id": tool_id, "subagent_type": rec["subagent_type"],
+            "tools_used": sorted(t for t in rec["tools_used"] if t), "wrote": bool(wrote)})
+    missing = [n for n in ROLE_KEYS.values() if n not in roles]
+    return {
+        "schema_version": "outer-loop-role-receipts.v1",
+        "status": "VERIFIED" if not missing and not violations else "UNVERIFIED",
+        "missing_roles": missing, "violations": violations, "roles": roles,
+        "event_log_sha256": hashlib.sha256(raw).hexdigest(),
+        "independent_review": False,  # an internal reviewer is never external acceptance
+    }

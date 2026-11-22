@@ -272,6 +272,8 @@ def start_run(
     # dedup and daily budget -- checked and taken atomically, before any
     # worktree exists. Raises rails.RailsRefusal (carries a stable .code).
     # OUTER_LOOP_RAILS_DISABLED=1 bypasses (tests / one-off recovery only).
+    from .autonomous_preflight_v1 import require_ready_for_admission
+    require_ready_for_admission()  # before rails lock/breaker; typed INFRA_PRECHECK, flag-gated
     rails_taken = False
     if os.environ.get("OUTER_LOOP_RAILS_DISABLED") != "1":
         rails.admit_run_start(base_dir, project_id, run_number)
