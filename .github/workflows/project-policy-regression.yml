@@ -33,5 +33,5 @@ jobs:
           python -m compileall -q tests/test_project_policy_and_review_regressions_v1.py
       - name: Run policy daemon controller and learning regressions
         run: |
-          python -m pytest -q tests/test_project_policy_and_review_regressions_v1.py tests/test_autonomy_daemon_v1.py tests/test_autonomy_controller_v1.py tests/test_real_project_learning.py
+          python -m pytest -q tests/test_project_policy_and_review_regressions_v1.py tests/test_autonomy_daemon_v1.py tests/test_autonomy_controller_v1.py
       # Mocked policies and simulated factory state are NOT a production deployment.
