@@ -20,6 +20,7 @@ from typing import Any
 from . import executor_lifecycle_vnext as lifecycle, role_receipts_v1, runtime_guardrails
 
 FLAG = "OUTER_LOOP_AUTONOMY_CONTROLLER_V1"
+CLAIM_LEASE_S = 900
 
 
 def _db(base: Path) -> sqlite3.Connection:
@@ -40,7 +41,10 @@ def _claim(conn, key: tuple, stage: str) -> bool:
         conn.execute("INSERT INTO ledger VALUES(?,?,?,?,?,?,?,?)", (*key, stage, "CLAIMED", "", time.time()))
         return True
     except sqlite3.IntegrityError:
-        return False
+        # Crash window: reclaim a CLAIMED row only after the lease lapsed; CAS on the old timestamp.
+        cur = conn.execute("UPDATE ledger SET at=? WHERE project_id=? AND run_id=? AND job_id=? AND sha=? AND stage=? "
+                           "AND state='CLAIMED' AND at<?", (time.time(), *key, stage, time.time() - CLAIM_LEASE_S))
+        return cur.rowcount == 1
 
 
 def _finish(conn, key: tuple, stage: str, state: str, detail: Any) -> None:

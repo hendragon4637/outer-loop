@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -28,7 +29,14 @@ def _role(subagent_type: str) -> str | None:
 def summarize(events_path: Path) -> dict[str, Any]:
     if events_path.is_symlink() or not events_path.is_file() or events_path.stat().st_size > MAX_BYTES:
         return {"status": "UNVERIFIED", "reason": "event log missing, symlink or oversized", "roles": {}}
-    raw = events_path.read_bytes()
+    try:  # O_NOFOLLOW closes the check/read race on the final component
+        fd = os.open(events_path, os.O_RDONLY | os.O_NOFOLLOW)
+        with os.fdopen(fd, "rb") as fh:
+            raw = fh.read(MAX_BYTES + 1)
+    except OSError:
+        return {"status": "UNVERIFIED", "reason": "event log unreadable", "roles": {}}
+    if len(raw) > MAX_BYTES:
+        return {"status": "UNVERIFIED", "reason": "event log oversized", "roles": {}}
     spawned: dict[str, dict[str, Any]] = {}
     for line in raw.splitlines():
         try:
@@ -52,7 +60,8 @@ def summarize(events_path: Path) -> dict[str, Any]:
                         "tools_used": set(), "completed": False, "error": False}
                 elif parent in spawned:
                     spawned[parent]["tools_used"].add(block.get("name"))
-            elif block.get("type") == "tool_result" and block.get("tool_use_id") in spawned:
+            elif (block.get("type") == "tool_result" and parent is None
+                  and block.get("tool_use_id") in spawned):
                 rec = spawned[block["tool_use_id"]]
                 rec["completed"], rec["error"] = True, bool(block.get("is_error"))
     roles: dict[str, Any] = {}

@@ -244,3 +244,22 @@ def test_real_git_symlink_denied(keys, monkeypatch, tmp_path):
     st = _state(tmp_path, g); _signed(keys, monkeypatch, tmp_path, g, st)
     with pytest.raises(pol.PolicyDenied, match="SYMLINK"):
         ctl.require_merge_policy(st, tmp_path.parent)
+
+
+def test_stale_claim_reclaimed_fresh_claim_not(tmp_path):
+    from contextlib import closing
+    key = ("p", "r", "j", "a" * 40)
+    with closing(ctl._db(tmp_path)) as c:
+        assert ctl._claim(c, key, "handoff")
+        assert not ctl._claim(c, key, "handoff")  # fresh: duplicate
+        c.execute("UPDATE ledger SET at=at-?", (ctl.CLAIM_LEASE_S + 1,))
+        assert ctl._claim(c, key, "handoff")  # lapsed lease: exactly one reclaimer
+        assert not ctl._claim(c, key, "handoff")
+
+
+def test_subagent_result_cannot_mark_spawn_complete(tmp_path):
+    f = tmp_path / "e.jsonl"
+    f.write_text("\n".join(json.dumps(l) for l in [
+        {"message": {"content": [{"type": "tool_use", "id": "t0", "name": "Task", "input": {"subagent_type": "builder"}}]}},
+        {"parent_tool_use_id": "t0", "message": {"content": [{"type": "tool_result", "tool_use_id": "t0"}]}}]))
+    assert rr.summarize(f)["roles"] == {}
