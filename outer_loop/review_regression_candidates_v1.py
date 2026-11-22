@@ -53,10 +53,21 @@ def record(base_dir: str | Path, *, project_id: str, run_id: str, commit_sha: st
         if not isinstance(value, str) or not 5 <= len(value.strip()) <= 400 or SECRET.search(value):
             raise ValueError(f"{name} must be 5..400 chars without secrets")
     base = Path(base_dir).resolve(strict=True)
-    scope = (base / "executor-evidence" / project / run).resolve(strict=True)
-    source = scope / rel
-    if source.is_symlink() or not source.is_file() or source.stat().st_size > MAX_EVIDENCE:
-        raise ValueError("missing, symlinked or oversized evidence")
+    evidence_root = base / "executor-evidence"
+    project_root = evidence_root / project
+    run_root = project_root / run
+    if any(p.is_symlink() for p in (evidence_root, project_root, run_root)):
+        raise ValueError("symlinked evidence directories are forbidden")
+    scope = run_root.resolve(strict=True)
+    if not scope.is_relative_to(base):
+        raise ValueError("evidence scope escapes factory base")
+    source = scope
+    for segment in Path(rel).parts:
+        source = source / segment
+        if source.is_symlink():
+            raise ValueError("symlinked evidence paths are forbidden")
+    if not source.is_file() or source.stat().st_size > MAX_EVIDENCE:
+        raise ValueError("missing or oversized evidence")
     if not source.resolve(strict=True).is_relative_to(scope):
         raise ValueError("evidence escapes run directory")
     evidence_hash = hashlib.sha256(source.read_bytes()).hexdigest()
@@ -64,6 +75,10 @@ def record(base_dir: str | Path, *, project_id: str, run_id: str, commit_sha: st
                 "finding_code": code, "evidence_sha256": evidence_hash}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     dest_dir = base / ".autonomy" / "review-regression-candidates" / project
+    if any(p.is_symlink() for p in (base / ".autonomy",
+                                   base / ".autonomy" / "review-regression-candidates",
+                                   dest_dir)):
+        raise ValueError("symlinked candidate store is forbidden")
     dest_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     dest = dest_dir / (key + ".json")
     entry = {
