@@ -8,37 +8,37 @@ Executor. It does not change the deterministic merge gate.
 ## Mac without the Outer Loop repository (recommended for this Owner)
 
 The Mac is **not allowed to hold the factory repository**. Use only the
-single-file, self-contained \`tools/owner_approve.py\`. It imports Python
-standard-library modules plus \`cryptography\` and does **not** import
-\`outer_loop\` or need LangGraph or a repository checkout.
+single-file, self-contained `tools/owner_approve.py`. It imports Python
+standard-library modules plus `cryptography` and does **not** import
+`outer_loop` or need LangGraph or a repository checkout.
 
 **Deployment (once):** The AI-device administrator installs the reviewed
-script at \`/home/aipc/owner-approve/owner_approve.py\` (not in an Executor
+script at `/home/aipc/owner-approve/owner_approve.py` (not in an Executor
 worktree). On the Mac, independently verify its source/revision before running
 and copy that **one file** over the existing SSH connection:
 
-\`\`\`sh
+```sh
 scp aipc@192.168.1.14:/home/aipc/owner-approve/owner_approve.py ~/owner_approve.py
 python3 -m pip install --user cryptography
 python3 ~/owner_approve.py enroll --remote aipc@192.168.1.14
-\`\`\`
+```
 
 The installer must not copy any other repository source. If the Mac already
-has \`~/.outer-loop-owner/owner.key\` and \`owner.pub\`, enrollment reuses them
+has `~/.outer-loop-owner/owner.key` and `owner.pub`, enrollment reuses them
 and refuses to overwrite them. Verify the displayed SHA-256 fingerprint against
 the independent Owner record (for the previous order sample:
-\`47b5ddf0997641d91f69380094ce142760e88614a4b354024a0df6a4af393ced\`).
+`47b5ddf0997641d91f69380094ce142760e88614a4b354024a0df6a4af393ced`).
 Store and back up the private key on the Mac, never on the device.
 
 For **each new project**, after explicitly approving the exact project policy
 SHA-256, run:
 
-\`\`\`sh
+```sh
 python3 ~/owner_approve.py approve --project <project-id> --sha256 <approved-policy-sha256>
-\`\`\`
+```
 
 The command displays the full proposed policy's scope, hashes, gate commands,
-budget, expiry and key fingerprint. Type \`APPROVE\` only if the displayed
+budget, expiry and key fingerprint. Type `APPROVE` only if the displayed
 content matches what you authorized. It fetches the policy through strict
 SSH host-key checking, signs it on the Mac, and transfers only the public key
 and signed policy. The AI device must independently verify the signature and
@@ -49,9 +49,9 @@ requires one explicit Owner authorization, not repeat enrollment.
 
 **Important:** This is a standalone, human-confirmed CLI, not automatic signing
 of Plannotator clicks. No agent or device service can manufacture the signature.
-The Mac must have Python 3.11+, \`cryptography\`, \`scp\`, a trusted SSH host key
-and a reachable device. A Mac where \`pip --user\` is restricted should install
-only \`cryptography\` into a small, Mac-local venv; the repository is not needed.
+The Mac must have Python 3.11+, `cryptography`, `scp`, a trusted SSH host key
+and a reachable device. A Mac where `pip --user` is restricted should install
+only `cryptography` into a small, Mac-local venv; the repository is not needed.
 
 ## Once per Owner workstation
 
