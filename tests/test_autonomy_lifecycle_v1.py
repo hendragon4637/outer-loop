@@ -420,3 +420,11 @@ def test_roles_union_across_sessions_but_violations_and_missing_logs_block(tmp_p
     bad = log("c", [("Internal Reviewer: audit", ["Edit"])])
     assert rr.summarize_many([a, bad])["status"] == "UNVERIFIED"
     assert rr.summarize_many([a, tmp_path / "missing"])["status"] == "UNVERIFIED"
+
+
+def test_role_receipts_tolerate_malformed_event_shapes(tmp_path):
+    from outer_loop import role_receipts_v1 as rr
+    f = tmp_path / "e.jsonl"
+    f.write_text("\n".join(map(json.dumps, [{"message": "plain string"}, {"message": None}, [1, 2], {"message": {"content": "x"}},
+                                             {"message": {"content": [3, {"type": "tool_use", "id": "t", "name": "Skill", "input": {"skill": "bmad-method:x"}}]}}])))
+    assert rr.summarize(f)["status"] == "UNVERIFIED" and rr.workflow_receipt_from_events(f, {"status": "PASS"}) is None

@@ -52,7 +52,8 @@ def summarize(events_path: Path) -> dict[str, Any]:
             continue
         if not isinstance(event, dict):
             continue
-        content = (event.get("message") or {}).get("content")
+        msg = event.get("message")
+        content = msg.get("content") if isinstance(msg, dict) else None
         if not isinstance(content, list):
             continue
         parent = event.get("parent_tool_use_id")
@@ -118,7 +119,8 @@ def workflow_receipt_from_events(events_path: Path, preflight_report: dict[str, 
             event = json.loads(line)
         except ValueError:
             continue
-        content = (event.get("message") or {}).get("content") if isinstance(event, dict) else None
+        msg = event.get("message") if isinstance(event, dict) else None
+        content = msg.get("content") if isinstance(msg, dict) else None
         if not isinstance(content, list):
             continue
         for block in content:
