@@ -54,3 +54,11 @@ def test_observe_mode_does_not_count_as_strict(monkeypatch, tmp_path):
     swaps = tmp_path / "swaps"
     swaps.write_text("Filename Type Size Used Priority\n")
     assert "STRICT_RUNTIME_NOT_ENABLED" in pf.inspect(proc_swaps=swaps)["errors"]
+
+def test_goal_cli_version_parser_reads_actual_semver(monkeypatch):
+    class Completed:
+        returncode = 0
+        stdout = "2.1.325 (Claude Code)"
+        stderr = ""
+    monkeypatch.setattr(pf.subprocess, "run", lambda *args, **kwargs: Completed())
+    assert pf._goal_version("/usr/local/bin/claude") == (2, 1, 325)
