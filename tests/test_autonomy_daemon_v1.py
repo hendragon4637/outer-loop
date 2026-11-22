@@ -64,7 +64,7 @@ def test_unattended_chain_handoff_gate_merge_and_idempotent_ticks(lab):
     _job(lab, "smoke-1", "run-1")
     out = lab.tick()
     assert [a["status"] for a in out if a.get("project")] == ["SUBMITTED"], out
-    assert lab.g.get_state(cfg).next == ("await_external_review",), out
+    assert lab.g.get_state(cfg).next == ("await_external_review",), json.dumps(out, indent=2)
     assert lab.g.get_state(cfg).values["submission"]["builder_session_id"] == "factory-builder"
     out2 = lab.tick()
     assert [a["status"] for a in out2 if a.get("project")] == ["MERGED"], out2
@@ -112,7 +112,7 @@ def test_lost_reply_after_submission_is_reconciled_not_blocked(lab):
     assert lab.tick(handoff=lossy)[0]["status"] == "SUBMITTED"
     assert ctl.ledger_rows(lab.base)[0]["state"] == "SUBMITTED"
     result = lab.tick()
-    assert [a["status"] for a in result if a.get("project")] == ["MERGED"], result
+    assert [a["status"] for a in result if a.get("project")] == ["MERGED"], json.dumps(result, indent=2)
 
 
 def test_transient_transport_error_retries_next_tick(lab):
@@ -229,7 +229,7 @@ def test_cut_off_handoff_request_is_continued_from_the_checkpoint(lab):
     assert lab.g.get_state(cfg).next == ("check_precondition",)
     state["cut"] = False
     result = lab.tick()
-    assert result[0]["status"] == "CONTINUED" and lab.g.get_state(cfg).next == ("await_external_review",), result
+    assert result[0]["status"] == "CONTINUED" and lab.g.get_state(cfg).next == ("await_external_review",), json.dumps(result, indent=2)
     assert [x["status"] for x in lab.tick() if x.get("project")] == ["MERGED"] and lab.merged(sha)
 
 
