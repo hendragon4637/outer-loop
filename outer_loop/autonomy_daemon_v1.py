@@ -146,9 +146,25 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
     if report["status"] != "PASS":  # typed infra fault: never advance anything on a broken runtime
         _audit(base, {"event": "preflight_blocked", "errors": report["errors"]})
         return [{"status": "BLOCKED", "code": "INFRA_PRECHECK", "errors": report["errors"]}]
-    actions: list[dict[str, Any]] = []
-    authorized_projects: set[str] = set()
-    for (project, target), chain in _chains(base).items():
+    chains = _chains(base)
+    # Reconcile attempts claimed on *previous* ticks before handling new events.
+    # Moving this after the loop would recover freshly created attempts twice.
+    if directory:
+        authorized_projects: set[str] = set()
+        for project, _ in chains:
+            try:
+                pstore.for_project(project, directory=directory)
+            except pol.PolicyDenied:
+                continue
+            authorized_projects.add(project)
+    else:
+        authorized_projects = set(policy.get("projects") or ())
+    actions: list[dict[str, Any]] = _recover_orphans(
+        base, enqueue_fn, authorized_projects=authorized_projects)
+    recovered = {a["project"] for a in actions}
+    for (project, target), chain in chains.items():
+        if project in recovered:
+            continue
         latest = chain[-1]
         if latest["status"] not in TERMINAL_JOB:
             continue  # do not evaluate or touch a running Executor
@@ -192,9 +208,6 @@ def tick(base_dir: str | Path, signed: dict[str, Any] | None, handoff_fn, *, enq
         if act.get("status") is not None:
             _audit(base, act)
         actions.append(act)
-    # Orphan recovery also requires an authenticated, unexpired project policy.
-    # Never enqueue an attempt just because a historical ledger entry exists.
-    actions = _recover_orphans(base, enqueue_fn, authorized_projects=authorized_projects) + actions
     return actions
 
 
