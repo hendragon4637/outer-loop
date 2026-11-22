@@ -19,18 +19,23 @@ MAX_BYTES = 64 * 1024 * 1024
 
 
 def _role(subagent_type: str, description: str = "") -> str | None:
-    """Role from the agent type name, else from a leading `Role:` token in the Task description
-    (generic agents such as general-purpose are common). Executor-chosen labels: the receipt is
-    Executor evidence of what really ran, never an authority; the acceptance gate is the authority."""
-    low = subagent_type.lower()
-    for key, name in ROLE_KEYS.items():
-        if key in low:
-            return name
-    head = description.strip().lower().split(":", 1)[0] if ":" in description else ""
-    for key, name in ROLE_KEYS.items():
-        if head.startswith(key) or (key == "reviewer" and head.startswith("internal reviewer")):
-            return name
+    """Role from the agent type name or keywords in the Task description (Executor-chosen labels: evidence of what
+    ran, never an authority; the acceptance gate is the authority). Review layers (hunter/auditor/review) count
+    as Internal Reviewer."""
+    text = f"{subagent_type} {description}".lower()
+    if "builder" in text:
+        return "Builder"
+    if "tester" in text:
+        return "Tester"
+    if any(k in text for k in ("reviewer", "review", "audit", "hunter")):
+        return "Internal Reviewer"
     return None
+
+
+def _scratch(inp: Any) -> bool:
+    """Writes to the Executor's own scratch/evidence dir are not source modifications."""
+    path = str((inp or {}).get("file_path") or (inp or {}).get("path") or "") if isinstance(inp, dict) else ""
+    return "/.executor-runtime/" in path
 
 
 def summarize(events_path: Path) -> dict[str, Any]:
@@ -68,7 +73,10 @@ def summarize(events_path: Path) -> dict[str, Any]:
                         "description": str(inp.get("description", ""))[:120],
                         "tools_used": set(), "completed": False, "error": False}
                 elif parent in spawned:
-                    spawned[parent]["tools_used"].add(block.get("name"))
+                    nm = block.get("name")
+                    spawned[parent]["tools_used"].add(nm)
+                    if nm in WRITE_TOOLS and not _scratch(block.get("input")):
+                        spawned[parent].setdefault("src_writes", set()).add(nm)
             elif (block.get("type") == "tool_result" and parent is None
                   and block.get("tool_use_id") in spawned):
                 rec = spawned[block["tool_use_id"]]
@@ -79,7 +87,7 @@ def summarize(events_path: Path) -> dict[str, Any]:
         name = _role(rec["subagent_type"], rec.get("description", ""))
         if not name or not rec["completed"] or rec["error"]:
             continue
-        wrote = sorted(rec["tools_used"] & WRITE_TOOLS)
+        wrote = sorted(rec.get("src_writes", set()))
         if name != "Builder" and wrote:
             violations.append(f"{name} used writing tool(s) {wrote}")
         roles.setdefault(name, []).append({
@@ -208,7 +216,8 @@ def _completed_readonly_spawns(raw: bytes) -> int:
             if b.get("type") == "tool_use" and b.get("name") in SPAWN_TOOLS and parent is None:
                 spawns[b["id"]] = {"tools": set(), "done": False, "err": False}
             elif b.get("type") == "tool_use" and parent in spawns:
-                spawns[parent]["tools"].add(b.get("name"))
+                if b.get("name") in WRITE_TOOLS and not _scratch(b.get("input")):
+                    spawns[parent]["tools"].add(b.get("name"))
             elif b.get("type") == "tool_result" and parent is None and b.get("tool_use_id") in spawns:
                 spawns[b["tool_use_id"]].update(done=True, err=bool(b.get("is_error")))
     return sum(1 for r in spawns.values() if r["done"] and not r["err"] and not (r["tools"] & WRITE_TOOLS))

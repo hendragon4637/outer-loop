@@ -437,3 +437,24 @@ def test_smoke_policy_renderer_is_project_parameterised():
     assert m["project_id"] == "autonomy-smoke-inventory-2" and p["projects"] == ["autonomy-smoke-inventory-2"]
     assert p["policy_id"] == "autonomy-smoke-inventory-2-v1-policy" and p["manifest_sha256"] == pol.manifest_sha256(m["criteria"])
     pol.validate_shape(p)
+
+
+def test_roles_match_real_executor_labels_and_ignore_scratch_writes(tmp_path):
+    """Regression (live smoke): 'Builder implements inventory', 'Blind Hunter review' have no colon; Tester wrote evidence under .executor-runtime/."""
+    from outer_loop import role_receipts_v1 as rr
+    def spawn(i, desc, tools):
+        rows = [{"message": {"content": [{"type": "tool_use", "id": f"t{i}", "name": "Agent", "input": {"subagent_type": "general-purpose", "description": desc}}]}}]
+        rows += [{"parent_tool_use_id": f"t{i}", "message": {"content": [{"type": "tool_use", "id": f"x{i}{n}", "name": n, "input": inp}]}} for n, inp in tools]
+        rows.append({"message": {"content": [{"type": "tool_result", "tool_use_id": f"t{i}"}]}})
+        return rows
+    scratch = {"file_path": "/w/worktrees/p/run-1/.executor-runtime/evidence/make-test.txt"}
+    rows = (spawn(0, "Builder implements inventory", [("Edit", {"file_path": "/w/inventory.py"})]) + spawn(1, "Tester runs make test", [("Bash", {}), ("Write", scratch)])
+            + spawn(2, "Blind Hunter review", [("Read", {})]) + spawn(3, "Edge Case Hunter review", [("Read", {})]) + spawn(4, "Acceptance Auditor review", [("Read", {}), ("Write", scratch)]))
+    f = tmp_path / "e.jsonl"; f.write_text("\n".join(map(json.dumps, rows)))
+    out = rr.summarize(f)
+    assert out["status"] == "VERIFIED" and out["violations"] == [] and set(out["roles"]) == {"Builder", "Tester", "Internal Reviewer"}
+    assert rr._completed_readonly_spawns(f.read_bytes()) == 4                       # Tester + 3 review layers (scratch writes are fine)
+    # a reviewer that edits PROJECT source is still a violation
+    bad = rows + spawn(5, "Edge Case Hunter review", [("Edit", {"file_path": "/w/inventory.py"})])
+    f.write_text("\n".join(map(json.dumps, bad)))
+    assert rr.summarize(f)["status"] == "UNVERIFIED" and rr.summarize(f)["violations"]
