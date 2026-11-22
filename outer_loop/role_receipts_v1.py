@@ -18,10 +18,17 @@ ROLE_KEYS = {"builder": "Builder", "tester": "Tester", "reviewer": "Internal Rev
 MAX_BYTES = 64 * 1024 * 1024
 
 
-def _role(subagent_type: str) -> str | None:
+def _role(subagent_type: str, description: str = "") -> str | None:
+    """Role from the agent type name, else from a leading `Role:` token in the Task description
+    (generic agents such as general-purpose are common). Executor-chosen labels: the receipt is
+    Executor evidence of what really ran, never an authority; the acceptance gate is the authority."""
     low = subagent_type.lower()
     for key, name in ROLE_KEYS.items():
         if key in low:
+            return name
+    head = description.strip().lower().split(":", 1)[0] if ":" in description else ""
+    for key, name in ROLE_KEYS.items():
+        if head.startswith(key) or (key == "reviewer" and head.startswith("internal reviewer")):
             return name
     return None
 
@@ -57,6 +64,7 @@ def summarize(events_path: Path) -> dict[str, Any]:
                     inp = block.get("input") or {}
                     spawned[block["id"]] = {
                         "subagent_type": str(inp.get("subagent_type", ""))[:80],
+                        "description": str(inp.get("description", ""))[:120],
                         "tools_used": set(), "completed": False, "error": False}
                 elif parent in spawned:
                     spawned[parent]["tools_used"].add(block.get("name"))
@@ -67,14 +75,14 @@ def summarize(events_path: Path) -> dict[str, Any]:
     roles: dict[str, Any] = {}
     violations: list[str] = []
     for tool_id, rec in spawned.items():
-        name = _role(rec["subagent_type"])
+        name = _role(rec["subagent_type"], rec.get("description", ""))
         if not name or not rec["completed"] or rec["error"]:
             continue
         wrote = sorted(rec["tools_used"] & WRITE_TOOLS)
         if name != "Builder" and wrote:
             violations.append(f"{name} used writing tool(s) {wrote}")
         roles.setdefault(name, []).append({
-            "tool_use_id": tool_id, "subagent_type": rec["subagent_type"],
+            "tool_use_id": tool_id, "subagent_type": rec["subagent_type"], "description": rec.get("description", ""),
             "tools_used": sorted(t for t in rec["tools_used"] if t), "wrote": bool(wrote)})
     missing = [n for n in ROLE_KEYS.values() if n not in roles]
     return {
