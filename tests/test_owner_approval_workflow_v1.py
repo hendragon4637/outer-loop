@@ -163,3 +163,49 @@ def test_cli_no_implicit_consent(tmp_path, monkeypatch):
     monkeypatch.setattr(wf, "_scp", fake_scp)
     monkeypatch.setattr("builtins.input", lambda _: "")
     assert wf.main(["approve", "--project", "orders-api-sample-e2e", "--sha256", digest(p), "--config", str(config)]) == 2
+
+
+def test_preview_shows_gate_commands_and_owner_fingerprint(tmp_path):
+    from outer_loop import owner_approval_workflow_v1 as w
+    obj = {"policy_id": "p", "projects": ["x"], "tier": "autonomous_low_risk", "manifest_sha256": "a" * 64, "allowed_path_prefixes": ["inventory.py"],
+           "frozen_files": {"tests/t.py": "b" * 64}, "criterion_checks": {"C01": ["python3", "-m", "unittest", "tests.t"]},
+           "suite_command": ["python3", "-m", "unittest", "discover"], "budget": {"max_runs": 1, "max_repair_attempts": 0}, "expires_at": "2030-01-01T00:00:00+00:00"}
+    text = w.preview(obj, "c" * 64, "d" * 64)
+    assert "python3 -m unittest tests.t" in text and "python3 -m unittest discover" in text and "tests/t.py" in text and "d" * 64 in text
+
+
+def test_signed_output_is_compatible_fails_closed_and_fingerprint_command_matches(tmp_path, monkeypatch, capsys):
+    """Compat with autonomy_policy_v1 + fail-closed paths, using a throwaway workstation key in tmp (never the device)."""
+    import copy, hashlib
+    from datetime import datetime, timedelta, timezone
+    from outer_loop import autonomy_owner_v1 as ao, autonomy_policy_v1 as pol, owner_approval_workflow_v1 as w
+    key_dir = tmp_path / "owner"; info = w.enroll("aipc@host", config_path=tmp_path / "cfg.json", key_dir=key_dir)
+    cfg = w.load_config(tmp_path / "cfg.json")
+    policy = {"schema_version": pol.SCHEMA, "policy_id": "p", "tier": "autonomous_low_risk", "projects": ["x"], "manifest_sha256": "a" * 64,
+              "allowed_path_prefixes": ["inventory.py"], "frozen_files": {"tests/t.py": "b" * 64}, "criterion_checks": {"C01": ["python3", "-m", "unittest", "tests.t"]},
+              "budget": {"max_runs": 1, "max_repair_attempts": 0}, "expires_at": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()}
+    signed = w.sign_approved(policy, key_dir=key_dir, fingerprint_sha256=cfg["fingerprint_sha256"])
+    monkeypatch.setenv("OUTER_LOOP_AUTONOMY_OWNER_PUBKEY_FILE", str(key_dir / "owner.pub"))
+    assert pol.load_verified(signed)["policy_id"] == "p"                                       # device-side verifier accepts the workstation signature
+    forged = copy.deepcopy(signed); forged["policy"]["projects"] = ["x", "y"]
+    with pytest.raises(pol.PolicyDenied, match="BAD_SIGNATURE"):
+        pol.load_verified(forged)
+    expired = w.sign_approved({**policy, "expires_at": (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()}, key_dir=key_dir, fingerprint_sha256=cfg["fingerprint_sha256"])
+    with pytest.raises(pol.PolicyDenied, match="EXPIRED"):
+        pol.load_verified(expired)
+    other = tmp_path / "other"; ao.keygen(other)
+    monkeypatch.setenv("OUTER_LOOP_AUTONOMY_OWNER_PUBKEY_FILE", str(other / "owner.pub"))     # a different (self-generated) key never verifies
+    with pytest.raises(pol.PolicyDenied, match="BAD_SIGNATURE"):
+        pol.load_verified(signed)
+    assert ao.main(["fingerprint", "--pubkey", str(key_dir / "owner.pub")]) == 0
+    assert capsys.readouterr().out.strip() == info["public_fingerprint"] == hashlib.sha256((key_dir / "owner.pub").read_bytes()).hexdigest()
+
+
+def test_principal_contract_and_docs_carry_the_persistent_owner_procedure():
+    from pathlib import Path
+    from outer_loop import principal_contract_vnext as pc
+    rule = pc.principal_contract()["owner_authorization"]
+    for needle in ("OWNER_APPROVAL_WORKFLOW.md", "owner_approval_workflow_v1 approve", "never run or script", "fingerprint", "fresh explicit approval"):
+        assert needle in rule
+    doc = (Path(__file__).resolve().parents[1] / "outer_loop" / "OWNER_APPROVAL_WORKFLOW.md").read_text()
+    assert "\\`" not in doc and "autonomy_owner_v1 fingerprint" in doc                          # code fences render; device-side identity check documented

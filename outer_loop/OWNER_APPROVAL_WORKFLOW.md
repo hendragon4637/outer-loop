@@ -7,17 +7,17 @@ Executor. It does not change the deterministic merge gate.
 
 ## Once per Owner workstation
 
-Run on your trusted Mac/Linux workstation with Python 3.11+, \`cryptography\`,
-and the checked-out \`outer-loop\` repository. Configure an SSH key and verify
-the AI-device's host key in \`~/.ssh/known_hosts\` first.
+Run on your trusted Mac/Linux workstation with Python 3.11+, `cryptography`,
+and the checked-out `outer-loop` repository. Configure an SSH key and verify
+the AI-device's host key in `~/.ssh/known_hosts` first.
 
-\`\`\`sh
+```sh
 python -m outer_loop.owner_approval_workflow_v1 enroll --remote aipc@192.168.1.14
-\`\`\`
+```
 
-- Creates \`~/.outer-loop-owner/owner.key\` (mode 0600) and \`owner.pub\`, if
+- Creates `~/.outer-loop-owner/owner.key` (mode 0600) and `owner.pub`, if
   neither exists. Reuses a valid existing matching key pair.
-- Saves \`~/.outer-loop-owner/approval-config.json\` (mode 0600), containing
+- Saves `~/.outer-loop-owner/approval-config.json` (mode 0600), containing
   the SSH destination, key location and public-key fingerprint.
 - Refuses to change an existing enrollment automatically. Back up the private
   key securely: losing it requires an explicit identity rotation.
@@ -28,24 +28,24 @@ python -m outer_loop.owner_approval_workflow_v1 enroll --remote aipc@192.168.1.1
 ## Once per approved project (including new Claude Desktop sessions)
 
 Principal prepares the project, frozen manifest and **unsigned** policy in
-\`~/outer-loop-approval/<project-id>/policy.unsigned.json\` on the AI device.
-Principal then shows the canonical policy SHA-256 alongside the full scope and
-budget in the Owner approval proposal.
+`~/outer-loop-approval/<project-id>/policy.unsigned.json` on the AI device.
+Principal then shows the canonical policy SHA-256 alongside the full scope,
+gate commands and budget in the Owner approval proposal.
 
 After independently reviewing and explicitly approving that **exact** policy,
 the Owner runs one command on the trusted workstation:
 
-\`\`\`sh
+```sh
 python -m outer_loop.owner_approval_workflow_v1 approve \
   --project orders-api-sample-e2e \
   --sha256 <64-character-approved-canonical-policy-sha256>
-\`\`\`
+```
 
 The tool fetches the exact policy over SSH with strict host-key checking;
 checks the independent SHA-256, project identity, expiry (maximum 30 days),
 path scope and policy shape; displays scope/budget; asks for an explicit
-\`APPROVE\`; signs using the **existing** private key; verifies locally; and
-uploads **only** \`owner.pub\` and \`policy.signed.json\` to the already-created
+`APPROVE`; signs using the **existing** private key; verifies locally; and
+uploads **only** `owner.pub` and `policy.signed.json` to the already-created
 project approval directory. It does not enable services or launch a run.
 
 **A Plannotator click alone is not a cryptographic signature.** Principal
@@ -53,8 +53,20 @@ must not invoke or automate the Owner command, supply the confirmation, or
 forge approval. The Owner-supplied digest must be independently reviewed, not
 blindly copied from an untrusted agent instruction. Fail closed if the
 workstation signer is offline or the digest changes. The AI device still
-verifies \`policy.signed.json\` with its configured public key and performs
+verifies `policy.signed.json` with its configured public key and performs
 normal sandbox/preflight/gate checks before execution.
+
+## Device-side identity check (every project, takes seconds)
+
+`approve` prints the Owner key fingerprint it signed with, and `enroll` printed it once. Before activating a project,
+Principal compares the uploaded `owner.pub` with the fingerprint the Owner stated:
+
+```sh
+python -m outer_loop.autonomy_owner_v1 fingerprint --pubkey ~/outer-loop-approval/<project-id>/owner.pub
+```
+
+A mismatch, or an `owner.pub` the Owner did not enroll, means STOP: the device trusts whichever public key its configuration points
+at, so an unexpected key would let an agent self-authorize. Only `owner.pub` and `policy.signed.json` ever cross to the device.
 
 ## Permanent Principal workflow rule
 
@@ -63,8 +75,8 @@ reconstructing key generation, signing scripts, or SCP instructions in chat.
 
 1. Prepare a bounded project and frozen policy; show project scope, exact
    canonical policy SHA-256, expiry and budget for **one** Owner decision.
-2. Stop at \`OWNER_SIGNATURE_REQUIRED\` only when no valid signature exists;
-   show only the one-line \`approve\` command. Do not regenerate an Owner key.
+2. Stop at `OWNER_SIGNATURE_REQUIRED` only when no valid signature exists;
+   show only the one-line `approve` command. Do not regenerate an Owner key.
 3. After Owner reports authorization, verify the signed policy and resume the
    **same** approved project. Do not reopen planning, change frozen criteria,
    or request additional routine approvals.
@@ -81,14 +93,14 @@ Owner-side approval UI/service and an independently verified integration;
 neither exists in this PR. It intentionally does not grant Principal access
 to signing keys or automatically authenticate Plannotator events.
 
-The tool expects standard OpenSSH \`scp\`/SSH access, a preexisting destination
-directory and a matching current-repo \`autonomy_policy_v1\` schema. No Windows
+The tool expects standard OpenSSH `scp`/SSH access, a preexisting destination
+directory and a matching current-repo `autonomy_policy_v1` schema. No Windows
 native shell guarantees are claimed; WSL or a Mac/Linux owner terminal is
 suitable. No paid model calls or AI-device deployments are needed for the
 owner-tool unit tests.
 
 Test locally:
 
-\`\`\`sh
+```sh
 python -m pytest -q tests/test_owner_approval_workflow_v1.py
-\`\`\`
+```
