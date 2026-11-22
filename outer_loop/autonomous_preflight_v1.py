@@ -37,7 +37,7 @@ def _goal_version(binary: str) -> tuple[int, ...] | None:
         return None
     if result.returncode != 0:
         return None
-    match = re.search(r"(?<!\\d)(\\d+)\\.(\\d+)\\.(\\d+)", result.stdout + result.stderr)
+    match = re.search(r"(?<!\d)(\d+)\.(\d+)\.(\d+)", result.stdout + result.stderr)
     return tuple(map(int, match.groups())) if match else None
 
 
@@ -78,7 +78,7 @@ def inspect(*, proc_swaps: Path = Path("/proc/swaps"),
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\\n\\n")[0])
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--no-goal", action="store_true")
     args = parser.parse_args(argv)
     report = inspect(require_goal=not args.no_goal)
