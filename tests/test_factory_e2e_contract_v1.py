@@ -158,3 +158,45 @@ def test_bad_playbook_and_approval_rejected_before_enqueue(lab, monkeypatch):
     with pytest.raises(dispatch.DispatchDenied, match="APPROVAL_REF_MISMATCH"):
         dispatch.check(lab.base, req)
     assert attempts.used(lab.base, PID) == 0
+
+
+def test_mcp_identity_boundary_rejects_unauthorized_clients(monkeypatch):
+    from mcp.server.auth.middleware import auth_context
+    from outer_loop import mcp_roles
+    from outer_loop.runtime_guardrails import RuntimeGuardViolation
+    monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
+    monkeypatch.setattr(auth_context, "get_access_token", lambda: None)
+    with pytest.raises(RuntimeGuardViolation, match="STRICT_AUTH_REQUIRED"):
+        mcp_roles.require_role("factory-builder")
+    from types import SimpleNamespace
+    monkeypatch.setattr(auth_context, "get_access_token",
+                        lambda: SimpleNamespace(scopes=["factory-reader"], client_id="client-1"))
+    with pytest.raises(RuntimeGuardViolation, match="STRICT_ROLE_REQUIRED"):
+        mcp_roles.require_role("factory-builder")
+    monkeypatch.setattr(auth_context, "get_access_token",
+                        lambda: SimpleNamespace(scopes=["factory-builder"], client_id=""))
+    with pytest.raises(RuntimeGuardViolation, match="STRICT_AUTH_REQUIRED"):
+        mcp_roles.require_role("factory-builder")
+    monkeypatch.setattr(auth_context, "get_access_token",
+                        lambda: SimpleNamespace(scopes=["factory-builder"], client_id="client-2"))
+    assert mcp_roles.require_role("factory-builder") == "client-2"
+
+
+def test_orphan_replay_refuses_policy_rotation(lab, monkeypatch):
+    cfg, sha = lab.run(1, GOOD, submit=False)
+    completed(lab, "run-1", "run-1", sha, approval="bad-reference")
+    authorized_dispatch(lab, monkeypatch)
+    req = request(lab)
+    original = dispatch.executor.enqueue
+    monkeypatch.setattr(dispatch.executor, "enqueue", lambda *a, **kw: (_ for _ in ()).throw(OSError("crash")))
+    with pytest.raises(OSError):
+        dispatch.dispatch(lab.base, req, dry_run=False)
+    monkeypatch.setattr(dispatch.executor, "enqueue", original)
+    # A new genuine test-key signature changes authorization; old reservation
+    # may not be replayed under the rotated policy hash.
+    lab.policy["budget"]["max_repair_attempts"] = 2
+    lab.policy["expires_at"] = lab.policy["expires_at"].replace("+00:00", "Z")
+    lab.sign(lab.policy)
+    out = dm._recover_orphans(lab.base, original, authorized_projects={PID})
+    assert out[0]["code"] == "ATTEMPT_POLICY_CHANGED"
+    assert attempts.used(lab.base, PID) == 1
