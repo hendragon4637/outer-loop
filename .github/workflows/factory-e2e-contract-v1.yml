@@ -1,0 +1,54 @@
+name: Factory E2E contract, recovery and canary rehearsal
+
+on:
+  pull_request:
+    paths:
+      - "outer_loop/attempt_ledger_v1.py"
+      - "outer_loop/autonomy_daemon_v1.py"
+      - "outer_loop/principal_approved_dispatch_v1.py"
+      - "outer_loop/role_receipts_v1.py"
+      - "outer_loop/runtime_guardrails.py"
+      - "outer_loop/principal_contract_vnext.py"
+      - "tests/test_factory_e2e_contract_v1.py"
+      - "examples/factory-e2e-canary-v1/**"
+      - ".github/workflows/factory-e2e-contract-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-factory-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install test dependencies
+        run: python -m pip install -e . pytest cryptography
+      - name: Install deterministic gate and sandbox executable
+        run: |
+          npm install --global repomix
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+      - name: Compile production code and tests
+        run: |
+          python -m compileall -q outer_loop/attempt_ledger_v1.py outer_loop/autonomy_daemon_v1.py outer_loop/principal_approved_dispatch_v1.py outer_loop/role_receipts_v1.py outer_loop/runtime_guardrails.py
+          python -m compileall -q tests/test_factory_e2e_contract_v1.py
+          python -m compileall -q examples/factory-e2e-canary-v1
+      - name: Isolated real graph signed test-policy jobstore acceptance and negative paths
+        run: |
+          python -m pytest -q             tests/test_factory_e2e_contract_v1.py             tests/test_principal_approved_dispatch_v1.py             tests/test_autonomy_daemon_v1.py             tests/test_autonomy_lifecycle_v1.py             tests/test_autonomy_controller_v1.py             tests/test_project_policy_and_review_regressions_v1.py             tests/test_executor_sandbox_v1.py             tests/test_vnext_executor_raib.py
+      - name: Canary policy renders and seed tests are intentionally RED
+        run: |
+          d="$(mktemp -d)"
+          python examples/factory-e2e-canary-v1/make_policy.py --days 1 --out-dir "$d"
+          python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["budget"]["max_runs"]==1 and d["budget"]["max_repair_attempts"]==1' "$d/policy.unsigned.json"
+          if make -C examples/factory-e2e-canary-v1 test; then
+            echo "Expected the canary baseline to be RED before Executor implementation" >&2
+            exit 1
+          fi
+      # All policies here use TEST keys and throwaway directories.
+      # Real Claude, HTTP-MCP network, Owner Mac and AI-device systemd are NOT proven.
