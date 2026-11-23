@@ -47,7 +47,8 @@ def _git_dir(worktree: Path) -> Path:
 
 def build(argv: Sequence[str], *, worktree: Path, home: Path, credentials: Path, ro_paths: Sequence[Path] = (),
           ro_files: Sequence[Path] = (), path_env: str = "/usr/bin:/bin", mounts_extra: Sequence[str] = (),
-          claude_json: dict[str, Any] | None = None, bwrap: str = BWRAP) -> list[str]:
+          claude_json: dict[str, Any] | None = None, bwrap: str = BWRAP,
+          browser_cache: Path | None = None) -> list[str]:
     """Assemble the bwrap argv. Pure function of its inputs (unit-testable without bwrap)."""
     if not Path(bwrap).is_file():
         raise SandboxError("bubblewrap is required for the sandboxed Executor")
@@ -70,6 +71,11 @@ def build(argv: Sequence[str], *, worktree: Path, home: Path, credentials: Path,
         cmd += ["--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve"]
     cmd += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", str(home), "--dir", str(home / ".claude")]
     cmd += ["--bind", str(credentials), str(home / ".claude" / ".credentials.json")]  # the Executor's own API identity only
+    if browser_cache is not None:
+        cache = Path(browser_cache)
+        if cache != home / ".cache" / "ms-playwright" or not cache.is_dir() or cache.is_symlink():
+            raise SandboxError("browser cache must be the existing private Playwright cache")
+        cmd += ["--dir", str(home / ".cache"), "--ro-bind", str(cache), str(cache)]
     for p in ro_paths:
         cmd += ["--ro-bind", str(Path(p).resolve(strict=True)), str(p)]
     for f in ro_files:
@@ -83,6 +89,8 @@ def build(argv: Sequence[str], *, worktree: Path, home: Path, credentials: Path,
            "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_SYSTEM": "/dev/null",
            "GIT_AUTHOR_NAME": "outer-loop-executor", "GIT_AUTHOR_EMAIL": "executor@outer-loop.invalid",
            "GIT_COMMITTER_NAME": "outer-loop-executor", "GIT_COMMITTER_EMAIL": "executor@outer-loop.invalid"}
+    if browser_cache is not None:
+        env["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_cache)
     cmd += ["--clearenv"]
     for k, v in env.items():
         cmd += ["--setenv", k, v]
@@ -109,13 +117,28 @@ def from_env(argv: Sequence[str], worktree: Path) -> list[str]:
             ro.append(Path(d)); path_dirs.append(d)
     ro_files = [launcher] if launcher.is_absolute() and launcher.is_file() else []
     it = iter(argv)
-    for tok in it:                                                     # the delegation prompt file lives under base_dir (not mounted)
-        if tok == "--append-system-prompt-file":
+    for tok in it:                                                     # evidence-root files are not otherwise mounted
+        if tok in ("--append-system-prompt-file", "--mcp-config"):
             ro_files.append(Path(next(it)))
     # normalise: never mount anything under .ssh/.outer-loop*/approval/systemd by accident
     bad = re.compile(r"(\.ssh|\.outer-loop|outer-loop-approval|systemd|\.env$)")
     for p in [*ro, *ro_files]:
         if bad.search(str(p)):
             raise SandboxError(f"refusing to mount sensitive path {p}")
+    browser_cache = None
+    if os.environ.get("OUTER_LOOP_EXECUTOR_BROWSER", "0") == "1":
+        if os.environ.get(FLAG) != "1" or os.environ.get("OUTER_LOOP_SANDBOX_DISABLED") == "1":
+            raise SandboxError("browser MCP requires enabled executor Bubblewrap sandbox")
+        browser_cache = home / ".cache" / "ms-playwright"
+        if not browser_cache.is_dir():
+            raise SandboxError("Playwright Chromium cache missing; install browsers on the host first")
+        playwright = shutil.which("playwright-mcp", path=os.environ.get("PATH", ""))
+        if not playwright or not node:
+            raise SandboxError("playwright-mcp and node must be installed in the Executor Node toolchain")
+        node_prefix = Path(node).resolve().parents[1]
+        if not Path(playwright).resolve().is_relative_to(node_prefix):
+            raise SandboxError("playwright-mcp must be installed within the mounted Node toolchain")
+        if "--mcp-config" not in argv or "--strict-mcp-config" not in argv:
+            raise SandboxError("browser MCP requires a dedicated strict MCP configuration")
     return build(argv, worktree=worktree, home=home, credentials=creds, ro_paths=ro, ro_files=ro_files,
-                 path_env=":".join([*path_dirs, "/usr/bin", "/bin"]))
+                 path_env=":".join([*path_dirs, "/usr/bin", "/bin"]), browser_cache=browser_cache)
