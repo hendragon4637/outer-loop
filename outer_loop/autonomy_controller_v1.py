@@ -27,7 +27,20 @@ def _db(base: Path) -> sqlite3.Connection:
     d = base / ".autonomy"
     d.mkdir(mode=0o700, exist_ok=True)
     conn = sqlite3.connect(d / "ledger.db", timeout=30, isolation_level=None)
-    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA busy_timeout=30000")
+    # Setting journal_mode=WAL repeatedly during concurrent reservations may
+    # itself require an exclusive lock. Only switch modes when needed; retry
+    # initialization if a competing first-time connection is switching WAL.
+    for turn in range(30):
+        try:
+            if conn.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                conn.execute("PRAGMA journal_mode=WAL")
+            break
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc).lower() or turn == 29:
+                conn.close()
+                raise
+            time.sleep(0.05)
     conn.execute("""CREATE TABLE IF NOT EXISTS ledger(
         project_id TEXT, run_id TEXT, job_id TEXT, sha TEXT, stage TEXT,
         state TEXT NOT NULL, detail TEXT, at REAL,
