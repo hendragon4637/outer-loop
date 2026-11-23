@@ -394,6 +394,30 @@ def executor_permission_flags() -> list[str]:
     return ["--permission-mode", permission]
 
 
+def browser_tools_enabled() -> bool:
+    """Opt-in local Playwright MCP, never inherited from privileged host config."""
+    flag = os.environ.get("OUTER_LOOP_EXECUTOR_BROWSER", "0")
+    if flag not in {"0", "1", ""}:
+        raise ValueError("invalid OUTER_LOOP_EXECUTOR_BROWSER")
+    if flag == "1" and (os.environ.get("OUTER_LOOP_EXECUTOR_SANDBOX") != "1"
+                        or os.environ.get("OUTER_LOOP_SANDBOX_DISABLED") == "1"):
+        raise ValueError("browser MCP requires enabled executor Bubblewrap sandbox")
+    return flag == "1"
+
+
+def browser_mcp_config() -> dict[str, Any]:
+    """Local-only Playwright; do not load the host's global Claude MCP config."""
+    args = ["--isolated", "--headless", "--browser", "chromium"]
+    chromium_no_sandbox = os.environ.get("OUTER_LOOP_EXECUTOR_CHROMIUM_NO_SANDBOX", "0")
+    if chromium_no_sandbox not in {"0", "1", ""}:
+        raise ValueError("invalid OUTER_LOOP_EXECUTOR_CHROMIUM_NO_SANDBOX")
+    if chromium_no_sandbox == "1":
+        args.append("--no-sandbox")
+    return {"mcpServers": {"playwright": {
+        "type": "stdio", "command": "playwright-mcp", "args": args
+    }}}
+
+
 def allowed_tools() -> list[str]:
     """Narrow, explicit pre-approval of non-interactive tool rules (OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS).
 
@@ -578,6 +602,12 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
         command += ["--append-system-prompt-file",
                     str(evidence.root / "delegation-instructions.txt")]
     command += executor_permission_flags()
+    if browser_tools_enabled():
+        config_path = evidence.root / "browser-mcp.json"
+        evidence.record_bytes("browser-mcp.json",
+                              (json.dumps(browser_mcp_config(), sort_keys=True) + "\\n").encode(),
+                              "executor_browser_mcp_config")
+        command += ["--mcp-config", str(config_path), "--strict-mcp-config"]
     command += model_flags()
     if structured_enabled():
         command += ["--disallowedTools", ",".join(DENIED_READS)]
