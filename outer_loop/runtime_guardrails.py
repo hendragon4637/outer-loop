@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 MODES = frozenset({"observe", "strict"})
-PRIMARY = frozenset({"bmad", "matt-pocock-skills"})
+PRIMARY = frozenset({"bmad", "matt-pocock-skills", "claude-native"})
 BLOCKED_PROGRAMS = frozenset({"opencode", "promptfoo"})
 REQUIRED_STAGES = (
     "requirements", "implementation", "inner_verification",
@@ -201,7 +201,7 @@ def validate_builder_submission(
         return errors + ["workflow_receipt required"]
     method = receipt.get("primary_method")
     if method not in PRIMARY:
-        errors.append("exactly one primary_method (bmad or matt-pocock-skills) required")
+        errors.append("exactly one recognized primary_method required")
     selected = receipt.get("selected_capabilities")
     if not isinstance(selected, list) or any(not isinstance(x, str) for x in selected):
         errors.append("selected_capabilities must be a list of ids")
