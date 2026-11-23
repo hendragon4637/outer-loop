@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "outer_loop/attempt_ledger_v1.py"
+      - "outer_loop/autonomy_controller_v1.py"
       - "outer_loop/autonomy_daemon_v1.py"
       - "outer_loop/principal_approved_dispatch_v1.py"
       - "outer_loop/role_receipts_v1.py"
