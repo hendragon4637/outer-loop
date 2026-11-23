@@ -18,6 +18,7 @@ Executor methodology receipt, and unattended daemon repair ledgers.
   manifest hash, frozen files, run phase, branch, clean worktree and sandbox.
   A corrective run is admitted only after a prior finished self-PASS whose
   original evidence or approval binding cannot complete a valid handoff.
+* **Pre-dispatch:** exact caller preflight rejects disabled structured reporting, unsupported/missing playbooks, missing policy, wrong approval or frozen files before consuming Executor tokens. The caller environment must match the actual worker; the live smoke independently checks worker environment.
 * **Budget:** daemon and privileged Principal dispatch share a SQLite
   `BEGIN IMMEDIATE` count-and-claim ledger. Attempts across all runs count
   toward the same Owner budget. A claim is durable before enqueue, and its
