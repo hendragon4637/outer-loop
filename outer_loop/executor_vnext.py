@@ -405,9 +405,11 @@ def browser_tools_enabled() -> bool:
     return flag == "1"
 
 
-def browser_mcp_config() -> dict[str, Any]:
+def browser_mcp_config(output_dir: Path | None = None) -> dict[str, Any]:
     """Local-only Playwright; do not load the host's global Claude MCP config."""
     args = ["--isolated", "--headless", "--browser", "chromium"]
+    if output_dir is not None:
+        args += ["--output-dir", str(output_dir)]
     chromium_no_sandbox = os.environ.get("OUTER_LOOP_EXECUTOR_CHROMIUM_NO_SANDBOX", "0")
     if chromium_no_sandbox not in {"0", "1", ""}:
         raise ValueError("invalid OUTER_LOOP_EXECUTOR_CHROMIUM_NO_SANDBOX")
@@ -605,7 +607,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     if browser_tools_enabled():
         config_path = evidence.root / "browser-mcp.json"
         evidence.record_bytes("browser-mcp.json",
-                              (json.dumps(browser_mcp_config(), sort_keys=True) + "\\n").encode(),
+                              (json.dumps(browser_mcp_config(workspace / ".executor-runtime" / "evidence"), sort_keys=True) + "\\n").encode(),
                               "executor_browser_mcp_config")
         command += ["--mcp-config", str(config_path), "--strict-mcp-config"]
     command += model_flags()
