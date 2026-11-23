@@ -175,6 +175,8 @@ def check(base_dir: str | Path, request: dict[str, Any]) -> dict[str, Any]:
         raise DispatchDenied("RUNTIME_PREFLIGHT: " + ",".join(report["errors"]))
     if not executor.isolation_enabled():
         raise DispatchDenied("EXECUTOR_SANDBOX_REQUIRED")
+    if not executor.structured_enabled():
+        raise DispatchDenied("STRUCTURED_EXECUTOR_REPORT_REQUIRED_IN_CALLER")
     project, run_id = request["project_id"], request["run_id"]
     signed, pol = store.for_project(project)
     policy.validate_shape(pol)
