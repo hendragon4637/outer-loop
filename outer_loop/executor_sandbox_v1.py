@@ -76,6 +76,9 @@ def build(argv: Sequence[str], *, worktree: Path, home: Path, credentials: Path,
         if cache != home / ".cache" / "ms-playwright" or not cache.is_dir() or cache.is_symlink():
             raise SandboxError("browser cache must be the existing private Playwright cache")
         cmd += ["--dir", str(home / ".cache"), "--ro-bind", str(cache), str(cache)]
+        # Playwright MCP writes its per-instance registry under cache/b.
+        # Keep browser binaries read-only; give only the registry a private tmpfs.
+        cmd += ["--tmpfs", str(cache / "b")]
     for p in ro_paths:
         cmd += ["--ro-bind", str(Path(p).resolve(strict=True)), str(p)]
     for f in ro_files:
