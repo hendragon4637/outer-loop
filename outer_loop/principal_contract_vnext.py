@@ -75,10 +75,18 @@ def principal_contract() -> dict[str, Any]:
             "versioned shell fallback `python -m outer_loop.principal_approved_dispatch_v1 --base-dir <base> --request <request.json> --check` and then `--enqueue` "
             "(see docs/CANONICAL_PRINCIPAL_DISPATCH_V1.md); run it from an aipc session whose environment mirrors the worker (strict guards, executor/goal flags, "
             "sandbox, policy dir, trusted Owner key) and never set those flags inside the command or in mcp-ssh.sh. Prefer an authenticated HTTP MCP "
-            "factory-builder enqueue when available. Bind playbooks=['bmad-headless-code-review'] so the autonomy daemon can issue a methodology receipt "
+            "factory-builder enqueue when available. Bind one BMAD playbook only when justified; otherwise use native Claude methodology. Both require real role/evidence receipts "
             "(otherwise it stops at NO_METHODOLOGY_RECEIPT). Keep four trust boundaries distinct and never claim one proves another: authorized local shell "
             "dispatch, authenticated MCP factory-builder identity, human Owner signature, independent external reviewer. The command validates the signed "
             "policy, frozen files, run state and budget; it grants no review, merge or promotion."
+        ),
+        "corrective_dispatch": (
+            "For an Owner-authorized correction after a self-PASS with missing methodology "
+            "or approval-reference evidence, use the same canonical dispatcher with "
+            "run_id='run-N-aK' and target_run_id='run-N'. A signed project-wide repair "
+            "budget must cover K; the dispatcher atomically reserves it and the daemon "
+            "recovers any claim-without-enqueue. Existing worktree and evidence are "
+            "never overwritten; all reviews and deterministic gates remain mandatory."
         ),
         "review_regression_candidates": (
             "For a genuine internal review defect such as INV-001 reservation ID overflow, "
