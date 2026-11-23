@@ -44,6 +44,7 @@ def setup_good(tmp_path, monkeypatch):
     monkeypatch.setenv("OUTER_LOOP_RUNTIME_GUARDS", "strict")
     monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT", "1")
     monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1", "1")
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(dispatch.executor, "ensure_account", lambda: None)
     monkeypatch.setattr(dispatch.executor, "isolation_enabled", lambda: True)
     monkeypatch.setattr(dispatch.executor, "resolve_worktree", lambda *args: wt)
@@ -138,4 +139,11 @@ def test_already_dispatched_run_cannot_be_restarted(tmp_path, monkeypatch):
         SimpleNamespace(get_state=lambda c: SimpleNamespace(
             next=("await_external_review",), values={})), {}, 1))
     with pytest.raises(dispatch.DispatchDenied, match="RUN_NOT_WAITING"):
+        dispatch.check(base, request())
+
+
+def test_structured_reporting_flag_required_before_any_enqueue(tmp_path, monkeypatch):
+    base, _, _ = setup_good(tmp_path, monkeypatch)
+    monkeypatch.delenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT")
+    with pytest.raises(dispatch.DispatchDenied, match="STRUCTURED_EXECUTOR_REPORT_REQUIRED"):
         dispatch.check(base, request())
