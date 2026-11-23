@@ -63,6 +63,7 @@ def request(lab, run="run-1-a1", target="run-1"):
 def authorized_dispatch(lab, monkeypatch):
     monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_VNEXT", "1")
     monkeypatch.setenv("OUTER_LOOP_ENABLE_EXECUTOR_GOAL_V1", "1")
+    monkeypatch.setenv("OUTER_LOOP_EXECUTOR_STRUCTURED_REPORT", "1")
     monkeypatch.setattr(dispatch.executor, "ensure_account", lambda: None)
     monkeypatch.setattr(dispatch.executor, "isolation_enabled", lambda: True)
     monkeypatch.setattr(dispatch.infra, "inspect", lambda **kw: {"status": "PASS", "errors": []})
