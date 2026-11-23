@@ -374,6 +374,26 @@ def model_flags() -> list[str]:
     return out
 
 
+def executor_permission_flags() -> list[str]:
+    """Opt-in noninteractive Claude approval bypass ONLY inside the executor Bubblewrap.
+
+    This relaxes Claude's internal tool prompts, never Outer Loop policy, receipt or
+    budget gates. Host-level sandbox isolation is mandatory in this mode.
+    """
+    bypass = os.environ.get("OUTER_LOOP_EXECUTOR_DANGEROUSLY_SKIP_PERMISSIONS", "0")
+    if bypass not in {"0", "1", ""}:
+        raise ValueError("invalid OUTER_LOOP_EXECUTOR_DANGEROUSLY_SKIP_PERMISSIONS")
+    if bypass == "1":
+        if (os.environ.get("OUTER_LOOP_EXECUTOR_SANDBOX") != "1"
+                or os.environ.get("OUTER_LOOP_SANDBOX_DISABLED") == "1"):
+            raise ValueError("dangerous Claude permission bypass requires enabled executor Bubblewrap sandbox")
+        return ["--dangerously-skip-permissions"]
+    permission = os.environ.get("OUTER_LOOP_EXECUTOR_PERMISSION", "acceptEdits")
+    if permission not in {"acceptEdits", "default", "plan"}:
+        raise ValueError("unsupported Claude permission mode")
+    return ["--permission-mode", permission]
+
+
 def allowed_tools() -> list[str]:
     """Narrow, explicit pre-approval of non-interactive tool rules (OUTER_LOOP_EXECUTOR_ALLOWED_TOOLS).
 
@@ -557,10 +577,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
                               "principal_delegation_instructions")
         command += ["--append-system-prompt-file",
                     str(evidence.root / "delegation-instructions.txt")]
-    permission = os.environ.get("OUTER_LOOP_EXECUTOR_PERMISSION", "acceptEdits")
-    if permission not in {"acceptEdits", "default", "plan"}:
-        raise ValueError("unsupported Claude permission mode")
-    command += ["--permission-mode", permission]
+    command += executor_permission_flags()
     command += model_flags()
     if structured_enabled():
         command += ["--disallowedTools", ",".join(DENIED_READS)]
