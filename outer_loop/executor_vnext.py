@@ -607,7 +607,7 @@ def execute_job(*, base_dir: str | Path, project_id: str, run_id: str,
     if browser_tools_enabled():
         config_path = evidence.root / "browser-mcp.json"
         evidence.record_bytes("browser-mcp.json",
-                              (json.dumps(browser_mcp_config(workspace / ".executor-runtime" / "evidence"), sort_keys=True) + "\\n").encode(),
+                              json.dumps(browser_mcp_config(workspace / ".executor-runtime" / "evidence"), sort_keys=True).encode(),
                               "executor_browser_mcp_config")
         command += ["--mcp-config", str(config_path), "--strict-mcp-config"]
     command += model_flags()
