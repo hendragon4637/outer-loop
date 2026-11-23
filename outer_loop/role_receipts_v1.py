@@ -182,20 +182,30 @@ def workflow_receipt_from_report(root: Path, events_path: Path, preflight_report
         return None
     books = [b for b in task.get("playbooks", []) if str(b.get("name", "")).startswith("bmad-")]
     steps = ((verdict.get("report") or {}).get("bmad") or {}).get("steps_completed")
-    if (verdict.get("status") != "SELF_EVALUATED_PASS" or len(books) != 1 or preflight_report.get("status") != "PASS"
-            or not isinstance(steps, list) or any(x not in steps for x in BMAD_STEPS)):
+    if verdict.get("status") != "SELF_EVALUATED_PASS" or preflight_report.get("status") != "PASS":
         return None
-    # The report's step list is self-asserted; require real evidence in the event log: >= 3 distinct completed
-    # read-only subagents (the three review layers) in this run.
-    spawned = _completed_readonly_spawns(raw_events)
-    if spawned < 3:
-        return None
+    # A bound BMAD playbook is a specific workflow promise, never a fallback.
+    if books:
+        if len(books) != 1 or not isinstance(steps, list) or any(x not in steps for x in BMAD_STEPS):
+            return None
+        if _completed_readonly_spawns(raw_events) < 3:
+            return None
+        primary, capabilities = "bmad", ["factory-mcp", "bmad"]
+    else:
+        # Native Claude is permitted when there is no BMAD methodology.
+        # Still require genuine recorded Builder, Tester and Reviewer roles.
+        if summarize(events_path)["status"] != "VERIFIED":
+            return None
+        primary, capabilities = "claude-native", ["factory-mcp", "claude-native"]
     rep = hashlib.sha256((root / "report.json").read_bytes()).hexdigest()
     pre = hashlib.sha256(json.dumps(preflight_report, sort_keys=True).encode()).hexdigest()
-    return {"primary_method": "bmad", "selected_capabilities": ["factory-mcp", "bmad"], "method_status": "invoked",
-            "method_mode": "headless_playbook", "playbook": books[0],
-            "client_invocation_ref": f"executor-report:sha256:{rep}#events:sha256:{hashlib.sha256(raw_events).hexdigest()}",
-            "preflight_evidence_ref": f"exact-runtime-preflight:sha256:{pre}"}
+    result = {"primary_method": primary, "selected_capabilities": capabilities, "method_status": "invoked",
+              "method_mode": "headless_playbook" if books else "native_claude",
+              "client_invocation_ref": f"executor-report:sha256:{rep}#events:sha256:{hashlib.sha256(raw_events).hexdigest()}",
+              "preflight_evidence_ref": f"exact-runtime-preflight:sha256:{pre}"}
+    if books:
+        result["playbook"] = books[0]
+    return result
 
 
 def _completed_readonly_spawns(raw: bytes) -> int:

@@ -24,7 +24,7 @@ from typing import Any, Callable
 
 from . import autonomous_preflight_v1 as pre, executor_lifecycle_vnext as lv, executor_vnext as exv
 from . import autonomy_controller_v1 as ctl, autonomy_lifecycle_v1 as lc, autonomy_policy_v1 as pol, autonomy_policy_store_v1 as pstore
-from . import graph as G, jobstore, role_receipts_v1 as rr
+from . import graph as G, jobstore, role_receipts_v1 as rr, attempt_ledger_v1 as attempts
 from .executor_evidence import EvidenceRun
 
 TERMINAL_JOB = ("done", "failed", "dead", "error")
@@ -72,10 +72,7 @@ def _chains(base: Path) -> dict[tuple[str, str], list[dict[str, Any]]]:
 
 def _attempts(base: Path, project: str) -> int:
     """One shared budget: automatic Executor attempts and gate/precondition failures count together (max, not sum)."""
-    with closing(ctl._db(base)) as conn:
-        a = conn.execute("SELECT COUNT(*) FROM ledger WHERE project_id=? AND stage='attempt'", (project,)).fetchone()[0]
-        f = conn.execute("SELECT COUNT(*) FROM ledger WHERE project_id=? AND ((stage='gate' AND state='FAIL') OR stage='repair')", (project,)).fetchone()[0]
-    return max(a, f)
+    return attempts.used(base, project)
 
 
 _CRIT = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,15}$")
@@ -113,11 +110,12 @@ def _enqueue_next(base: Path, latest: dict[str, Any], policy: dict[str, Any], *,
         return {"status": "ESCALATE_PRINCIPAL", "reason": "automatic attempt budget exhausted", "attempts": n - 1}
     a = latest["args"]
     run_id = f"{_BASE_RUN.match(a['run_id']).group(1)}-a{n}"
-    with closing(ctl._db(base)) as conn:  # claim BEFORE enqueueing: a crash can never produce a second job for this attempt
-        if not ctl._claim(conn, (project, run_id, "-", "-"), "attempt"):
+    detail = {"target": target, "note": note, "template_job": latest["job_id"]}
+    try:
+        if not attempts.reserve(base, project, run_id, policy["budget"]["max_repair_attempts"], detail):
             return {"status": "ATTEMPT_ALREADY_CLAIMED", "run_id": run_id}
-        conn.execute("UPDATE ledger SET detail=? WHERE project_id=? AND run_id=? AND job_id='-' AND sha='-' AND stage='attempt'",
-                     (json.dumps({"target": target, "note": note, "template_job": latest["job_id"]}), project, run_id))
+    except attempts.AttemptDenied as exc:
+        return {"status": "BLOCKED", "code": str(exc), "run_id": run_id}
     contract = dict(a["goal_contract"], run_id=run_id) if a.get("goal_contract") else None
     new = enqueue_fn(base, project_id=project, run_id=run_id, target=target, thread_id=a["thread_id"], playbooks=a.get("playbooks") or [],
                      task=a["task"] + "\n\n## Automatic continuation (attempt %d)\n%s\n" % (n, note),
@@ -235,6 +233,22 @@ def _recover_orphans(base: Path, enqueue_fn, *, authorized_projects: set[str] | 
         if (project, run_id) in have or not detail:
             continue
         d = json.loads(detail)
+        if "canonical_args" in d:
+            # Replay the exact authorized correction; never inherit the old
+            # job's deficient playbook or approval reference.
+            try:
+                _, current = pstore.for_project(project)
+                import hashlib
+                if d.get("policy_sha256") != hashlib.sha256(pol.canonical(current)).hexdigest():
+                    out.append({"status": "BLOCKED", "project": project, "run_id": run_id,
+                                "code": "ATTEMPT_POLICY_CHANGED"})
+                    continue
+            except pol.PolicyDenied as exc:
+                out.append({"status": "BLOCKED", "project": project, "run_id": run_id, "code": exc.code})
+                continue
+            new = enqueue_fn(base, **d["canonical_args"])
+            out.append({"status": "ORPHAN_RECOVERED", "project": project, "run_id": run_id, "job_id": new["job_id"]})
+            continue
         tmpl = jobstore.get(base, d["template_job"])
         if not tmpl:
             continue
@@ -278,7 +292,8 @@ def _advance_executor(base, chain, latest, policy, signed, report, handoff_fn, e
     logs = [p for p in logs if p.is_file()]
     receipt = rr.workflow_receipt_from_report(root, root / "raw" / "claude-events.jsonl", report)
     if receipt is None:
-        return {"status": "BLOCKED", "code": "NO_METHODOLOGY_RECEIPT", "reason": "no verified headless BMAD report for this run"}
+        return {"status": "BLOCKED", "code": "NO_METHODOLOGY_RECEIPT",
+                "reason": "no verifiable receipt for the selected BMAD or native workflow"}
     verified = EvidenceRun(base, project, args["run_id"]).verify()
     if result.get("evidence_manifest_sha256") != verified["manifest_sha256"]:  # evidence must match what the job row pinned at execution
         return {"status": "BLOCKED", "code": "EVIDENCE_MANIFEST_MISMATCH"}
