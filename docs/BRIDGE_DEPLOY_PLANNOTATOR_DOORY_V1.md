@@ -12,7 +12,7 @@ Inbox or factory. Only after all mandatory checks pass, merge that PR and
 deploy the merged master into the AI-device production checkout.
 
 Repository: `hendragon4637/outer-loop`
-PR: **REPLACE_WITH_PR_NUMBER_FROM_GITHUB**
+PR: **#142**
 Feature branch: `feat/plannotator-workspace-doory-mcp-20261124`
 Production: `/opt/aipc/meta-outer-loop-system`
 AI device SSH: `aipc@192.168.1.14`
