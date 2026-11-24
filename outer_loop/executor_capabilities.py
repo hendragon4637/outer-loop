@@ -83,6 +83,38 @@ def selected_profiles(names: str | list[str]) -> tuple[str, ...]:
     return result
 
 
+
+# Optional administrator-provisioned read-only toolchain bundles.
+# This is a fixed, narrow root, not a configurable arbitrary host bind.
+TOOLCHAIN_ROOT = Path("/opt/aipc/executor-toolchains")
+
+
+def toolchain_mounts(profile_names: str, *, root: Path = TOOLCHAIN_ROOT) -> tuple[list[str], list[str]]:
+    """Explicit read-only toolchain mounts; never include host sockets or HOME.
+
+    Empty configuration preserves the existing Executor launch exactly.
+    Toolchain paths are installed by the AI-device operator, not by tasks.
+    """
+    if not profile_names.strip():
+        return [], []
+    names = selected_profiles(profile_names)
+    if root != TOOLCHAIN_ROOT or root.is_symlink() or not root.is_dir():
+        raise ValueError("trusted Executor toolchain root not present")
+    mounts: list[str] = []
+    paths: list[str] = []
+    for name in names:
+        folder = root / name
+        if folder.is_symlink() or not folder.is_dir():
+            raise ValueError("toolchain profile not installed: " + name)
+        if folder.resolve(strict=True) != folder:
+            raise ValueError("toolchain profile resolves outside trusted root: " + name)
+        mounts.extend(["--ro-bind", str(folder), str(folder)])
+        bin_dir = folder / "bin"
+        if bin_dir.is_dir() and not bin_dir.is_symlink():
+            paths.append(str(bin_dir))
+    return mounts, paths
+
+
 def probe_script(names: tuple[str, ...]) -> str:
     """Small, dependency-free probe executable inside the actual bwrap."""
     binaries = sorted({b for n in names for group in PROFILES[n].values() for b in group})
