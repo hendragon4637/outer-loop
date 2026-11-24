@@ -1,4 +1,4 @@
-# SPEC — Optional Plannotator Workspace and Doory MCP integrations (v1)
+# SPEC — Optional Plannotator, Doory MCP and Loupe TV integrations (v1)
 
 **Status:** PR candidate only. Do not merge or restart production services before
 the ChatGPT Bridge has validated the branch on the AI device.
@@ -7,15 +7,16 @@ the ChatGPT Bridge has validated the branch on the AI device.
 
 Owner → signed project policy → Outer Loop → FIES → Git are authoritative.
 Plannotator is an optional human-facing workspace; Doory is an optional
-visual-artifact producer. Neither may dispatch, authorize, review, promote,
-write FIES, change the worker runtime, or forge an agent identity.
+visual-artifact producer; Loupe is an optional local-only read-only TV viewer.
+None may dispatch, authorize, review, promote, write FIES, or forge an agent identity.
 
 **Do not touch** the working `OUTER_LOOP_EXECUTOR_DANGEROUSLY_SKIP_PERMISSIONS=1`,
 Playwright MCP, Chromium native sandbox, Chromium cache/bwrap mounts, or existing
-Plannotator Inbox/dispatch logic. No changes are made to existing lifecycle
-modules. No OpenCode, Promptfoo, extra local LLM or swap.
+Plannotator Inbox/dispatch logic. The single intentional existing-module
+change is an **opt-in** non-fsync JSONL chunk flush in `executor_vnext.py`,
+with default behavior unchanged. No OpenCode, Promptfoo, extra local LLM or swap.
 
-The two integrations are independent and disabled on installation.
+The three integrations are independent and disabled on installation.
 
 ## Official interfaces verified
 
@@ -53,6 +54,16 @@ The two integrations are independent and disabled on installation.
 - `tests/test_plannotator_doory_integrations_v1.py`: deterministic offline tests.
 - `docs/BRIDGE_DEPLOY_PLANNOTATOR_DOORY_V1.md`: staged device acceptance
   and merge-then-production rollout prompt.
+- `outer_loop/loupe_tv_supervisor_v1.py`: read-only SQLite job observer,
+  local TV terminal/window lifecycle and exact live JSONL path mapping.
+- `outer_loop/executor_vnext.py`: only the optional
+  `OUTER_LOOP_LOUPE_TV_LIVE_FLUSH=1` stream-flush branch.
+- `deploy/loupe/outer-loop-loupe-tv.service`: standalone user unit,
+  shipped disabled, never changes the factory worker by itself.
+- `tests/test_loupe_tv_supervisor_v1.py`: display, path, isolation,
+  lifecycle and noninterference tests.
+- `docs/LOUPE_TV_EXECUTOR_OBSERVER_V1.md`: complete verified Loupe
+  architecture, display mapping, operator workflow and reviewer audit.
 
 ## Plannotator snapshot v1
 
@@ -118,9 +129,10 @@ adapter is separately managed; do NOT integrate it into the worker,
 autonomy daemon, Plannotator dispatch poller, FIES writer or reviewer.
 
 **Agent panel limitation:** Authentic sessions already connected to the
-Inbox populate Plannotator Agents. This PR does not fabricate agents,
-restart Claude sessions, or implement raw transcript streaming. Board card
-state is a projection, not proof an Executor is live.
+Inbox populate Plannotator Agents. This PR does not fabricate agents or restart Claude sessions. Board card
+state is a projection, not proof an Executor is live. The *separate Loupe
+TV observer* reads an existing live JSONL stream and does not add raw
+transcript streaming to Plannotator.
 
 ## Doory deployment and access
 
@@ -186,11 +198,36 @@ independent service. For direct **operator** Claude Code sessions on the AI
 device, the stdio wrapper can be connected explicitly; this is NOT evidence
 the sandboxed production Executor has access.
 
+## Loupe TV live Executor observation
+
+Full requirements, proven live vs archived paths, hardware-screen coordinates,
+installation, flags and rollback are in
+`docs/LOUPE_TV_EXECUTOR_OBSERVER_V1.md`.
+
+The TV supervisor reads the job ledger `jobs/jobs.sqlite3` with SQLite
+`mode=ro`, uses only active `executor_vnext_run` records with valid lease
+and exact per-run root JSONL file, and launches up to four `xterm -e loupe
+<exact_run_directory>` windows. Internal Builder/Tester/Reviewer subagent
+events already contained in the Executor stream appear inside Loupe;
+independent Reviewer session monitoring is outside this upgrade.
+
+The monitor is a **separate, disabled-by-default systemd user service**.
+The flush flag is an optional, explicit worker setting that can be enabled
+only during a safe idle maintenance window. It does not modify existing
+Claude Code CLI flags, frozen tests, authorizations or browser permissions.
+
+The Bridge must also perform an informational, read-only check of the
+independent reviewer mechanism: confirm actual launch authority and whether
+Outer Loop launches `claude -p` for reviewers, or whether a separate
+Principal session does so. No reviewer-monitoring implementation is required
+and an unknown reviewer transcript path alone must not block merge.
+
 ## Certification gates before merge
 
 1. CI and all relevant regression tests pass on the PR branch.
-2. No changes to `executor_vnext.py`, `executor_sandbox_v1.py`,
-   `plannotator_dispatch_vnext.py`, worker/daemon, gates, FIES or policy.
+2. No changes to `executor_sandbox_v1.py`, `plannotator_dispatch_vnext.py`,
+   worker/daemon, gates, FIES or policy. `executor_vnext.py` changes **only**
+   an opt-in log flush while leaving all default behavior untouched.
 3. Disabled-default smoke tests cause zero Plannotator/Doory/worker writes.
 4. Existing Inbox threads, dispatch authorization and Playwright/Bash
    canary behavior remain unchanged.
@@ -202,6 +239,13 @@ the sandboxed production Executor has access.
 7. No exposed Docker socket, secrets, unsupported MCP or unexpected LAN
    listener. Evidence checksums and rollback proof are recorded.
 8. AI device has sufficient CPU, RAM and storage; zero swap remains.
+9. Loupe TV monitor passes exact live path discovery, one/two-job terminal
+   lifecycle, synthetic streaming/close, TV output selection, manual close,
+   idle rollback, and noninterference. Test optional real Executor log flush
+   using an Owner-authorized canary when available.
+10. Reviewer mechanism is inspected read-only and its launch origin/path
+    classified as CONFIRMED/EXTERNAL/UNVERIFIED. This *audit finding* is
+    informational, not an independent-review monitoring requirement.
 
 If any mandatory gate is blocked (e.g. no Doory user token or Board is off),
 **do not merge**. Preserve evidence and state the one genuine input needed.
@@ -217,6 +261,9 @@ master, then rerun smoke tests and verify no active jobs were interrupted.
 - Doory: remove the Claude Desktop connector; revoke tokens; stop the
   independent Doory Compose stack. Preserve its PostgreSQL/media volumes
   for recovery. Existing factory services are unaffected.
+- Loupe TV: `systemctl --user disable --now outer-loop-loupe-tv.service`;
+  remove the opt-in `OUTER_LOOP_LOUPE_TV_LIVE_FLUSH` worker setting once
+  idle. No Executor/JSONL data is deleted or interrupted by the TV service.
 - Factory source rollback: revert only this integration PR after an
   independently approved change if necessary. Do NOT force-reset master.
 - **Never** roll back governance records, other project state, or evidence.
@@ -229,3 +276,4 @@ master, then rerun smoke tests and verify no active jobs were interrupted.
 - https://github.com/shaongitbd/doory/blob/main/docs/self-hosting/mcp.md
 - https://github.com/shaongitbd/doory/blob/main/docs/self-hosting/docker.md
 - https://github.com/geelen/mcp-remote
+- https://github.com/marktoda/loupe
