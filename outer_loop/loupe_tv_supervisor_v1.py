@@ -114,7 +114,8 @@ def _child_env(display: str) -> dict[str, str]:
 
 
 def launch_argv(terminal: Path, loupe: Path, run: ExecutorRun,
-                display_slot: int) -> list[str]:
+                display_slot: int, *, tv_x: int = 0, tv_y: int = 0,
+                tv_width: int = 1920, tv_height: int = 1080) -> list[str]:
     if not terminal.is_file() or not os.access(terminal, os.X_OK):
         raise FileNotFoundError("xterm executable missing")
     if not loupe.is_file() or not os.access(loupe, os.X_OK):
@@ -123,7 +124,8 @@ def launch_argv(terminal: Path, loupe: Path, run: ExecutorRun,
         raise ValueError("invalid slot")
     # Geometry positions for up to four windows on a full-HD TV. Only xterm
     # flags; never a shell and never an untrusted executable/argument.
-    x, y = (display_slot % 2) * 960, (display_slot // 2) * 540
+    x = tv_x + (display_slot % 2) * (tv_width // 2)
+    y = tv_y + (display_slot // 2) * (tv_height // 2)
     title = "Factory Executor " + run.project_id[:32] + " / " + run.run_id[:32]
     return [str(terminal), "-T", title, "-geometry",
             "100x30+%d+%d" % (x, y), "-e", str(loupe), str(run.log_dir)]
@@ -145,6 +147,10 @@ class TVSupervisor:
     poll_seconds: float = 2.0
     close_after_seconds: float = 12.0
     max_windows: int = 4
+    tv_x: int = 0
+    tv_y: int = 0
+    tv_width: int = 1920
+    tv_height: int = 1080
     windows: dict[str, Viewer] = field(default_factory=dict)
     suppressed: set[str] = field(default_factory=set)
     stopping: bool = False
@@ -204,7 +210,9 @@ class TVSupervisor:
                 break
             free = next(i for i in range(self.max_windows) if i not in {
                 int(getattr(v.proc, "_loupe_tv_slot", -1)) for v in self.windows.values()})
-            cmd = launch_argv(self.terminal, self.loupe, run, free)
+            cmd = launch_argv(self.terminal, self.loupe, run, free,
+                              tv_x=self.tv_x, tv_y=self.tv_y,
+                              tv_width=self.tv_width, tv_height=self.tv_height)
             try:
                 proc = subprocess.Popen(
                     cmd, cwd=str(run.log_dir), env=env,
@@ -254,6 +262,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--poll-seconds", type=float, default=2.0)
     parser.add_argument("--close-after-seconds", type=float, default=12.0)
     parser.add_argument("--max-windows", type=int, default=4)
+    parser.add_argument("--tv-x", type=int,
+                        default=int(os.getenv("OUTER_LOOP_LOUPE_TV_X", "0")))
+    parser.add_argument("--tv-y", type=int,
+                        default=int(os.getenv("OUTER_LOOP_LOUPE_TV_Y", "0")))
+    parser.add_argument("--tv-width", type=int,
+                        default=int(os.getenv("OUTER_LOOP_LOUPE_TV_WIDTH", "1920")))
+    parser.add_argument("--tv-height", type=int,
+                        default=int(os.getenv("OUTER_LOOP_LOUPE_TV_HEIGHT", "1080")))
     parser.add_argument("--once", action="store_true",
                         help="Read-only preview; never launch a terminal")
     args = parser.parse_args(argv)
@@ -261,6 +277,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("poll and close delays are out of range")
     if not 1 <= args.max_windows <= 4:
         parser.error("max-windows must be between 1 and 4")
+    if not 640 <= args.tv_width <= 16384 or not 480 <= args.tv_height <= 16384:
+        parser.error("TV dimensions outside supported range")
+    if abs(args.tv_x) > 16384 or abs(args.tv_y) > 16384:
+        parser.error("TV display origin outside supported range")
     if args.once:
         matches = active_executor_runs(args.base_dir)
         print(json.dumps({
@@ -278,6 +298,8 @@ def main(argv: list[str] | None = None) -> int:
         base_dir=args.base_dir, terminal=args.terminal, loupe=args.loupe,
         display=args.display, poll_seconds=args.poll_seconds,
         close_after_seconds=args.close_after_seconds, max_windows=args.max_windows,
+        tv_x=args.tv_x, tv_y=args.tv_y,
+        tv_width=args.tv_width, tv_height=args.tv_height,
     )
     signal.signal(signal.SIGTERM, lambda *_: supervisor.stop())
     signal.signal(signal.SIGINT, lambda *_: supervisor.stop())
