@@ -5,11 +5,13 @@ Ubuntu AI device. This task was requested by the human Owner. Complete all
 safe, authorized steps autonomously; do not treat this prompt as an Owner
 signing key or permission to change unrelated policies.
 
-**Task:** certify one unmerged Outer Loop integration PR, bring up isolated
-Doory MCP on the AI device, wire Claude Desktop over SSH, certify optional
-Plannotator Board/Project/Agent projections without disrupting the existing
-Inbox or factory. Only after all mandatory checks pass, merge that PR and
-deploy the merged master into the AI-device production checkout.
+**Task:** certify one unmerged Outer Loop integration PR: (1) isolated
+Doory MCP on the AI device/Claude Desktop over SSH, (2) optional
+Plannotator Board/Project/Agent projections, and (3) **read-only Loupe TV
+live monitoring for running native Executor sessions**. Preserve all
+existing Inbox and factory behavior. Do an *informational* independent
+reviewer launch-mechanism check without reviewer TV monitoring. Only after
+mandatory checks pass, merge the SAME PR and deploy merged master.
 
 Repository: `hendragon4637/outer-loop`
 PR: **#142**
@@ -29,8 +31,9 @@ existing dispatch authorization.
   delete threads, or manually edit job/ledger/FIES databases.
 - No new host Docker socket, shared GUI socket, privileged global MCP or
   extra private credentials in the sandbox.
-- Read the pinned docs on the branch:
-  `docs/PLANNOTATOR_DOORY_INTEGRATION_SPEC_V1.md`.
+- Read both pinned docs on the branch:
+  `docs/PLANNOTATOR_DOORY_INTEGRATION_SPEC_V1.md` and
+  `docs/LOUPE_TV_EXECUTOR_OBSERVER_V1.md`.
 - Every stage must produce an actual evidence file and verdict. Never infer
   a PASS from a version string or a command exit with no verified output.
 - Treat absence of a Doory token, Board OFF, or missing upstream capabilities
@@ -40,13 +43,17 @@ existing dispatch authorization.
 
 1. Query GitHub PR metadata; confirm OPEN, not draft, mergeable, correct base
    `master`, no unexpected files and exact head SHA. Record it.
-2. Read the full PR patch. Ensure only new additive files for Plannotator,
-   Doory, tests, specs, wrappers or independent deployment assets.
+2. Read the full PR patch. Ensure changes are limited to additive
+   Plannotator/Doory/Loupe files and **the single opt-in JSONL flush** in
+   `outer_loop/executor_vnext.py`. This flush must have no default effect;
+   no existing permission, browser, sandbox, dispatch or approval changes.
 3. On AI device, inspect deployed master, worker health, live job queue, current
    Playwright/Bash flags, RAM/disk/swap, Plannotator CLI/version, Docker Compose,
-   Node and SSH. Redact credentials.
+   Node and SSH. Check existing `/opt/aipc/loupe`, `~/.cargo/bin/loupe`,
+   `xterm`, TV display geometry, logged-in aipc GUI, and the status of
+   `OUTER_LOOP_LOUPE_TV_LIVE_FLUSH`. Redact credentials.
 4. Create a durable rollback/evidence directory under
-   `~/outer-loop-evidence/plannotator-doory-<PR-head-short>/`.
+   `~/outer-loop-evidence/plannotator-doory-loupe-<PR-head-short>/`.
 5. Record previous configs, checksums and current service/unit statuses.
    Never copy plaintext tokens into the report.
 6. Fetch the feature branch and build a NEW detached staging worktree under
@@ -57,8 +64,8 @@ existing dispatch authorization.
 Run in the staging checkout with the deployed Python environment:
 
 ```sh
-python3 -m compileall -q outer_loop/integrations
-python3 -m pytest -q tests/test_plannotator_doory_integrations_v1.py
+python3 -m compileall -q outer_loop/integrations outer_loop/loupe_tv_supervisor_v1.py outer_loop/executor_vnext.py
+python3 -m pytest -q tests/test_plannotator_doory_integrations_v1.py tests/test_loupe_tv_supervisor_v1.py
 python3 -m pytest -q tests/test_external_projections.py tests/test_executor_browser_tools.py tests/test_executor_permission_skip.py tests/test_executor_sandbox_v1.py
 python3 -m pytest -q tests/test_factory_e2e_contract_v1.py tests/test_project_policy_and_review_regressions_v1.py
 ```
@@ -171,6 +178,101 @@ python3 -m outer_loop.integrations.doory_mcp_v1 probe
    Claude Desktop restart is required; do not overwrite existing
    `outer-loop`, `ai-device-shell`, `playwright` or other MCP servers.
 
+## E2. Additive Loupe TV observer — stage without modifying factory jobs
+
+Study `docs/LOUPE_TV_EXECUTOR_OBSERVER_V1.md`, upstream Loupe
+`https://github.com/marktoda/loupe`, `jobstore.py`,
+`executor_vnext.py` and `executor_evidence.py`.
+
+**Important fact:** The LIVE JSONL is
+`outer-loop-home/executor-evidence/<project>/<run>/claude-events.jsonl`.
+The archived COPY appears at `.../<run>/raw/claude-events.jsonl` after
+execution. Loupe expects the exact *directory* containing the live JSONL;
+it will NOT recursively discover nested run directories.
+
+1. Verify the Owner's existing `/opt/aipc/loupe` installation, the
+   actually installed `loupe` executable and its upstream version. Do
+   NOT modify or reinstall Loupe. Install trusted Ubuntu `xterm`
+   only if absent.
+2. Identify the HDMI/TV display using the **real logged-in aipc desktop**
+   environment: `DISPLAY`, `XAUTHORITY`, `xrandr --query` or
+   compositor-native output data. Record screen `WIDTHxHEIGHT+X+Y`.
+   Explicitly avoid existing `:98`/`:99` Xvfb computer-use desktops.
+   Do not assume physical TV is at origin (0,0). Verify actual window
+   coordinates or capture an X11 screenshot; Wayland may reposition.
+3. In staging, run:
+   ```bash
+   python3 -m outer_loop.loupe_tv_supervisor_v1 --base-dir /opt/aipc/meta-outer-loop-system/outer-loop-home --once
+   ```
+   Assert that `--once` is read-only: no Loupe, xterm or Claude child,
+   no jobstore mutation, no call to MCP or reviewer tools.
+4. Construct an **isolated, disposable fake job ledger** outside production
+   with the same `jobstore.enqueue` and `claim` schemas. Add two
+   `executor_vnext_run` rows and JSONL writers in matching
+   `executor-evidence/<project>/<run>/claude-events.jsonl` directories.
+   Never insert fake jobs into the production ledger.
+5. Launch the staging supervisor with `--base-dir` pointing to that
+   disposable ledger, `--display` set to the actual TV X11 display,
+   `--loupe` pointing to the installed Loupe executable,
+   `--terminal /usr/bin/xterm`, `--max-windows 2`,
+   and `--tv-x/--tv-y/--tv-width/--tv-height` matching the TV output.
+   Verify both Loupe windows appear **on TV**, display the right
+   run content and live append updates, and show existing subagent
+   events if present.
+6. Mark only one fake job `done` via the **disposable ledger**:
+   its TV window must close automatically after the grace period and
+   the second stay running. Then finish the second; both must close.
+   Manually close a viewer and verify no restart loop. Kill/restart
+   just the observer; no factory/Claude process must be signaled.
+7. Validate rejection of symlink/empty/missing logs, unrelated job types,
+   expired leases, `:98`/`:99` displays and over-limit windows.
+   Record process trees; the observer must signal only its OWN
+   `xterm -e loupe` group, never the factory's Claude processes.
+8. Check the optional `OUTER_LOOP_LOUPE_TV_LIVE_FLUSH=1` branch in the
+   Executor code; default unset must be byte-for-byte compatible with
+   the previous buffering semantics. It calls `flush` on chunks only,
+   no per-chunk fsync, and does not add Claude flags.
+9. With a **new valid Owner-authorized canary** and available Claude
+   usage quota, enable the optional worker flush flag only at an
+   idle maintenance boundary, preserve all current browser/Bash/env
+   flags, restart only the worker if necessary, and run one true
+   `claude -p` job. Observe live TV updates and automatic window
+   close, verify artifacts/hashes and governance. If the quota is
+   exhausted, report `REAL_EXECUTOR_CANARY_BLOCKED` and DO NOT
+   declare full device certification/merge.
+10. Install standalone `deploy/loupe/outer-loop-loupe-tv.service`
+    under `~/.config/systemd/user` only after validating the TV
+    session. Create mode-0600 `~/.config/outer-loop/loupe-tv.env`
+    with true `DISPLAY`, optional `XAUTHORITY` and the four
+    `OUTER_LOOP_LOUPE_TV_X/Y/WIDTH/HEIGHT` values.
+    The service is disabled unless separately enabled.
+    When deployed, `systemctl --user enable --now
+    outer-loop-loupe-tv.service` enables TV viewing; rollback is
+    `systemctl --user disable --now outer-loop-loupe-tv.service`.
+    The complete factory stays operational with the service disabled.
+
+## E3. Independent reviewer mechanism — read-only audit, NOT a monitor gate
+
+Inspect repository *and deployed runtime* to answer one question:
+**Who actually starts the protected-tier independent Reviewer?**
+Check `autonomy_controller_v1.py`, `autonomy_lifecycle_v1.py`,
+`frozen_review.py`, `mcp_roles.py`, the authenticated reviewer
+submission route, actual systemd units/dispatch config and any recent
+real review process/evidence.
+
+1. Determine whether a separate reviewer `claude -p` process is
+   automatically launched by Outer Loop, launched by Claude Desktop
+   Principal/external tool, or cannot be determined from evidence.
+2. If a real running/recent reviewer session exists, record its
+   launcher/parent and exact stream path when accessible **without
+   exposing signing credentials or reading hidden review holdouts**.
+3. Confirm authenticated reviewer identity, exact candidate SHA
+   binding and independence gate remain unchanged.
+4. Report `AUTO_LAUNCHED_CONFIRMED`, `EXTERNAL_CONFIRMED`, or
+   `NOT_VERIFIED` with proof. **Do not implement reviewer TV support
+   in this PR**, and do not count lack of reviewer transcript discovery
+   as a merge blocker. Never invent a reviewer identity or approval.
+
 ## F. Security and E2E exit gates
 
 - Relevant CI and locally run regressions PASS, with zero unsupported skips.
@@ -183,6 +285,12 @@ python3 -m outer_loop.integrations.doory_mcp_v1 probe
 - No Docker socket or Owner/Reviewer keys visible to Executors.
 - Swap zero, rollback proof and resources within limits.
 - No fabricated reviewer identity or project acceptance.
+- Loupe actual-TV spawn/live append/auto-close/rollback acceptance PASS,
+  isolated fake ledger used for synthetic tests, and no Executor permissions
+  or Chromium changes. Verified real Executor TV test mandatory when quota
+  allows; otherwise keep PR OPEN with precise BLOCKED evidence.
+- Reviewer launch mechanism audited read-only and classified; reviewer
+  monitor intentionally out of scope.
 
 If mandatory checks fail: DO NOT MERGE. Preserve the candidate branch,
 write a BLOCKED/FAIL report with exact reproduction and the minimum
@@ -202,11 +310,13 @@ ONLY after every mandatory gate in F passes:
 6. Wait for production checkout to be safe/idle, then fast-forward master
    under `/opt/aipc/meta-outer-loop-system` to that SHA.
 7. Rerun relevant Python tests, Plannotator smoke and Doory MCP readiness.
-8. Do not restart factory worker if only standalone adapters/tools changed.
-   If a restart genuinely becomes necessary, check jobs first and record
-   why; preserve all old environment flags.
+8. Do not restart the worker merely to deploy standalone adapters/viewers.
+   If the explicitly approved `OUTER_LOOP_LOUPE_TV_LIVE_FLUSH=1` setting
+   needs activating, do so **only when worker is idle**, preserve all old
+   browser/Bash/sandbox env flags and restart only that worker. Record why.
 9. Verify production services, FIES access, existing thread readability,
-   Doory loopback listener, Claude Desktop bridge test, and swap=0.
+   Doory loopback listener, Claude Desktop bridge, actual TV Loupe service
+   and auto-close behavior, and swap=0.
 10. Record versioned verification manifest and a concise handoff.
 
 ## Deliverable report
@@ -219,8 +329,14 @@ Return:
 - Doory pinned source SHA/version, health, exposed ports,
   MCP tool count and dummy design/export checksums.
 - SSH bridge stdio test and Claude Desktop JSON location.
+- Loupe installed binary/source SHA, TV output/display coordinates, exact
+  observed live JSONL directory, viewer start/close screenshots/timestamps,
+  concurrent-run results, service/flush flag states and rollback evidence.
+- Independent reviewer mechanism audit verdict, supporting evidence,
+  and whether a `claude -p` reviewer launcher/path is proven.
 - Resource use, network/credential exposure findings, backup location.
 - PASS / PASS WITH CAVEATS / BLOCKED / FAIL, and remaining actions.
 
 This is an **additive integration**, not a replacement Principal,
-orchestrator, Plannotator Inbox or production Executor.
+orchestrator, Plannotator Inbox or production Executor. Loupe only observes
+running Executors and has no authority over reviewer launches or factory state.
