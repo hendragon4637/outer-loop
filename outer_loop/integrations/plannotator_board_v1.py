@@ -157,6 +157,9 @@ def sync_once(projects: list[dict[str, Any]], state_path: Path,
         raise ValueError("state file must not be symlink")
     lock_path = state_path.with_suffix(state_path.suffix + ".lock")
     lock_path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if lock_path.is_symlink() or (lock_path.exists() and
+                                  stat.S_IMODE(lock_path.stat().st_mode) & 0o077):
+        raise PermissionError("projection lock must be owner-only, non-symlink")
     with open(lock_path, "a+", encoding="utf-8") as lock:
         os.chmod(lock_path, 0o600)
         fcntl.flock(lock, fcntl.LOCK_EX)
