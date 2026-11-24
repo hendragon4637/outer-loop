@@ -29,6 +29,10 @@ jobs:
           python-version: "3.11"
       - name: Install Python test dependencies
         run: python -m pip install -e . pytest cryptography
+      - name: Install deterministic sandbox executable
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
       - name: Compile integration modules and Executor unchanged paths
         run: |
           python -m compileall -q outer_loop/integrations
