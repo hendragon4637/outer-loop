@@ -143,5 +143,11 @@ def from_env(argv: Sequence[str], worktree: Path) -> list[str]:
             raise SandboxError("playwright-mcp must be installed within the mounted Node toolchain")
         if "--mcp-config" not in argv or "--strict-mcp-config" not in argv:
             raise SandboxError("browser MCP requires a dedicated strict MCP configuration")
+    # Additional capability bundles are administrator-provisioned, opt-in,
+    # and mounted read-only. Existing permission and browser behavior is unchanged.
+    from .executor_capabilities import toolchain_mounts
+    extra_mounts, extra_bins = toolchain_mounts(
+        os.environ.get("OUTER_LOOP_EXECUTOR_TOOLCHAIN_PROFILES", ""))
     return build(argv, worktree=worktree, home=home, credentials=creds, ro_paths=ro, ro_files=ro_files,
-                 path_env=":".join([*path_dirs, "/usr/bin", "/bin"]), browser_cache=browser_cache)
+                 path_env=":".join([*extra_bins, *path_dirs, "/usr/bin", "/bin"]),
+                 browser_cache=browser_cache, mounts_extra=extra_mounts)
