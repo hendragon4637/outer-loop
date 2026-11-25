@@ -54,6 +54,7 @@ def test_idempotent_sync_replay_and_update(tmp_path):
             cards[new["id"]] = new
             return {"card": new}
         if args[0] == "move":
+            assert args[args.index("--you") + 1] == "Review the factory evidence."
             card = cards[args[1]]
             card["column"] = args[2]
             return {"card": dict(card)}

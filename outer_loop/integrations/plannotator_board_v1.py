@@ -176,6 +176,7 @@ def sync_once(projects: list[dict[str, Any]], state_path: Path,
             visible = {x.get("id"): x for x in cards["cards"] if isinstance(x, dict)}
             prior = state["cards"].get(key)
             target = COLUMNS[p["status"]]
+            review_args = ["--you", "Review the factory evidence."] if target == "in_review" else []
             at = _timestamp(p["source_at"])
             if prior and at < prior.get("source_timestamp", -float("inf")):
                 receipts.append({"project_id": p["project_id"], "result": "STALE_SKIPPED"})
@@ -192,13 +193,13 @@ def sync_once(projects: list[dict[str, Any]], state_path: Path,
                     receipts.append({"project_id": p["project_id"], "result": "UNCHANGED"})
                     continue
                 result = call(["move", card_id, target, "--say", summary(p),
-                               "--project", project_path])
+                               "--project", project_path, *review_args])
                 returned = result.get("card")
                 if not isinstance(returned, dict) or returned.get("id") != card_id:
                     raise RuntimeError("Plannotator did not confirm card update")
             else:
                 args = ["create", p["title"], "--column", target, "--key", key,
-                        "--say", summary(p), "--project", project_path]
+                        "--say", summary(p), "--project", project_path, *review_args]
                 if p.get("thread_id"):
                     args += ["--thread", p["thread_id"]]
                 result = call(args)
