@@ -479,6 +479,9 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
     truncated = False
     deadline = time.monotonic() + timeout_s
     buffer = bytearray()
+    # Optional TV observer: expose chunks to Loupe promptly; default remains
+    # byte-for-byte the existing buffered Executor and evidence behavior.
+    live_observer_flush = os.environ.get("OUTER_LOOP_LOUPE_TV_LIVE_FLUSH") == "1"
     try:
         with events.open("wb") as log:
             os.fchmod(log.fileno(), 0o600)
@@ -498,6 +501,8 @@ def _run_claude(command: list[str], cwd: Path, events: Path, timeout_s: int) -> 
                     if size > MAX_EVENT_BYTES:
                         raise ValueError("Claude event stream exceeds bounded evidence policy")
                     log.write(chunk)
+                    if live_observer_flush:
+                        log.flush()  # visibility only; no fsync or lifecycle side effects
                     buffer.extend(chunk)
                     while b"\n" in buffer:
                         line, _, rest = buffer.partition(b"\n")

@@ -1,0 +1,19 @@
+[Unit]
+Description=Outer Loop Loupe TV observer (read-only Executor stream viewer)
+Documentation=https://github.com/marktoda/loupe
+After=graphical-session.target
+Wants=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/aipc/meta-outer-loop-system
+EnvironmentFile=%h/.config/outer-loop/loupe-tv.env
+ExecStart=/usr/bin/python3 -m outer_loop.loupe_tv_supervisor_v1 --base-dir /opt/aipc/meta-outer-loop-system/outer-loop-home --terminal /usr/bin/xterm --loupe %h/.cargo/bin/loupe --poll-seconds 2 --close-after-seconds 12 --max-windows 4
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+KillMode=control-group
+TimeoutStopSec=10
+
+[Install]
+WantedBy=default.target

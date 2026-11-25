@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "doory-ai-device": {
+      "command": "ssh",
+      "args": [
+        "-T",
+        "-o",
+        "BatchMode=yes",
+        "-o",
+        "ConnectTimeout=8",
+        "-o",
+        "ClearAllForwardings=yes",
+        "aipc@192.168.1.14",
+        "/home/aipc/.local/bin/doory-mcp-stdio"
+      ]
+    }
+  }
+}

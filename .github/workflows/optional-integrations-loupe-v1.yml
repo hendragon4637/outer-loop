@@ -1,0 +1,48 @@
+name: Optional integrations and Loupe TV observer
+
+on:
+  pull_request:
+    paths:
+      - "outer_loop/integrations/plannotator_board_v1.py"
+      - "outer_loop/integrations/doory_mcp_v1.py"
+      - "outer_loop/loupe_tv_supervisor_v1.py"
+      - "outer_loop/executor_vnext.py"
+      - "tests/test_plannotator_doory_integrations_v1.py"
+      - "tests/test_loupe_tv_supervisor_v1.py"
+      - "deploy/loupe/**"
+      - "deploy/doory/**"
+      - "docs/LOUPE_TV_EXECUTOR_OBSERVER_V1.md"
+      - ".github/workflows/optional-integrations-loupe-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python test dependencies
+        run: python -m pip install -e . pytest cryptography
+      - name: Install deterministic sandbox executable
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap
+      - name: Compile integration modules and Executor unchanged paths
+        run: |
+          python -m compileall -q outer_loop/integrations
+          python -m compileall -q outer_loop/loupe_tv_supervisor_v1.py outer_loop/executor_vnext.py
+          python -m compileall -q tests/test_loupe_tv_supervisor_v1.py tests/test_plannotator_doory_integrations_v1.py
+      - name: Isolated read-only observer and integration tests
+        run: |
+          python -m pytest -q tests/test_loupe_tv_supervisor_v1.py tests/test_plannotator_doory_integrations_v1.py
+      - name: Existing browser, sandbox and permission regression tests
+        run: |
+          python -m pytest -q tests/test_executor_browser_tools.py tests/test_executor_permission_skip.py tests/test_executor_sandbox_v1.py tests/test_worker_executors.py
+      # CI has no TV, Loupe, Doory token or Owner signature. It never
+      # substitutes for the AI-device physical TV/streaming E2E canary.
