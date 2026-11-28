@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 from pathlib import Path
 
@@ -10,7 +11,8 @@ from .raib_embedding_vnext import Catalog, request
 LOG = logging.getLogger(__name__)
 
 
-def fuse(lexical, semantic, *, weight=1.0, k=60):
+def fuse(lexical, semantic, *, lexical_weight=2.0, text_weight=1.0,
+         visual_weight=1.0, k=60):
     """Deterministic weighted RRF, one contribution per modality per reference."""
     scores = {}
     records = {}
@@ -19,8 +21,8 @@ def fuse(lexical, semantic, *, weight=1.0, k=60):
     for rank, item in enumerate(lexical, 1):
         ident = key(item)
         records[ident] = item
-        scores[ident] = 1 / (k + rank)
-    for modality in ("text", "image"):
+        scores[ident] = lexical_weight / (k + rank)
+    for modality, weight in (("text", text_weight), ("image", visual_weight)):
         arm = [x for x in semantic if x[0] == modality]
         for rank, (_, item) in enumerate(arm, 1):
             ident = key(item)
@@ -73,7 +75,14 @@ def augment(bank_root, label, queries, ranked, packages, bank, make_candidate, p
             return ranked, False
         if not additions:
             return ranked, False
-        return fuse(ranked, additions), True
+        weights = [float(os.environ.get(name, default)) for name, default in (
+            ("OUTER_LOOP_RAIB_LEXICAL_WEIGHT", "2"),
+            ("OUTER_LOOP_RAIB_TEXT_WEIGHT", "1"),
+            ("OUTER_LOOP_RAIB_VISUAL_WEIGHT", "1"))]
+        if any(not math.isfinite(x) or not 0 < x <= 10 for x in weights):
+            raise ValueError("invalid fusion weights")
+        return fuse(ranked, additions, lexical_weight=weights[0],
+                    text_weight=weights[1], visual_weight=weights[2]), True
     except Exception as exc:
         LOG.warning("RAIB embedding unavailable; lexical fallback (%s)", type(exc).__name__)
         return ranked, False
