@@ -177,6 +177,8 @@ def check_entry(db, root, item):
         table, field, key = "derivative_vnext", "quality_status", "derivative_id"
     else:
         raise ValueError("unsupported review record type")
+    if kind == "derivative" and item.get("source_or_manifest_sha256") != binding["output_sha256"]:
+        raise ValueError("derivative receipt output hash mismatch")
     if any(item.get(k) != v for k, v in binding.items()):
         raise ValueError("stale or incomplete source binding: " + rid)
     return row, binding, status, table, field, key
@@ -226,7 +228,9 @@ def review(root, manifest_bytes, receipt_bytes, *, receipt_sha256, reviewer, hum
         return (x["record_type"], x["reference_id"], x.get("source_revision"),
                 x.get("source_or_manifest_sha256"), x["outcome"])
     bindings = [receipt_key(x) for x in receipt["bindings"]]
-    if len(set(bindings)) != len(bindings) or set(bindings) != {receipt_key(x) for x in manifest}:
+    authorized = {receipt_key(x) for x in manifest if x["outcome"] in
+                  {"BLOCKED_GOVERNANCE_IMPLEMENTATION", "ELIGIBLE_PACKAGE", "APPROVE_DERIVATIVE", "REVOKE"}}
+    if len(set(bindings)) != len(bindings) or set(bindings) != authorized:
         raise ValueError("receipt binding set mismatch")
     ids = [(x["record_type"], x["reference_id"]) for x in manifest]
     if len(set(ids)) != len(ids):
