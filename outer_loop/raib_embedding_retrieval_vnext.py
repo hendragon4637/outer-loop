@@ -46,13 +46,17 @@ def augment(bank_root, label, queries, ranked, packages, bank, make_candidate, p
         hits = request(path, query)
         if not hits:
             return ranked, False
-        eligible = {s.binding for s in Catalog(bank_root).sources()}
+        catalog = Catalog(bank_root)
+        eligible = {s.binding: s for s in catalog.sources()}
         additions = []
         seen = set()
         for h in hits:
             kind, rid, modality = h["record_type"], h["reference_id"], h["modality"]
             identity = (kind, rid, modality)
-            if identity in seen or (*identity, h["key"]) not in eligible:
+            source = eligible.get((*identity, h["key"]))
+            if identity in seen or source is None:
+                continue
+            if modality == "image" and not catalog.image_is_current(source):
                 continue
             seen.add(identity)
             if kind == "vnext_package":

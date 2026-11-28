@@ -33,6 +33,9 @@ class FakeCatalog:
     def image(self, source):
         return b"fixture"
 
+    def image_is_current(self, source):
+        return True
+
 
 def test_cache_sync_revocation_and_corruption(tmp_path):
     a = Source("legacy_reference", "a", "text", text="chart")
@@ -108,3 +111,45 @@ def test_real_schema_read_only_and_revoke(tmp_path):
     with packages.connect() as db:
         db.execute("UPDATE package_vnext SET quality_status='REJECTED' WHERE package_id='pkg-a'")
     assert cat.sources() == []
+
+
+def test_cached_native_preview_revalidated_before_worker_and_client_ranking(tmp_path, monkeypatch):
+    from outer_loop import raib_embedding_retrieval_vnext as client
+    from outer_loop.raib_embedding_vnext import digest
+    from outer_loop.raib_vnext import RAIBPackages
+    from outer_loop.reference_bank import ReferenceBank
+
+    root = tmp_path / "bank"
+    root.mkdir()
+    ReferenceBank(root)
+    packages = RAIBPackages(root)
+    preview = b"fixture preview bytes"
+    checksum = digest(preview)
+    path = packages.blob_path(checksum, derivative=True)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(preview)
+    rights = json.dumps({"retain_original": True, "create_previews": True})
+    with packages.connect() as db:
+        db.execute("INSERT INTO package_vnext VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                   ("pkg", "chart", "chart", "https://example.org", "v1", "a"*64,
+                    "CC0", rights, "b"*64, "APPROVED", "2026-01-01"))
+        db.execute("INSERT INTO package_member_vnext VALUES(?,?,?,?,?,?)",
+                   ("pkg", "file", "c"*64, 10, "CC0", "text/plain"))
+        db.execute("INSERT INTO derivative_vnext VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                   ("preview", "pkg", "file", "c"*64, checksum, "d"*64, "test",
+                    "1", "native_preview", "APPROVED", "2026-01-01"))
+
+    catalog = Catalog(root)
+    store = VectorStore(tmp_path / "vectors.db")
+    assert sync(catalog, store, Backend())["written"] == 2
+    hits = rank(catalog, store, Backend(), "chart", .75, .75)
+    image_hits = [hit for hit in hits if hit["modality"] == "image"]
+    assert len(image_hits) == 1
+    path.write_bytes(b"tampered")
+    assert [hit["modality"] for hit in rank(catalog, store, Backend(), "chart", .75, .75)] == ["text"]
+
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_MODE", "hybrid")
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_SOCKET", "/scratch/worker.sock")
+    monkeypatch.setattr(client, "request", lambda *_: image_hits)
+    ranked = [{"record_type": "legacy_reference", "reference_id": "lexical"}]
+    assert augment(root, "chart", [], ranked, packages, None, None, None) == (ranked, False)

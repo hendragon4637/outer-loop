@@ -191,6 +191,13 @@ class Catalog:
             raise ValueError("preview integrity failure")
         return data
 
+    def image_is_current(self, source: Source) -> bool:
+        try:
+            self.image(source)
+        except (OSError, ValueError, RuntimeError):
+            return False
+        return True
+
 
 class VectorStore:
     def __init__(self, path):
@@ -313,8 +320,8 @@ def rank(catalog, store, backend, query, text_threshold, visual_threshold=None):
         return []
     with backend.open() as engine:
         q = backend.embed(engine, query, query=True)
-    current = {s.binding for s in catalog.sources()}
-    best = {}
+    current = {s.binding: s for s in catalog.sources()}
+    scored = []
     for s, v in available:
         if s.binding not in current:
             continue
@@ -322,13 +329,28 @@ def rank(catalog, store, backend, query, text_threshold, visual_threshold=None):
         threshold = text_threshold if s.modality == "text" else visual_threshold
         if score < threshold:
             continue
-        key = (s.kind, s.rid, s.modality)
-        hit = {"record_type": s.kind, "reference_id": s.rid, "modality": s.modality,
-               "key": s.key, "score": score}
-        if key not in best or score > best[key]["score"]:
-            best[key] = hit
-    return sorted(best.values(), key=lambda h: (-h["score"], h["record_type"],
-                                                h["reference_id"], h["modality"]))[:MAX_CANDIDATES]
+        scored.append((score, s))
+    scored.sort(key=lambda entry: (-entry[0], entry[1].kind, entry[1].rid,
+                                   entry[1].modality))
+    hits = []
+    seen = set()
+    image_checks = 0
+    for score, source in scored:
+        identity = (source.kind, source.rid, source.modality)
+        if identity in seen:
+            continue
+        if source.modality == "image":
+            if image_checks == MAX_CANDIDATES:
+                continue
+            image_checks += 1
+            if not catalog.image_is_current(current[source.binding]):
+                continue
+        seen.add(identity)
+        hits.append({"record_type": source.kind, "reference_id": source.rid,
+                     "modality": source.modality, "key": source.key, "score": score})
+        if len(hits) == MAX_CANDIDATES:
+            break
+    return hits
 
 
 def request(socket_path, query, timeout=2.5):
