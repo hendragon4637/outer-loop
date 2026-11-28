@@ -6,6 +6,7 @@ synthetic previews or automatic approval. Results are candidates, not policy.
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import Any
 
@@ -171,10 +172,11 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
                 ),
             )
             # Default off; optional worker never changes the canonical catalog.
-            from .raib_embedding_retrieval_vnext import augment
-            ranked, used = augment(bank_root, label, intent.get("queries", []),
-                                   ranked, packages, bank, _candidate, _package_derivatives)
-            semantic_used = semantic_used or used
+            if os.environ.get("OUTER_LOOP_RAIB_EMBEDDING_MODE") in {"shadow", "hybrid"}:
+                from .raib_embedding_retrieval_vnext import augment
+                ranked, used = augment(bank_root, label, intent.get("queries", []),
+                                       ranked, packages, bank, _candidate, _package_derivatives)
+                semantic_used = semantic_used or used
             ranked = _distinct_ranked(ranked, per_intent_limit, families or {})
             groups.append({
                 "category": label, "queries_attempted": probes,
@@ -188,7 +190,7 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
             "missing_categories": [g["category"] for g in groups if g["coverage"] == "GAP"],
             "interpretation": (("Search coverage uses lexical and optional local semantic evidence. "
                                 if semantic_used else "Search coverage is lexical, not semantic. ")
-                               "PENDING candidates are not approved exemplars. "
+                               + "PENDING candidates are not approved exemplars. "
                                "Preview metadata is not proof of GUI rendering.")}
 
 
@@ -220,6 +222,6 @@ def render_reference_pack(search: dict[str, Any]) -> str:
             lines.append("No matching references found. Additional acquisition or ingestion may be required.")
         lines.append("")
     lines.extend(["## Coverage gaps", "",
-                  ", ".join(search["missing_categories"]) if search["missing_categories"] else "None detected by this retrieval probe.",
+                  ", ".join(search["missing_categories"]) if search["missing_categories"] else ("None detected by this retrieval probe." if "optional local semantic" in search.get("interpretation", "") else "None detected by this lexical probe."),
                   "", "Never infer that an absent reference is approved or that a preview was viewed in the GUI."])
     return "\n".join(lines) + "\n"
