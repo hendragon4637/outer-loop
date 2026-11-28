@@ -78,7 +78,8 @@ def test_invalid_vector_and_rights():
 def test_fusion_deterministic_and_fallback(monkeypatch):
     a = {"record_type": "legacy_reference", "reference_id": "a"}
     b = {"record_type": "legacy_reference", "reference_id": "b"}
-    assert fuse([a], [("text", b), ("image", b)]) == [b, a]
+    assert fuse([a], [("text", b), ("image", b)], lexical_weight=1) == [b, a]
+    assert fuse([a], [("text", b)]) == [a, b]
     monkeypatch.delenv("OUTER_LOOP_RAIB_EMBEDDING_MODE", raising=False)
     ranked = [a]
     assert augment(None, "", [], ranked, None, None, None, None) == (ranked, False)
