@@ -23,6 +23,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from .raib_retrieval_review import current_legacy, current_derivative
+
 MODEL_SHA = "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0"
 MODEL_REV = "538e6574db281b4fe17993a3212f10c73bd678c6"
 DIM = 768
@@ -125,7 +127,7 @@ class Catalog:
                   AND r.access_tier != 'evaluator_only'
                 ORDER BY r.reference_id
             """):
-                if not allowed(row["rights_json"]):
+                if not current_legacy(db, row):
                     continue
                 rid = row["reference_id"]
                 payload = text_payload(row["title"], row["description"], row["domain"],
@@ -163,9 +165,11 @@ class Catalog:
                       ON d.package_id=m.package_id AND d.member_path=m.relative_path
                     WHERE d.package_id=? AND d.quality_status='APPROVED'
                       AND d.source_sha256=m.sha256
-                      AND d.kind IN ('native_preview','authentic_preview','preview')
+                      AND d.kind IN ('native_preview','authentic_preview','preview','authentic_source_preview')
                     ORDER BY d.derivative_id LIMIT 8
                 """, (rid,)):
+                    if not current_derivative(db, p):
+                        continue
                     h = p["output_sha256"]
                     if len(h) == 64 and all(c in "0123456789abcdef" for c in h):
                         path = self.root / "derivatives" / "sha256" / h[:2] / h
