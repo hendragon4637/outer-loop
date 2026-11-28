@@ -20,7 +20,7 @@ def documents(items):
     receipt = json.dumps({"authorization_ref":"owner-chat:test",
         "eligibility_manifest_sha256":digest(raw),
         "bindings":[{k:x.get(k) for k in ("record_type","reference_id","source_revision",
-            "source_or_manifest_sha256","outcome")} for x in items]}).encode()
+            "source_or_manifest_sha256","outcome")} for x in items if not x["outcome"].startswith("EXCLUDED_")]}).encode()
     return raw,receipt
 
 
@@ -141,3 +141,17 @@ def test_derivative_separate_review(setup,tmp_path):
     apply(root,[item|{"outcome":"REVOKE","previous_status":"APPROVED","proposed_status":"PENDING",
                       "previous_event_id":decision["event_id"]}])
     assert not any(x.modality=="image" for x in Catalog(root).sources())
+
+
+def test_actual_receipt_excludes_noneligible_rows(setup):
+    root,bank,items = setup
+    excluded = items[1] | {"outcome":"EXCLUDED_RIGHTS","proposed_status":"PENDING"}
+    result = apply(root,[items[0],excluded])
+    assert len(result["decisions"]) == 1
+    assert [x.rid for x in Catalog(root).sources()] == ["ref-001"]
+    raw,receipt = documents([items[0],excluded])
+    payload=json.loads(receipt)
+    payload["bindings"].append({k:excluded.get(k) for k in ("record_type","reference_id","source_revision","source_or_manifest_sha256","outcome")})
+    forged=json.dumps(payload).encode()
+    with pytest.raises(ValueError):
+        review(root,raw,forged,receipt_sha256=digest(forged),reviewer="Test",human_confirmed=True)
