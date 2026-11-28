@@ -153,3 +153,119 @@ def test_cached_native_preview_revalidated_before_worker_and_client_ranking(tmp_
     monkeypatch.setattr(client, "request", lambda *_: image_hits)
     ranked = [{"record_type": "legacy_reference", "reference_id": "lexical"}]
     assert augment(root, "chart", [], ranked, packages, None, None, None) == (ranked, False)
+
+
+
+def test_webp_normalizes_to_png_and_text_cache_key_stays_compatible(tmp_path, monkeypatch):
+    import io
+    import sys
+    import types
+    from pathlib import Path
+    from PIL import Image
+    from outer_loop.raib_embedding_vnext import (normalize_preview_png, LiteRT,
+        FORMAT, MODEL_SHA, MODEL_REV, canonical, digest)
+    raw = io.BytesIO()
+    Image.new("RGBA", (1280, 720), (10, 20, 30, 128)).save(raw, format="WEBP", lossless=True)
+    data = raw.getvalue()
+    png = normalize_preview_png(data)
+    assert png == normalize_preview_png(data)
+    with Image.open(io.BytesIO(png)) as image:
+        assert image.format == "PNG" and image.mode == "RGB"
+        assert image.size == (1024, 576)
+    seen = []
+    class Content:
+        @staticmethod
+        def ImageFile(path):
+            path = Path(path)
+            assert path.suffix == ".png"
+            assert path.read_bytes() == png
+            seen.append(path)
+            return path
+    monkeypatch.setitem(sys.modules, "litert_lm", types.SimpleNamespace(Content=Content))
+    engine = types.SimpleNamespace(compute_embedding=lambda _: types.SimpleNamespace(embedding=v(0)))
+    backend = object.__new__(LiteRT)
+    backend.scratch = tmp_path
+    assert backend.image(engine, data) == tuple(v(0))
+    assert not seen[0].exists()
+    s = Source("legacy_reference", "a", "text", text="chart")
+    old = digest(canonical([MODEL_SHA, MODEL_REV, FORMAT, DIM, "text",
+                            "search result", digest(b"chart")]))
+    assert s.key == old
+    image = Source("legacy_reference", "b", "image", image_sha=digest(data))
+    assert image.key != digest(canonical([MODEL_SHA, MODEL_REV, FORMAT, DIM, "image",
+                                         "image", digest(data)]))
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "JPEG", "WEBP"])
+def test_normalization_bounds_and_metadata(fmt):
+    import io
+    from PIL import Image
+    from outer_loop.raib_embedding_vnext import normalize_preview_png, MAX_IMAGE
+    buf = io.BytesIO()
+    Image.new("RGB", (16, 12), "blue").save(buf, format=fmt)
+    out = normalize_preview_png(buf.getvalue())
+    with Image.open(io.BytesIO(out)) as pic:
+        assert pic.format == "PNG" and pic.size == (16, 12)
+        assert not pic.getexif()
+    for bad in (b"broken", b"", b"x" * (MAX_IMAGE + 1)):
+        with pytest.raises((OSError, ValueError)):
+            normalize_preview_png(bad)
+
+
+def test_incomplete_text_is_not_a_healthy_gap_and_cooldown_is_visible(tmp_path):
+    text = Source("legacy_reference", "a", "text", text="chart")
+    image = Source("legacy_reference", "b", "image", image_sha="a"*64)
+    cat = FakeCatalog([text, image])
+    store = VectorStore(tmp_path / "v.db")
+    with pytest.raises(ValueError, match="text index not ready"):
+        rank(cat, store, Backend(), "chart", .75, require_text_complete=True)
+    store.put(text.key, v(0))
+    assert rank(cat, store, Backend(), "dog", .75, require_text_complete=True) == []
+    import time
+    report = sync(cat, store, Backend(), failures={image.key:time.monotonic()+300})
+    assert report["missing"] == 1 and report["deferred"] == 1
+
+
+def test_conservative_lexical_gap_rule():
+    from outer_loop.raib_embedding_retrieval_vnext import conservative_fuse
+    def row(rid, matches):
+        return {"record_type":"legacy_reference", "reference_id":rid, "matched_queries":matches}
+    weak = row("weak", ["load", "curves", "chart"])
+    exact = row("exact", ["asteroid drilling load curves"])
+    strong = row("strong", ["asteroid","drilling","curves"])
+    dense = row("dense", [])
+    assert conservative_fuse([weak], [], "Gap control", ["asteroid drilling load curves"]) == []
+    assert conservative_fuse([weak,exact,strong], [], "Gap control",
+                             ["asteroid drilling load curves"]) == [exact,strong]
+    assert conservative_fuse([weak], [("text", weak),("text",dense)], "Gap control",
+                             ["asteroid drilling load curves"]) == [weak,dense]
+    assert conservative_fuse([row("single",["chart"])], [], "Analytics", ["chart"])[0]["reference_id"] == "single"
+    assert conservative_fuse([row("alias",["analytics"])], [], "Analytics", ["dashboard layout"]) == []
+    assert conservative_fuse([row("category",["gap control"])], [], "Gap control", ["unmatched phrase"]) == []
+
+
+def test_provisional_success_empty_shadow_and_failure_fallback(monkeypatch):
+    from outer_loop import raib_embedding_retrieval_vnext as client
+    text = Source("legacy_reference", "a", "text", text="curves")
+    weak = {"record_type":"legacy_reference","reference_id":"a","matched_queries":["curves"]}
+    ranked = [weak]
+    monkeypatch.setattr(client, "Catalog", lambda _: FakeCatalog([text]))
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_MODE","hybrid")
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_SOCKET","/tmp/mock.sock")
+    monkeypatch.setenv("OUTER_LOOP_RAIB_HYBRID_GAP_POLICY","conservative")
+    monkeypatch.setattr(client, "request", lambda *_: [])
+    args = (None,"Gap control",["asteroid drilling load curves"],ranked,None,None,None,None)
+    assert augment(*args) == ([],True)
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_MODE","shadow")
+    assert augment(*args) == (ranked,False)
+    monkeypatch.setenv("OUTER_LOOP_RAIB_EMBEDDING_MODE","hybrid")
+    monkeypatch.setenv("OUTER_LOOP_RAIB_HYBRID_GAP_POLICY","legacy")
+    assert augment(*args) == (ranked,False)
+    monkeypatch.setenv("OUTER_LOOP_RAIB_HYBRID_GAP_POLICY","conservative")
+    def fail(*_):
+        raise TimeoutError("unavailable")
+    monkeypatch.setattr(client,"request",fail)
+    assert augment(*args) == (ranked,False)
+    monkeypatch.setattr(client,"request",lambda *_:[{"record_type":"legacy_reference",
+                        "reference_id":"a","modality":"text","key":"stale"}])
+    assert augment(*args) == (ranked,False)

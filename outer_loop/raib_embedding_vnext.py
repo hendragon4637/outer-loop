@@ -29,6 +29,7 @@ MODEL_SHA = "92dcbea108899e5d6e30d919b0744f90d9967e80c67a4ab5503ac16d54f62eb0"
 MODEL_REV = "538e6574db281b4fe17993a3212f10c73bd678c6"
 DIM = 768
 FORMAT = "eg2-440m/litert-lm-0.18.0/CPU/f32-l2/metadata-v1"
+IMAGE_FORMAT = FORMAT + "/rgb-png-white-exif-max1024-v1"
 MAX_IMAGE = 5 * 1024 * 1024
 MAX_MESSAGE = 65536
 MAX_QUERY = 480
@@ -94,7 +95,7 @@ class Source:
     def key(self) -> str:
         # The reference-to-vector binding is the CURRENT eligible Source, never
         # a cached approval bit. Identical eligible content may share a vector.
-        return digest(canonical([MODEL_SHA, MODEL_REV, FORMAT, DIM, self.modality,
+        return digest(canonical([MODEL_SHA, MODEL_REV, FORMAT if self.modality == "text" else IMAGE_FORMAT, DIM, self.modality,
                                  "search result" if self.modality == "text" else "image",
                                  digest(self.text.encode()) if self.modality == "text"
                                  else self.image_sha]))
@@ -245,6 +246,39 @@ class VectorStore:
         return len(stale)
 
 
+def normalize_preview_png(data: bytes) -> bytes:
+    """Decode verified preview bytes into bounded, deterministic RGB PNG.
+
+    Never change canonical bytes. PNG avoids the pinned LiteRT WebP decoder
+    limitation. Flatten alpha onto white, apply EXIF orientation and bound
+    output dimensions; no source metadata is copied into the scratch file.
+    """
+    import io
+    from PIL import Image, ImageOps
+    if not 0 < len(data) <= MAX_IMAGE:
+        raise ValueError("unsafe preview byte count")
+    with Image.open(io.BytesIO(data)) as pic:
+        if (pic.format not in {"PNG", "JPEG", "WEBP"}
+                or not 0 < pic.width * pic.height <= 20_000_000
+                or getattr(pic, "n_frames", 1) != 1):
+            raise ValueError("unsafe image")
+        pic.verify()
+    with Image.open(io.BytesIO(data)) as pic:
+        pic.load()
+        oriented = ImageOps.exif_transpose(pic)
+        rgba = oriented.convert("RGBA")
+        rgba.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        rgb = Image.new("RGB", rgba.size, "white")
+        rgb.paste(rgba, mask=rgba.getchannel("A"))
+        # New RGB image contains no input EXIF, ICC or other metadata.
+        output = io.BytesIO()
+        rgb.save(output, format="PNG", compress_level=6)
+    result = output.getvalue()
+    if not 0 < len(result) <= MAX_IMAGE:
+        raise ValueError("normalized preview exceeds bound")
+    return result
+
+
 class LiteRT:
     def __init__(self, model, scratch):
         self.model = Path(model).resolve(strict=True)
@@ -269,17 +303,11 @@ class LiteRT:
             f"task: {task} | text: {text}").embedding)
 
     def image(self, engine, data):
-        import io
-        from PIL import Image
         from litert_lm import Content
-        with Image.open(io.BytesIO(data)) as pic:
-            if pic.format not in {"PNG", "JPEG", "WEBP"} or pic.width * pic.height > 20_000_000:
-                raise ValueError("unsafe image")
-            suffix = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}[pic.format]
-            pic.verify()
+        prepared = normalize_preview_png(data)
         with tempfile.TemporaryDirectory(dir=self.scratch) as tmp:
-            path = Path(tmp) / ("preview" + suffix)
-            path.write_bytes(data)
+            path = Path(tmp) / "preview.png"
+            path.write_bytes(prepared)
             return normalized(engine.compute_embedding(Content.ImageFile(str(path))).embedding)
 
 
@@ -291,11 +319,13 @@ def sync(catalog, store, backend, limit=8, failures=None):
     now = time.monotonic()
     missing = {}
     for s in sources:
-        if store.get(s.key) is None and failures.get(s.key, 0) <= now:
+        if store.get(s.key) is None:
             missing.setdefault(s.key, s)
-    todo = list(missing.values())[:limit]
+    retryable = [s for s in missing.values() if failures.get(s.key, 0) <= now]
+    todo = retryable[:limit]
     if not todo:
-        return {"eligible": len(sources), "written": 0, "failed": 0, "missing": len(missing)}
+        return {"eligible": len(sources), "written": 0, "failed": 0,
+                "missing": len(missing), "deferred": len(missing) - len(retryable)}
     written = failed = 0
     with backend.open() as engine:
         for s in todo:
@@ -312,13 +342,20 @@ def sync(catalog, store, backend, limit=8, failures=None):
                 print(json.dumps({"event": "embedding_failed", "key": s.key,
                                   "error": type(exc).__name__}), flush=True)
     return {"eligible": len(sources), "written": written, "failed": failed,
-            "missing": len(missing)}
+            "missing": sum(store.get(key) is None for key in missing),
+            "deferred": sum(store.get(key) is None and failures.get(key, 0) > time.monotonic()
+                            for key in missing)}
 
 
-def rank(catalog, store, backend, query, text_threshold, visual_threshold=None):
+def rank(catalog, store, backend, query, text_threshold, visual_threshold=None, *,
+         require_text_complete=False):
     sources = catalog.sources()
     available = [(s, store.get(s.key)) for s in sources
                  if s.modality == "text" or visual_threshold is not None]
+    if require_text_complete:
+        text = [v for s, v in available if s.modality == "text"]
+        if not text or any(v is None for v in text):
+            raise ValueError("text index not ready; use lexical fallback")
     available = [(s, v) for s, v in available if v is not None]
     if not available:
         return []
@@ -395,7 +432,8 @@ def serve(catalog, store, backend, socket_path, text_threshold, visual_threshold
                 query = value["query"]
                 if not isinstance(query, str) or not 1 <= len(query) <= MAX_QUERY:
                     raise ValueError("invalid query")
-                hits = rank(catalog, store, backend, query, text_threshold, visual_threshold)
+                hits = rank(catalog, store, backend, query, text_threshold, visual_threshold,
+                            require_text_complete=True)
                 response = {"ok": True, "hits": hits}
             except Exception as exc:
                 print(json.dumps({"event": "query_failed", "error": type(exc).__name__}), flush=True)

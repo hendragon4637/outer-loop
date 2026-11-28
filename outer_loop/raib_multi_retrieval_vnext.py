@@ -190,6 +190,8 @@ def search_multi(bank_root, intents: list[dict[str, Any]], *,
             "missing_categories": [g["category"] for g in groups if g["coverage"] == "GAP"],
             "interpretation": (("Search coverage uses lexical and optional local semantic evidence. "
                                 if semantic_used else "Search coverage is lexical, not semantic. ")
+                               + ("Provisional hybrid relevance is not independently validated. "
+                                  if semantic_used and os.environ.get("OUTER_LOOP_RAIB_HYBRID_GAP_POLICY") == "conservative" else "")
                                + "PENDING candidates are not approved exemplars. "
                                "Preview metadata is not proof of GUI rendering.")}
 

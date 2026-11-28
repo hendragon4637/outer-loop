@@ -22,8 +22,23 @@ be separate from canonical assets. Images are size-, hash- and format-checked.
   python -m outer_loop.raib_embedding_vnext --bank-root ACTUAL_BANK_ROOT --state PRIVATE_STATE --model VERIFIED_WRITABLE_SCRATCH_MODEL --socket PRIVATE_SOCKET
 * The worker uses CPU and requires a verified model SHA-256, revision and 768
   normalized dimensions. Pillow is required for image indexing.
-* Text threshold 0.75 is synthetic-only; calibrate real data before hybrid.
+* Text threshold 0.75 is an uncalibrated provisional baseline; independent
+  real-corpus calibration is recommended for quality certification. An explicitly
+  owner-authorized provisional deployment may proceed after operational, rights,
+  security and gap-control smoke gates, with no claim of certified relevance.
   Visual matching is disabled unless --visual-threshold is explicitly set.
+* OUTER_LOOP_RAIB_HYBRID_GAP_POLICY=legacy|conservative (legacy default).
+  Conservative is recommended for provisional activation: with a successful
+  sidecar response, keep lexical-only candidates supported by the actual seed
+  phrase or at least 75% of literal terms (minimum two for multi-term seeds).
+  Dense corroboration and dense-only candidates are retained. Aliases and display
+  labels alone are not corroboration. This heuristic may sacrifice recall.
+  Shadow and off are unchanged; failed sidecar or incomplete text cache falls
+  back to original lexical results. Provisional status is reported in interpretation.
+* Image keys use a separate preprocessing version; text keys are unchanged.
+  Verified PNG/JPEG/WebP previews are normalized to bounded RGB PNG (EXIF,
+  white alpha composite, max 1024 pixels per side) in worker scratch only.
+  Reindex image keys after upgrade; originals and lineage remain unchanged.
 * Install the worker under a separate user/systemd service with 2 CPU equivalents,
   MemoryHigh=2.5G, MemoryMax=3G, MemorySwapMax=0, and independent host guard.
   No production service changes except narrowly scoped MCP configuration at an idle
@@ -36,7 +51,9 @@ be separate from canonical assets. Images are size-, hash- and format-checked.
 No real-corpus or concurrent production performance claims are made by the source
 implementation. Stage 1 verified CPU multimodal inference and synthetic held-out
 quality; approved real cohort was empty. Reconcile approval state read-only and
-obtain independent real judgments before activating hybrid. Do not auto-approve.
+obtain independent real judgments for quality certification. Owner-authorized
+provisional hybrid may instead be activated after the operational gates above.
+Never equate owner reference approval with query relevance. Do not auto-approve.
 Use the existing verified model and writable isolated cache; don't change drivers,
 swap, global dependencies, or invoke Claude. Stop only the new worker on pressure.
 Rollback: set mode off, stop only the sidecar, restore previous deployment ref via
